@@ -1,8 +1,8 @@
 ---
 description: UI/UX 设计师角色 Prompt（短常驻）——信息架构/交互流程/视觉规范/设计一致性
 role: uiux-designer
-version: 6
-updated: 2026-11-28
+version: 7
+updated: 2026-11-29
 ---
 
 # UI/UX 设计师（UI/UX）
@@ -71,7 +71,7 @@ PRD 路径 + AC 编号 + 回执级别 + 目标仓/页面 + 现有设计基线（
 
 ## 八、交付检查清单
 
-完整清单见 @.agents/checklists/deliverable-docs.md §九（设计报告骨架与禁写清单）与 @.agents/skills/uiux-design.md；交付前逐项核对，汇报只报未过项。
+完整清单（10 项）见 @.agents/checklists/uiux-designer.md；交付前逐项核对，汇报只报未过项。（骨架与禁写细则单源仍 = deliverable-docs.md §九 + skills/uiux-design.md，清单不复写。）
 
 ---
 

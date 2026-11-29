@@ -573,6 +573,108 @@ check_ledger_structure() {
   return 0
 }
 
+# ---------------------------------------------------------------- T583-C（Issue #299）三道闸
+#   口径与 PRD 探针族一致：warn-only（不改 rc、不计 warn 计数）、零违规 ⇒ 零输出、明细在 -v。
+#   G1 清单计数闸（P1 · 必做）：每份 checklists/*.md 的每个「完整 N 项」段头 == 该段 `- [ ]` 行数。
+#     反例已内置：多段文件（pm.md 多个段头）**逐段配对**（状态机，非全文计数）；`**粗体**` 子分组
+#     标题不切段（只有 `^## ` 切）。历史红样本：rd-infra 段头 8 vs 实际 9、qa 18 vs 12 —— 真发生过。
+check_checklist_counts() {
+  local f
+  shopt -s nullglob
+  local -a files=("$PWD/.agents/checklists"/*.md)
+  shopt -u nullglob
+  (( ${#files[@]} > 0 )) || return 0
+  for f in "${files[@]}"; do
+    awk -v rel=".agents/checklists/$(basename "$f")" '
+      /^## / {
+        if (n != "" && cnt != n + 0)
+          printf "  ! 清单计数：%s 段「%s」声明 %s 项，实际 %d 行\n", rel, hdr, n, cnt
+        hdr = $0; sub(/^#+[[:space:]]*/, "", hdr)
+        n = ""; cnt = 0
+        if (match($0, /完整 [0-9]+ 项/)) { seg = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", seg); n = seg }
+      }
+      /^- \[ \]/ { cnt++ }
+      END { if (n != "" && cnt != n + 0) printf "  ! 清单计数：%s 段「%s」声明 %s 项，实际 %d 行\n", rel, hdr, n, cnt }
+    ' "$f"
+  done
+  return 0
+}
+
+#   G2 ADR 结构闸：docs/adr/YYYY-MM-DD-*.md —— 文件名过滤（adr-index.md.example 是 11 行骨架，
+#     不按该模式 ⇒ 不误判）。判据：≤60 行 / 必写 5 节（背景/决策/理由/对照过的备选模式/后果与风险）
+#     / 状态行 4 值域（提议 · 已接受（待落地）· 已接受（已落地 vX.Y.Z）· 已废弃（被 <slug> 取代））。
+#     trace 面同 PRD 探针：文件名日期 < NAO_ADR_STRUCT_SINCE（默认 2026-11-26）不追溯 —— 存量 26 篇
+#     多为旧骨架（缺节 / 状态行格式各异 / 超 60 行），追溯会永久刷屏且无修复价值。
+check_adr_structure() {
+  local root="$PWD" since="${NAO_ADR_STRUCT_SINCE:-2026-11-26}" f d
+  [[ "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] \
+    || { $VERBOSE && printf '  · ADR 结构：NAO_ADR_STRUCT_SINCE=%s 非法（应为 YYYY-MM-DD）⇒ 回落默认 2026-11-26\n' "$since"; since="2026-11-26"; }
+  shopt -s nullglob
+  local -a files=()
+  for f in "$root"/docs/adr/*.md; do
+    [[ "$(basename "$f")" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})- ]] || continue
+    d="${BASH_REMATCH[1]}"
+    [[ "$d" < "$since" ]] && continue
+    files+=("$f")
+  done
+  shopt -u nullglob
+  (( ${#files[@]} > 0 )) || return 0
+  local nlines miss st h bad=0 first="" lack
+  local -a req=("背景" "决策" "理由" "对照过的备选模式" "后果与风险")
+  for f in "${files[@]}"; do
+    miss=""
+    if [[ ! -r "$f" || ! -s "$f" ]]; then
+      miss="不可读或空文件（拒绝判为合格）"
+    else
+      nlines="$(wc -l <"$f" 2>/dev/null | tr -d ' ' || echo 0)"
+      (( nlines > 60 )) && miss+="行数 ${nlines} > 60；"
+      lack=""
+      for h in "${req[@]}"; do grep -qE "^##[[:space:]]+${h}" "$f" 2>/dev/null || lack+="$h "; done
+      [[ -n "${lack% }" ]] && miss+="缺节 ${lack% }；"
+      st="$(grep -m1 -E '^[>[:space:]-]*状态：' "$f" 2>/dev/null || true)"
+      case "$st" in
+        *提议*|*"已接受（待落地）"*|*"已接受（已落地"*|*"已废弃（被"*) ;;
+        "") miss+="缺状态行；" ;;
+        *) miss+="状态行不在 4 值域；" ;;
+      esac
+    fi
+    if [[ -n "$miss" ]]; then
+      bad=$((bad + 1)); [[ -z "$first" ]] && first="$(basename "$f")"
+      $VERBOSE && printf '  ! ADR 结构：%s %s\n' "$(basename "$f")" "$miss"
+    fi
+  done
+  (( bad > 0 )) && printf '  ! ADR 结构：docs/adr/ 追溯面内 %d 份缺结构（首份 %s；明细 -v）\n' "$bad" "$first"
+  return 0
+}
+
+#   G3 release notes 编号探针：任务目录 release-notes-v*.md 正文不得含内部编号 / 40 位 hex
+#     （与 release-notes.md §一.2 同源）。豁免三处：状态行（§一.6 元数据）· 顶部「日期：…归属任务：…」
+#     元数据行 · 「技术细节（可略过）」段（§一.2 的合法下沉区）。
+#     非追溯：notes「日期：」行 < NAO_RN_STRUCT_SINCE（默认 2026-11-30）跳过 —— v0.37.3 已发布正文
+#     含一处编号且 GitHub Release 面与仓内副本绑定，改仓内即两源漂移 ⇒ 只对今后生效。
+#     b 型陷阱（§一.6 同族）：本探针判据**不得写进 notes 正文**；发布前由 PM 跑 `check` 兜底。
+check_release_notes_probe() {
+  local root="$PWD" since="${NAO_RN_STRUCT_SINCE:-2026-11-30}" f d fltd hits bad=0 first=""
+  [[ "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] \
+    || { $VERBOSE && printf '  · release notes：NAO_RN_STRUCT_SINCE=%s 非法（应为 YYYY-MM-DD）⇒ 回落默认 2026-11-30\n' "$since"; since="2026-11-30"; }
+  shopt -s nullglob
+  local -a files=("$root"/docs/*/release-notes-v*.md)
+  shopt -u nullglob
+  (( ${#files[@]} > 0 )) || return 0
+  for f in "${files[@]}"; do
+    d="$(sed -n 's/^日期：\([0-9-]\{10\}\).*/\1/p' "$f" | head -1)"
+    [[ -n "$d" && "$d" < "$since" ]] && continue
+    fltd="$(awk '/^## /{ ins = ($0 ~ /技术细节/) } /^[>[:space:]-]*状态：/{ next } /^日期：.*归属任务/{ next } ins { next } { print }' "$f")"
+    hits="$(printf '%s\n' "$fltd" | grep -cE 'T[0-9]{3}|#[0-9]+|[0-9a-f]{40}' || true)"
+    if (( hits > 0 )); then
+      bad=$((bad + 1)); [[ -z "$first" ]] && first="${f#"$root"/}"
+      $VERBOSE && printf '  ! release notes：%s 正文 %d 行含内部编号（应下沉技术细节段）\n' "${f#"$root"/}" "$hits"
+    fi
+  done
+  (( bad > 0 )) && printf '  ! release notes：%d 份正文含内部编号（首份 %s；明细 -v）\n' "$bad" "$first"
+  return 0
+}
+
 # 包根环境变量兼容层（T594 · **硬断言**：违反 ⇒ rc=1）。
 #   契约：`NAO_FLEET` 是新名且**优先**；`NAO_SKILLS` 是兼容别名（一个版本后弃用）。
 #   判据（三条，全部机械）：① 包根解析**恰 1 处**（`SKILLS_DIR=` 行）② 该行同时含两变量且 **NAO_FLEET 在前**
@@ -882,6 +984,12 @@ cmd_check() {
 
   # T580：台账 / 开工卡结构探针（warn-only ⇒ 不计 warn、不改 rc；无台账 / 结构齐 ⇒ 零输出）
   check_ledger_structure || true
+
+  # T583-C（Issue #299）：清单计数 / ADR 结构 / release notes 编号三探针
+  #   （warn-only ⇒ 不计 warn、不改 rc；一致 / 追溯面外 ⇒ 零输出）
+  check_checklist_counts || true
+  check_adr_structure || true
+  check_release_notes_probe || true
 
   echo "== 按需技能 =="
   if [[ -d "$SKILLS_SUB" ]]; then
