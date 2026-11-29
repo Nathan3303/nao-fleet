@@ -922,8 +922,11 @@ c6_check() { # <NAO_STASH_ROOT> [check 参数...] · 在真仓跑（**herdr 默�
 }
 OUT_B1_BASE_CHECK="$(c6_check "$C6_STASH_NONE")"
 CHECK_GOLD_LINE='check: OK · roles=7 · files=72'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（.agents/templates/task-docs/，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；改机制文件数须同步本行
-t4_assert_eq "$CHECK_GOLD_LINE" "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | head -1)" \
-  "P2④ herdr 摘要首行 = roles/files 计数（layout= 字段随 tmux 布局删除 —— D3）"
+# 判据形态（T595-F · PM 裁）：**含子串**而非整行等值 —— 整行等值会把发版门禁耦合到
+#   「desktop app 窗口是否在跑」（窗口没开时 `check` 尾部多 `· warn=1（-v 看详情）` ⇒ 静默假红）。
+#   `files=72` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。
+t4_assert_contains "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | head -1)" "$CHECK_GOLD_LINE" \
+  "P2④ herdr 摘要首行含 roles/files 计数（layout= 字段随 tmux 布局删除 —— D3；尾部环境后缀不锁）"
 t4_assert_eq "3" "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | grep -c . || true)" \
   "P2④ herdr 摘要恒 3 行（摘要 + codegraph 态 + 生效后端）"
 
@@ -960,8 +963,8 @@ t4_assert_eq "1" "$(git -C "$C6_GIT" stash list --format='%ct' | awk -v now="$(d
 warn_n() { local n; n="$(printf '%s\n' "$1" | grep -oE 'warn=[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"; printf '%s' "${n:-0}"; }
 OUT_STASHED="$(c6_check "$C6_GIT")"
 t4_assert_contains "$OUT_STASHED" "check: OK" "P2-1① 注入「有 stash 的临时仓」：摘要行仍在（正锚）"
-t4_assert_ne "$CHECK_GOLD_LINE" "$(printf '%s\n' "$OUT_STASHED" | head -1)" \
-  "P2-1① 该形态首行 ≠ golden（QA 实测的假红面 —— 现由注入规避，而非剥行）"
+t4_assert_ne "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | head -1)" "$(printf '%s\n' "$OUT_STASHED" | head -1)" \
+  "P2-1① 该形态首行 ≠ 无 stash 基线（QA 实测的假红面 —— 现由注入规避，而非剥行）"
 t4_assert_eq "1" "$(( $(warn_n "$OUT_STASHED") - $(warn_n "$OUT_B1_BASE_CHECK") ))" \
   "P2-1② 相对基线（同形态无 stash 注入的那一轮）恰 +1 条 warn（闸门真在跑）"
 OUT_STASHED_V="$(c6_check "$C6_GIT" -v)"
@@ -969,8 +972,8 @@ t4_assert_eq "1" "$(printf '%s\n' "$OUT_STASHED_V" | grep -c '^  ! git stash' ||
   "P2-1② warn 真出现时**断言仍能抓**：\`-v\` 恰 1 条 stash warn（未被本用例剥掉 ⇒ 非空转）"
 t4_assert_contains "$OUT_STASHED_V" "BR5" "P2-1② 该 warn 含 BR5 依据（与 cases/35 同文案契约）"
 OUT_NOSTASH="$(c6_check "$C6_STASH_NONE")"
-t4_assert_eq "$CHECK_GOLD_LINE" "$(printf '%s\n' "$OUT_NOSTASH" | head -1)" \
-  "P2-1③ 注入非仓根：首行 == golden（不受仓 stash 影响）"
+t4_assert_contains "$(printf '%s\n' "$OUT_NOSTASH" | head -1)" "$CHECK_GOLD_LINE" \
+  "P2-1③ 注入非仓根：首行含 golden（不受仓 stash 影响）"
 t4_assert_not_contains "$OUT_NOSTASH" "warn=" "P2-1③ 注入非仓根：无 warn= 字段（不新增噪音）"
 git -C "$C6_GIT" stash pop -q 2>/dev/null || true
 t4_assert_eq "0" "$(git -C "$C6_GIT" stash list 2>/dev/null | grep -c . || true)" \

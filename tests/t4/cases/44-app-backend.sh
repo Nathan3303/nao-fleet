@@ -664,5 +664,17 @@ APP_OVR=("PATH=$APPSTUB:$FIXT:$PATH")
 t4_assert_eq "0" "$APP_RC" "⑰③ tab 改名失败 ⇒ warn-only，spawn 仍成功（rc=0）"
 t4_assert_contains "$APP_ERR" "tab 条改名失败" "⑰③ 点名失败原因（不静默）"
 t4_assert_contains "$APP_ERR" "只影响显示" "⑰③ 说明影响面（显示 ≠ 可用性）"
+# ③b 双目标：降级不能只对**第一个**终端生效（QA 提的偏差面）—— 同一次 ensure 两个角色都失败 ⇒ 各 1 条 warn
+R17C="$T4_CACHE_DIR/lab44-t17c-$$"; mkdir -p "$R17C"
+: > "$T4_HERDR_APP_LOG"
+_n3b="$(app_addrs | grep -c . || true)"
+APP_OVR=("PATH=$APPSTUB:$FIXT:$PATH" "HERDR_APP_FAIL=1")
+run_app ensure "pm@$R17C" "qa@$R17B"
+APP_OVR=("PATH=$APPSTUB:$FIXT:$PATH")
+t4_assert_eq "0" "$APP_RC" "⑰③b 双目标：两个角色 rename 都失败 ⇒ spawn 仍全成功（rc=0）"
+t4_assert_eq "2" "$(printf '%s\n' "$APP_ERR" | grep -c 'tab 条改名失败' || true)" \
+  "⑰③b 双目标：两条 warn 各点名一次（降级对每个终端独立生效，不是只对第一个）"
+t4_assert_eq "$((_n3b + 2))" "$(app_addrs | grep -c . || true)" \
+  "⑰③b 双目标：两个终端都建出来了（显示失败 ≠ 建不出来）"
 
 t4_exit

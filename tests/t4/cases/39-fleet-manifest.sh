@@ -60,9 +60,10 @@ obj_for() { split_objs <<< "$1" | grep -F "\"$2\":\"$3\"" | head -1; }
 ws_id_by_label() { fld "$(obj_for "$(wl)" label "${1:-}")" workspace_id; }
 ws_label_count() { split_objs <<< "$(wl)" | grep -cF "\"label\":\"${1:-}\"" || true; }
 pane_ws_by_name() { fld "$(obj_for "$(pl)" label "${1:-}")" workspace_id; }
-# T595-F：tab 条 = `<名> · <仓基键>` ⇒ 按**前缀**找 pane（别写死仓基键，夹具改名会连带红）
+# T595-F：tab 条 = `<名> · <仓基键>`，**全串比较**。期望键在各段内**已知**（fx39-plain / fx39-main / fx39-api），
+#   同文件已有 `ws_label_count fx39-*` 断言 ⇒ 不写死无意义；`<名> · ` 这种空键会被前缀匹配放过（QA 变异证伪过），故不用前缀。
 tab_label_of_name() { local o t; o="$(obj_for "$(pl)" label "$1")"; t="$(fld "$o" tab_id)"; fld "$(obj_for "$(tl)" tab_id "$t")" label; }
-tab_label_is() { local l; l="$(tab_label_of_name "$1")"; [[ "$l" == "$1 · "* ]] && printf 'ok' || printf '%s' "$l"; }
+tab_label_eq() { local l; l="$(tab_label_of_name "$1")"; [[ "$l" == "$1 · $2" ]] && printf 'ok' || printf '%s' "$l"; }
 phys() { ( cd "$1" 2>/dev/null && pwd -P ) || printf '%s' "$1"; }
 pane_of() { local want="$1" p c; while IFS=$'\t' read -r p _; do [ -n "$p" ] || continue; c="$(be_pane_cmdline "$p" 2>/dev/null | tr -d '\\')"; case "$c" in *"--name $want"*) printf '%s' "$p"; return 0 ;; esac; done < <(be_panes 2>/dev/null); }
 pane_count() { be_pane_count 2>/dev/null || printf '0'; }
@@ -81,7 +82,7 @@ t4_assert_eq "0" "$(name_present "rd-be"; echo $?)" "A 名字 = rd-be（无 @ / 
 t4_assert_eq "$(phys "$PLAIN")" "$(phys "$(be_pane_cwd "$(pane_of rd-be)" 2>/dev/null || true)")" "A pane cwd = 仓根"
 if [ "$HAS_TABS" = "1" ]; then
   t4_assert_eq "1" "$(ws_label_count "fx39-plain")" "A ws label = 仓基键（fx39-plain）"
-  t4_assert_eq "ok" "$(tab_label_is rd-be)" "A tab 条 = `<名> · <仓基键>`（无组前缀；T595-F 起）"
+  t4_assert_eq "ok" "$(tab_label_eq rd-be fx39-plain)" "A tab 条 = `rd-be · fx39-plain`（全串；无组前缀）"
 fi
 
 # ================================================================ B 主仓（manifest + @main）
@@ -92,7 +93,7 @@ t4_assert_eq "$(phys "$MAIN")" "$(phys "$(be_pane_cwd "$(pane_of rd-fe)" 2>/dev/
 if [ "$HAS_TABS" = "1" ]; then
   t4_assert_eq "1" "$(ws_label_count "fx39-main")" "B 放置键 = 仓基键（fx39-main）"
   t4_assert_eq "$(ws_id_by_label fx39-main)" "$(pane_ws_by_name rd-fe)" "B pane 落 fx39-main"
-  t4_assert_eq "ok" "$(tab_label_is rd-fe)" "B tab 条 = `rd-fe · <仓基键>`（组前缀仍退役）"
+  t4_assert_eq "ok" "$(tab_label_eq rd-fe fx39-main)" "B tab 条 = `rd-fe · fx39-main`（全串）"
 fi
 
 # ================================================================ C @api（独立 workspace）
@@ -102,7 +103,7 @@ t4_assert_eq "$(phys "$API")" "$(phys "$(be_pane_cwd "$(pane_of qa)" 2>/dev/null
 if [ "$HAS_TABS" = "1" ]; then
   t4_assert_eq "1" "$(ws_label_count "fx39-api")" "C @api 建独立 ws（fx39-api）"
   t4_assert_eq "$(ws_id_by_label fx39-api)" "$(pane_ws_by_name qa)" "C pane 落 fx39-api"
-  t4_assert_eq "ok" "$(tab_label_is qa)" "C tab 条 = `qa · <仓基键>`"
+  t4_assert_eq "ok" "$(tab_label_eq qa fx39-api)" "C tab 条 = `qa · fx39-api`（全串）"
   fleet_in "$MAIN" status
   t4_assert_eq "0" "$BE_RC" "M5 status rc=0"
 fi
@@ -111,7 +112,7 @@ fi
 fleet_in "$MAIN" ensure pm@main
 t4_assert_eq "0" "$BE_RC" "D ensure pm@main rc=0"
 t4_assert_eq "$(phys "$MAIN")" "$(phys "$(be_pane_cwd "$(pane_of pm)" 2>/dev/null || true)")" "D pane cwd = 主仓"
-if [ "$HAS_TABS" = "1" ]; then t4_assert_eq "ok" "$(tab_label_is pm)" "D tab 条 = `pm · <仓基键>`"; fi
+if [ "$HAS_TABS" = "1" ]; then t4_assert_eq "ok" "$(tab_label_eq pm fx39-main)" "D tab 条 = `pm · fx39-main`（全串）"; fi
 
 # ================================================================ E @nope
 N_BEFORE="$(pane_count)"
@@ -184,7 +185,7 @@ t4_assert_eq "0" "$BE_RC" "H --fleet beta：rc=0（弃用忽略）"
 t4_assert_eq "1" "$(grep -c '弃用：--fleet' <<< "$BE_ERR_ANSI" || true)" "H --fleet 恰一行弃用 warn"
 if [ "$HAS_TABS" = "1" ]; then
   t4_assert_eq "$(ws_id_by_label fx39-main)" "$(pane_ws_by_name arch-designer)" "H 放行后放置 = 仓基键"
-  t4_assert_eq "ok" "$(tab_label_is arch-designer)" "H tab 条 = `arch-designer · <仓基键>`"
+  t4_assert_eq "ok" "$(tab_label_eq arch-designer fx39-main)" "H tab 条 = `arch-designer · fx39-main`（全串）"
 fi
 
 # ================================================================ I 名长（v3：task 只进元数据，不撑破 name）
