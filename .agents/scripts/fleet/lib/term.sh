@@ -137,6 +137,13 @@ term_snapshot() {
 # 归属 label 投影（T595-B）：每行 `<name>\t<nao.repo>`（缺失 ⇒ `-`）。只读快照，零额外后端调用。
 # tab 条显示串（T595-F · Issue #290）：`[<group>/]<nao 名> · <仓基键>` —— **两后端同源**，
 #   app 用 `herdr-app do tab.rename` 落字（实测：hc name / OSC title / label 都不渲染），TUI 用 `tab create --label`。
+term_tab_converge() {  # <name> <label> → 0 已收敛 / 1 无法收敛（warn-only，不报错）
+  # T601 判据2：判重命中 same ⇒ tab 条收敛回期望串。**门面**（业务模块只准走这里，T572 静态闸）：
+  #   app ⇒ _term_app_tab_converge_name（确定性 tab id 重算 + rename，幂等/自愈）；
+  #   herdr TUI ⇒ no-op（tab 串只在 spawn 时经 tab create --label 写入、无事后改名 API —— design §4 实测）。
+  if _term_app_backend; then _term_app_tab_converge_name "${1-}" "${2-}"; else return 0; fi
+}
+
 term_tab_label() {  # <name> <repo_key> [group]
   local name="${1-}" repo_key="${2-}" group="${3-}"
   [[ -n "$name" && -n "$repo_key" ]] || return 1

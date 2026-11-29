@@ -237,6 +237,33 @@ _ensure_task_name_in_ws() {  # <wsid> <role> <task>
 }
 
 # 选槽位：派生优先复用已有次槽位（≥2），否则取最小空闲槽位；常驻取最小空闲。全占 ⇒ fail（rc=1）。
+# T601（Issue #292 · PM 裁决方向②）：dedupe 先于槽位分配 —— **身份判定**先于**资源分配**。
+#   `ensure` 的契约是「确保该角色会话存在」：本仓同角色那个 live 终端**就是我**，不是占用者；
+#   不同仓仍走全局占用（T595-A 目的不变 ⇒ pm2）。只认 live/online（verdict 非 online 一律不命中）：
+#   finished/陈旧残留不在此列，仍由 spawn 前的清理路径处理（cases/44 ⑧ 不受影响）。
+#   仓归属：nao.repo label 优先，缺则按 facts cwd 推导（与 status 的 label→cwd 顺序一致）。
+_ensure_dedupe_name() {  # <base_label> <role> <repo> → 既有会话名（rc=1 = 未命中）
+  local key="${1-}" role="${2-}" repo="${3-}" peer prepo pcwd out k r t s
+  [[ -n "$key" && -n "$role" ]] || return 1
+  while IFS=$'\t' read -r peer prepo pcwd; do
+    [[ -n "$peer" ]] || continue
+    if [[ -z "$prepo" || "$prepo" == "-" ]]; then
+      # legacy（无 nao.repo）：按 facts cwd 推导仓基键（缺 cwd ⇒ 不命中，宁可重算槽位也不猜）
+      [[ -n "$pcwd" && "$pcwd" != "-" ]] || continue
+      prepo="$(place_key_label "$pcwd")"
+    fi
+    [[ "$prepo" == "$key" ]] || continue
+    out="$(fleet_name_parse "$peer")"
+    [[ "$out" == "OK "* ]] || continue
+    IFS=',' read -r k r t s <<< "${out#OK }"
+    [[ "$r" == "$role" ]] || continue
+    [[ "$(term_liveness "$peer" "$repo" 2>/dev/null | cut -f1)" == "online" ]] || continue
+    printf '%s\n' "$peer"
+    return 0
+  done < <(_term_facts 2>/dev/null | awk -F'\t' 'NF>=14 && $1 != "" { printf "%s\t%s\t%s\n", $1, ($14 == "" ? "-" : $14), $4 }')
+  return 1
+}
+
 _ensure_pick_num() {  # <wsid> <role> <task> <kind> → stdout num（空 = 槽位 1）
   local wsid="${1-}" role="${2-}" task="${3-}" kind="${4-}" n found="" name line out k r t s
   # 收集已占槽位
@@ -286,7 +313,7 @@ cmd_ensure() {
   local chk_name chk_p vrd
   local _res_ok="" pout_tmp="" _p_kind="" _p_role="" _p_task=""
   local MN="" MANIFEST_ROOT="" MANIFEST_OK=0 rres="" rkind="" base_label="" place="" slot="" wsid=""
-  local -a cg_done=() t_names=() t_repos=() t_cards=() t_roles=() t_prompts=() t_nums=() t_kinds=() t_labels=() t_disps=()
+  local -a cg_done=() t_names=() t_repos=() t_keys=() t_cards=() t_roles=() t_prompts=() t_nums=() t_kinds=() t_labels=() t_disps=()
   # BR8：parse 的角色事实表（常驻 id）。ensure 不读卡集（不为判重引入额外 glob 与 CARD_SET_MAX 告警）
   fleet_roles_init
   [[ ${#TARGETS[@]} -gt 0 ]] || die "ensure 需要至少一个角色，如: nao-fleet.sh ensure arch rd-fe rd-infra"
@@ -367,12 +394,23 @@ cmd_ensure() {
           slot=""; pout_tmp="$(fleet_name_parse "$disp")"
           case "$pout_tmp" in "OK "*) IFS=',' read -r _p_kind _p_role _p_task slot <<< "${pout_tmp#OK }" ;; esac
         else
-          slot="$(_ensure_pick_num "$wsid" "$CARD_ROLE" "$task" "card")" \
-            || die "ensure 中止：角色槽位已满（$CARD_ROLE 的 2..9 全占；该怎么办：先 close 无用会话再重试）"
-          disp="$(fleet_name_build card "$CARD_ROLE" "$slot")"
+          # T601：dedupe 先于槽位（与普通角色分支同一判据/同一 helper；--force 旁路）
+          _dd=""
+          if [[ "$force" != "true" ]]; then
+            _dd="$(_ensure_dedupe_name "$base_label" "$CARD_ROLE" "$repo" || true)"
+          fi
+          if [[ -n "$_dd" ]]; then
+            slot=""; pout_tmp="$(fleet_name_parse "$_dd")"
+            case "$pout_tmp" in "OK "*) IFS=',' read -r _p_kind _p_role _p_task slot <<< "${pout_tmp#OK }" ;; esac
+            disp="$_dd"
+          else
+            slot="$(_ensure_pick_num "$wsid" "$CARD_ROLE" "$task" "card")" \
+              || die "ensure 中止：角色槽位已满（$CARD_ROLE 的 2..9 全占；该怎么办：先 close 无用会话再重试）"
+            disp="$(fleet_name_build card "$CARD_ROLE" "$slot")"
+          fi
         fi
       fi
-      t_names+=("$CARD_ROLE"); t_repos+=("$CARD_REPO"); t_cards+=("$CARD_PATH"); t_roles+=("${CARD_ROLE:-}")
+      t_names+=("$CARD_ROLE"); t_repos+=("$CARD_REPO"); t_keys+=("$base_label"); t_cards+=("$CARD_PATH"); t_roles+=("${CARD_ROLE:-}")
       t_nums+=("$slot"); t_kinds+=("card"); t_labels+=("$place"); t_disps+=("$disp")
       t_prompts+=("")
       if $VERBOSE; then log "name=$disp · placement=$place @ $CARD_REPO（来源：仓基键）"; fi
@@ -431,11 +469,23 @@ cmd_ensure() {
           disp="$(fleet_name_build derived "$NAME" "$slot")"
         fi
       else
-        slot="$(_ensure_pick_num "$wsid" "$NAME" "" "resident")" \
-          || die "ensure 中止：角色槽位已满（$NAME 的 2..9 全占；该怎么办：先 close 无用会话，如 close ${NAME}2）"
-        disp="$(fleet_name_build resident "$NAME" "$slot")"
+        # T601：dedupe 先于槽位（同仓 + 同角色 + live/online ⇒ 复用既有会话名；相位 2 判重会命中 same）
+        _dd=""
+        if [[ "$force" != "true" ]]; then
+          _dd="$(_ensure_dedupe_name "$base_label" "$NAME" "$repo" || true)"
+        fi
+        if [[ -n "$_dd" ]]; then
+          slot=""; pout_tmp="$(fleet_name_parse "$_dd")"
+          case "$pout_tmp" in "OK "*) IFS=',' read -r _p_kind _p_role _p_task slot <<< "${pout_tmp#OK }" ;; esac
+          disp="$_dd"
+          if $VERBOSE; then log "name=$disp · dedupe 命中（同仓 + 同角色 + live ⇒ 复用，不重算槽位）"; fi
+        else
+          slot="$(_ensure_pick_num "$wsid" "$NAME" "" "resident")" \
+            || die "ensure 中止：角色槽位已满（$NAME 的 2..9 全占；该怎么办：先 close 无用会话，如 close ${NAME}2）"
+          disp="$(fleet_name_build resident "$NAME" "$slot")"
+        fi
       fi
-      t_names+=("$NAME"); t_repos+=("$repo"); t_cards+=(""); t_roles+=("$NAME")
+      t_names+=("$NAME"); t_repos+=("$repo"); t_keys+=("$base_label"); t_cards+=(""); t_roles+=("$NAME")
       t_nums+=("$slot"); t_kinds+=("resident"); t_labels+=("$place"); t_disps+=("$disp")
       t_prompts+=("$PROMPT")
       if $VERBOSE; then
@@ -464,7 +514,11 @@ cmd_ensure() {
     if [[ "$force" != "true" ]]; then
       vrd="$(running_verdict "$disp" "$repo")"
       if [[ "$vrd" == "same" ]]; then
+        # T601 判据2（收敛式幂等）：已在运行 ⇒ tab 条收敛回期望串（app；同名重复 rename 无副作用，
+        #   被外部改过也能自愈）。TUI 的 tab 串只在 spawn 时经 tab create --label 写入、无事后改名 API
+        #   （design §4 实测），故收敛仅 app。
         if [[ "$(term_label)" == "app" ]]; then
+          term_tab_converge "$disp" "$(term_tab_label "$disp" "${t_keys[$i]:-}" 2>/dev/null || true)" || true
           warn "$disp 已在运行（终端 name + status 事实命中），跳过；确需重开请加 --force"
         elif [[ "$NAO_TERMINAL" == "herdr" ]]; then
           warn "$disp 已在运行（pane label + 结构化事实命中），跳过；确需重开请加 --force"
@@ -502,7 +556,7 @@ cmd_ensure() {
         continue
       fi
     fi
-    _spawn_try "$disp" "$repo" "$model" "${t_cards[$i]:-}" "${t_roles[$i]:-}" "${t_prompts[$i]:-}" "$force" "${t_labels[$i]}" "$task" "$trust" "$base_label"
+    _spawn_try "$disp" "$repo" "$model" "${t_cards[$i]:-}" "${t_roles[$i]:-}" "${t_prompts[$i]:-}" "$force" "${t_labels[$i]}" "$task" "$trust" "${t_keys[$i]:-}"
   done
   term_place_end
   # T573：顺手清理过期会话记录（幂等；失败只 warn、不改 rc；真删了才打一行）

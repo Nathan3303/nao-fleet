@@ -18,15 +18,17 @@
 `status` / `close` 的 tab 关联走 **tab id**（`herdr.tab` label 存 id；`_term_app_mint_tab` 也是确定性 id），不读 tab 的 name/where；
 `⑰⑤` 两条（rename 后 `status` 仍判在线、`close` 仍能回收）实跑 PASS。
 
-## 判据 4（幂等）：**已知缺陷，已拆单 #292 / T601**
+## 判据 4（幂等）：**已解 —— T601（Issue #292）**，方向 ② dedupe 前置
 
-`ensure` 同仓同角色重跑会取新槽位（`pm → pm2 → pm3`）而不是「已在运行 ⇒ 跳过」。根因 = **T595-A 的全局占用统计**把本仓的 `pm` 也当占用 —— 与 tab 显示无关，本单之前就存在 ⇒ **不在本单修**，已拆 **Issue #292（T601）**；本单分支**不带**未验证代码（死路径比没有更坏）。
+**根因揭晓（T595-F 那轮「[DBGD] 打不出来」的真相）**：不是 `<( … )` 子进程丢变量、也不是 set -e 短路 —— 是我把 dedupe 代码**插错了分支**：插在 `--card` 分支里，而 `ensure pm@<仓>` 走的是普通 role 分支，代码**根本不在执行路径上**（教训：调试输出打不出来时，先证明「这行代码到底有没有被走到」，再怀疑输出层）。
 
-我在 `feat/290-tab-rename` 上按 PM 裁决的「方向 ②（dedupe 先于槽位分配）」实现过一版：位置 `wsid` 之后 / 槽位计算之前；判据 `nao.repo == base_label` ∧ 角色同 ∧ `term_liveness` verdict `online`（finished/残留不算 ⇒ 保住 `cases/44 ⑧`）；命中 runner-up 动作 = warn「已在运行 ⇒ 跳过」+ `SPAWN_SKIP++` + tab 串收敛。**实测仍不命中**（⑰④ 四条红：仍新建 `pm2`、无「已在运行」、多发一次 rename），故 **整体回退、不带进本 PR**（PM 决定）。
+**T601 实现**（同批 `fix/292-ensure-idempotent`）：
 
-**三条排查线索（已同步进 #292，下一轮从这里切）**：
-1. **ensure 子进程里 `term_repo_label_rows`（facts 第 14 列）是否非空** —— 我最后一次调试的 `[DBGD]` 打不出来（怀疑 `<( … )` 子进程丢了 facts 缓存路径变量，或被 `set -e` 短路吞掉），**这是最可能的断点**；
-2. `base_label` 与写入的 `nao.repo` 是否**逐字相等**（`place_key_label` 归一 vs 写入值）；
-3. ensure 语境下 `term_liveness "$peer" "$repo"` 是否 `online`（可能被 `_TERM_PLACE_CACHE` / 快照影响）。
+- `_ensure_dedupe_name <key> <role> <repo>`（ensure.sh）：同仓基键（`nao.repo` label 优先，**缺则按 facts cwd 推导**，与 status 的 label→cwd 顺序一致）+ 同角色 + `term_liveness` verdict `online` ⇒ 返回既有会话名；finished/陈旧残留不命中（仍走 spawn 前清理路径 ⇒ `cases/44 ⑧` 不受影响）。
+- **dedupe 先于槽位分配**（普通 role 与 card 两个 resident 分支都加了；`--force` 旁路）：命中 ⇒ `disp` 复用既有名，相位 2 判重命中 `same` ⇒ 既有「已在运行 ⇒ 跳过」+ effect=0。**未动 `_ensure_pick_num`**（方向①已被否）。
+- **判据 2 收敛**：相位 2 `same` 分支经门面 `term_tab_converge`（term.sh；TUI 无事后改名 API ⇒ no-op，design §4 实测边界）调 `_term_app_tab_converge_name`：tab id 用与 spawn 同一确定性算法 `_term_app_mint_tab(space, name)` 重算（app 无 tab.info），每次 same 命中都 rename 到期望串 ⇒ 幂等 + 自愈被外部改过的串；失败 warn-only。
+- **顺带修了一个 T595-B 的错位**：相位 2 `_spawn_try` 原来传的是循环外残留的 `$base_label`（**末目标**的）⇒ 同一条 ensure 多目标时，前面目标的 `nao.repo` 会被写成末目标的仓基键。改传 `t_keys[$i]`（相位 1 每目标算定，spawn 内仍零重算）。`cases/44 ⑰④b` 钉住：双目标各归各仓。
+- 判据 4 的断言（`cases/44 ⑰④`）：重跑 ⇒ rc=0 · effect=0 · 名字不变（不出现 pm2）·「已在运行」· tab 串收敛；⑰④n 负控（sed 删 dedupe 调用 ⇒ 必新建 pm2）。夹具注意：hc-double 字段文件**无尾换行**，名字列举须逐行 printf（粘连串会让 `grep -x` 假红）。
+- `functions.txt` 243 → **246**（`_ensure_dedupe_name` + `_term_app_tab_converge_name` + 门面 `term_tab_converge`）。
 
-> 调试方法论（PM 追加提醒，值得记）：**先把「哪一层看不到」解决** —— 需要时写文件而不是 stdout，否则会一直在猜。
+未覆盖（记录不扩）：verdict 为 `unknown`/`integration-missing` 的同仓 peer 不参与 dedupe（判据 1 的排除项）—— 该态本就拒绝自动拉起（T563 fail-closed），造不出「dedupe 误吃 unknown」的可测现场，硬造夹具会把两种病混进一条断言。
