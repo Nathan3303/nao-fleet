@@ -86,12 +86,14 @@ _term_json() { # <addr>
   argv_name="$(_field "$a" argv_name)"; [ -n "$argv_name" ] || argv_name="$name"
   app="$(_field "$a" app)"; stt="$(_field "$a" stt)"; rep="$(_field "$a" reported)"
   par="$(_field "$a" parent)"; fgname="$(_field "$a" fg)"
+  # T601 ⑰④c：fgcwd 可按终端覆盖（缺省回落终端 cwd，与真 hc「无 foreground ⇒ 回落」口径一致）
+  local _fgcwd; _fgcwd="$(_field "$a" fgcwd)"; [ -n "$_fgcwd" ] || _fgcwd="$cwd"
   local real_order=0
   [ -f "$ST/get_order" ] && [ "$(head -1 "$ST/get_order")" = "real" ] && real_order=1
   printf '{"address":"%s","id":"%s"' "$a" "$a"
   if [ "$real_order" = "1" ]; then
     printf ',"foreground":{"name":"%s","cwd":"%s","argv":["%s","--name","%s"]}' \
-      "$(_esc "${fgname:-}")" "$(_esc "$cwd")" "$(_esc "${fgname:-}")" "$(_esc "${argv_name:-}")"
+      "$(_esc "${fgname:-}")" "$(_esc "${_fgcwd:-}")" "$(_esc "${fgname:-}")" "$(_esc "${argv_name:-}")"
   fi
   printf ',"name":"%s","cwd":"%s","state":"%s","parent":"%s"' \
     "$(_esc "$name")" "$(_esc "$cwd")" "$state" "$(_esc "$par")"
@@ -112,7 +114,7 @@ _term_json() { # <addr>
     printf '}\n'
   else
     printf ',"foreground":{"name":"%s","cwd":"%s","argv":["%s","--name","%s"]}}\n' \
-      "$(_esc "${fgname:-}")" "$(_esc "$cwd")" "$(_esc "${fgname:-}")" "$(_esc "${argv_name:-}")"
+      "$(_esc "${fgname:-}")" "$(_esc "${_fgcwd:-}")" "$(_esc "${fgname:-}")" "$(_esc "${argv_name:-}")"
   fi
 }
 

@@ -689,6 +689,23 @@ BE_FLEET_SCRIPT="$MUTD/.agents/scripts/nao-fleet.sh" run_app ensure "pm@$R17A"
 t4_assert_eq "$((_n4n + 1))" "$(app_addrs | grep -c . || true)" \
   "⑰④n 负控：删 dedupe 调用 ⇒ 重跑必新建（+1 个终端；判据承重）"
 t4_assert_contains "$(names_of)" "pm2" "⑰④n 负控：新终端名 = pm2（用回原副本即复绿）"
+# ④c 升级窗口保护（PM 第五处判据）：nao.repo=A 但 cwd=B（v0.37.3 批量错标形态）
+#   ⇒ ensure @A **不得**说「已在运行」：不 dedupe、另起新会话、一行原因
+app_reset
+run_app ensure "pm@$R17B"          # 先造一个真在 B 仓的 pm
+_mlc="$(app_addrs | head -1)"      # 它的 nao.repo 会被手工改成 A ⇒ 模拟 v0.37.3 错标
+printf '%s' "$K17A" > "$BE_APP_STATE/t/$_mlc/nao_repo"
+printf '%s' "$R17A" > "$BE_APP_STATE/t/$_mlc/fgcwd"   # 前台 cwd 在 A ⇒ term_liveness 的仓过滤**放行**
+                                                       # ⇒ 只有显式 label↔cwd 校验能拦（判据真正承重）
+_n4c="$(app_addrs | grep -c . || true)"
+run_app ensure "pm@$R17A"
+t4_assert_eq "0" "$APP_RC" "⑰④c 错标终端在场：ensure rc=0（另起而非跳过）"
+t4_assert_eq "$((_n4c + 1))" "$(app_addrs | grep -c . || true)" \
+  "⑰④c **另起新会话**（+1；dedupe 不吃错标终端 ⇒ 不固化错误归属）"
+t4_assert_eq "" "$(printf '%s' "$APP_OUT$APP_ERR" | grep -o '已在运行（终端 name + status 事实命中）' | head -1 || true)" \
+  "⑰④c 不输出「已在运行」（错标 ≠ 本仓既有）"
+t4_assert_contains "$APP_OUT$APP_ERR" "冲突" "⑰④c 给出一行原因（点名 label↔cwd 冲突，用户知道为什么又起了一个）"
+t4_assert_contains "$(names_of)" "pm2" "⑰④c 新会话名 = pm2（槽位正常分配）"
 
 # ⑤ 风险点：rename 之后 status / close 仍能找到（tab 匹配按 id，不靠 name）
 run_app status

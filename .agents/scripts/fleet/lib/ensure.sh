@@ -243,20 +243,31 @@ _ensure_task_name_in_ws() {  # <wsid> <role> <task>
 #   finished/陈旧残留不在此列，仍由 spawn 前的清理路径处理（cases/44 ⑧ 不受影响）。
 #   仓归属：nao.repo label 优先，缺则按 facts cwd 推导（与 status 的 label→cwd 顺序一致）。
 _ensure_dedupe_name() {  # <base_label> <role> <repo> → 既有会话名（rc=1 = 未命中）
-  local key="${1-}" role="${2-}" repo="${3-}" peer prepo pcwd out k r t s
+  local key="${1-}" role="${2-}" repo="${3-}" peer prepo pcwd out k r t s _cderived
   [[ -n "$key" && -n "$role" ]] || return 1
   while IFS=$'\t' read -r peer prepo pcwd; do
     [[ -n "$peer" ]] || continue
+    _cderived=0
     if [[ -z "$prepo" || "$prepo" == "-" ]]; then
       # legacy（无 nao.repo）：按 facts cwd 推导仓基键（缺 cwd ⇒ 不命中，宁可重算槽位也不猜）
       [[ -n "$pcwd" && "$pcwd" != "-" ]] || continue
-      prepo="$(place_key_label "$pcwd")"
+      prepo="$(place_key_label "$pcwd")"; _cderived=1
     fi
     [[ "$prepo" == "$key" ]] || continue
     out="$(fleet_name_parse "$peer")"
     [[ "$out" == "OK "* ]] || continue
     IFS=',' read -r k r t s <<< "${out#OK }"
     [[ "$r" == "$role" ]] || continue
+    # T601 补（PM 第五处判据 · 升级窗口保护）：**label↔cwd 一致性**，与 status 同一套裁决、不另写 ——
+    #   label 指本仓时：cwd 可读且在目标仓内 ⇒ 一致；可读但**不在** ⇒ 冲突 ⇒ **不 dedupe**（v0.37.3 批量
+    #   错标形态：nao.repo=A 但 cwd=B —— 对着它说「已在运行」等于把错标永久固化）；
+    #   cwd 不可读 ⇒ 采信 label（B 步已定的唯一例外）；缺 label ⇒ 上面已走 cwd 推导。
+    if (( ! _cderived )) && [[ -n "$pcwd" && "$pcwd" != "-" ]]; then
+      if ! repo_contains_path "$(nao_phys_path "$repo")" "$(nao_phys_path "$pcwd")"; then
+        warn "$peer 的 nao.repo=$prepo 与 cwd=$pcwd 冲突（疑似错标）⇒ 不当作本仓既有会话，另起新会话；清理可 close $peer 后重试"
+        continue
+      fi
+    fi
     [[ "$(term_liveness "$peer" "$repo" 2>/dev/null | cut -f1)" == "online" ]] || continue
     printf '%s\n' "$peer"
     return 0
