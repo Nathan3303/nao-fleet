@@ -1456,6 +1456,8 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - ✅ **T595-F 已合并 `256cfd0`**（PR #291 · Issue #290）· 发布 v0.37.3：**显示层** app tab 条 = `<角色> · <仓基键>`（`herdr-app do tab.rename --id`，失败只 warn 不影响 spawn），TUI 同串；两后端**同一构造点** `term_tab_label`（create / rename / converge 三处同源）。⑤ 真机实测：rename 后 `status`/`close` 仍可用（**关联键是 tab id，不读 name/where**）⇒ 不换实现。判据第 4 次被 QA 用变异打回（前缀匹配 ⇒ 空键仍全绿 = 零覆盖）⇒ 改**带期望键全串**（`rd-be · fx39-plain`）。波及面漏 `functions.txt` + `cases/32/39`（T589 R7 第二次现场）⇒ 改用 `grep -rln` 机械清单。顺带修 main 遗留：`cases/06` golden `files=71→72`（T600 合并时漏跑），并按 PM 裁决把该 golden 从「整行等值」改为「含 `files=72`」（解耦 app 窗口状态，理由入注释）。
 - ⏳ **④ 幂等已知缺陷 → T601**：`ensure` 同仓同角色重跑取新槽（`pm`→`pm2`），属 T595-A 回归（`_ensure_pick_num` 把本仓自己的活终端也当占用）；已拆 Issue #292，方向② dedupe 前置。本批**不含**未验证的 dedupe 代码。
 
+- ✅ **T601 已合并 `35495c8`**（PR #294 · Issue #292）· 发布 v0.37.4：`ensure` **幂等**（`_ensure_dedupe_name`：同仓基键 + 同角色 + `online` ⇒ 复用既有名；`--force` 旁路；**未动** `_ensure_pick_num`）+ **收敛式幂等**（tab 串不一致 ⇒ 与 spawn 同一确定性算法重算 tab id，幂等自愈）+ **P1 归属错位修复**（相位 2 `_spawn_try` 原传循环外残留 `$base_label`（末目标的）⇒ 多目标 ensure 把前面目标的 `nao.repo` 写成末目标仓基键；改传 `t_keys[$i]`）+ **升级窗口保护**（dedupe 前校验 label↔cwd 一致性，冲突 ⇒ 不 dedupe、另起、一行原因、不改别人 label）。判据承重双变异（有 fgcwd ⇒ 行为面红 5 条；无 fgcwd ⇒ 只有解释面红 1 条 ⇒ liveness 独力兜住行为面、兜不住解释面）。遗留 → T602。
+
 <a id="T596"></a>
 ## T596 · readme-rewrite（README 按 user-guide-writing 重写）
 
