@@ -712,9 +712,14 @@ t4_assert_contains "$(names_of)" "pm2" "⑰④c 新会话名 = pm2（槽位正�
 t4_assert_eq "$K17A" "$(app_field "$_mlc" nao_repo)" \
   "⑰④c⑥ 错标终端的 nao.repo **未被改写**（fleet 不动别人现场；错标留给用户按指路处置）"
 t4_assert_eq "1" "$(grep -c -- '--label "$TERM_APP_LABEL_REPO=' "$FLEET_SCRIPTS/fleet/lib/term-app.sh")" \
-  "⑰④c⑥b 归属 label 写入点唯一（app：仅 spawn 处一处 `--label nao.repo=`；常量定义行不算写入）"
-t4_assert_eq "0" "$(cat "$FLEET_SCRIPTS/fleet/lib/ensure.sh" "$FLEET_SCRIPTS/fleet/lib/status.sh" "$FLEET_SCRIPTS/fleet/lib/close.sh" 2>/dev/null | grep -c 'TERM_APP_LABEL_REPO=\|fleet_meta_write')" \
-  "⑰④c⑥b 业务模块零 label 写入（ensure/status/close 不得顺手改他人现场；herdr 侧写入点 = term-herdr spawn 的 fleet_meta_write，不在此列）"
+  "⑰④c⑥b-1 归属 label 写入点唯一（app：仅 spawn 处一处 --label nao.repo= 形态；常量定义行不算写入）"
+# ⑥b-2 按「**不许写**」口径（PM 2026-11-29 裁）：三个业务模块（ensure/status/close）里任何 label 写入形态
+#   计数 = 0 —— 覆盖「门面调用 + 字面量」这类合规外衣下的改写（QA 变异 C 正是这种写法）；
+#   读取点（_term_app_field … "$TERM_APP_LABEL_REPO"）天然不匹配；注释行剥除（防假阳性）。
+_w6b2="$(sed -e 's/^[[:space:]]*#.*$//' "$FLEET_SCRIPTS/fleet/lib/ensure.sh" "$FLEET_SCRIPTS/fleet/lib/status.sh" "$FLEET_SCRIPTS/fleet/lib/close.sh" \
+  | grep -icE '(set[[:space:]]+label|label[[:space:]]+set|--label|TERM_APP_LABEL_REPO=|fleet_meta_write)' || true)"
+t4_assert_eq "0" "$_w6b2" \
+  "⑰④c⑥b-2 业务模块零 label 写入（ensure/status/close：--label/set label/label set 任何形态都算，门面+字面量也躲不开）"
 t4_assert_contains "$APP_OUT$APP_ERR" "close pm" "⑰④c⑦ 指路在位：warn 点名 close pm（清理路径可执行）"
 
 # ⑤ 风险点：rename 之后 status / close 仍能找到（tab 匹配按 id，不靠 name）
