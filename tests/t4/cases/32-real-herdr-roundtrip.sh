@@ -183,10 +183,13 @@ t4_assert_ne "$CALLER_WS" "$WS_ID" "③ 放置键：新 workspace ≠ 调用方 
 t4_assert_eq "" "$(obj_for "$WS_JSON" label "$SESS")" \
   "③ 放置键：无 label=$SESS 的 workspace（不得取会话名作放置键）"
 TABS_JSON="$(json_rows tab list --workspace "$WS_ID")"
-TAB_PM="$(obj_for "$TABS_JSON" label "pm")"
-TAB_FE="$(obj_for "$TABS_JSON" label "rd-fe")"
-t4_assert_ne "" "$TAB_PM" "③ 布局 A：tab label = pm"
-t4_assert_ne "" "$TAB_FE" "③ 布局 A：tab label = rd-fe"
+# T595-F：tab 条 = `<名> · <仓基键>`，**全串比较**（期望键 = `repo`：$LAB/repo 非 git 仓 ⇒ slug=repo，同文件 :179 已断言）
+#   为什么不用前缀匹配：`pm · ` 这种空键也能过前缀 ⇒ 判据空转（QA 变异证伪过）。期望键在本用例内**已知**，就该写死。
+tab_by_name() { split_objs <<< "$TABS_JSON" | grep -F "\"label\":\"$2\"" | head -1; }
+TAB_PM="$(tab_by_name pm "pm · repo")"
+TAB_FE="$(tab_by_name rd-fe "rd-fe · repo")"
+t4_assert_contains "$(fld "$TAB_PM" label)" "pm · repo" "③ 布局 A：tab 条 = \`pm · repo\`（全串，T595-F 起）"
+t4_assert_contains "$(fld "$TAB_FE" label)" "rd-fe · repo" "③ 布局 A：tab 条 = \`rd-fe · repo\`（全串）"
 t4_assert_eq "1" "$(fldnum "$TAB_PM" pane_count)" "③ 布局 A：pm tab pane_count == 1（结构判据，非几何）"
 t4_assert_eq "1" "$(fldnum "$TAB_FE" pane_count)" "③ 布局 A：rd-fe tab pane_count == 1"
 t4_assert_ne "$(fld "$TAB_PM" tab_id)" "$(fld "$TAB_FE" tab_id)" "③ 布局 A：两角色各占一个 tab（tab_id 不同）"
