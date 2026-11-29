@@ -1453,6 +1453,9 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - ✅ **已合并 `6c53497`**（PR #280 · Issue #273）· 发布 v0.37.2：app 后端槽位占用改**全局**（`term_live_peer_names`，herdr 侧不并全局）· `name_taken` **只对这一种**让号重试（判据用信号不用 rc）· 零/部分 label 同名 ⇒ **fail-closed 拒绝 + 指路**（`_term_app_label_state`）· 槽位段保持 2..9（扩 99 属命名契约变更，另立）。设计 `design.md`（arch，方案 F 六条裁定）。
 - ✅ **T595-B 已交付**（PR #289 · 分支 `feat/595b-label-attribution`）：**归属由 `nao.repo` label 承载** —— spawn 一次写全 `nao.repo`（= 仓基键，≤16、禁绝对路径）/`nao.role`/`nao.slot`（app label · herdr sidecar `repo=`）· 归属裁决 `label → cwd → 名字(legacy)`，**冲突 ⇒ `unknown`**（不猜不误杀；label 在而 cwd 不可读 ⇒ 采信 label）· `status --json` 新增 `repoSource: label|cwd|conflict`（schema 仍 1）· 迁移**不回填**、`where` 禁入解析 · 仓基键由 `ensure` 相位 1 算定后传入（spawn 内零重算，`cases/28` C3④ 仍绿）· 用例 `cases/44` ⑯ 段 9 条（两仓并存双夹具 / 冲突 / legacy 不回归 / 三来源）。QA 9 条功能判据全过、全量 48/48。**已知边界**：冲突文本行只在健康终端出现（缺 hook 先落「集成缺失」分支）—— 本单刻意不扩，见 `docs/T595-multirepo-naming/impl-t595b.md`。
 
+- ✅ **T595-F 已合并 `256cfd0`**（PR #291 · Issue #290）· 发布 v0.37.3：**显示层** app tab 条 = `<角色> · <仓基键>`（`herdr-app do tab.rename --id`，失败只 warn 不影响 spawn），TUI 同串；两后端**同一构造点** `term_tab_label`（create / rename / converge 三处同源）。⑤ 真机实测：rename 后 `status`/`close` 仍可用（**关联键是 tab id，不读 name/where**）⇒ 不换实现。判据第 4 次被 QA 用变异打回（前缀匹配 ⇒ 空键仍全绿 = 零覆盖）⇒ 改**带期望键全串**（`rd-be · fx39-plain`）。波及面漏 `functions.txt` + `cases/32/39`（T589 R7 第二次现场）⇒ 改用 `grep -rln` 机械清单。顺带修 main 遗留：`cases/06` golden `files=71→72`（T600 合并时漏跑），并按 PM 裁决把该 golden 从「整行等值」改为「含 `files=72`」（解耦 app 窗口状态，理由入注释）。
+- ⏳ **④ 幂等已知缺陷 → T601**：`ensure` 同仓同角色重跑取新槽（`pm`→`pm2`），属 T595-A 回归（`_ensure_pick_num` 把本仓自己的活终端也当占用）；已拆 Issue #292，方向② dedupe 前置。本批**不含**未验证的 dedupe 代码。
+
 <a id="T596"></a>
 ## T596 · readme-rewrite（README 按 user-guide-writing 重写）
 
