@@ -158,8 +158,7 @@
 
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
-| **T595-B/F** | `rd-infra` | 多仓命名 B/F 步：label 承载归属（`nao.repo`/`role`/`slot`）+ app 里 `tab.rename` 显示
-  `pm · omarchy` | 进行中（B 步）+ 排队（F 步） |
+| **T601** | `rd-infra` | `ensure` 同仓同角色重跑取新槽（`pm`→`pm2`）—— T595-A 回归；方向② dedupe 前置（Issue #292） | 待派 |
 | **T583-C** | `pm` → `rd-infra` → `qa` | T581 C 批：红线重分类（pm 34→18 / 清单 44→38）+ 3 道闸（G1 计数 / G2 ADR 结构 / G3 release notes 编号）+ 补 `uiux-design.md` 清单 | 待派（B 批已合并） |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 

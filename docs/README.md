@@ -25,6 +25,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.37.3 | `docs/T595-multirepo-naming/release-notes-v0.37.3.md` | 2026-11-29 |
 | v0.37.2 | `docs/T595-multirepo-naming/release-notes-v0.37.2.md` | 2026-11-28 |
 | v0.37.1 | `docs/T589-criteria-check/release-notes-v0.37.1.md` | 2026-11-28 |
 | v0.37.0 | `docs/T594-rename/release-notes-v0.37.0.md` | 2026-11-27 |
