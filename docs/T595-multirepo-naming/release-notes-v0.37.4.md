@@ -1,6 +1,7 @@
 # v0.37.4 — 修一个会让「角色归属」写错的缺陷
 
-> 状态：**待核验**（npm 发布后由 PM 按唯一判据核验，回填本行）
+> 状态：**已核验**（2026-11-29 · `dist-tags.latest = 0.37.4` · `dist.integrity` 与本地 `git archive v0.37.4` + `npm pack` **逐字节一致**：
+> `sha512-kvrffvyuJ5wdNiAOtRrrIJ/Mn9f2JmbDYGv9KdHjfSPWhKQf0svzU9jTxA9b9cvCoeTSQgQ+oDZMIoTMA1uvlQ==` · 306,673 B / 77 文件）
 
 日期：2026-11-29 · 归属任务：**T601** · 类型：**PATCH（含已发布缺陷的修复）**
 
