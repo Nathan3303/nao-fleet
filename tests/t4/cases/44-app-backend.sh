@@ -707,8 +707,14 @@ t4_assert_eq "" "$(printf '%s' "$APP_OUT$APP_ERR" | grep -o '已在运行（终�
 t4_assert_contains "$APP_OUT$APP_ERR" "冲突" "⑰④c 给出一行原因（点名 label↔cwd 冲突，用户知道为什么又起了一个）"
 t4_assert_contains "$(names_of)" "pm2" "⑰④c 新会话名 = pm2（槽位正常分配）"
 # ⑥⑦ 并行开发红线（QA 临时探针固化 · T602）：不改别人现场 / 指路可执行
+#   ⑥ 本体是「读真值比对」（行为面：本轮 ensure 没改它）；它的**守卫面**由 ⑥b 机械断言钉住——
+#   否则「未来有人把 dedupe 改成顺手改回错标」这类回归，读真值断言单轮看不出（PM 2026-11-29 口径）。
 t4_assert_eq "$K17A" "$(app_field "$_mlc" nao_repo)" \
   "⑰④c⑥ 错标终端的 nao.repo **未被改写**（fleet 不动别人现场；错标留给用户按指路处置）"
+t4_assert_eq "1" "$(grep -c -- '--label "$TERM_APP_LABEL_REPO=' "$FLEET_SCRIPTS/fleet/lib/term-app.sh")" \
+  "⑰④c⑥b 归属 label 写入点唯一（app：仅 spawn 处一处 `--label nao.repo=`；常量定义行不算写入）"
+t4_assert_eq "0" "$(cat "$FLEET_SCRIPTS/fleet/lib/ensure.sh" "$FLEET_SCRIPTS/fleet/lib/status.sh" "$FLEET_SCRIPTS/fleet/lib/close.sh" 2>/dev/null | grep -c 'TERM_APP_LABEL_REPO=\|fleet_meta_write')" \
+  "⑰④c⑥b 业务模块零 label 写入（ensure/status/close 不得顺手改他人现场；herdr 侧写入点 = term-herdr spawn 的 fleet_meta_write，不在此列）"
 t4_assert_contains "$APP_OUT$APP_ERR" "close pm" "⑰④c⑦ 指路在位：warn 点名 close pm（清理路径可执行）"
 
 # ⑤ 风险点：rename 之后 status / close 仍能找到（tab 匹配按 id，不靠 name）
