@@ -774,6 +774,18 @@ _term_app_spawn() {  # <name> <inner> <repo> [force] <label> [group] [task] [rep
 #   （实测：hc name / OSC title / label 都不参与渲染；默认串 = `<agent> · <space>`）。
 #   失败**只 warn**：显示缺陷不影响终端可用性，也不改 spawn 成败（判据 3）。
 
+# T601 判据2：按**名字**收敛 tab 条到期望串（dedupe/判重命中 same 时用；幂等 —— 同名重复 rename 无副作用）。
+#   tab id 不读回（app 无 tab.info）：与 spawn 同一确定性算法 `_term_app_mint_tab(space, name)` 重算。
+#   串一致时也发 rename：自愈被外部改过的串；herdr-app 不可用 ⇒ warn-only（与 spawn 路径同一降级口径）。
+_term_app_tab_converge_name() {  # <name> <label> → 0 已收敛 / 1 无法收敛（已 warn 或静默跳过）
+  local name="${1-}" lbl="${2-}" sp tb
+  [[ -n "$name" && -n "$lbl" ]] || return 1
+  sp="$(_term_facts 2>/dev/null | awk -F'\t' -v n="$name" '$1==n {print $12; exit}')"
+  [[ -n "$sp" && "$sp" != "-" ]] || return 1
+  tb="$(_term_app_mint_tab "$sp" "$name")"
+  _term_app_tab_rename "$tb" "$lbl"
+}
+
 _term_app_tab_rename() {  # <tab_id> <label> → 0 已改名 / 1 失败（已 warn）
   local tid="${1-}" lbl="${2-}" out=""
   [[ -n "$tid" && -n "$lbl" ]] || return 1

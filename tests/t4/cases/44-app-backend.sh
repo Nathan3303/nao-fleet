@@ -647,8 +647,65 @@ t4_assert_eq "0" "$APP_RC" "⑰① 仓 A：ensure pm rc=0（tab 改名失败也�
 t4_assert_contains "$(tab_log)" -- "--name pm · $K17A" "⑰① tab 条 =「pm · 仓基键」（argv 级）"
 run_app ensure "pm@$R17B"
 t4_assert_contains "$(tab_log)" -- "--name pm2 · $K17B" "⑰② 同名不同仓可区分：pm · A vs pm2 · B"
-# ④ 幂等：**不在本单范围** —— ensure 同仓重跑不幂等（取新槽位 pm→pm2）属 T595-A 回归，见 **#292 / T601**。
-#   本单（显示层）不写断言，也不带未验证代码；T601 修好后由它在 `cases/44` 或新用例里钉住。
+# ④ 幂等（T601 · Issue #292 · PM 裁决方向② dedupe 前置）：同仓同角色重跑 ⇒ 复用（effect=0），不取新槽
+#   注意：hc-double 的字段文件**无尾换行** ⇒ 名字列举必须逐行 printf（粘连串会让 grep -x 假红）
+names_of() { for a in $(app_addrs); do printf '%s\n' "$(app_field "$a" name)"; done; }
+app_reset
+R17C="$T4_CACHE_DIR/lab44-t17c-$$"; mkdir -p "$R17C"
+K17C="$(bash -c 'source "$1/.agents/scripts/fleet/lib/core.sh" 2>/dev/null; source "$1/.agents/scripts/fleet/lib/manifest.sh" 2>/dev/null; place_key_label "$2"' _ "$LAB" "$R17C")"
+run_app ensure "pm@$R17C"
+t4_assert_eq "0" "$APP_RC" "⑰④ 首次 ensure pm rc=0"
+t4_assert_eq "pm" "$(names_of | tail -1)" "⑰④ 首次：终端名 = pm（现场已清 ⇒ 槽位 1）"
+_n4="$(app_addrs | grep -c . || true)"
+: > "$T4_HERDR_APP_LOG"
+run_app ensure "pm@$R17C"
+t4_assert_eq "0" "$APP_RC" "⑰④ 重跑 rc=0（纯跳过也是 0，不报失败）"
+t4_assert_eq "$_n4" "$(app_addrs | grep -c . || true)" "⑰④ effect=0：不新建终端"
+t4_assert_eq "" "$(names_of | grep -x 'pm2')" "⑰④ 名字不变：**不出现 pm2**（dedupe 命中 ⇒ 复用既有会话）"
+t4_assert_contains "$APP_OUT$APP_ERR" "已在运行" "⑰④ 输出「已在运行 ⇒ 跳过」"
+t4_assert_contains "$(tab_log)" "--name pm · $K17C" "⑰④ tab 条仍收敛到期望串（幂等；被外部改过也能自愈）"
+# ④b 双目标各归各仓：同一条 ensure 两个不同仓 ⇒ 两终端的 nao.repo 各是各的仓基键
+#   （修「_spawn_try 拿到的是末目标 base_label」错位：修前 pm 也会被写成 K17B）
+app_reset
+: > "$T4_HERDR_APP_LOG"
+run_app ensure "pm@$R17A" "qa@$R17B"
+t4_assert_eq "0" "$APP_RC" "⑰④b 双目标 ensure rc=0"
+t4_assert_eq "$K17A" "$(for a in $(app_addrs); do n="$(app_field "$a" name)"; [[ "$n" == pm* ]] && printf '%s' "$(app_field "$a" nao_repo)" && break; done)" \
+  "⑰④b pm 的 nao.repo = 仓 A 基键（不是末目标的）"
+t4_assert_eq "$K17B" "$(for a in $(app_addrs); do n="$(app_field "$a" name)"; [[ "$n" == qa* ]] && printf '%s' "$(app_field "$a" nao_repo)" && break; done)" \
+  "⑰④b qa 的 nao.repo = 仓 B 基键"
+# ④n 负控（判据非空转）：删掉 dedupe 调用 ⇒ 同一重跑必变 pm2（还原 = 用回原副本）
+MUTD="$T4_CACHE_DIR/lab44-mut-$$"
+mkdir -p "$MUTD" && cp -r "$LAB/.agents" "$MUTD/.agents"
+python3 - "$MUTD/.agents/scripts/fleet/lib/ensure.sh" <<'PYMUT'
+import sys
+p=sys.argv[1]; s=open(p).read()
+old='_dd="$(_ensure_dedupe_name "$base_label" "$NAME" "$repo" || true)"'
+assert old in s
+open(p,'w').write(s.replace(old, '_dd=""', 1))
+PYMUT
+_n4n="$(app_addrs | grep -c . || true)"
+BE_FLEET_SCRIPT="$MUTD/.agents/scripts/nao-fleet.sh" run_app ensure "pm@$R17A"
+t4_assert_eq "$((_n4n + 1))" "$(app_addrs | grep -c . || true)" \
+  "⑰④n 负控：删 dedupe 调用 ⇒ 重跑必新建（+1 个终端；判据承重）"
+t4_assert_contains "$(names_of)" "pm2" "⑰④n 负控：新终端名 = pm2（用回原副本即复绿）"
+# ④c 升级窗口保护（PM 第五处判据）：nao.repo=A 但 cwd=B（v0.37.3 批量错标形态）
+#   ⇒ ensure @A **不得**说「已在运行」：不 dedupe、另起新会话、一行原因
+app_reset
+run_app ensure "pm@$R17B"          # 先造一个真在 B 仓的 pm
+_mlc="$(app_addrs | head -1)"      # 它的 nao.repo 会被手工改成 A ⇒ 模拟 v0.37.3 错标
+printf '%s' "$K17A" > "$BE_APP_STATE/t/$_mlc/nao_repo"
+printf '%s' "$R17A" > "$BE_APP_STATE/t/$_mlc/fgcwd"   # 前台 cwd 在 A ⇒ term_liveness 的仓过滤**放行**
+                                                       # ⇒ 只有显式 label↔cwd 校验能拦（判据真正承重）
+_n4c="$(app_addrs | grep -c . || true)"
+run_app ensure "pm@$R17A"
+t4_assert_eq "0" "$APP_RC" "⑰④c 错标终端在场：ensure rc=0（另起而非跳过）"
+t4_assert_eq "$((_n4c + 1))" "$(app_addrs | grep -c . || true)" \
+  "⑰④c **另起新会话**（+1；dedupe 不吃错标终端 ⇒ 不固化错误归属）"
+t4_assert_eq "" "$(printf '%s' "$APP_OUT$APP_ERR" | grep -o '已在运行（终端 name + status 事实命中）' | head -1 || true)" \
+  "⑰④c 不输出「已在运行」（错标 ≠ 本仓既有）"
+t4_assert_contains "$APP_OUT$APP_ERR" "冲突" "⑰④c 给出一行原因（点名 label↔cwd 冲突，用户知道为什么又起了一个）"
+t4_assert_contains "$(names_of)" "pm2" "⑰④c 新会话名 = pm2（槽位正常分配）"
 
 # ⑤ 风险点：rename 之后 status / close 仍能找到（tab 匹配按 id，不靠 name）
 run_app status
