@@ -706,6 +706,10 @@ t4_assert_eq "" "$(printf '%s' "$APP_OUT$APP_ERR" | grep -o '已在运行（终�
   "⑰④c 不输出「已在运行」（错标 ≠ 本仓既有）"
 t4_assert_contains "$APP_OUT$APP_ERR" "冲突" "⑰④c 给出一行原因（点名 label↔cwd 冲突，用户知道为什么又起了一个）"
 t4_assert_contains "$(names_of)" "pm2" "⑰④c 新会话名 = pm2（槽位正常分配）"
+# ⑥⑦ 并行开发红线（QA 临时探针固化 · T602）：不改别人现场 / 指路可执行
+t4_assert_eq "$K17A" "$(app_field "$_mlc" nao_repo)" \
+  "⑰④c⑥ 错标终端的 nao.repo **未被改写**（fleet 不动别人现场；错标留给用户按指路处置）"
+t4_assert_contains "$APP_OUT$APP_ERR" "close pm" "⑰④c⑦ 指路在位：warn 点名 close pm（清理路径可执行）"
 
 # ⑤ 风险点：rename 之后 status / close 仍能找到（tab 匹配按 id，不靠 name）
 run_app status
