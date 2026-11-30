@@ -1,6 +1,7 @@
 # v0.38.0 — 规则不再靠记忆，环境不再靠手工
 
-> 状态：**待核验**（发布后按 registry 实测回填：`dist-tags.latest` + `dist.integrity` 全文 + tarball 字节数）
+> 状态：**已核验**（2026-11-30 · `dist-tags.latest = 0.38.0` · `dist.integrity` 与本地 `git archive v0.38.0` + `npm pack` **逐字节一致**：
+> `sha512-7Q9xXuAt/crMJr0Co4QOWDpEVcnSFHmTPncTN15BSQJAZNzuokKVP0rGP4kZSipEo5TBkib1mR8bspoEizyr/g==` · 316,915 B / 78 文件）
 
 日期：2026-11-30 · 归属任务：**T604**（本版含 T583-C / T603 / T604 三批）· 类型：**MINOR（新增能力 + 行为变更）**
 

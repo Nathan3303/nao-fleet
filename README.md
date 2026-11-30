@@ -88,6 +88,8 @@ cd 你的项目
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
 
+命令记不全没关系：`nao-fleet.sh -h` 只列一级命令（每条一句话），`nao-fleet.sh <命令> -h` 给出该命令的用法与可直接粘贴的示例（例如 `nao-fleet.sh logs -h`）。
+
 会话名形如 `pm`、`qa2`、`rd-be`：重名时自动加数字后缀，`>9` 直接报错。**名字里不含仓库位置**——绑定单位是 herdr workspace（herdr 里的工作空间，一个仓一个）。
 
 **TUI 形态下**两个仓各跑各的、不撞车。**桌面 app 形态（`NAO_TERMINAL=app`）终端名字全局唯一**，两个仓同时起同名角色会报 `name_taken`，需要给第二个仓让号（`pm2`…）。跨仓发消息时用会话 id，不要用名字。

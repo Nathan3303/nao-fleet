@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# =============================================================================
+# fleet/lib/help.sh — T605 · 帮助分级（顶层命令表 + 各命令自篇）
+#
+#   顶层 `-h` = 命令表（7 个一级命令各 1 行）+ 用法 1 行 + 示例 3 行 + 退出码 + 前提指针；
+#   `<命令> -h` / `<命令> --help` = 该命令自篇（描述 + 用法 + 示例 + 该命令独有的说明/注意）。
+#   文案源 = docs/T605-help-tiered/help-copy.md（PM 交付物，**逐字**落地；勿在此自拟措辞）。
+#
+# 单一事实（AC6 · 三处同读，禁第二份命令清单）：
+#   ① 顶层展示 = fleet_help_top 由 FLEET_COMMANDS + FLEET_CMD_DESC **生成**（顶层不硬编码命令行）；
+#   ② 解析分派 = nao-fleet.sh 的解析循环按 FLEET_COMMANDS 成员判定（不再逐个 `case <命令>)` 硬编码）；
+#   ③ 用例断言 = tests/t4/cases/62 用 `source fleet/lib/help.sh` 读同一数组比对输出。
+#   ⇒ 命令只在 FLEET_COMMANDS 加一项：漏写 FLEET_CMD_DESC ⇒ 顶层该行描述为空（62 必红）；
+#     漏写 fleet_help_cmd 分支 ⇒ `<命令> -h` rc=1（62 必红）。
+#
+# 「一句话作用」的单一来源 = FLEET_CMD_DESC（PM 2026-11-30 裁：取**顶层那句**，短句表格友好）：
+#   顶层表那一行与子篇首行**都从它渲染** ⇒ 措辞结构性不可能漂移（PRD §五/§九）。
+#
+# 帮助打印零副作用：纯 printf / heredoc —— 不探测端点、不读环境、不写盘、不建会话。
+# 行数口径（tests/t4/cases/62）：渲染行数用 `awk 'END{print NR}'`；上限 顶层 ≤25 / 子命令 ≤20。
+# =============================================================================
+
+# 一级命令唯一清单（顺序 = 顶层展示顺序）。新增命令 = 这里 + FLEET_CMD_DESC + fleet_help_cmd 三处。
+FLEET_COMMANDS=(check status ensure close logs cleanup session-start)
+
+# 各命令「一句话作用」= 顶层表那一行 = 该命令自篇首行的破折号后文字（同源渲染）
+declare -A FLEET_CMD_DESC=(
+  [check]='静态体检：配置、角色卡、交叉引用、端前提（不改任何东西）'
+  [status]='角色的会话是否在线 / 忙闲 / 归属哪个仓（可机读）'
+  [ensure]='拉起角色会话（可指定目标仓、模型、任务、自定义卡）'
+  [close]='回收已完成的会话（含忙闲与台账闸门）'
+  [logs]='查看与清理会话记录（不建会话、不调后端）'
+  [cleanup]='拆掉专用 herdr session（stop + delete）'
+  [session-start]='起专用 herdr session 的 server'
+)
+
+# 用法错误提示的统一指路句（顶层用法行与 guard 文案共用同一措辞；改这里即改全）
+FLEET_HELP_HINT='加 -h 看该命令的用法与示例'
+
+# 顶层帮助（≤25 行；命令行由 FLEET_COMMANDS 生成，不硬编码）
+fleet_help_top() {
+  cat <<'EOF'
+nao-fleet.sh — 按角色拉起与管理 pi 会话（nao 团队工具箱）
+
+用法
+  nao-fleet.sh <命令> [参数]        加 -h 看该命令的用法与示例
+
+命令
+EOF
+  local c
+  for c in "${FLEET_COMMANDS[@]}"; do
+    printf '  %-15s%s\n' "$c" "${FLEET_CMD_DESC[$c]:-}"
+  done
+  cat <<'EOF'
+
+示例
+  nao-fleet.sh ensure qa
+  nao-fleet.sh ensure qa@main
+  nao-fleet.sh logs qa
+
+退出码
+  0 成功 · 1 已执行但失败 · 2 用法守卫 · 3 前提不满足（命令未执行）
+
+详细前提（herdr / pi 版本、后端形态取值）与环境变量：README「前置环境」· docs/INSTALL.md
+EOF
+}
+
+# 子命令自篇（≤20 行）：未登记的命令 ⇒ rc=1（顶层清单有、帮助缺 ⇒ 调用方 fail loud）
+fleet_help_cmd() {
+  local c="${1:-}"
+  # 成员判定读 FLEET_COMMANDS（与顶层表/解析分派同一事实；此处**不得**再写一份命令名清单）
+  [[ " ${FLEET_COMMANDS[*]} " == *" $c "* ]] || return 1
+  # 描述行由 FLEET_CMD_DESC 生成 ⇒ 顶层那一行与自篇首行**结构上不可能漂移**（PRD §五/§九）
+  printf 'nao-fleet.sh %s — %s\n' "$c" "${FLEET_CMD_DESC[$c]:-}"
+  case "$c" in
+  check) cat <<'EOF'
+
+用法
+  nao-fleet.sh check [--strict] [-v]
+
+  --strict  警告也当作失败
+  -v        展开完整报告（默认只打 2–3 行摘要）
+
+示例
+  nao-fleet.sh check
+  nao-fleet.sh check --strict -v
+
+注意
+  失败时始终展开，不需要 -v；退出码 0 = 通过（有警告仍为 0）。
+EOF
+    ;;
+  status) cat <<'EOF'
+
+用法
+  nao-fleet.sh status [--json]
+
+  --json  机读输出（schema:1）；文本输出逐字不变，另出 JSON
+
+示例
+  nao-fleet.sh status
+  nao-fleet.sh status --json
+
+注意
+  在线判定只取结构化事实（pane 标签 + agent 状态），不读终端标题。
+  证据异常（残留 / 归属不可判定）会单列，不会当成「未运行」。
+EOF
+    ;;
+  ensure) cat <<'EOF'
+
+用法
+  nao-fleet.sh ensure <别名>[@<仓>] [更多...]        可一次给多个目标
+  nao-fleet.sh ensure --task <编号> <别名>           任务派生：名字 <别名>[N]，任务号只进元数据
+  nao-fleet.sh ensure -m <模型> <别名>...            显式模型（须命中白名单）
+  nao-fleet.sh ensure --card <卡路径> [--as <名>]    下游仓自定义角色（一次性）
+  常用开关：--force（忽略「已在运行」判重）· --trust-project（本次启动带免确认）
+  --trust-project 等价环境变量 NAO_TRUST_NEW_REPO=1（只影响本次 spawn，不写持久配置）
+
+示例
+  nao-fleet.sh ensure qa
+  nao-fleet.sh ensure --task T605 rd-infra
+  nao-fleet.sh ensure pm@main qa@/path/to/repo
+
+说明
+  幂等：同仓同角色已在运行 ⇒ 跳过（--force 越）。
+  @<仓> 只选目标仓，不进会话名；会话名契约 = <角色>[槽位 2..9]。
+  目标解析为 pm 时，就绪后会投递一条「机制包版本自检」提示（NAO_UPDATE_ON_ENSURE=0 关闭）。
+EOF
+    ;;
+  close) cat <<'EOF'
+
+用法
+  nao-fleet.sh close <别名|派生会话名> [--task <编号>] [--force]
+
+  --task    按任务匹配（同角色跑多个任务时用）
+  --force   跳过闸门（在跑 turn / 台账未推进 / 忙闲）
+
+示例
+  nao-fleet.sh close qa
+  nao-fleet.sh close --task T605 rd-infra
+  nao-fleet.sh close --force qa
+
+注意
+  默认 fail-closed：忙闲、在跑 turn、台账未推进都**拒绝**，force 才越。
+  回收的是「程序已退出、终端还在」的会话；程序仍在跑时不回收。
+  常驻不在而其派生在场 ⇒ 判歧义拒绝，先收派生。
+EOF
+    ;;
+  logs) cat <<'EOF'
+
+用法
+  nao-fleet.sh logs <角色> [--task <编号>] [--raw|--list|--purge [--days N]]
+
+  默认     按 turn 摘要：用户首行 + 回复首行 + 工具名
+  --raw    原样输出
+  --list   列出该角色 / 该仓的记录文件
+  --purge  按结果分级清理：正常 24h、异常 7 天；--days N 统一保质期
+
+示例
+  nao-fleet.sh logs qa --list
+  nao-fleet.sh logs qa --raw
+  nao-fleet.sh logs qa --purge --days 3
+
+注意
+  记录按仓分目录存放；没有记录时打印一行提示且退出码 0（不是错误）。
+EOF
+    ;;
+  cleanup) cat <<'EOF'
+
+用法
+  nao-fleet.sh cleanup --session <名>
+
+示例
+  nao-fleet.sh cleanup --session nao-fleet
+  nao-fleet.sh close --task T605 qa && nao-fleet.sh cleanup --session nao-fleet
+
+注意
+  --session 必填且不能是 default；判的是效果（stop 非幂等），不看返回码。
+  旧 tmux 时代的 -S 已移除：任一子命令带 -S 会退出 2 并指路 --session。
+EOF
+    ;;
+  session-start) cat <<'EOF'
+
+用法
+  nao-fleet.sh session-start --session <名>
+
+示例
+  nao-fleet.sh session-start --session nao-fleet
+  NAO_HERDR_READY_TIMEOUT_MS=10000 nao-fleet.sh session-start --session nao-fleet
+
+注意
+  --session 必填且不能是 default；起 server 前会清宿主终端句柄并枚举清后端相关变量。
+  就绪最长等 5s（NAO_HERDR_READY_TIMEOUT_MS 可调），超时直接失败并说明。
+  起好后在它的 pane 内跑 ensure / status / close / cleanup。
+EOF
+    ;;
+  *) return 1 ;;
+  esac
+}

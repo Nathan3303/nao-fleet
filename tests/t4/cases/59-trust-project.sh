@@ -5,7 +5,7 @@
 #   背景：T584 已在就绪门超时时点名该提示；本开关让无人值守能自己过门，且**不写任何持久配置**。
 #
 # 判据（argv 级，不看 rc 了事）：
-#   ① `--help` 同时写明 `--trust-project` 与 `NAO_TRUST_NEW_REPO`
+#   ① `ensure -h`（T605 改判；非顶层 `--help`）同时写明 `--trust-project` 与 `NAO_TRUST_NEW_REPO`
 #   ② 带 `--trust-project` ⇒ 交给后端的 `exec pi …` 命令串含 `--approve`（恰 1 处）
 #   ③ **不带** ⇒ 不含（默认不开，负控）
 #   ④ `NAO_TRUST_NEW_REPO=1` ⇒ 含 1 处（等价开关）
@@ -82,8 +82,11 @@ t4_assert_eq "1" "$([ -d "$CHILD_HOME59" ] && echo 1 || echo 0)" \
 SNAP_BEFORE="$(snap59)"
 
 # ---------------------------------------------------------------- ① help
-t4_assert_contains "$(bash "$FLEET" --help 2>&1 || true)" "--trust-project" "① --help 写明 --trust-project"
-t4_assert_contains "$(bash "$FLEET" --help 2>&1 || true)" "NAO_TRUST_NEW_REPO" "① --help 写明等价环境变量 NAO_TRUST_NEW_REPO"
+# T605（帮助分级 · PRD #307 §七 AC5 改判）：`--trust-project` 是 ensure 专属 ⇒ 广告面**改判到 `ensure -h`**；
+#   顶层 `-h` 只列一级命令（不出现参数细节），故同时断言顶层**不含**该开关（推翻旧 AC）。
+t4_assert_contains "$(bash "$FLEET" ensure -h 2>&1 || true)" "--trust-project" "① ensure -h 写明 --trust-project（T605 改判）"
+t4_assert_contains "$(bash "$FLEET" ensure -h 2>&1 || true)" "NAO_TRUST_NEW_REPO" "① ensure -h 写明等价环境变量 NAO_TRUST_NEW_REPO（T605 改判）"
+t4_assert_not_contains "$(bash "$FLEET" --help 2>&1 || true)" "--trust-project" "① 顶层 --help **不含** --trust-project（T605 改判：参数细节下沉）"
 
 # ---------------------------------------------------------------- ② 带 flag ⇒ argv 含 --approve
 mk_repo r1; reset_log

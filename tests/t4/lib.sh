@@ -278,6 +278,17 @@ t4_blocked() {
 t4_assert_eq()   { [ "$1" = "$2" ] && t4_ok "$3" || t4_bad "$3（期望=$1 实际=$2）"; }
 t4_assert_ne()   { [ "$1" != "$2" ] && t4_ok "$3" || t4_bad "$3（不应等于 $1）"; }
 t4_assert_ge()   { [ "$2" -ge "$1" ] 2>/dev/null && t4_ok "$3" || t4_bad "$3（期望>= $1 实际=$2）"; }
+# T605：上限类断言（≤）。旧基元只有 ≥ ⇒「行数 ≤ N」无处表达（只能反写，消息里看不到 actual/cap）。
+#   签名与 ≥ 对称：<cap> <actual> <描述>；消息恒打印 actual/cap/over（防「砍成 1 行也过」的反向空转）。
+t4_assert_le() { # <cap> <actual> <desc>
+  local cap="$1" actual="$2" over=0
+  [ "$actual" -gt "$cap" ] 2>/dev/null && over=$(( actual - cap ))
+  if [ "$actual" -le "$cap" ] 2>/dev/null; then
+    t4_ok "$3（actual=$actual cap=$cap over=$over）"
+  else
+    t4_bad "$3（actual=$actual cap=$cap over=$over）"
+  fi
+}
 # 断言实现注意：printf 经**管道**送给 grep -q 在大输入 + 早退时会触发 SIGPIPE，pipefail 下把**命中**判成 FAIL
 # （实测 case16 读 16KB 协议文件 ~10% 假 FAIL = T534-O2 根因）。改用 here-string：grep 读临时文件，无上游写者被中断。
 t4_assert_contains()     { grep -qF -- "$2" <<< "$1" && t4_ok "$3" || t4_bad "$3（未包含: $2）"; }
