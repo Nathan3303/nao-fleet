@@ -6,25 +6,25 @@
 ## 一、分母与取数命令（唯一口径，不写死数字）
 
 ```bash
-# 分母 A（覆盖率用）：卡内标题含「硬性红线｜铁律｜不变量｜底线」的 ## 段内 bullet 行
-python3 - <<'PY2'
-import re,pathlib
-tot=0
-for p in sorted(pathlib.Path('.agents/prompts').glob('*.md')):
-    insec=False; n=0
-    for l in p.read_text().split('\n'):
-        if re.match(r'^##\s', l):
-            insec = bool(re.search(r'硬性红线|铁律|不变量|底线', l)); continue
-        if insec and re.match(r'^-\s+\S', l): n+=1
-    tot+=n; print(f'{p.name:26} {n}')
-print('合计', tot)
-PY2
+# 分母 A（覆盖率用，唯一口径）：段头【先剥括号】后含四词的 ## 段内 bullet 行
+for f in .agents/prompts/*.md; do
+  awk -v F="$f" '
+    /^## /{ t=$0; gsub(/（[^）]*）/,"",t); on=(t ~ /硬性红线|铁律|不变量|底线/) ? 1 : 0; next }
+    on && /^- /{ c++ }
+    END{ printf "%s %d\n", F, c+0 }' "$f"
+done | awk '{s+=$2; print} END{print "TOTAL", s}'
 
 # 分母 B（参考清单类载体，不计入覆盖率）：各清单「硬性红线」段的 `- [ ]` 条目
-for f in .agents/checklists/*.md; do awk '/^## .*红线/{s=1;next} s&&/^## /{s=0} s&&/^- \[ \]/{n++} END{if(n)printf "%s %d\n", FILENAME, n}' "$f"; done
 ```
 
-**快照（2026-11-30 实测，数字随内容漂，以命令为准）**：分母 A = **34**（arch 3 / rd-be 3 / rd-fe 6 / infra 2 / pm 5 / qa 8 / uiux 7；QA 口径曾报 38，差异在 arch 段头归属，**以命令为准**并请 QA 复核）· 分母 B = **73**（12/18/6/9/19/9，段头声明与实际逐卡一致）。
+**快照（2026-11-30 实测，数字随内容漂，以命令为准）**：分母 A = **34**（arch 3 / rd-be 3 / rd-fe 6 / infra 2 / pm 5 / qa 8 / uiux 7）· 分母 B = **73**（12/18/6/9/19/9，段头声明与实际逐卡一致）。QA 曾报 38 已作废（根因：其正则未剥括号，命中 arch `## 二、角色边界（零代码红线）` 的 4 条）。
+
+### 已知未覆盖面（显式登记，**不计入** AC2 的 100%）
+
+- 卡内**非红线类段**（角色边界 / 职责边界 / 纪律 / 调研边界 / 不许碰 / 无人值守）中语义同为「行为不变量」的 bullet，本批**不逐条标注**。
+- 原因：语义判定不可机判（同一段里既有不变量也有说明性条款），且数量随内容漂。
+- 起点命令（只作人工复核的起点，**不作断言**）：`grep -nE '^## .*(边界|纪律|不许碰|无人值守)' .agents/prompts/*.md`
+- 转下一批条件：先人工逐段确认「该段是否全为不变量」⇒ 是则整段纳入分母；否则拆条。
 
 ## 二、分母 A（覆盖率分母 · 34 条，须逐条标注 `载体:`）
 
