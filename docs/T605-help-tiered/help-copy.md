@@ -147,6 +147,7 @@ nao-fleet.sh cleanup — 拆掉专用 herdr session（stop + delete）
 
 示例
   nao-fleet.sh cleanup --session nao-fleet
+  nao-fleet.sh close --task T605 qa && nao-fleet.sh cleanup --session nao-fleet
 
 注意
   --session 必填且不能是 default；判的是效果（stop 非幂等），不看返回码。
@@ -163,6 +164,7 @@ nao-fleet.sh session-start — 起专用 herdr session 的 server
 
 示例
   nao-fleet.sh session-start --session nao-fleet
+  NAO_HERDR_READY_TIMEOUT_MS=10000 nao-fleet.sh session-start --session nao-fleet
 
 注意
   --session 必填且不能是 default；起 server 前会清宿主终端句柄并枚举清后端相关变量。
