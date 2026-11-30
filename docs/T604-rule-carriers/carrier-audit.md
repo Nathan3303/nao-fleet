@@ -67,6 +67,36 @@ done | awk '{s+=$2; print} END{print "TOTAL", s}'
 - `.agents/prompts/uiux-designer.md:68` · [ ] 缺工具 / 缺实例就报阻塞、挂起任务（应走 §四 降级阶梯）？ · **载体: 清单**
 - `.agents/prompts/uiux-designer.md:69` · [ ] 报告/卡/回执含绝对家目录路径、token、真实实例 URL？ · **载体: 清单**
 - `.agents/prompts/uiux-designer.md:70` · [ ] 未回执 PM 就结束（§五）？ · **载体: 卡**
+### 载体强度注释（QA 2026-11-30 独立复核细化 · **禁**再简化成「闸 = 0」）
+
+- **0 条**能判违规的**完整**机械闸。
+- **1 条局部闸**：`cases/16` 的 `/home/<user>` 扫描只覆盖 `.agents/templates/pi-subagents/README.md` + 2 个模板文件，而规则面是「报告 / 卡 / 回执」⇒ 对应 `uiux-designer.md` 的敏感值那条，**局部成立、非全闸**。
+- **2 处文本在位断言**（只证「这句话还在」，不判行为）：`cases/42` 断言 uiux 卡含「灰模先行」与「屏幕角色句」两句模板（命中卡 §三 交付物 L37，非红线 bullet L67）；`cases/42` 断言 `checklists/qa.md` 视觉验收四判据小节恰 4 条。
+- ⇒ 正确表述 = **「34 条红线里 0 条有完整机械闸，1 条有局部闸，2 条有文本在位断言」**；`闸:<case>` 标注形态**真仓 0 实例**（域内合法但未使用，由 `cases/61` 用夹具覆盖）。
+
+### 分类规则与复算命令（可全量复核，非抽样）
+
+```bash
+# 规则：取 bullet 文本按非字母数字/中文边界切词，保留长度 ≥3 的 token（前 6 个）；
+#       与该角色清单文件按「子串命中」比对，命中 ≥2 个 token ⇒ 清单，否则 卡；有完整机械闸才写 闸:<case>。
+python3 - <<'PY2'
+import re,pathlib
+M={'architecture-designer':'architecture-designer','backend-developer':'rd-be','frontend-developer':'rd-fe',
+   'infra-engineer':'rd-infra','product-manager':'pm','test-engineer':'qa','uiux-designer':'uiux-designer'}
+for p in sorted(pathlib.Path('.agents/prompts').glob('*.md')):
+    cl=(pathlib.Path('.agents/checklists')/f'{M[p.stem]}.md')
+    txt=cl.read_text() if cl.exists() else ''
+    on=False
+    for i,l in enumerate(p.read_text().split('\n'),1):
+        if l.startswith('## '):
+            on=bool(re.search(r'硬性红线|铁律|不变量|底线',re.sub(r'（[^）]*）','',l))); continue
+        if not(on and l.startswith('- ')): continue
+        toks=[w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9_-]+',re.sub(r'[*（）()【】「」/]',' ',l)) if len(w)>=3][:6]
+        hits=[t for t in toks if t in txt]
+        print(f'{p.name}:{i}', '清单' if len(hits)>=2 else '卡', hits[:2])
+PY2
+```
+
 ## 三、分母 B（参考清单类载体 · 73 条，不计入覆盖率）
 
 分卡统计
