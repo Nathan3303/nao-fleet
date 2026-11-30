@@ -1443,7 +1443,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T606"></a>
 ## T606 · assertion-witness（判据类用例须带「位置/形态」正控）
 
-- ✅ **已合并（PR #310 · Issue [#309](https://github.com/Nathan3303/nao-fleet/issues/309) · 2026-11-30 · `git log --grep 606` 可定位）**：
+- ✅ **已合并（PR #310 · 合并提交 `dd4b218` · Issue [#309](https://github.com/Nathan3303/nao-fleet/issues/309) · 2026-11-30）**：
 - **问题**：同一类病在 3 个任务里复发 —— **断言写成像在测、实际测的是空气**（T604 词界负控放行首、T605 快照 `$LAB` 但运行在 `$T4_ROOT`、T605 枚举表不含 `--list`）。`qa.md` 原有「断言作用域」「变异自证」两项都**不要求「判据能看见目标」**。
 - **结果（docs-only · 2 文件 +8/−1）**：`qa.md`「复核『可执行性』核对」加第 5 项（51→57 行）· `rd-infra.md:38` 一行触发式指针（不含定义句）。
 - **规则三次收敛（同一处越改越硬）**：
@@ -1461,7 +1461,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T605"></a>
 ## T605 · help-tiered（帮助分级：顶层只列一级命令 + 子命令 `-h` 各成篇）
 
-- ✅ **已合并（PR #308 · Issue [#307](https://github.com/Nathan3303/nao-fleet/issues/307) · 2026-11-30 · `git log --grep T605` 可定位）**：
+- ✅ **已合并（PR #308 · 合并提交 `9c4c505` · Issue [#307](https://github.com/Nathan3303/nao-fleet/issues/307) · 2026-11-30）**：
 - **问题**：`-h` 一次倒出 **104 行**（运行前提 + 退出码 + 7 个命令全部用法），而 `ensure -h` / `logs -h` 与顶层**逐字相同** ⇒ 7 个命令没有一句属于自己的帮助。
 - **结果**：顶层 **23 行**（7 命令各 1 行 + 用法 + 3 示例 + 退出码四码齐 + 前提指针）；7 篇子命令 **14/14/19/17/17/12/13 行**（各 ≤20），每篇 = 描述 + 用法 + ≥2 可粘贴示例 + 说明/注意。8 篇与 PM 文案 `help-copy.md` **逐字节一致**。
 - **单一事实（AC6）**：新增 `fleet/lib/help.sh`，`FLEET_COMMANDS` 定义**恰 1 处**；顶层表由它循环生成、入口解析按它成员判定（删掉 7 条逐命令 `case` 臂）、`cases/62` 读同一数组 ⇒ 「加命令漏写帮助」必红。
