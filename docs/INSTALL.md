@@ -233,6 +233,8 @@ export NAO_TERMINAL=app     # 切到桌面版后端；不设 = TUI
 2. 在一个 **`hc` 起的终端里**（环境里有 `HC_SCOPE` / `HC_TERMINAL_ID` / `HC_TERMINAL_SOCKET`）。
 3. `hc` 在 PATH（`hc --help` 可用）。
 
+**后端身份随进程**：app 形态下 `ensure` 拉起的 pi 会话，其启动命令带 `export NAO_TERMINAL=app` 前缀 ⇒ 该会话内再 `ensure`（派发下一跳）**无需手工 export**。对应一条**矛盾守卫**：显式 `NAO_TERMINAL=app` 与 `HERDR_ENV=1` 同时在场（app 会话里起的 herdr TUI pane 会继承父进程后端键）⇒ 一行 stderr + `exit 2`（命令未执行），并在提示里给 `NAO_TERMINAL=herdr` 的粘贴行 —— 机器判不出哪个形态对时**拒绝执行、不猜**。
+
 **放置**：space = 仓、tab = 角色/任务。舰队通过给新建终端打 `herdr.space` / `herdr.tab` 两个标签把会话「收养」进目标 space/tab（未知 id 会让桌面版自动新建）。写完之后**读回 `doc.get herdr-app` 结构**确认终端真的在目标 tab 里；对不上就**回滚（关掉刚建的终端）+ 报错**，不会留孤儿。
 
 **状态与忙闲**：读 `hc get <终端> --json` 的 `status`（pi 通过 OSC 7501 上报：`working` / `idle` / `blocked` / `done`）与 `turn`；**就绪判据 = `status.app=pi` 且 `state=idle`**。注意 `turn` 只在完成时 +1，**不是** TUI 的 `state_change_seq` 等价物。
