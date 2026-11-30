@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# nao-fleet.sh — 按角色一键拉起 pi 会话窗口（nao 团队工具箱）
+# nao-fleet.sh — 按角色拉起与管理 pi 会话（nao 团队工具箱）· CLI 入口
 #
+#   本文件只做三件事：模块装配 · CLI 解析/分发 · 用法分派（`usage`）。
+#   帮助**文案不在这里**（T605 帮助分级）：顶层命令表 + 7 篇子命令自篇 = `fleet/lib/help.sh`
+#     （`FLEET_COMMANDS` / `FLEET_CMD_DESC` / `fleet_help_top` / `fleet_help_cmd`）。
+#   ⚠️ 一级命令清单是**单一事实**：新增命令只改 help.sh 的 `FLEET_COMMANDS`（+ 一句话描述 + 自篇分支）；
+#     本文件的解析循环按该数组成员判定，顶层表的命令行也由它生成（不再逐个 `case <命令>)` 硬编码）。
+#   退出码：0 成功 / 1 已执行但失败 / 2 用法守卫 / 3 前提不满足（命令未执行）—— 用户可见表述在
+#     help.sh 的顶层表与各子命令「注意」段；4 = 保留值（B3 后无此类子命令，维持 rc 语义稳定）。
+#
+# ---- 实现备注（用户可见帮助已迁出；本节只留实现/维护事实与 ADR/BR 指针）----
 # 运行前提（端前提 = herdr pane 内 + pi ≥ MIN_PI_VERSION；ADR 2026-11-22-herdr-only
 #   supersede 2026-10-27-strict-tmux-pi：**herdr 是唯一后端程序**（形态：TUI 默认 / desktop app），旧 tmux 后端与 -S 调用面已删除，见 §退出码）
 #   **唯一后端程序 = herdr**（形态 herdr=TUI 默认 / app=desktop app）：`NAO_TERMINAL` 只接受这两个值（其他值 ⇒ stderr 1 行 + exit 2，命令未执行）；
@@ -18,66 +27,10 @@
 #     起 server 由独立入口 `session-start --session <名>` 负责（BR6：清宿主终端句柄 + 枚举清 HERDR_*）；
 #     拆场由姊妹入口 `cleanup --session <名>` 负责（stop+delete，判 effect 不看 rc）。
 #
-# 退出码
-#   0 = 成功 · 1 = 已执行但失败 · 2 = 用法守卫（非 herdr 的 NAO_TERMINAL / cleanup -S / --session 守卫等）
-#   3 = 前提不满足（命令未执行；缺 HERDR_ENV/HERDR_SESSION 或 protocol 不兼容）
-#   4 = 本后端未实现该子命令（命令未执行；B3 后**无**此类子命令，取值保留以维持 rc 语义稳定）
-#
-# 用法
-#   nao-fleet.sh check [--strict] [-v]            静态体检：roles.yaml/缩进/EOL/角色卡/交叉引用/PR 模板/白名单/herdr+pi 前提
-#                                                 默认摘要 2–3 行：摘要行 + codegraph 状态行（四态之一）+ herdr 的生效后端行；-v 展开完整报告；失败始终展开
-#   nao-fleet.sh status [--json]                  角色会话在线状态（pane label + agent 状态
-#                                                 （结构化事实，权威源 pane list/agent list）；非在线证据单列）
-#                                                 `--json`（T567-B · schema:1）= 编排器契约：文本输出**逐字不变**，
-#                                                 另出机读 JSON（角色/会话/pane/cwd/归属/在线/三态忙闲/可投递）
-#   nao-fleet.sh ensure <别名>[@<repo>] [更多...]  拉起角色窗口（默认工作区=roles.yaml workspace）
-#                                                 `@<repo>` = 目标仓选择符（`@main` 走 manifest、`@<路径>` 直指），不入会话名
-#   nao-fleet.sh ensure -m <model> <别名>...       显式指定模型（须命中白名单）
-#   nao-fleet.sh ensure --task <编号> <别名>[@<repo>]   任务派生会话（task 只进元数据）：名字 = `<别名>[<N>]`；
-#                                                 同 (role,task) 元数据已在 ⇒ 复用该名；否则取空闲槽位（N=2..9，段满 fail loud）
-#   nao-fleet.sh ensure --card <卡路径> [--as <会话名>] [--task <编号>]
-#                                                 下游仓自定义角色会话（一次性）：卡须为 <repo>/.agents/prompts/<file>.md
-#                                                 （卡 role 与常驻 id/别名必须前缀不相交；不入 roles.yaml、不算常驻；
-#                                                  --as 只给常驻名/旧形后缀：= 卡 role、`<role><N>`（N=2..9）或
-#                                                  `<role>-<后缀>`；含 `(` 即拒 —— 派生 task 只走 --task）
-#   会话名契约（v3 · ADR 2026-11-25）：`<role>[<N>]`（task 不进名字，只落元数据）；
-#                                                 N = 单字符 2..9（空 = 槽位 1；>9 结构上不可解析 ⇒ fail loud）；
-#                                                 名字不含位置，绑定单位 = herdr workspace（同名跨仓合法）。
-#                                                 旧形 `<core>[-<task>][@<scope>]` 只读：status/close 能认，ensure 永不生成。
-#   --fleet <slug>                                **已弃用**（下一 MINOR 移除）：给参但空 ⇒ 用法错；非空 ⇒ 恰一行
-#                                                 warn 后**忽略**（不校验、不影响放置）。放置键恒为仓基键。
-#   --scope <slug>                                **已弃用别名**（同口径）：等同 --fleet 被忽略，不再「覆盖放置键」。
-#   `.agents/fleet-scope` / fleet.yaml 的 `slug:`  **已弃用**：读到即恰一行 warn 后忽略（放置键恒为仓基键）。
-#   nao-fleet.sh session-start --session <名>     起专用 herdr session 的 server（herdr 后端）。
-#                                                 --session 必填、≠default；起 server 前**清宿主终端句柄**
-#                                                 （TMUX/TMUX_PANE/TMUX_TMPDIR）+ **枚举清 HERDR_***（BR6），
-#                                                 50×100ms / 5s 轮询就绪，超时 fail loud
-#   nao-fleet.sh ensure --force <别名>...          忽略"已在运行"判重
-#   nao-fleet.sh ensure --trust-project <别名>...   给**本次**拉起的 pi 加 `--approve`（首次在未信任目录免确认；
-#                                                 只影响该次 spawn，不写任何持久配置；等价环境变量 NAO_TRUST_NEW_REPO=1）
-#                                                 （目标解析为 pm 时，**就绪后**投递一条固定用户消息：机制包版本自检，
-#                                                  仅提示不自动升级；关闭用 NAO_UPDATE_ON_ENSURE=0）
-#   nao-fleet.sh close <别名|派生会话名|legacy 全名> [--task <编号>] [--force]
-#                                                 回收已完成会话（派生名如 rd-be、带槽位 rd-be2；task 按元数据匹配）；
-#                                                 裸别名 = 本仓锚内同 core（v2 各槽位 → legacy 旧形候选
-#                                                 → 全 session 唯一同 core → 否则拒绝列候选）；带 `@` 的 legacy
-#                                                 （跨仓定位；定位失败/名册报在线但无句柄 ⇒ 非 0 + 诊断）
-#                                                 （闸门：在跑 turn / tasks-state 未推进 / app 侧 status=idle → 拒绝，--force 跳过；
-#                                                  常驻缺席而其派生在场 ⇒ 目标歧义拒绝，T516 AC3）
-#                                                 herdr 后端：忙闲闸门 = agent_status（BR7）+ 名册第二信号（OR）；
-#                                                 unknown / 无 agent 条目 / 集成缺失 / 进程不可判 ⇒ 拒（fail-closed）
-#   nao-fleet.sh cleanup --session <名>           （herdr 后端）拆专用 session：session stop + delete，
-#                                                 判 **effect** 不看 rc（stop 非幂等）；--session 必填且 ≠default（BR9）
-#   nao-fleet.sh logs <role> [--task <编号>] [--raw|--list|--purge [--days N]]
-#                                                 会话记录入口（T573）：默认按 turn 摘要（user 首行 +
-#                                                 assistant 首行 + 工具名）；--raw 原样；--list 列记录；
-#                                                 --purge 按结果分级清理（正常 24h / 异常 7 天，--days N 一次性
-#                                                 统一保质期）；无记录 ⇒ rc=0 + 一行提示。**不建会话、不调后端**。
-#   nao-fleet.sh cleanup -S <socket>              **已随 tmux 后端移除**（ADR 2026-11-22-herdr-only）：
-#                                                 任一子命令带 -S ⇒ exit 2 + 单行指路 `--session <名>`（fail loud，不静默吞参）
 #
 # 角色别名 → 角色卡：见 .agents/roles.yaml（单一事实来源）
 #   当前：pm / arch-designer(arch) / uiux-designer(uiux, ui-designer) / rd-fe / rd-be / qa / rd-infra(infra)
+#
 #
 # 环境变量
 #   NAO_FLEET=<dir>                           nao 机制包根目录（默认 <脚本>/../..；项目内 shim 会显式指向包根）
@@ -96,6 +49,7 @@
 #                                            `session-meta/` = herdr sidecar
 #   NAO_UPDATE_ON_ENSURE=0|false             ensure pm 就绪后的下游版本自检**投递**开关（默认开；0/false ⇒ 不投递）
 #
+#
 # 在线判定与 pane 定位（status / close / ensure 判重共用）
 #   身份/归属/忙闲全部取 herdr 结构化事实：pane label（+ argv --name 交叉校验）· pane cwd /
 #     foreground_cwd（谓词复用 repo_contains_path）· agent_status + state_change_seq。
@@ -107,7 +61,7 @@
 # =============================================================================
 
 # ---- 模块装配（T567-A · ADR D3 拓扑序；纯搬迁，行为零变更）----
-# 入口永久保留：本注释头（usage() 用 awk 读 $0 的头块 ⇒ 不可搬走）+ CLI 解析 + 分发。
+# 入口保留：模块装配 + CLI 解析/分发 + usage 分派（帮助文案 = fleet/lib/help.sh，T605）。
 FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/fleet" && pwd)"
 source "$FLEET_DIR/lib/core.sh"
 source "$FLEET_DIR/lib/term.sh"
@@ -121,15 +75,19 @@ source "$FLEET_DIR/lib/status.sh"
 source "$FLEET_DIR/lib/close.sh"
 source "$FLEET_DIR/lib/cleanup.sh"
 source "$FLEET_DIR/lib/ensure.sh"
+# T605：帮助分级 —— 一级命令清单（单一事实）+ 顶层命令表 + 各命令自篇（纯文本，零副作用）
+source "$FLEET_DIR/lib/help.sh"
 
 
 # ---------------------------------------------------------------------------
-usage() {
-  awk '
-    /^# =+$/ { c++; if (c==2) exit; next }
-    c==1 && /^#/ { sub(/^# ?/,""); print }
-  ' "$0"
-  exit 0
+# 用法分派：无参 = 顶层命令表；带命令名 = 该命令自篇（`<命令> -h` / `--help`）
+#   帮助在任何端形态下可用（本函数只打文本，不探测端点、不写盘）—— 见 tests/t4/cases/62 AC3。
+usage() { # [<命令>]
+  local c="${1:-}"
+  if [[ -z "$c" ]]; then fleet_help_top; exit 0; fi
+  fleet_help_cmd "$c" && exit 0
+  # 清单里有、帮助里没有 ⇒ fail loud（AC6：新增命令漏写帮助必须可见，不得静默回落到顶层表）
+  die "命令 '$c' 在 FLEET_COMMANDS 内但 fleet/lib/help.sh 的 fleet_help_cmd 缺该分支：nao-fleet.sh -h 看命令表"
 }
 
 # ---- 入口 ----
@@ -140,22 +98,16 @@ JSON_OUT=false
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
 # T573：`logs` 入口开关（只用于 logs；其他子命令带 ⇒ 用法错）
 LOGS_RAW=false; LOGS_LIST=false; LOGS_PURGE=false; LOGS_DAYS=""; LOGS_REPO=""
-_need_logs() { [[ "$CMD" == "logs" ]] || die "$1 仅用于 logs 子命令：nao-fleet.sh logs <role> [--task <编号>] [--raw|--list|--purge [--days N]]"; }
+# 用法错误统一指路（AC4：提示须指路 -h）：单点文案 = help.sh 里的 FLEET_HELP_HINT
+_need_logs() { [[ "$CMD" == "logs" ]] || die "$1 仅用于 logs 子命令：nao-fleet.sh logs <role> [--task <编号>] [--raw|--list|--purge [--days N]]（$FLEET_HELP_HINT）"; }
 # T537：目标级修饰符（--card / --as）的绑定状态 —— 只作用于**其后第一个 positional**（BR11）
 TARGET_CARD=(); TARGET_AS=(); PEND_CARD=false; PEND_AS=""; LAST_CARD_IDX=-1
-_need_ensure() { [[ "$CMD" == "ensure" ]] || die "$1 仅用于 ensure 子命令：nao-fleet.sh ensure [<角色>[@<code>]] [--card <卡路径>[@<repo>]] [--task <编号>] [--as <会话名>]"; }
+_need_ensure() { [[ "$CMD" == "ensure" ]] || die "$1 仅用于 ensure 子命令：nao-fleet.sh ensure [<角色>[@<code>]] [--card <卡路径>[@<repo>]] [--task <编号>] [--as <会话名>]（$FLEET_HELP_HINT）"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    check)  CMD="check";  shift ;;
-    status) CMD="status"; shift ;;
     # T567-B · --json：只给 status（其它子命令/空命令 ⇒ 用法错，不静默吞参）
     --json)
       JSON_OUT=true; shift ;;
-    close)  CMD="close";  shift ;;
-    cleanup) CMD="cleanup"; shift ;;
-    session-start) CMD="session-start"; shift ;;
-    logs)   CMD="logs";   shift ;;
-    # T573 · logs 专属开关（互斥关系在 cmd_logs 内统一校）
     --raw)   _need_logs "--raw";   LOGS_RAW=true;   shift ;;
     --list)  _need_logs "--list";  LOGS_LIST=true;  shift ;;
     --purge) _need_logs "--purge"; LOGS_PURGE=true; shift ;;
@@ -175,13 +127,13 @@ while [[ $# -gt 0 ]]; do
     --session)
       case "$CMD" in
         session-start|cleanup) ;;
-        *) die "--session 仅用于 session-start / cleanup 子命令：nao-fleet.sh session-start --session <名>"
+        *) die "--session 仅用于 session-start / cleanup 子命令：nao-fleet.sh session-start --session <名>（$FLEET_HELP_HINT）"
       esac
       SESSION_ARG="${2:-}"
       [[ -n "$SESSION_ARG" ]] || die "--session 需要会话名参数（如 --session nao-fleet）"
       shift 2 ;;
     -S) CLEANUP_SOCK="${2:-}"; [[ -n "$CLEANUP_SOCK" ]] || die "-S 需要socket路径参数"; shift 2 ;;
-    ensure) CMD="ensure"; shift ;;
+    # T573 · logs 专属开关（互斥关系在 cmd_logs 内统一校）
     # T537 · --card：目标级修饰符，**绑定其后第一个 positional**（该 positional 即卡路径）
     --card)
       _need_ensure "--card"
@@ -228,8 +180,11 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     --strict) STRICT=true; shift ;;
     -v|--verbose) VERBOSE=true; shift ;;
-    -h|--help) usage ;;
+    -h|--help) usage "${CMD:-}" ;;
     *)
+      # 一级命令：成员判定读 FLEET_COMMANDS（help.sh 单一事实）—— 新增命令**不必**再改本循环。
+      #   命令名与旗标名不相交（无 '-'/'-h' 等）；命中即落 CMD 并继续解析其余参数。
+      if [[ " ${FLEET_COMMANDS[*]} " == *" $1 "* ]]; then CMD="$1"; shift; continue; fi
       if $PEND_CARD; then
         TARGETS+=("$1"); TARGET_CARD+=("$1"); TARGET_AS+=("$PEND_AS")
         LAST_CARD_IDX=$(( ${#TARGETS[@]} - 1 )); PEND_CARD=false; PEND_AS=""
@@ -241,7 +196,7 @@ while [[ $# -gt 0 ]]; do
 done
 # 悬挂修饰符：命令末尾缺目标 ⇒ 用法错（非 0 + 单行，照 -S 守卫先例；AC7②）
 if $JSON_OUT && [[ "$CMD" != "status" ]]; then
-  die "--json 仅用于 status 子命令：nao-fleet.sh status --json（当前子命令：${CMD:-<无>}）"
+  die "--json 仅用于 status 子命令：nao-fleet.sh status --json（当前子命令：${CMD:-<无>}；$FLEET_HELP_HINT）"
 fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi
 if [[ -n "$PEND_AS" ]]; then die "--as 缺少同目标的 --card 与卡路径（该怎么办：ensure --card <卡路径> --as <会话名>）"; fi
