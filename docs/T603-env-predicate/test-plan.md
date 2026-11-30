@@ -3,6 +3,7 @@
 - 状态：**判据设计（口径先行，不落地）** · 日期：2026-11-30 · Owner：qa
 - 指针：PRD `docs/T603-env-predicate/prd.md` §五/§七/§九 · Issue [#301](https://github.com/Nathan3303/nao-fleet/issues/301) · 分支 `feat/301-env-predicate` · 开工卡 `docs/T603-env-predicate/kickoff.md`
 - 落地归 `rd-infra`（用例/夹具/spawn 注入）；本文件**零代码改动**，只给判据、矩阵、变异与复现命令。
+- 体例：本文件 500+ 行（超出常规篇幅）—— 按 §一…§十二 分节承载「矩阵 / 五态 / 变异 / 夹具 / 阈值」五类判据，**不构成新默认**。
 
 ## TL;DR（四块结论 + 二轮补充）
 
@@ -383,10 +384,13 @@ env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HC_SCOPE -u HC_TERMINA
 
 **谁跑 / 在哪跑**：用户，在其 **herdr TUI 会话的 pane 内**（不是 desktop app 的终端）。`HERDR_ENV` / `HERDR_SESSION` / `HERDR_SOCKET_PATH` 由 host 直给，命令不做任何 env 注入。
 
+**前提门槛（本版已订正 —— 旧版过严，产出过假阴性）**：与机制/用例同口径 —— **`HERDR_ENV=1` ∧ 端点（`HERDR_SOCKET_PATH`；缺失且 `HERDR_SESSION` 非空时按 `$XDG_CONFIG_HOME/herdr/sessions/<会话>/herdr.sock` **同款派生**）非空 ∧ 存在 ∧ 可读** ⇒ 判 TUI。
+`HERDR_SESSION` **空或 `default` 都合法**（herdr 默认会话本就不导出该键；`cases/27:188` 的 `t27_form` 只读 `HERDR_ENV`，`t27_premise` 只查端点，均不读会话名；机制侧 `check.sh:1064/1079` 同样把空/`default` 视为合法 —— 只是 `status` 会 `exit 3`）。空/`default` 时命令会在 `form:` 行标注「默认会话」，**这不是缺前提**。
+
 **单行命令（整行复制粘贴）**：
 
 ```bash
-cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null; { p=""; [ "${HERDR_ENV:-}" = 1 ] || p="HERDR_ENV≠1"; [ -n "${HERDR_SESSION:-}" ] || p="$p HERDR_SESSION空"; [ -n "${HERDR_SOCKET_PATH:-}" ] || p="$p HERDR_SOCKET_PATH空"; [ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] || p="$p SOCKET不存在"; printf 'form: HERDR_ENV=%s SESSION=%s SOCKET存在=%s%s\n' "${HERDR_ENV:-<unset>}" "${HERDR_SESSION:-<unset>}" "$([ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] && echo yes || echo no)" "${p:+ ← 前提缺:$p}"; if [ ! -f tests/t4/run.sh ]; then echo "NOT-IN-REPO: 先 cd 到 nao-skills 仓根（需 tests/t4/run.sh）再粘本行 —— 这不是被测对象红"; elif [ -n "$p" ]; then echo "NOT-IN-TUI: 当前 shell 不在 herdr TUI pane 内（前提闸门 rc=3 语义）—— 这不是被测对象红，请在该 TUI 会话的 pane 内重跑"; else bash tests/t4/run.sh --case 27 >/tmp/t603-tui.log 2>&1; rc=$?; echo "case27 rc=$rc PASS=$(grep -c '^  \[PASS\]' /tmp/t603-tui.log) FAIL=$(grep -c '^  \[FAIL\]' /tmp/t603-tui.log) SKIP=$(grep -cE '^  \[SKIP\]|^SKIP:' /tmp/t603-tui.log)"; grep -nE '^  \[(PASS|FAIL|SKIP)\] (锚点：生产端点目录|default 不可达：生产端点快照 diff 空)' /tmp/t603-tui.log; echo "log=/tmp/t603-tui.log"; fi; }
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null; { s="${HERDR_SESSION:-}"; k="${HERDR_SOCKET_PATH:-}"; [ -n "$k" ] || [ -z "$s" ] || k="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/sessions/$s/herdr.sock"; d=""; if [ "${HERDR_ENV:-}" = 1 ]; then case "$s" in ""|default) d=" · 默认会话（HERDR_SESSION 未导出或=default，herdr 设计如此 ⇒ 合法）";; esac; fi; p=""; [ "${HERDR_ENV:-}" = 1 ] || p="HERDR_ENV≠1"; [ -n "$k" ] || p="$p 无端点(HERDR_SOCKET_PATH 空且 HERDR_SESSION 空)"; if [ -n "$k" ]; then [ -e "$k" ] || p="$p 端点不存在"; [ -r "$k" ] || p="$p 端点不可读"; fi; printf 'form: HERDR_ENV=%s SESSION=%s 端点=%s 存在=%s 可读=%s%s%s\n' "${HERDR_ENV:-<unset>}" "${s:-<未导出>}" "${k:-<无>}" "$([ -n "$k" ] && [ -e "$k" ] && echo yes || echo no)" "$([ -n "$k" ] && [ -r "$k" ] && echo yes || echo no)" "$d" "${p:+ ← 前提缺:$p}"; if [ ! -f tests/t4/run.sh ]; then echo "NOT-IN-REPO: 先 cd 到 nao-skills 仓根（需 tests/t4/run.sh）再粘本行 —— 这不是被测对象红"; elif [ -n "$p" ]; then echo "NOT-IN-TUI: 前提不足（见 form 行「← 前提缺」）—— 这不是被测对象红；请在 herdr TUI 会话的 pane 内重跑"; else bash tests/t4/run.sh --case 27 >/tmp/t603-tui.log 2>&1; rc=$?; echo "case27 rc=$rc PASS=$(grep -c '^  \[PASS\]' /tmp/t603-tui.log) FAIL=$(grep -c '^  \[FAIL\]' /tmp/t603-tui.log) SKIP=$(grep -cE '^  \[SKIP\]|^SKIP:' /tmp/t603-tui.log)"; grep -nE '^  \[(PASS|FAIL|SKIP)\] (锚点：生产端点目录|default 不可达：生产端点快照 diff 空)' /tmp/t603-tui.log; echo "log=/tmp/t603-tui.log"; fi; }
 ```
 
 - 为什么**不写死仓路径**：`cd "$(git rev-parse --show-toplevel …)"` 自适应（用户仓可在任意位置），且避免在仓内落**绝对家目录路径**（`AGENTS.md` 零敏感值红线）。
@@ -395,15 +399,14 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null; { p=""; [ 
 ### 11.1 合格输出（PASS 判据，三件套逐条核）
 
 ```text
-form: HERDR_ENV=1 SESSION=<会话名> SOCKET存在=yes
-case27 rc=0 PASS=65 FAIL=0 SKIP=0
-21:  [PASS] 锚点：生产端点目录 ≠ 实验会话 A 目录（未拿隔离端点自证）
-68:  [PASS] default 不可达：生产端点快照 diff 空（tmux=pane 清单 / herdr=socket inode+目录条目；全程未触及生产端点）
+form: HERDR_ENV=1 SESSION=<未导出> 端点=$XDG_CONFIG_HOME/herdr/herdr.sock 存在=yes 可读=yes · 默认会话（HERDR_SESSION 未导出或=default，herdr 设计如此 ⇒ 合法）
+case27 rc=0 PASS=96 FAIL=0 SKIP=0
+24:  [PASS] 锚点：生产端点目录 ≠ 实验会话 A 目录（未拿隔离端点自证）
+72:  [PASS] default 不可达：生产端点快照 diff 空（tmux=pane 清单 / herdr=socket inode+目录条目；全程未触及生产端点）
 log=/tmp/t603-tui.log
 ```
 
-- **PASS 判据**：`rc=0` ∧ `FAIL=0` ∧ `SKIP=0` ∧ `PASS ≥ 65` ∧ 上表两行都以 `[PASS]` 开头（行号可变）。`PASS ≥ 65` + 两行 `[PASS]` 合起来 = **2 条端点断言真实执行了**（不是早退 SKIP）。
-- **落地前后都适用**：落地前（`35bd67b` 现状）= `PASS=65`；RD 落地 AC1a 后只增不减（新谓词正控），**数字变了以"≥65 且两条标签行仍为 `[PASS]`"为准**。
+- **PASS 判据**：`rc=0` ∧ `FAIL=0` ∧ `SKIP=0` ∧ `PASS ≥ 96`（阶段 3 AC8 落地后的 TUI 基线；更早基线 65/78 仅供对照）∧ 两条标签行都以 `[PASS]` 开头（行号可变）。`PASS ≥ 96` + 两行 `[PASS]` = **2 条端点断言真实执行了**（不是早退 SKIP）。
 - **RD 硬约束**：这两条断言的**标签必须逐字保留**（`锚点：生产端点目录` / `default 不可达：生产端点快照 diff 空`）——否则用户回贴的文本无法机判，本判据作废。
 
 ### 11.2 失败判读（什么**不算**被测对象红）
@@ -411,8 +414,9 @@ log=/tmp/t603-tui.log
 | 观察到 | 判读 | 结论 |
 | :--- | :--- | :--- |
 | `NOT-IN-REPO: …` | 粘命令时 cwd 不在 nao-skills 仓根（`tests/t4/run.sh` 不存在） | **不可判**；先 `cd` 到仓根再粘（命令自身会先跳到 git 顶层） |
-| `NOT-IN-TUI: …` / `form: HERDR_ENV=<unset>` | 当前 shell 不在 herdr TUI pane（等价前提闸门 `exit 3`） | **不可判**，不是被测对象红；`herdr session attach <名>` 后在 pane 内重跑 |
-| `form: … SOCKET存在=no` | `HERDR_SOCKET_PATH` 指向的 socket 不存在（stale env / 会话已停） | 同上，不可判 |
+| `NOT-IN-TUI: …` 且 `form:` 行「← 前提缺」里**只有** `HERDR_ENV≠1` | 当前 shell 不在 herdr TUI pane | **不可判**，不是被测对象红；`herdr session attach <名>` 后在 pane 内重跑 |
+| `form:` 行 `存在=no` / `可读=no`（前提缺里出现「端点不存在/不可读」） | 端点缺失/不可读（stale env / 会话已停 / 权限） | 同上，不可判 |
+| `form:` 行有「默认会话」标注（`SESSION=<未导出>` 或 `=default`） | **合法**（见 §十一 前提门槛） | **不得**据此判 NOT-IN-TUI；继续看 `rc/PASS/FAIL/SKIP` |
 | `rc=0` 但 `PASS=19`、`FAIL=1` | 仍在端点闸门**整例早退**（分层没生效） | **红**：AC1a 不达标（覆盖被截断） |
 | `rc=0` 但 `SKIP ≥ 1` | 把 TUI 也跳过了（M2 型） | **红**：AC8/M2 |
 | `rc≠0` 且 `FAIL ≥ 1` | 真回归 | **红**：贴 `FAIL` 行 + `log=` 文件尾部 5 行 |
@@ -420,17 +424,17 @@ log=/tmp/t603-tui.log
 
 **回贴要求**（贴 PM 即可）：`form:` 行 + `case27 rc=… PASS=… FAIL=… SKIP=…` 行 + 两条标签行的 `grep` 输出；若红，再贴 `[FAIL]` 行与 `log=` 尾部 5 行。
 
-### 11.3 本轮自证（形似跑通，**不代替**用户真 TUI 回贴）
+### 11.3 本轮自证（形似 + 门槛修正前后对照，**不代替**用户真 TUI 回贴）
 
-同一条命令（本版：`cd "$(git rev-parse --show-toplevel …)"` 自适应仓根）在合成 TUI（私有 herdr 会话，非用户环境）**三分支**实测：
+| # | 场景 | 实测（`ed7085a` 之后的用例代码；私有 herdr 会话，非用户环境） |
+| :--- | :--- | :--- |
+| ① | **默认会话形态**（`HERDR_ENV=1` · `HERDR_SESSION` 未导出 · 端点存在）—— 用户第一轮那一跑的形状 | 门槛通过 → `case27 rc=0 PASS=96 FAIL=0 SKIP=0`，两条标签行 **24 / 72** 行 `[PASS]` |
+| ② | 同一形状跑**旧门槛** | `old-form: HERDR_SESSION空` ⇒ `NOT-IN-TUI`（**假阴性复现**，见报告 §七） |
+| ③ | `HERDR_ENV=1` 但无端点、无会话 | `NOT-IN-TUI`（不可判） |
+| ④ | 非 TUI（六键全清） | `NOT-IN-TUI`（不可判） |
+| ⑤ | 非仓目录 | `NOT-IN-REPO` |
 
-| 场景 | 实测输出 |
-| :--- | :--- |
-| TUI 形似 + 仓内 | `form: HERDR_ENV=1 … SOCKET存在=yes` · `case27 rc=0 PASS=65 FAIL=0 SKIP=0` · 两条标签行 **21 / 68** 行 `[PASS]` |
-| 无 TUI + 仓内 | `form: … ← 前提缺:HERDR_ENV≠1 …` · `NOT-IN-TUI: …` |
-| 非仓目录 | `form: …` · `NOT-IN-REPO: …` |
-
-这证明**命令本身可用、三分支判读可机判**；`HERDR_SOCKET_PATH` 由 host 直给这一层仍必须由用户的真 TUI 回贴覆盖（§八.2 已定）。
+这证明**命令可用、五种形态判读可机判**；`HERDR_SOCKET_PATH` 由 host 直给这一层仍须由用户的真 TUI 回贴覆盖（§八.2 已定）。
 
 ---
 
