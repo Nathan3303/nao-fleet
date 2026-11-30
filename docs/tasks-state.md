@@ -12,6 +12,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T604 | `docs/tasks-archive.md#T604` | 已合并 | 2026-11-30 |
 | T603 | `docs/tasks-archive.md#T603` | 已合并 | 2026-11-30 |
 | T602 | `docs/tasks-archive.md#T602` | 已合并 | 2026-11-29 |
 | T583-C | `docs/tasks-archive.md#T583` | 已合并 | 2026-11-30 |
@@ -135,16 +136,6 @@
 | I126 | `docs/tasks-archive.md#I126` | 已关闭 | — |
 | I124 | `docs/tasks-archive.md#I124` | 已关闭 | — |
 | I123 | `docs/tasks-archive.md#I123` | 已关闭 | 2026-11-14 |
-
-## T604 · rule-carriers（规则载体三分类 + 触发式指针 + 载体覆盖率机判）
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T604 | 规则归宿分类线（常驻 / 闸 / 清单）+ 卡内指针触发式化 + 三条机械闸；验收 = 载体覆盖率可机判 | `pm` → `rd-infra` → `qa` | 待开工 | — | `docs/T604-rule-carriers/kickoff.md` |
-
-- Issue [#286](https://github.com/Nathan3303/nao-fleet/issues/286) · PRD `docs/T604-rule-carriers/prd.md` · 分支 `feat/286-rule-carriers`
-- 已拍（2026-11-30）：成功标准 = 载体覆盖率机判（不做 A/B）· 范围含 3 条机械闸 · 卡体积不设硬限按需报实测
-- 待办：验证接缝须 QA 确认后派发；#303（多后端一入口）排在本单之后（用户 2026-11-30 定「286 先行」）
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
