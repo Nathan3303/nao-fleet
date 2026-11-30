@@ -1,0 +1,383 @@
+#!/usr/bin/env bash
+# 用例 61 —— T604（Issue #286）规则载体三闸：G-A 载体标注 / G-B 触发式指针 / G-C 判据字段
+#
+# 被测：`.agents/scripts/fleet/lib/check.sh` 的
+#   `check_carrier_annotations`（G-A）· `check_pointer_triggers`（G-B）· `check_criteria_field`（G-C）
+#   —— 三闸各自单点 `|| true` 调用；warn-only（不改 rc、不计 warn=、零违规 ⇒ 零输出、明细在 -v）。
+# 分类线/标注/指针格式的单一正文 = `.agents/checklists/deliverable-docs.md` §十二。
+#
+# 断言分组（作用域写在标签里）：
+#   G-A（AC2）：分母由**当场命令**算（禁写死；与 carrier-audit §一 同一条）· 真仓正控零输出 ·
+#               删标注 ⇒ 点名 `文件:行` · 新增无标注 bullet ⇒ 分母 +1（非自派生）· `闸:60` 夹具正控
+#               （真仓 0 实例的语法）· `闸:abc` 越界负控 · 行末锚定正/负控（正文含「载体」不算标注）·
+#               探针副本变异（覆盖率判定改 `return 0`）必红
+#   G-B（AC3）：真仓未达标 0（进度量 = 聚合行 N）+ `-v` 三分解自洽（常驻 + 已带条件 + 未达标）·
+#               行内三式各一条正/负控（式①泛化词不算 · 式③噪声表不算）· 常驻豁免三条件（缺一不豁免）·
+#               红线 bullet 块豁免（含续行）· 行内 vs 整段变异必红（AC8）
+#   G-C（AC4）：真仓模板正控 0 · 删字段 ⇒ 提示 · 缺「该留」占位 ⇒ 提示 · 无模板 ⇒ 不适用（零输出）
+#   汇（AC7/AC8）：三闸同时违规时 rc 仍 0 且摘要无 `warn=` · 幂等 · 三函数定义/调用各 1（禁合成）·
+#               摘要排除名单含三条前缀
+#
+# 夹具：`$T4_CACHE_DIR/lab61-$$` 下各自 `.agents` 副本（纯文件系统；不建 server / 不 exec pi / 零网络）。
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
+
+FLEET_REAL="$T4_ROOT/.agents/scripts/nao-fleet.sh"
+CHECK_MOD="$(t4_fleet_file_for "$T4_ROOT/.agents/scripts" check_carrier_annotations)"
+t4_assert_file "$FLEET_REAL" "前置：被测脚本存在"
+t4_assert_file "$CHECK_MOD" "前置：探针所在模块存在（check.sh）"
+
+LAB="$T4_CACHE_DIR/lab61-$$"
+mkdir -p "$LAB" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
+
+t61_exit_trap() {
+  local rc=$?
+  trap - EXIT
+  if [ "$rc" = "0" ]; then t4_cache_cleanup 2>/dev/null || true; fi
+  exit "$rc"
+}
+trap t61_exit_trap EXIT
+
+t61_lab() { # <名> → 建一份 .agents 副本并打印其根
+  local d="$LAB/$1"
+  mkdir -p "$d/.github" && cp -r "$T4_ROOT/.agents" "$d/.agents" || { t4_bad "夹具复制失败：$1"; t4_exit; }
+  printf '%s' "$d"
+}
+t61_check() { # <根> [check 参数…] → 输出（rc 由调用方单独取）
+  local root="$1"; shift || true
+  ( cd "$root" && env -u NAO_STASH_ROOT bash .agents/scripts/nao-fleet.sh check "$@" 2>&1 )
+}
+t61_ga() { printf '%s\n' "${1-}" | grep -c '^  ! 载体标注' || true; }
+t61_gb() { printf '%s\n' "${1-}" | grep -c '^  ! 指针触发' || true; }
+t61_gc() { printf '%s\n' "${1-}" | grep -c '^  ! 判据字段' || true; }
+t61_n() { # <输出> <标签前缀> → 取聚合行里的 N（"…：<N> 处…"）
+  printf '%s\n' "${1-}" | sed -nE "s/^  ! ${2}：[0-9]+/${2}/p" | head -1
+}
+t61_aggN() { printf '%s\n' "${1-}" | sed -nE 's/^  ! 指针触发：([0-9]+) 处缺触发条件.*/\1/p' | head -1; }
+# 分母/口径**当场算**（与 carrier-audit §一 / PRD AC3 同一条命令；禁写死数字）
+t61_den() { # <根>：卡内红线段 bullet 总数
+  local f s=0 n
+  for f in "$1"/.agents/prompts/*.md; do
+    n="$(awk '/^## /{ t=$0; gsub(/（[^）]*）/,"",t); on=(t ~ /硬性红线|铁律|不变量|底线/) ? 1 : 0; next }
+             on && /^- /{ c++ } END{ printf "%d", c+0 }' "$f")"
+    s=$((s + n))
+  done
+  printf '%s' "$s"
+}
+t61_ptr() { # <根> → 打印 "<指针行> <红线豁免> <常驻豁免> <需判>"（advisory 口径，与 check -v 同源）
+  local RE='(见 ?[`"]?[A-Za-z0-9_./@-]*\.(md|example)|@\.agents/[A-Za-z0-9_./-]+\.md)' f
+  for f in "$1"/.agents/prompts/*.md; do
+    awk -v RE="$RE" '
+      { L[FNR]=$0 }
+      END {
+        inb=0; cur=0
+        for (i=1; i<=FNR; i++) {
+          if (L[i] ~ /^- \[ \]/) { inb=1; cur=i; BLK[i]=cur; if (L[i] ~ /载体:/) ANN[cur]=1; continue }
+          if (inb && (L[i] ~ /^## / || L[i] ~ /^[[:space:]]*$/ || L[i] ~ /^- /)) inb=0
+          if (inb) { BLK[i]=cur; if (L[i] ~ /载体:/) ANN[cur]=1 }
+        }
+        hdr=0; a=0; r=0; x=0; j=0
+        for (i=1; i<=FNR; i++) {
+          line=L[i]
+          if (!hdr && line ~ /^## /) hdr=1
+          if (line !~ RE) continue
+          a++
+          if (BLK[i] && ANN[BLK[i]]) { r++; continue }
+          if (!hdr && line ~ /^>/ && line ~ /（常驻）/) {
+            t=line; gsub(/@\.agents\/common\/[A-Za-z0-9_.\/-]+\.md/, "", t)
+            if (t !~ RE) { x++; continue }
+          }
+          j++
+        }
+        printf "%d %d %d %d\n", a, r, x, j
+      }' "$f"
+  done | awk '{ a+=$1; r+=$2; x+=$3; j+=$4 } END { printf "%d %d %d %d\n", a, r, x, j }'
+}
+t61_only_card() { # <lab 根>：只留 infra-engineer.md（其余 6 张真卡移出 ⇒ 断言按单卡计数，不混真仓）
+  find "$1/.agents/prompts" -maxdepth 1 -name '*.md' ! -name 'infra-engineer.md' -delete
+}
+t61_card() { # <文件> <正文行…>：写一张最小卡（**无**卡头 `>` 块）
+  local f="$1"; shift
+  { printf -- '---\ndescription: 夹具卡\nrole: probe\nversion: 1\nupdated: 2026-11-30\n---\n\n# 夹具卡\n\n## 一、正文\n\n'
+    for l in "$@"; do printf '%s\n' "$l"; done; } > "$f"
+}
+t61_insert_in_red() { # <卡> <行文本>：插到该卡**最后一个红线段 bullet 之后**（必须在红线段内才会进分母）
+  python3 - "$1" "$2" <<'PY'
+import sys
+p, newline = sys.argv[1], sys.argv[2]
+lines = open(p, encoding='utf-8').read().split('\n')
+ins = None; insec = False; last = None
+for i, l in enumerate(lines):
+    if l.startswith('## '):
+        t = l.replace('（', '(').split('(')[0]
+        insec = any(k in l for k in ('硬性红线', '铁律', '不变量', '底线'))
+        continue
+    if insec and l.startswith('- '):
+        last = i
+if last is None:
+    lines.append('## 硬性红线\n')
+    last = len(lines) - 1
+lines.insert(last + 1, newline)
+open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+PY
+}
+
+# ================================================================ G-A 载体标注闸（AC2）
+GA_REAL="$(t61_check "$T4_ROOT")"; GA_RC=$?
+t4_assert_eq "0" "$GA_RC" "G-A① 真仓正控：check rc=0（warn-only）"
+t4_assert_eq "0" "$(t61_ga "$GA_REAL")" "G-A① 真仓正控（作用域：全 7 卡）：全部已标注 ⇒ 零输出"
+DEN="$(t61_den "$T4_ROOT")"
+t4_assert_ge "1" "$DEN" "G-A② 分母非空（当场算：$DEN；命令同 carrier-audit §一）"
+
+GA="$(t61_lab ga)"
+PM_CARD="$GA/.agents/prompts/product-manager.md"
+t4_assert_contains "$(cat "$PM_CARD")" '· 载体: 清单' "G-A③ 前置：夹具卡带行末标注（与真仓同源）"
+# ③ 删一条标注 ⇒ 恰 1 条聚合提示；分母与取数命令同源
+python3 - "$PM_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+i = s.index(' · 载体: 清单')
+open(p, 'w', encoding='utf-8').write(s[:i] + s[i + len(' · 载体: 清单'):])
+PY
+OUT="$(t61_check "$GA")"; RC=$?
+t4_assert_eq "0" "$RC" "G-A③ 删标注：check rc=0（不改 rc）"
+t4_assert_eq "1" "$(t61_ga "$OUT")" "G-A③ 删标注（作用域：某行）：恰 1 条聚合提示（不按行刷屏）"
+t4_assert_contains "$OUT" "分母 $DEN 条" "G-A③ 聚合行分母 == 当场命令算出的 $DEN（同源，禁两处各算）"
+t4_assert_contains "$OUT" "1 条不合规" "G-A③ 聚合行给出不合规条数（进度量）"
+OUTV="$(t61_check "$GA" -v)"
+t4_assert_match "$OUTV" '^  ! 载体标注：\.agents/prompts/product-manager\.md:[0-9]+ 缺载体标注' \
+  "G-A③ -v 点名 文件:行 + 缺什么（→ 作用域：某行）"
+t4_assert_not_contains "$OUT" "warn=" "G-A③ 摘要无 warn=（探针不计入 warn 计数）"
+t4_assert_contains "$OUT" "check: OK · roles=" "G-A③ 摘要行仍在（rc=0 正常路径）"
+# ④ 新增无标注 bullet（**插在红线段内**，否则不进分母）⇒ 红 + 分母 +1（非自派生）
+GA2="$(t61_lab ga2)"
+PM_CARD="$GA2/.agents/prompts/product-manager.md"
+t61_insert_in_red "$PM_CARD" '- [ ] 夹具新增：未标注的红线条目？'
+OUT="$(t61_check "$GA2")"
+t4_assert_eq "1" "$(t61_ga "$OUT")" "G-A④ 新增无标注 bullet ⇒ 必红"
+t4_assert_contains "$OUT" "分母 $((DEN + 1)) 条" "G-A④ 分母随内容 +1（$((DEN + 1))）⇒ 非「带标注行数」自派生"
+# ⑤ 闸:60 夹具正控（真仓 0 实例的语法必须被覆盖，否则未来首写即误判）
+python3 - "$PM_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+s = s.replace('- [ ] 夹具新增：未标注的红线条目？', '- [ ] 夹具新增：闸形态正控 · 载体: 闸:60', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PY
+OUT="$(t61_check "$GA2")"
+t4_assert_eq "0" "$(t61_ga "$OUT")" "G-A⑤ 夹具正控：载体值「闸:60」合法 ⇒ 零输出（该语法不是未测面）"
+# ⑥ 越界值负控：闸:abc（非法 case 形状）⇒ 点名「载体值越界」
+python3 - "$PM_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: 闸:60', '· 载体: 闸:abc', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PY
+OUTV="$(t61_check "$GA2" -v)"
+t4_assert_eq "1" "$(t61_ga "$(t61_check "$GA2")")" "G-A⑥ 载体值「闸:abc」⇒ 必红"
+t4_assert_contains "$OUTV" "载体值越界（闸:abc" "G-A⑥ -v 点名越界值（域：卡 | 闸:<数字> | 清单）"
+# ⑦ 行末锚定正控：正文含「载体」但行末标注合法 ⇒ 不误判（ADR「骨架唯一载体」同族）
+python3 - "$PM_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: 闸:abc', '· 载体: 清单', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PY
+t61_insert_in_red "$PM_CARD" '- [ ] 骨架唯一载体（单源）：@.agents/templates/adr.md.example · 载体: 卡'
+OUT="$(t61_check "$GA2")"
+t4_assert_eq "0" "$(t61_ga "$OUT")" "G-A⑦ 行末锚定正控（作用域：某行）：正文含「载体」不算标注、行末标注有效 ⇒ 零输出"
+# ⑧ 行末锚定负控（PM 四条：正文含「载体」/ 行中标注 / 非法值 / 尾随空格）
+python3 - "$PM_CARD" <<'PYA'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: 卡', '· 载体: 卡 · 注', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYA
+OUTV="$(t61_check "$GA2" -v)"
+t4_assert_eq "1" "$(t61_ga "$(t61_check "$GA2")")" "G-A⑧ 行末锚定负控：标注不在行末（后面还有内容）⇒ 必红"
+t4_assert_match "$OUTV" '^  ! 载体标注：\.agents/prompts/product-manager\.md:[0-9]+ 缺载体标注' \
+  "G-A⑧ -v 点名该行为「缺标注」"
+python3 - "$PM_CARD" <<'PYB'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: 卡 · 注', '· 载体: CARD', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYB
+t4_assert_contains "$(t61_check "$GA2" -v)" "载体值越界（CARD" "G-A⑧ 大小写/非法值负控：载体值 CARD ⇒ 点名为越界"
+python3 - "$PM_CARD" <<'PYC'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: CARD', '· 载体: 卡   ', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYC
+t4_assert_eq "0" "$(t61_ga "$(t61_check "$GA2")")" "G-A⑧ 尾随空格正控：行末 `· 载体: 卡` + 空格 ⇒ 合法（判据允许行末空白）"
+
+# ⑨ 探针副本变异（AC8）：覆盖率判定改恒真 ⇒ 同一夹具必变绿（⇒ 用例必红）
+python3 - "$PM_CARD" <<'PYD'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read().replace('· 载体: 卡   ', '', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PYD
+MUT="$(t61_lab mut-ga)"
+sed -i 's|^_check_carrier_covered() {.*$|_check_carrier_covered() { return 0; }|' "$MUT/.agents/scripts/fleet/lib/check.sh"
+t4_assert_eq "1" "$(grep -c '^_check_carrier_covered() { return 0; }' "$MUT/.agents/scripts/fleet/lib/check.sh" || true)" \
+  "G-A⑨ 变异自证：副本覆盖率判定已改恒真（单行锚点命中）"
+python3 - "$MUT/.agents/prompts/product-manager.md" <<'PYE'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+i = s.index(' · 载体: 清单')
+open(p, 'w', encoding='utf-8').write(s[:i] + s[i + len(' · 载体: 清单'):])
+PYE
+t4_assert_eq "1" "$(t61_ga "$(t61_check "$GA2")")" "G-A⑨ 正向对照：真件同夹具 ⇒ 1 条"
+t4_assert_eq "0" "$(t61_ga "$(t61_check "$MUT")")" "G-A⑨ 变异：恒真判定 ⇒ 0 条 ⇒ ③ 判据必红（判别力）"
+
+# ================================================================ G-B 触发式指针闸（AC3）
+GB_REAL="$(t61_check "$T4_ROOT")"; GB_RC=$?
+t4_assert_eq "0" "$GB_RC" "G-B① 真仓：check rc=0（warn-only）"
+read -r GB_ALL GB_RED GB_RES GB_JUDGE < <(t61_ptr "$T4_ROOT")
+t4_assert_ge "1" "$GB_ALL" "G-B① 指针行非空（当场算：$GB_ALL；命令同 PRD AC3）"
+t4_assert_ge "1" "$GB_JUDGE" "G-B① 需判面非空（当场算：$GB_JUDGE；红线 bullet 块 + 常驻三条件已豁免）"
+t4_assert_eq "$GB_ALL" "$((GB_RED + GB_RES + GB_JUDGE))" \
+  "G-B① 分解恒等式：指针行 $GB_ALL == 红线豁免 $GB_RED + 常驻豁免 $GB_RES + 需判 $GB_JUDGE（当场自洽）"
+GB_REALV="$(t61_check "$T4_ROOT" -v)"
+t4_assert_match "$GB_REALV" '^  需判 [0-9]+ · 已带条件 [0-9]+ · 未达标 0' \
+  "G-B① -v 三分解行形如「需判 N · 已带条件 M · 未达标 0」（PM/QA 按它复算；真仓终态 0）"
+t4_assert_contains "$GB_REALV" "常驻豁免 $GB_RES" "G-B① 真仓：-v 的常驻豁免数 == 当场命令算出的 $GB_RES"
+t4_assert_eq "$((GB_ALL - GB_RED))" "$(printf '%s\n' "$GB_REALV" | sed -nE 's/^  需判 ([0-9]+) ·.*/\1/p' | head -1)" \
+  "G-B① -v 的「需判」== 指针行 − 红线豁免（$((GB_ALL - GB_RED))；同源）"
+t4_assert_eq "" "$(t61_aggN "$GB_REAL")" "G-B① 真仓聚合行缺席 == 未达标 0（有违规才会打聚合行）"
+GB="$(t61_lab gb)"
+t61_only_card "$GB"
+GB_CARD="$GB/.agents/prompts/infra-engineer.md"
+t61_card "$GB_CARD" '- 遇到「要做模式对照」⇒ 读 @.agents/skills/arch-patterns.md 对照表。'
+OUT="$(t61_check "$GB")"
+t4_assert_eq "0" "$(t61_gb "$OUT")" "G-B② 式①正控（作用域：某行）：遇到「具体情形」⇒ 读 ⇒ 零输出"
+t61_card "$GB_CARD" '- 遇到「问题」⇒ 读 @.agents/skills/arch-patterns.md 对照表。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B② 式①泛化负控：情形 = 「遇到问题」⇒ 必红（泛化词不算）"
+t61_card "$GB_CARD" '- 当 PR 合并时读 @.agents/skills/github-flow.md 时序。'
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B③ 式②正控：当…时 ⇒ 零输出"
+t61_card "$GB_CARD" '- 若契约变更则读 @.agents/skills/github-flow.md 时序。'
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B③ 式②正控：若…则 ⇒ 零输出"
+t61_card "$GB_CARD" '- **交付前**读 @.agents/checklists/rd-infra.md 逐项核对。'
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③正控：中文词+前（交付前）⇒ 零输出"
+t61_card "$GB_CARD" '- **前提**见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③噪声负控：词尾「前提」在噪声表 ⇒ 必红"
+t61_card "$GB_CARD" '- 同时见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③噪声负控：词尾「同时」在噪声表 ⇒ 必红"
+# ⑤ 常驻豁免三条件：卡头块 ∧ 指针全在 @.agents/common/ ∧ 含「（常驻）」——缺一不豁免
+t61_card "$GB_CARD" '- 正文一行。'
+python3 - "$GB_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+head = ('---\ndescription: 夹具卡\nrole: probe\nversion: 1\nupdated: 2026-11-30\n---\n\n# 夹具卡\n\n'
+        '> 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。\n\n')
+open(p, 'w', encoding='utf-8').write(head + s.split('# 夹具卡\n\n', 1)[1])
+PY
+OUT="$(t61_check "$GB" -v)"
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B⑤ 常驻豁免（作用域：卡头块）：三条件齐 ⇒ 零输出"
+t4_assert_contains "$OUT" "常驻豁免 1" "G-B⑤ -v 把该行计入「常驻豁免」"
+t61_card "$GB_CARD" '- 正文一行。'
+python3 - "$GB_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+head = ('---\ndescription: 夹具卡\nrole: probe\nversion: 1\nupdated: 2026-11-30\n---\n\n# 夹具卡\n\n'
+        '> 通用规范见 @.agents/common/output-format.md（无该词）。\n\n## 一、正文\n\n- 正文一行。\n')
+open(p, 'w', encoding='utf-8').write(head)
+PY
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B⑤ 三条件缺一（无「（常驻）」）⇒ 不豁免 ⇒ 必红"
+python3 - "$GB_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+head = ('---\ndescription: 夹具卡\nrole: probe\nversion: 1\nupdated: 2026-11-30\n---\n\n# 夹具卡\n\n'
+        '> 通用规范见 @.agents/skills/commit.md（常驻）。\n\n## 一、正文\n\n- 正文一行。\n')
+open(p, 'w', encoding='utf-8').write(head)
+PY
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B⑤ 三条件缺一（指针不在 @.agents/common/ 下）⇒ 不豁免 ⇒ 必红"
+python3 - "$GB_CARD" <<'PY'
+import sys
+p = sys.argv[1]
+head = ('---\ndescription: 夹具卡\nrole: probe\nversion: 1\nupdated: 2026-11-30\n---\n\n# 夹具卡\n\n'
+        '## 一、正文\n\n> 通用规范见 @.agents/common/output-format.md（常驻）。\n')
+open(p, 'w', encoding='utf-8').write(head)
+PY
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B⑤ 三条件缺一（不在卡头块内）⇒ 不豁免 ⇒ 必红"
+# ⑥ 红线 bullet 块豁免（含续行：载体标注在下一行也算）
+t61_card "$GB_CARD" '- [ ] 夹具红线条目（见 @.agents/skills/github-flow.md）' '  · 载体: 清单'
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B⑥ 红线 bullet 块豁免（标注在续行）⇒ 零输出"
+t61_card "$GB_CARD" '- [ ] 夹具红线条目（见 @.agents/skills/github-flow.md）'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B⑥ 红线 bullet **无**标注 ⇒ 照常判（豁免以「载体:」为条件）"
+# ⑦ 行内 vs 整段（AC8）：触发词在同段另一行 ⇒ 真件判缺；变异（整段匹配）⇒ 0 ⇒ 必红
+t61_card "$GB_CARD" '- **单点**：正文裸指针（见 @.agents/skills/commit.md）。' '  当要提交时再看这一行。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" \
+  "G-B⑦ 正控（作用域：行内）：触发词在同段另一行 ⇒ 仍判缺"
+MUTGB="$(t61_lab mut-gb)"
+t61_only_card "$MUTGB"
+sed -i 's|_check_trigger_text "\$line"|_check_trigger_text "$para"|' "$MUTGB/.agents/scripts/fleet/lib/check.sh"
+t4_assert_eq "1" "$(grep -c '_check_trigger_text "\$para"' "$MUTGB/.agents/scripts/fleet/lib/check.sh" || true)" \
+  "G-B⑦ 变异自证：副本判定已改成整段（单行锚点命中）"
+cp "$GB_CARD" "$MUTGB/.agents/prompts/infra-engineer.md"
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$MUTGB")")" \
+  "G-B⑦ 变异（整段匹配）⇒ 0 条 ⇒ ⑦ 的行内判据必红（AC8：声明不得比判据强）"
+# ⑧ 聚合行数与 -v 逐行数自洽（3 条违规夹具）
+t61_card "$GB_CARD" '- 前提见 @.agents/skills/github-flow.md。' '- 同时见 @.agents/skills/commit.md。' '- 完整清单见 @.agents/checklists/rd-infra.md。'
+OUT="$(t61_check "$GB")"; OUTV="$(t61_check "$GB" -v)"
+t4_assert_eq "3" "$(t61_aggN "$OUT")" "G-B⑧ 聚合行 N = 3（违规数）"
+t4_assert_eq "3" "$(printf '%s\n' "$OUTV" | grep -cE '^  ! 指针触发：\.agents/prompts/infra-engineer\.md:[0-9]+ 缺触发条件' || true)" \
+  "G-B⑧ 聚合数 == -v 逐行数（探针自洽，防两套口径）"
+
+# ================================================================ G-C 判据字段闸（AC4）
+GC_REAL="$(t61_check "$T4_ROOT")"; GC_RC=$?
+t4_assert_eq "0" "$GC_RC" "G-C① 真仓正控：check rc=0"
+t4_assert_eq "0" "$(t61_gc "$GC_REAL")" "G-C① 真仓正控（作用域：模板层）：含固定「调用点清单」字段 ⇒ 零输出"
+GC="$(t61_lab gc)"
+GC_TPL="$GC/.github/pull_request_template.md"
+printf '## 需求\n\n- Issue：Closes #<id>\n' > "$GC_TPL"
+OUT="$(t61_check "$GC")"; RC=$?
+t4_assert_eq "0" "$RC" "G-C② 缺字段：check rc=0（提示不拦）"
+t4_assert_eq "1" "$(t61_gc "$OUT")" "G-C② 缺「调用点清单」⇒ 1 条提示"
+t4_assert_contains "$OUT" "缺「调用点清单」字段" "G-C② 点名缺哪个字段"
+t4_assert_contains "$(t61_check "$GC" -v)" ".github/pull_request_template.md" "G-C② -v 点名模板路径"
+printf -- '- 调用点清单：`grep -rn x src`\n- 该动：1\n' >> "$GC_TPL"
+t4_assert_eq "1" "$(t61_gc "$(t61_check "$GC")")" "G-C③ 有字段但缺「该留」占位 ⇒ 仍提示"
+t4_assert_contains "$(t61_check "$GC" -v)" "缺「该留」占位" "G-C③ 点名缺「该留」"
+printf -- '- 该留：3\n' >> "$GC_TPL"
+t4_assert_eq "0" "$(t61_gc "$(t61_check "$GC")")" "G-C③ 补齐两占位 ⇒ 零输出（判据非空转）"
+t4_assert_eq "0" "$(t61_gc "$(t61_check "$GC" -v)")" "G-C③ 幂等：连跑第二次仍零输出"
+GC2="$LAB/gc2"; mkdir -p "$GC2" && cp -r "$T4_ROOT/.agents" "$GC2/.agents"
+OUT="$(t61_check "$GC2")"
+t4_assert_eq "0" "$(t61_gc "$OUT")" "G-C④ 无 PR 模板（夹具）⇒ 不适用、零输出（不误报）"
+t4_assert_not_contains "$OUT" "warn=" "G-C④ 不适用时摘要无 warn="
+
+# ================================================================ 汇（AC7 / AC8）
+ALL="$(t61_lab all)"
+python3 - "$ALL/.agents/prompts/product-manager.md" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+i = s.index(' · 载体: 清单')
+open(p, 'w', encoding='utf-8').write(s[:i] + s[i + len(' · 载体: 清单'):])
+PY
+printf '## 无字段模板\n' > "$ALL/.github/pull_request_template.md"
+OUT="$(t61_check "$ALL")"; RC=$?
+t4_assert_eq "0" "$RC" "汇① 三闸同时有违规：check rc=0（warn-only 三闸都不改 rc）"
+t4_assert_match "$OUT" '^  ! 载体标注' "汇① G-A 聚合行可见"
+t4_assert_match "$OUT" '^  ! 判据字段' "汇① G-C 聚合行可见"
+t4_assert_not_contains "$OUT" "warn=" "汇① 三闸提示均不计入 warn=（摘要不出现 warn=）"
+OUT1="$(t61_check "$ALL")"; OUT2="$(t61_check "$ALL")"
+t4_assert_eq "$OUT1" "$OUT2" "汇② 幂等：连跑 2 次输出逐字一致（探针不写盘）"
+CHECK_MOD_REAL="$T4_ROOT/.agents/scripts/fleet/lib/check.sh"
+for fn in check_carrier_annotations check_pointer_triggers check_criteria_field; do
+  t4_assert_eq "1" "$(grep -cE "^${fn}\\(\\) \\{" "$CHECK_MOD_REAL" || true)" "汇③ ${fn} 定义恰 1 处"
+  t4_assert_eq "1" "$(grep -cE "^  ${fn} \\|\\| true$" "$CHECK_MOD_REAL" || true)" "汇③ ${fn} 单点调用恰 1 处（\`|| true\`）"
+done
+t4_assert_eq "0" "$(grep -c 'check_rule_carriers' "$CHECK_MOD_REAL" || true)" \
+  "汇③ 无合成函数 check_rule_carriers（QA：合成会让逐闸负控无法归因）"
+for pat in '^  ! 载体标注' '^  ! 指针触发' '^  ! 判据字段'; do
+  t4_assert_contains "$(grep 'WARNS=' "$T4_ROOT/.agents/scripts/nao-fleet.sh")" "$pat" \
+    "汇④ 摘要 warn 计数排除名单含该前缀（否则 warn= 被污染 ⇒ AC7 必红）：$pat"
+done
+
+t4_exit

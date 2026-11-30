@@ -109,6 +109,7 @@ npm run test:t4:full                           # 发布前置双轴（= 上面�
 | 58 | 判据体检 lint（T589 · #253）：R1–R6 反例 6/6 逐条点名 + 合格 5/5 零误报 + 无 `Then` 块跳过计数 rc≠0 + 围栏不参与 + 三条变异负控（抑制词 ×2 / 规则关闭 ×1；规则开关 `c58_r5_enabled` **仅测试侧注入**，生产路径无开关）| 规格 `docs/T589-criteria-check/review.md` | 无（纯文件读取；零网络、不 exec 真 pi、不起 server） |
 > **发布前置注意**：用例 58/59 需要真实 `~/.pi` 配置面（「不写用户配置」的快照对象）；该机器无配置文件 ⇒ 用例 **SKIP** 并说明 ⇒ `test:t4:full`（`T4_REQUIRE_FULL=1`）在该机器上 **rc≠0** 属**预期**，不是回归。
 | 59 | `ensure --trust-project`（T586-B · #248）：只给**本次** spawn 的 pi 加 `--approve`（argv 级取证：带 flag / 带 `NAO_TRUST_NEW_REPO=1` / 同给不重复 / 不带默认无）+ **不写任何持久配置**（`$HOME/.pi` 与项目 `.pi/` 快照 diff）+ 只许 `ensure`（用法守卫 rc=2） | PRD Issue #248 · 前置 T584 | 无（herdr 替身 + `T4_HERDR_CALL_LOG`；不 exec 真 pi、不起真 server） |
+| 61 | 规则载体三闸（T604 · #286）：**G-A 载体标注**（分母 = 卡内红线段 bullet，当场命令算 · 行末锚定 `· 载体: 卡\|闸:<数字>\|清单` · `闸:60` 夹具正控 + `闸:abc` 越界负控 · 删标注 / 新增无标注 bullet 双向必红）· **G-B 触发式指针**（指针行 107 / 卡头 `>` 块豁免 32 / 需判 75，均当场算 · 缺情形词 ⇒ 聚合计数 + `-v` 点名 `文件:行` · 括号名词短语不算 · 行内 vs 整段变异必红）· **G-C 判据字段**（`.github/pull_request_template.md` 含「调用点清单」+ 该动/该留两占位；缺 ⇒ 提示不拦）· 三闸各自单点 `|| true`、warn-only（不改 rc、不计 `warn=`）· 探针副本变异（覆盖率判定改 `return 0`）必红 | AC2/AC3/AC4/AC7/AC8 · PRD Issue #286 | 无（纯 bash + `.agents` / `.github` 夹具；不建 server、不 exec 真 pi、零网络） |
 
 ## NOTE 白名单（T531 · `t4_note <tag> <msg>`）
 
