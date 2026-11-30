@@ -1440,12 +1440,17 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 
 - ✅ **已合并 `ee58d41`**（PR #284 · Issue #281）：`_term_app_liveness` 在**已通过 repo 过滤的行**上判「缺 `herdr.space`」⇒ 一律 `unknown`（三态在数据源分开，不在输出层拼）· `--json` 加 `liveness`/`state`（`online`/`unknown`/`absent`，schema 仍 1）· 信号收敛（原三处打架 → 行内 `? 不可判定` + 一行指路）· `integration-missing` 族保留。**首版只修了「repo 过滤后为空」路径，QA 两轮 NO-GO 逼出「本仓内才是真实场景」+「夹具必须用真实 cwd」**。
 
+<a id="T602"></a>
+## T602 · t601-probe-guards（T601 的两条一次性探针固化为常驻断言）
+
+- ✅ **已合并 `84454b0`**（Issue #297）：`⑰④c⑥` 错标终端的 `nao.repo` 未被改写（读真值）· `⑰④c⑥b-1` 归属 label 写入点唯一（app 仅 spawn 一处 `--label nao.repo=`）· `⑰④c⑥b-2` 业务模块零 label 写入（`ensure`/`status`/`close` 禁顺手改他人现场 —— 采用「不许写」口径，未补正则片段）· `impl` 措辞校准（「cwd 不可读」⇒「不加冲突判定」）。2 文件 +17/−1，无逻辑改动。
+
 <a id="T583"></a>
 ## T583 · mechanism-converge（T581 报告的落地：A 纠错 / B 去重 / C 重分类）
 
 - ✅ **A 批已合并 `969573c`**（PR #276）：`grill-me` 不存在（3 处改指 `pm-to-spec §八`）· PM 卡 §互引错位 3 处 · `rd-infra` 清单「8 项」→9 · `docs/prds` 过期指引改任务目录。pm 卡 v43。
 - ✅ **B 批已合并 `0007f5c`**（PR #285）：去重单源 **净 −46 行**（F4–F13）· **规则零丢失**（QA 抽 5 条实质约束全找到单源）· **计数标签 6/6 一致**（修掉 4 处说谎：`rd-infra` 8→9 / `qa` 18→12 / `rd-be`+`rd-fe` 14→13 / `pm` 44→46）· 版本一批一档（pm 44 / infra 10 / rd-be 16 / rd-fe 17 / qa 19 / uiux 6；arch 零改动未 bump）。
-- ⏳ **C 批待派**：红线重分类 + 3 道闸（G1 计数 / G2 ADR 结构 / G3 release notes 编号）+ 补 `uiux-design.md` 清单。
+- ✅ **C 批已合并 `a24383d`**（PR #300 · Issue #299 · 2026-11-30）：红线重分类 **34→18**（越权 7 / 不可逆 5 / 已发生无闸 6，16 条删除逐条给「现由谁承载」证据）· 清单 **46→40**（逐段配对；Issue 原文 44→38 是 T581 旧基线，故报实际值）· 三道闸 **warn-only**（G1 清单计数逐段配对 / G2 ADR 结构 / G3 release notes 编号）· 新建 `checklists/uiux-designer.md`（10 项 · 收掉落点分裂的两处指针）· 用例 `cases/60`（31 断言）· pm 卡 v45 / uiux 卡 v7。首轮 QA **不放行**（`cases/36` 两条 N3 负控锚点被 G2 的同构日期行打成 2）⇒ `11187bf` 把锚点与变异限定到 `check_prd_structure()` 函数体，**判据未放宽**（作用域内仍要求恰 1 行）。全量 49 例 **46 PASS / 3 FAIL**（余红 = `27/32/41` 环境既有，归口 Issue #301）。**不单独发版**（机制文本 + 守卫，无用户可见行为变更；随下一个 feat/fix 发布顺带包含）。
 
 <a id="T595"></a>
 ## T595 · multirepo-naming（多仓同名解阻塞 · 方案 F 的 A 步）
