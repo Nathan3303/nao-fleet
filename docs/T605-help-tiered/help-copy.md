@@ -23,7 +23,7 @@ nao-fleet.sh — 按角色拉起与管理 pi 会话（nao 团队工具箱）
 示例
   nao-fleet.sh ensure qa
   nao-fleet.sh ensure qa@main
-  nao-fleet.sh logs qa --list
+  nao-fleet.sh logs qa
 
 退出码
   0 成功 · 1 已执行但失败 · 2 用法守卫 · 3 前提不满足（命令未执行）

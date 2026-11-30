@@ -141,7 +141,7 @@
 
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| T605 | `-h` 两级化：顶层 7 命令各 1 行 + 退出码四码齐；`<命令> -h` 描述 + 用法 + ≥2 示例 | `pm` → `rd-infra2` → `qa` | 待验收 | — | `docs/T605-help-tiered/kickoff.md` |
+| T605 | `-h` 两级化：顶层 7 命令各 1 行 + 退出码四码齐；`<命令> -h` 描述 + 用法 + ≥2 示例 | `pm` → `rd-infra`（派生槽位 2）→ `qa` | 待验收 | — | `docs/T605-help-tiered/kickoff.md` |
 
 - Issue [#307](https://github.com/Nathan3303/nao-fleet/issues/307) · PRD `docs/T605-help-tiered/prd.md` · 分支 `feat/307-help-tiered`
 - 已拍（2026-11-30）：顶层 = 命令表 + 退出码 4 行 · 子命令 = 描述 + 用法 + 示例 · 兼容口径 = 允许改文本并同步用例（不保留 `--help-all`）
