@@ -721,6 +721,10 @@ _term_app_spawn() {  # <name> <inner> <repo> [force] <label> [group] [task] [rep
   fi
   # `nao.repo` = **仓基键**（≤16、不含路径）—— 由 ensure 相位 1 算定传入（**不在 spawn 内重算**，D1 判据）
   [[ -n "$repo_key" ]] && lbl+=(--label "$TERM_APP_LABEL_REPO=$repo_key")
+  # T603/AC5（Issue #301）· **后端身份随进程**：只在本函数（app 臂）内改写本地副本。
+  #   `$inner` 由业务层按两后端共用形态构造 ⇒ 必须**条件化**（写进 ensure 层会被 TUI 侧继承，AC6 负控必红）。
+  #   形态 = shell 前缀（`hc run` 无 `--env`）：`-l` 加载的 profile 晚于 argv env ⇒ 前缀式是最后写入者。
+  inner="export NAO_TERMINAL=app && $inner"
   out="$(_term_app_exec run --bg --no-parent --keep --name "$legal" --cwd "$repo" \
         "${lbl[@]}" -- "${SHELL:-/bin/bash}" -lc "$inner")" || true
   if ! _term_app_payload_ok "$out"; then

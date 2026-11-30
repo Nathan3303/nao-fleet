@@ -1440,6 +1440,19 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 
 - ✅ **已合并 `ee58d41`**（PR #284 · Issue #281）：`_term_app_liveness` 在**已通过 repo 过滤的行**上判「缺 `herdr.space`」⇒ 一律 `unknown`（三态在数据源分开，不在输出层拼）· `--json` 加 `liveness`/`state`（`online`/`unknown`/`absent`，schema 仍 1）· 信号收敛（原三处打架 → 行内 `? 不可判定` + 一行指路）· `integration-missing` 族保留。**首版只修了「repo 过滤后为空」路径，QA 两轮 NO-GO 逼出「本仓内才是真实场景」+「夹具必须用真实 cwd」**。
 
+<a id="T603"></a>
+## T603 · env-predicate（环境判据分层 + app 形态后端身份随进程）
+
+- ✅ **已合并（PR #304 · Issue [#301](https://github.com/Nathan3303/nao-fleet/issues/301) · 2026-11-30 · squash 单提交，`git log --grep T603` 可定位）**：
+- **判据分层**：`cases/27` 两条端点断言（生产端点锚 / 快照 diff）在 app 与无端点形态 ⇒ **段内 SKIP + 原因行**，其余 46+ 条继续执行（原为整例早退 ⇒ 假绿风险）；TUI 形态真实执行。AC8 把 SKIP 判定收成**单点谓词** `t27_premise`（定义 1 / 调用 2 / 块外硬编码 0），配三形态真值表（`tui:0` / `app:2` / `none:2` / 边界「tui 但端点缺 ⇒ 2」）与 M1/M2 双向变异。
+- **夹具缺陷修复（不是 SKIP 洗白）**：`cases/32` 补 trust-gated 仓库夹具（90/2 FAIL → **96/0/0** 三形态）· `cases/41` 补 herdr-double 私有场（73/1 FAIL → **93/0/0**）。「禁 SKIP」仅限夹具前提分支；环境前提（`27` 3 处 / `32` 2 处 / `41` 0 处）仍允许整例 SKIP + 原因行，SKIP 站点以 **reason 串为主键**的 allowlist 钉住（行号只作红文案定位）。
+- **后端身份随进程（AC5）**：`_term_app_spawn` 内给 `$inner` 加 `export NAO_TERMINAL=app` 前缀（`term-app.sh:727`，全仓唯一、仅 app 臂）⇒ app 形态拉起的会话可**递归派发**（原每次派发需手工 export，T583-C 全程手工绕过）。TUI 侧 payload 零写入（`cases/51` ⑪）。
+- **矛盾守卫（AC9）**：`term_backend` 单点拒绝「显式 `app` ∧ `HERDR_ENV=1`」（app 会话里起的 TUI pane 会继承父进程后端键）⇒ 一行 stderr + `exit 2` + `NAO_TERMINAL=herdr` 粘贴行；**不做形态自判**。warn-only 方案被变异证伪（改 warn ⇒ rc=0 被判红）。
+- **AC4 期望串清单**：分母 **558** 命中行（5 串 × 3 面，排除历史区），需改 **1** 处 ⇒ 闭合 558/558；唯一需改 = `.agents/common/intercom-protocol.md` 运行前提（原文「其他任何值 ⇒ exit 2」按字面把 `app` 判非法，与 T562 落地矛盾）。另补 `docs/INSTALL.md` desktop app 节 2 行（注入与守卫）。
+- **AC2 真 TUI 取证**：用户在其 herdr TUI **默认会话**实跑 `--case 27` ⇒ `rc=0 / PASS=96 / FAIL=0 / SKIP=0`，两条端点标签行 `[PASS]`（24/71）。**第一轮判据假阴性**（wrapper 把「`HERDR_SESSION` 非空」当前提，而 herdr 默认会话本就不导出该键；`t27_form` 只读 `HERDR_ENV`、`t27_premise` 只查端点）⇒ 修 §十一 门槛并记入报告。
+- **已知边界**：app/CI 形态 `T4_REQUIRE_FULL=1` 跑 `cases/27` ⇒ **rc=1 且 FAIL 集合空**（rc 来源 = 2 条段内 SKIP）⇒ 发布前置须在真 TUI 形态跑，或逐条说明 SKIP 来源并接受 rc=1（**禁**为 rc=0 放宽阈值）。`cases/27` 单价 34.4s → 104.4s（AC8 的 M1/M2 各跑完整用例），快档 `FAST_CASES` 未变 ⇒ 观察项含三条优化方向。
+- **全量**：`npm test` rc=0（49 例 · 3030 PASS / 0 FAIL / 0 SKIP 计分例外 1 · NOTE 18 白名单）；full rc=1 且 FAIL 集合空。**不单独发版**（机制 + 测试，随下一个 feat/fix）。落点 B（形态自判 / 多后端一入口）**另立 Issue #303**（前置新 ADR）。
+
 <a id="T602"></a>
 ## T602 · t601-probe-guards（T601 的两条一次性探针固化为常驻断言）
 

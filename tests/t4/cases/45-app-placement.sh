@@ -52,7 +52,8 @@ run_app() { # 走与生产一致的 env 面（显式 NAO_TERMINAL=app + 三件�
     "HC_DOUBLE_STATE=$BE_APP_STATE" "PATH=$FIXT:$PATH"
     "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent")
   local script="${BE_FLEET_SCRIPT:-$FLEET_LAB}"
-  local -a argv=(env)
+  # T603/AC9：app 终端仿真不继承宿主 HERDR_*（显式 app ∧ HERDR_ENV=1 是矛盾守卫要拦的态）
+  local -a argv=(env "${T4_HERDR_UNSET_ARGS[@]}")
   argv+=("${envs[@]}")
   if (( ${#APP_OVR[@]} )); then argv+=("${APP_OVR[@]}"); fi
   argv+=(timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script")

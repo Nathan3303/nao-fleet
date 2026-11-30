@@ -348,7 +348,11 @@ t4_assert_eq "0" "$(ls -A "$SP3/config/herdr/sessions" 2>/dev/null | wc -l | tr 
 #   做法：另起一套私有夹具（无 settings.json），ensure 一个角色 ⇒ 期望 rc≠0 且 stderr 出现信任提示指路；
 #   这不依赖环境（凡 pi 首启未信任目录都会走到），故是本任务的**承重反证**，不是「碰巧绿」。
 NEG_LAB="$T4_CACHE_DIR/real32-neg-$$"
-mkdir -p "$NEG_LAB/home" "$NEG_LAB/tmp" "$NEG_LAB/pi/extensions" "$NEG_LAB/repo"
+mkdir -p "$NEG_LAB/home" "$NEG_LAB/tmp" "$NEG_LAB/pi/extensions" "$NEG_LAB/repo/.agents/skills/demo"
+# T603/AC1b（Issue #301）：**夹具前提**，不是环境前提 —— pi 的项目信任门只在「项目带 agent 配置」时才拦。
+#   QA 实测：空 repo ⇒ 信任指路 0 次；补 `.agents/skills/demo/SKILL.md` ⇒ 指路恰 1 次（可确定性提供）。
+#   缺这条 ⇒ 本组必红（夹具缺陷），**禁**改成 SKIP（否则夹具缺陷被洗成免检）。
+printf '# demo skill（夹具：触发 pi 的项目信任门；T603/AC1b）\n' > "$NEG_LAB/repo/.agents/skills/demo/SKILL.md"
 NEG_SESS="nao-t4-neg-$$"
 (
   export XDG_CONFIG_HOME="$NEG_LAB/config" HOME="$NEG_LAB/home" \
@@ -362,6 +366,19 @@ NEG_SESS="nao-t4-neg-$$"
     timeout 60 herdr --session "$NEG_SESS" integration install pi >/dev/null 2>&1 || true
   timeout 90 "$BASH_BIN" "$FLEET" ensure --task T9 "pm@$NEG_LAB/repo" >"$NEG_LAB/out.log" 2>&1
   echo "rc=$?" > "$NEG_LAB/rc"
+  # 夹具自检的取证面（QA §3.2）：pane 屏幕文本必须含信任提示 —— 不含即「夹具腐败」，判 FAIL 不判 SKIP。
+  #   独立取证脚本（避免嵌套引号）：走 lib-backend 唯一入口读 pane；调用方 `timeout` 兜底（禁挂死）。
+  cat > "$NEG_LAB/read-screen.sh" <<'SH'
+#!/usr/bin/env bash
+source "$1/tests/t4/lib.sh"
+source "$1/tests/t4/lib-backend.sh"
+BE_CFGROOT="$2"; BE_SESSION="$3"
+pid="$(be_herdr "$3" pane list 2>/dev/null | _be_json_lines '(r.panes||[]).map(p=>p.pane_id)' | head -1)"
+[ -n "$pid" ] || exit 0
+be_herdr "$3" pane read "$pid" --source recent --lines 60 2>/dev/null || true
+SH
+  timeout 30 "$BASH_BIN" "$NEG_LAB/read-screen.sh" "$T4_ROOT" "$NEG_LAB/config" "$NEG_SESS" \
+    > "$NEG_LAB/screen.txt" 2>/dev/null || true
   timeout 30 "$BASH_BIN" "$FLEET" cleanup --session "$NEG_SESS" >/dev/null 2>&1 || true
 )
 t4_assert_eq "rc=1" "$(cat "$NEG_LAB/rc" 2>/dev/null)" \
@@ -370,6 +387,17 @@ t4_assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$NEG_LAB/out.log" 2>/dev/null)"
   "⑦' 反证：超时输出点名「pi 的 Trust project folder? 提示」（B 的指路行生效，不是只报超时）"
 t4_assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$NEG_LAB/out.log" 2>/dev/null)" "defaultProjectTrust=always" \
   "⑦' 反证：指路给出可执行处置（预置 defaultProjectTrust=always）"
+t4_assert_file "$NEG_LAB/repo/.agents/skills/demo/SKILL.md" \
+  "⑦' 夹具自检：trust-gated 仓库夹具在场（**夹具前提**：缺它信任门不触发 ⇒ 本组必红，禁 SKIP）"
+t4_assert_contains "$(cat "$NEG_LAB/screen.txt" 2>/dev/null)" "Trust project folder" \
+  "⑦' 夹具自检：pane 屏幕文本含「Trust project folder」（不含 ⇒ 夹具腐败；这是夹具前提，绝非 SKIP 理由）"
+
+# ---- T603/AC1b 静态 allowlist（QA §12.2）：**环境前提** SKIP 允许，**夹具前提** SKIP 必红 ----
+#   judge 在 lib-backend（`be_judge_skip_allowlist`，主键 = reason 串；行号只用于红文案定位）。
+t4_assert_eq "" "$(be_judge_skip_allowlist "$T4_ROOT/tests/t4/cases")" \
+  "AC1b allowlist（真件）：27/32/41 的 SKIP 站点全部落环境前提 allowlist（夹具前提 0 处）"
+t4_assert_eq "0" "$(grep -cE '^[[:space:]]*t4_skip' "$T4_ROOT/tests/t4/cases/41-herdr-only.sh" || true)" \
+  "AC1b allowlist（真件）：cases/41 零 SKIP 站点（⑤ 只许补前提，禁加 SKIP 分支）"
 rm -rf "$NEG_LAB"
 
 # ---- ⑦'' P3① 反向持久断言：桩 pi（只睡、预置信任、无 Trust 文本）⇒ 超时输出**不含**指路行 ----

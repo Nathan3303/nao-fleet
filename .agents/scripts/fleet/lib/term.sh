@@ -62,6 +62,8 @@ trap 'rm -f "${_TERM_SNAP_PATH:-}" "${_TERM_FACT_PATH:-}" 2>/dev/null || true' E
 # 唯一后端程序 = herdr（形态 TUI / desktop app）（ADR 2026-11-22-herdr-only · supersede 2026-10-27-strict-tmux-pi）
 #   后端身份 = **常量而非分支**：herdr 是唯一后端程序。`NAO_TERMINAL` 只接受 herdr/app（其他值 fail loud，不静默降级）：
 #   未设/空串/herdr ⇒ 放行；其余（含旧回退值）⇒ stderr 恰 1 行 + exit 2（命令未执行，零副作用）。
+#   T603/AC9（Issue #301）：**显式** app ∧ `HERDR_ENV=1` 是两族互斥证据共存的串台态 ⇒ 同样 stderr 恰 1 行
+#     + exit 2（命令未执行）。这是**单点矛盾守卫**，不做任何形态自判（自判另立项）。
 #   契约：**业务区只调** term_require / term_snapshot / term_liveness / term_argv /
 #         term_spawn / term_deliver / term_session_start / term_reclaim / term_cleanup（+ 纯谓词 term_deliverable）。
 #   默认值唯一：**常量区的 `NAO_TERMINAL` 赋值就是全脚本唯一的赋值点**（此处不重述默认值字面量 ——
@@ -72,10 +74,18 @@ trap 'rm -f "${_TERM_SNAP_PATH:-}" "${_TERM_FACT_PATH:-}" 2>/dev/null || true' E
 #         **一律不读终端标题**，也**不把宿主 tmux 的句柄变量当证据** —— 从 tmux shell 起的
 #         herdr server 会把外层句柄渗进 pane（spike 实测），拿来判身份必串台。
 #   rc 语义：1 = 已执行但失败；3 = 前提不满足；2 = 用法守卫（旧调用面：非 herdr 的 NAO_TERMINAL / cleanup -S）。
-term_backend() {  # 守卫（无输出 = 放行）；非法/已移除值 ⇒ 单行 stderr + exit 2
+term_backend() {  # 守卫（无输出 = 放行）；非法/已移除值/矛盾证据 ⇒ 单行 stderr + exit 2
   case "${NAO_TERMINAL:-}" in
     ''|herdr) return 0 ;;
-    app) return 0 ;;
+    app)
+      # T603/AC9（Issue #301）· 矛盾守卫（**单点、不做形态自判**）：显式 app ∧ HERDR_ENV=1 是两个互斥证据
+      #   共存的串台态 —— app 终端里起的 herdr TUI pane 会把父进程的后端键带进来（pane 继承 env）。
+      #   机器判不出谁对 ⇒ 只报冲突 + 给可粘贴的修正行，命令未执行（exit 2，与非法值同口径）。
+      if [[ "${HERDR_ENV:-}" == "1" ]]; then
+        printf '[fleet] 后端身份冲突：NAO_TERMINAL=app 与 HERDR_ENV=1 同时在场（app 会话里起的 herdr TUI pane 会继承父进程的后端键）；该怎么办：在 herdr pane 内用 `NAO_TERMINAL=herdr bash .agents/scripts/nao-fleet.sh <子命令>` 重跑\n' >&2
+        exit 2
+      fi
+      return 0 ;;
     tmux)
       printf '[fleet] 已移除 tmux 后端：本版后端 = herdr（默认，TUI）/ app（herdr desktop app）—— 删掉 NAO_TERMINAL 或置空后重试（迁移见 v0.28.0 发布说明）\n' >&2
       exit 2 ;;
