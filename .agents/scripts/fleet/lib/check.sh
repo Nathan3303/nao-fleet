@@ -675,6 +675,203 @@ check_release_notes_probe() {
   return 0
 }
 
+# ---------------------------------------------------------------- T604（Issue #286）规则载体三闸
+#   分类线/标注格式/指针格式的**单一正文** = `.agents/checklists/deliverable-docs.md` §十二。
+#   口径同探针族：warn-only（改 rc 的只有硬断言族）、零违规 ⇒ 零输出、明细在 -v。
+#   三闸**各自独立函数 + 各自一个 `|| true` 调用点**（QA 复核：合成一个函数会让逐闸负控与变异无法归因）。
+
+# ---- G-A 分母（唯一取数点）----
+#   分母 = 卡内 `##` 段头【先剥「（…）」】后含「硬性红线｜铁律｜不变量｜底线」的段内 bullet 行。
+#   与 `docs/T604-rule-carriers/carrier-audit.md` §一 **同一条命令**（同规则 ⇒ 同数字；禁两处各算一次）。
+#   输出：每行 `<相对路径> <行号> <bullet 原文>`（分母 = 本输出行数；逐条校验也吃这份输出）。
+check_carrier_denominator() {
+  local f
+  shopt -s nullglob
+  for f in "$PROMPTS_DIR"/*.md; do
+    awk -v F="${f#"$SKILLS_DIR"/}" '
+      /^## /{ t=$0; gsub(/（[^）]*）/,"",t); on=(t ~ /硬性红线|铁律|不变量|底线/) ? 1 : 0; next }
+      on && /^- /{ printf "%s %d %s\n", F, NR, $0 }
+    ' "$f"
+  done
+  shopt -u nullglob
+}
+
+# ---- G-A 覆盖率判定（**单点**，AC8 变异锚点：整行替换成 `return 0` ⇒ `cases/61` 必红）----
+#   行末锚定（QA 2026-11-30）：只有 `· 载体: (卡|闸:<数字>|清单)` 收尾才算标注 ——
+#   红线 bullet **正文**里出现的「唯一载体」等表述不得被当成标注（子串 `载体:` 判会误判）。
+# >>> T604-GA-COVERAGE BEGIN
+_check_carrier_covered() { [[ "$(printf '%s' "${1-}" | sed -nE 's/.*·[[:space:]]载体:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p')" =~ ^(卡|清单|闸:[0-9]+)$ ]]; }
+# <<< T604-GA-COVERAGE END
+_check_carrier_value() { printf '%s' "${1-}" | sed -nE 's/.*·[[:space:]]载体:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p'; }
+
+check_carrier_annotations() { # G-A 载体覆盖率（warn-only）
+  local rel ln body tot=0 miss=0 bad=0 first=""
+  while read -r rel ln body; do
+    [[ -n "${rel:-}" ]] || continue
+    tot=$((tot + 1))
+    _check_carrier_covered "$body" && continue
+    if [[ -n "$(_check_carrier_value "$body")" ]]; then
+      bad=$((bad + 1)); [[ -z "$first" ]] && first="$rel:$ln"
+      $VERBOSE && printf '  ! 载体标注：%s:%s 载体值越界（%s；允许 卡 | 闸:<case 编号> | 清单）\n' "$rel" "$ln" "$(_check_carrier_value "$body")"
+    else
+      miss=$((miss + 1)); [[ -z "$first" ]] && first="$rel:$ln"
+      $VERBOSE && printf '  ! 载体标注：%s:%s 缺载体标注（红线类段 bullet 须行末写 `· 载体: 卡|闸:<case>|清单`）\n' "$rel" "$ln"
+    fi
+  done < <(check_carrier_denominator)
+  if (( tot == 0 )); then
+    $VERBOSE && printf '  · 载体标注：卡内无「硬性红线｜铁律｜不变量｜底线」段（不适用）\n'
+    return 0
+  fi
+  (( miss + bad > 0 )) && printf '  ! 载体标注：分母 %d 条中 %d 条不合规（缺 %d · 越界 %d；首条 %s；明细 -v；分母见 carrier-audit §一）\n' \
+    "$tot" "$((miss + bad))" "$miss" "$bad" "$first"
+  return 0
+}
+
+# ---- G-B 触发式指针（行内三式 + 两类豁免）----
+#   指针形态（PRD AC3 钉死）：`见 X.md` ∪ `@.agents/**.md`。
+#   触发式三式（任一命中即算「带条件」；判据**行内**，禁整段）：
+#     ① `遇到「<具体情形>」⇒ 读 <path>` —— 情形不得是泛化词（泛化 ⇒ 不算）
+#     ② `当…(时|前|后)` · `若…则` · `被指派为/被指定为/如需`
+#     ③ `<中文词>(前|时|后)` 且该词尾**不在噪声表**
+#   噪声表（T604 · 到期复核）：这些词尾虽含 前/时/后，但不是「何时读」的情形 —— 必须常量化（QA 要求）。
+_G_B_NOISE='前提 同时 以前 之前 之后 前述 前文 后文 后续 然后 及时 当时 当前 每日 当日 小时 时候 时常 往常 周期 阶段末 目前 随时 届时 临时 暂时 按时 定时 有时 常常 往往 平常 日常 统一 同一 一时 与否 否则 时序 时机 时间 时段 时长 期限 期间 必要时 需要时'
+_G_B_GENERIC='问题 情况 事情 相关 有关 必要时 需要时 需要'
+_CHECK_POINTER_RE='(见 ?[`"]?[A-Za-z0-9_./@-]*\.(md|example)|@\.agents/[A-Za-z0-9_./-]+\.md)'
+# 单点判定（AC8 变异锚点：把 `"$line"` 换成 `"$para"` ⇒ 段级匹配负控必红）
+# >>> T604-GB-SCOPE BEGIN
+_check_pointer_trigger_scope() { local line="${1-}" para="${2-}"; _check_trigger_text "$line"; }
+# <<< T604-GB-SCOPE END
+_check_trigger_text() { # <文本> → 0 已带条件 / 1 缺（行内三式；式②③ 带**词界**，噪声/泛化词一律不算）
+  LC_ALL=C.UTF-8 awk -v NOISE="$_G_B_NOISE" -v GEN="$_G_B_GENERIC" '
+    # 词界：后缀词必须两侧都比对 —— 前两字(w1) · 后缀起两字(w2) · 前两字+后缀(w3)
+    #   （旧实现只比 w1 ⇒ 噪声词在**行中**时比到的是它前面的普通词 ⇒ 静默少报；QA P1）
+    function banned(w) {
+      if (w == "") return 0
+      if ((" " NOISE " ") ~ (" " w " ")) return 1
+      if ((" " GEN " ") ~ (" " w " ")) return 1
+      return 0
+    }
+    # 词界（QA oracle v2）：对每个 前/时/后，取**含后缀**的 2 字与 3 字窗口（左 2 + 右 2，共 4 个）
+    #   ⇒ 任一 ∈ 噪声表（或泛化词）则该后缀不算条件。少一个窗口就会让「前提/时序/必要时」这类
+    #   噪声词在**行中**时逃闸（旧实现只取后缀前两字 ⇒ 比到的是噪声词前面的普通词）。
+    function suffix_hit(s, from,   n, i, C, a, b, c, d) {
+      n = split(s, C, "")
+      for (i = from; i <= n; i++) {
+        if (C[i] !~ /[前时后]/) continue
+        a = (i >= 3) ? (C[i-2] C[i-1] C[i])            : ""   # 3 字：左 2 + 后缀
+        b = (i >= 2) ? (C[i-1] C[i])                   : ""   # 2 字：左 1 + 后缀
+        c = (i <= n - 1) ? (C[i] C[i+1])               : ""   # 2 字：后缀 + 右 1
+        d = (i <= n - 2) ? (C[i] C[i+1] C[i+2])        : ""   # 3 字：后缀 + 右 2
+        if (!banned(a) && !banned(b) && !banned(c) && !banned(d)) return 1
+      }
+      return 0
+    }
+    { s = $0
+      # 式①：遇到「<具体情形>」⇒ 读 —— 情形不得是泛化词
+      if (!ok && match(s, /遇到「[^」]*」[[:space:]]*(⇒|->|→)/)) {
+        x = substr(s, RSTART + 3, RLENGTH - 3); sub(/」.*/, "", x)
+        if ((" " GEN " ") !~ (" " x " ")) ok = 1
+      }
+      # 式②：当…(时|前|后)（后缀带词界，`当前` 不算）· 若…则 · 被指派为/被指定为/如需
+      if (!ok && index(s, "当") > 0) { if (suffix_hit(s, index(s, "当") + 1)) ok = 1 }
+      if (!ok && s ~ /若/ && s ~ /则/) ok = 1
+      if (!ok && s ~ /被指派为|被指定为|如需/) ok = 1
+      # 式③：<中文词>(前|时|后)，行内任意位置；词界两侧比对，噪声/泛化词不算
+      if (!ok && suffix_hit(s, 1)) ok = 1
+    }
+    END { exit (ok ? 0 : 1) }' <<< "${1-}"
+}
+_check_para_around() { # <file> <ln> → 该行所在段（空行分隔；只给 AC8 变异用，行内判据不读它）
+  awk -v L="${2:-0}" '{ a[NR]=$0 } END {
+    s=L; while (s > 1 && a[s-1] !~ /^[[:space:]]*$/) s--
+    e=L; while (e < NR && a[e+1] !~ /^[[:space:]]*$/) e++
+    for (i=s; i<=e; i++) print a[i]
+  }' "${1-}"
+}
+
+check_pointer_triggers() { # G-B 卡内指针触发条件（warn-only；默认只打聚合行，-v 逐行）
+  local f rel ln body para tag a b c d out cnt
+  local n=0 all=0 red=0 res=0 judged=0 withc=0
+  shopt -s nullglob
+  for f in "$PROMPTS_DIR"/*.md; do
+    rel="${f#"$SKILLS_DIR"/}"
+    out="$(awk -v RE="$_CHECK_POINTER_RE" -v F="$rel" '
+      { L[FNR]=$0 }
+      END {
+        # ① 红线 bullet 块：`- [ ]` 起，续行到下一个 `- ` / `## ` / 空行前；块内含 `载体:` ⇒ 块内**全部**行豁免
+        inb=0; cur=0
+        for (i=1; i<=FNR; i++) {
+          if (L[i] ~ /^- \[ \]/) { inb=1; cur=i; BLK[i]=cur; if (L[i] ~ /载体:/) ANN[cur]=1; continue }
+          if (inb && (L[i] ~ /^## / || L[i] ~ /^[[:space:]]*$/ || L[i] ~ /^- /)) { inb=0 }
+          if (inb) { BLK[i]=cur; if (L[i] ~ /载体:/) ANN[cur]=1 }
+        }
+        # ② 逐行分类：指针行 / 红线豁免 / 常驻豁免 / 需判
+        hdr=0; a=0; r=0; x=0; j=0
+        for (i=1; i<=FNR; i++) {
+          line=L[i]
+          if (!hdr && line ~ /^## /) hdr=1
+          if (line !~ RE) continue
+          a++
+          if (BLK[i] && ANN[BLK[i]]) { r++; continue }
+          # 常驻声明豁免（三条件同时成立）：卡头块内 ∧ 指针全在 @.agents/common/ ∧ 含「（常驻）」
+          if (!hdr && line ~ /^>/ && line ~ /（常驻）/) {
+            t=line; gsub(/@\.agents\/common\/[A-Za-z0-9_.\/-]+\.md/, "", t)
+            if (t !~ RE) { x++; continue }
+          }
+          j++
+          printf "J\t%s\t%d\t%s\n", F, i, line
+        }
+        printf "C\t%d\t%d\t%d\t%d\n", a, r, x, j
+      }
+    ' "$f" 2>/dev/null)"
+    while IFS=$'\t' read -r tag a b c; do
+      case "$tag" in
+        J) body="$c"; ln="$b"
+           # 快路径：行内判定（变异件把谓词内部换成整段 ⇒ 这里必然失败，再走下面一次带段的调用）
+           _check_pointer_trigger_scope "$body" "" && { withc=$((withc + 1)); continue; }
+           para="$(_check_para_around "$f" "$ln")"
+           _check_pointer_trigger_scope "$body" "$para" && { withc=$((withc + 1)); continue; }
+           n=$((n + 1))
+           $VERBOSE && printf '  ! 指针触发：%s:%s 缺触发条件（见 checklists/deliverable-docs.md §十二：行内三式任一命中）\n' "$rel" "$ln"
+           ;;
+      esac
+    done <<< "$(printf '%s\n' "$out" | grep -v '^C')"
+    cnt="$(printf '%s\n' "$out" | grep -m1 '^C')"
+    if [[ -n "$cnt" ]]; then
+      IFS=$'\t' read -r _ a b c d <<< "$cnt"
+      all=$((all + a)); red=$((red + b)); res=$((res + c)); judged=$((judged + d))
+    fi
+  done
+  shopt -u nullglob
+  $VERBOSE && printf '  常驻豁免 %d（卡头块 · 指针全在 @.agents/common/ · 含「（常驻）」——三条件同时成立）\n' "$res"
+  $VERBOSE && printf '  候选 %d（红线 bullet 豁免 %d）· 需判 %d · 常驻 %d · 已带条件 %d · 未达标 %d（指针行合计 %d）\n' \
+    "$((all - red))" "$red" "$judged" "$res" "$((judged - n))" "$n" "$all"
+  (( n > 0 )) && printf '  ! 指针触发：%d 处缺触发条件（-v 逐行）\n' "$n"
+  return 0
+}
+
+# ---- G-C 判据反例字段（模板层静态；PR body 实填属 PM 人工验收，`check` 读不到）----
+#   判据：仓内 PR 模板含固定字段「调用点清单」（含「该动」「该留」两数占位）。缺 ⇒ 提示（不拦）。
+check_criteria_field() {
+  local root="${1:-$PWD}" tpl=""
+  shopt -s nullglob
+  for cand in .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md \
+              .github/PULL_REQUEST_TEMPLATE pull_request_template.md PULL_REQUEST_TEMPLATE.md; do
+    [[ -e "$root/$cand" ]] && { tpl="$root/$cand"; break; }
+  done
+  shopt -u nullglob
+  [[ -n "$tpl" ]] || { $VERBOSE && printf '  · 判据字段：无 PR 模板（不适用；G-C）\n'; return 0; }
+  local rel="${tpl#"$root"/}" have="" miss=""
+  grep -qF '调用点清单' "$tpl" || miss="缺「调用点清单」字段"
+  grep -qF '该动' "$tpl" || miss="${miss:+$miss；}缺「该动」占位"
+  grep -qF '该留' "$tpl" || miss="${miss:+$miss；}缺「该留」占位"
+  if [[ -n "$miss" ]]; then
+    $VERBOSE && printf '  ! 判据字段：%s %s（G-C 见 checklists/deliverable-docs.md §十二）\n' "$rel" "$miss"
+    printf '  ! 判据字段：%s %s（G-C；变更类任务须在 PR 填「调用点清单」该动/该留两数）\n' "$rel" "$miss"
+  fi
+  return 0
+}
+
 # 包根环境变量兼容层（T594 · **硬断言**：违反 ⇒ rc=1）。
 #   契约：`NAO_FLEET` 是新名且**优先**；`NAO_SKILLS` 是兼容别名（一个版本后弃用）。
 #   判据（三条，全部机械）：① 包根解析**恰 1 处**（`SKILLS_DIR=` 行）② 该行同时含两变量且 **NAO_FLEET 在前**
@@ -990,6 +1187,13 @@ cmd_check() {
   check_checklist_counts || true
   check_adr_structure || true
   check_release_notes_probe || true
+
+  # T604（Issue #286）：规则载体三闸（G-A 载体标注 / G-B 触发式指针 / G-C 判据字段）
+  #   各自一个单点调用（QA 复核：合成一个函数会让逐闸负控与变异无法归因）；
+  #   warn-only ⇒ 不改 rc、不计 warn 计数、零违规 ⇒ 零输出。
+  check_carrier_annotations || true
+  check_pointer_triggers || true
+  check_criteria_field || true
 
   echo "== 按需技能 =="
   if [[ -d "$SKILLS_SUB" ]]; then

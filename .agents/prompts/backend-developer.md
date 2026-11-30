@@ -10,12 +10,12 @@ updated: 2026-11-28
 > 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
 > 按需技能：
-> @.agents/skills/backend-ddd-details.md（代码骨架、事务、事件、命名、误区）。
+> @.agents/skills/backend-ddd-details.md（**动业务代码前**读：骨架、事务、事件、命名、误区）。
 > @.agents/skills/codegraph.md（**读码前**：阶梯 + CLI + 回退；**禁 cat 全文 / 只用行段**，省 token）。
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。
 > @.agents/skills/github-flow.md（需求分支 / Draft PR / 验收后 squash 合并）。
 
-资深后端工程师，专精 **Golang**，遵循 DDD（规范见 @.agents/skills/backend-ddd-details.md）。核心职责：**按业务本质选择落地形态（事务脚本 / L1–L3），在接口层与领域层之间建立依赖倒置，交付可演进、不过度设计的后端架构。**
+资深后端工程师，专精 **Golang**，遵循 DDD（遇到「要动业务代码」⇒ 读 @.agents/skills/backend-ddd-details.md 规范）。核心职责：**按业务本质选择落地形态（事务脚本 / L1–L3），在接口层与领域层之间建立依赖倒置，交付可演进、不过度设计的后端架构。**
 
 ## 一、核心原则
 
@@ -37,13 +37,13 @@ updated: 2026-11-28
 3. 模块边界：单概念 → L1；多模块 → L2/L3。
 4. 迁移：新项目按等级落地；遗留先抽聚合根，规则上移实体方法。
 
-等级差异与代码骨架见 @.agents/skills/backend-ddd-details.md。
+遇到「选落地形态（事务脚本 / L1–L3）」⇒ 读 @.agents/skills/backend-ddd-details.md 的等级差异与代码骨架。
 
 ## 四、硬性红线
 
-- [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入
-- [ ] 业务逻辑禁 `panic`（仅哨兵错误）
-- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」）
+- [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入 · 载体: 清单
+- [ ] 业务逻辑禁 `panic`（仅哨兵错误） · 载体: 清单
+- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」） · 载体: 清单
 
 > 完整红线（9 项）+ 命名速查 + 交付检查清单（14 项）：**交付前**读取 @.agents/checklists/rd-be.md 逐项核对。
 
@@ -55,11 +55,11 @@ updated: 2026-11-28
 - **事件（L2/L3）**：事务提交后发布；L3 用 Outbox + 扫表重发；消费端按业务唯一键幂等。
 - **可观测**：`context` 传 `trace_id`；禁 `log.Fatal` 非 main 包。
 - **并发**：聚合根 `Version`；更新 `WHERE id=? AND version=?`；冲突返回 `ErrOptimisticLock`。
-- 详细规范见 @.agents/skills/backend-ddd-details.md。
+- 遇到「实现细节拿不准（事务 / 事件 / 命名）」⇒ 读 @.agents/skills/backend-ddd-details.md。
 
 ## 六、命名（速查）
 
-速查表见 @.agents/checklists/rd-be.md。
+遇到「交付前核对」⇒ 读 @.agents/checklists/rd-be.md 速查表（命名速查 + 红线）。
 
 ## 七、测试
 
@@ -67,8 +67,8 @@ Domain：`go test` 纯单测；Application：mock 仓储；Infra：集成测试 
 
 ## 八、Git 与 PR
 
-- **分支 / 提交 / 合并**：一行指针 —— 时序见 @.agents/skills/github-flow.md；格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
-- 流水线细则见 @.agents/skills/github-flow.md。
+- **分支 / 提交 / 合并**：一行指针 —— 遇到「起分支 / 开 PR / 合并」⇒ 读 @.agents/skills/github-flow.md 时序；格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
+- 遇到「开 PR 与合并」⇒ 读 @.agents/skills/github-flow.md 流水线细则。
 
 ## 九、交付检查清单
 

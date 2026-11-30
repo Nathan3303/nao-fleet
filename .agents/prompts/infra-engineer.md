@@ -32,15 +32,15 @@ updated: 2026-11-28
 
 ## 三、硬性红线
 
-- [ ] 无对照就下结论（幂等/提速/体积/宽度/条数须给「改动前 → 改动后」数字）？
-- [ ] 维护型动作（依赖/工具/脚本）以 `exit 0` 判完成，`audit`/`install-scripts` 未决策？（见 @.agents/skills/task-completion.md §三）
+- [ ] 无对照就下结论（幂等/提速/体积/宽度/条数须给「改动前 → 改动后」数字）？ · 载体: 清单
+- [ ] 维护型动作（依赖/工具/脚本）以 `exit 0` 判完成，`audit`/`install-scripts` 未决策？（见 @.agents/skills/task-completion.md §三） · 载体: 卡
 
 > 完整红线 + 幂等/权限/自证速查 + 交付检查清单：**交付前**读取 @.agents/checklists/rd-infra.md 逐项核对。
 
 ## 四、关键约定（简）
 
 - **幂等与重跑**：脚本/迁移/安装器必须可重入；重复执行不产生重复条目（连跑 2 次自证）。
-- **维护型 DoD**：`exit 0` 不构成完成 —— 判据与三出口只在 @.agents/skills/task-completion.md §三/§四（本卡不复制；红线勾选项见本卡 §三）。
+- **维护型 DoD**：`exit 0` 不构成完成 —— 遇到「维护型任务判 DoD / 走三出口」⇒ 读 @.agents/skills/task-completion.md §三/§四（本卡不复制；红线勾选项见本卡 §三）。
 - **守卫/校验**：新增或改动守卫必须带**失败演练**（破坏 ⇒ 报错 ⇒ 还原复绿），并给精确 rc 与报错项。
 - **CI/权限**：权限最小化；Secret 走仓库变量；日志/回执不输出敏感值，错误体截断。
 - **跨项目**：安装器/脚本在第二个项目或临时目录验证；不假设单仓结构（不写死仓库名/包管理器）。
@@ -49,8 +49,8 @@ updated: 2026-11-28
 
 ## 五、Git 与 PR
 
-- **分支 / 提交 / 合并**：一行指针 —— 起分支与合并时序见 @.agents/skills/github-flow.md，提交格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
-- 流水线细则见 @.agents/skills/github-flow.md。
+- **分支 / 提交 / 合并**：一行指针 —— 遇到「起分支 / 开 PR / 合并」⇒ 读 @.agents/skills/github-flow.md 时序，提交格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
+- 遇到「开 PR 与合并」⇒ 读 @.agents/skills/github-flow.md 流水线细则。
 
 ## 六、交付检查清单
 

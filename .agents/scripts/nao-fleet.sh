@@ -300,7 +300,8 @@ case "$CMD" in
       # M20261118：PRD 结构探针同理**不计入**（`  ! PRD 结构` 单列；「不计数的可见性」由它自己那行承担）。
       # T579：docs 索引一致性探针同理**不计入**（`  ! 索引` 单列，同上）。
       # T580：台账/开工卡结构探针同理**不计入**（`  ! 台账` 单列，同上）。
-      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' | grep -c . || true)"
+      # T604：载体三闸（载体标注 / 指针触发 / 判据字段）同理**不计入** warn=（各自单列回显）。
+      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' | grep -c . || true)"
       ROLES_N="$(grep -oE '解析成功，[0-9]+ 个角色' "$REPFILE" | grep -oE '[0-9]+' | head -1 || true)"
       FILES_N="$(grep -oE '[0-9]+ 个文本文件全 LF' "$REPFILE" | grep -oE '^[0-9]+' | head -1 || true)"
       if (( WARNS > 0 )); then
@@ -323,6 +324,10 @@ case "$CMD" in
       grep -m1 -E '^  ! 清单计数' "$REPFILE" || true
       grep -m1 -E '^  ! ADR 结构' "$REPFILE" || true
       grep -m1 -E '^  ! release notes' "$REPFILE" || true
+      # T604：载体三闸提示同样常驻回显（不计入 warn；零违规 ⇒ 本行零输出）
+      grep -m1 -E '^  ! 载体标注' "$REPFILE" || true
+      grep -m1 -E '^  ! 指针触发' "$REPFILE" || true
+      grep -m1 -E '^  ! 判据字段' "$REPFILE" || true
       # B1（BR1 六条机械保证之「check 打印生效后端」）：herdr 形态（默认）⇒ 恒打印（与 -v 报告同文案）
       if [[ "$NAO_TERMINAL" == "app" ]]; then
         echo '  · 生效后端 NAO_TERMINAL=app（第二后端；status/ensure/close/cleanup 走门面；core 由 desktop app 管理；session-start 不适用）'

@@ -20,6 +20,15 @@
 - `bash .agents/scripts/nao-fleet.sh check` → exit=<n> · roles=<n> · files=<n>
 - <其他门禁命令> → exit=<n> · 文件数/例数/红数：<n>/<n>/<n>
 
+## 调用点清单（G-C · 变更类任务必填）
+
+<!-- 判据：`.agents/checklists/deliverable-docs.md` §十二 G-C。变更类任务先跑 grep 定「调用点」，
+     该动 / 该留两数必须给数并逐个说明「该留」的理由；缺失时 `check` 的 G-C 探针会提示（不拦）。 -->
+
+- grep 命令：`grep -rn '<符号>' <源头目录>`
+- 该动（调用点）：<n> 处 —— <逐个列出>
+- 该留（调用点）：<n> 处 —— <为什么不动>
+
 ## 验收 / 预览
 
 - 预览环境：<URL 或「无」>
