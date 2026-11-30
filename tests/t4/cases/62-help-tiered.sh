@@ -133,9 +133,18 @@ t4_assert_contains "$TOP" "README" "AC1 前提改指针：指向 README（运行
 t4_assert_contains "$TOP" "docs/INSTALL.md" "AC1 前提改指针：指向 docs/INSTALL.md"
 
 # ============================================================ AC5 顶层不含参数细节
-for tok in --task --purge --card --trust-project --json --strict --session --days --raw --force; do
-  t4_assert_not_contains "$TOP" "$tok" "AC5 顶层不含参数细节 $tok（细节下沉到子篇）"
-done
+# PM 2026-11-30 收紧：顶层**不含任何 `--` 长旗标**（含示例段、无豁免）；唯一允许的短旗标 = 用法行的 `-h`。
+#   判据用「长旗标形态」而非枚举表（枚举永远漏一个：QA 实测枚举先放过 `--list`，再放过 `--json` 类）。
+#   判据 = QA 给的正则原样（`grep -oE ' --[a-z-]+'` 输出**必须为空**）；
+#     不写枚举表：QA 实测枚举既漏 `--list` 也不覆盖将来新增的 `--xxx`。
+c62_long_flags() { grep -oE ' --[a-z-]+' <<< "$1" || true; }
+t4_assert_eq "" "$(c62_long_flags "$TOP")" \
+  "AC5 顶层 0 个「 --xxx」长旗标（判据 grep -oE ' --[a-z-]+' 输出为空）"
+t4_assert_contains "$(c62_section "$TOP" "用法")" "-h" "AC5 唯一允许的短旗标 -h 在用法行（指路）"
+# 示例段金标（PM 文案：首例 `logs qa` 不带长旗标 —— 否则被 AC5 自己打红）
+t4_assert_eq "  nao-fleet.sh ensure qa
+  nao-fleet.sh ensure qa@main
+  nao-fleet.sh logs qa" "$C62_EX" "AC5 顶层 3 条示例逐字（含「logs qa」无长旗标）"
 c62_run "$FLEET" ensure -h
 t4_assert_contains "$T6_OUT" "--card" "AC5 改判：ensure -h 含 --card"
 t4_assert_contains "$T6_OUT" "--task" "AC5 改判：ensure -h 含 --task"
@@ -201,13 +210,33 @@ t4_assert_eq "0" "$rc_bad" "AC3 NAO_TERMINAL=tmux（后端值非法）+ 缺 HERD
 t4_assert_eq "$C62_TOP_ROWS" "$(c62_rows "$(cat "$of")")" "AC3 非法后端值下顶层表逐行一致（帮助内容不受端形态影响）"
 t4_assert_eq "" "$(cat "$ef")" "AC3 非法后端值下 -h 无 stderr（不谎报失败）"
 rm -f "$of" "$ef"
-# ② 确定性 + 零写盘（夹具目录快照）
+# ② 确定性
 c62_run "$FLEET" -h; A1="$T6_OUT"
 c62_run "$FLEET" -h; A2="$T6_OUT"
 t4_assert_eq "$A1" "$A2" "AC3 连跑 2 次输出逐字一致（确定性）"
-SNAP62_BEFORE="$(find "$LAB" -maxdepth 3 | sort)"
-c62_run "$FLEET" -h >/dev/null 2>&1 || true
-t4_assert_eq "$SNAP62_BEFORE" "$(find "$LAB" -maxdepth 3 | sort)" "AC3 打印帮助不写盘（夹具目录前后一致）"
+# ③ 零写盘：把**可能被写的两个根**（HOME 里的 .pi 配置面 + NAO_FLEET_META_DIR 状态面）都指进夹具再快照。
+#   QA 打回点：原实现只快照 $LAB，而被测脚本的 cwd/HOME 在 $T4_ROOT ⇒ 目录集与写入面不相交 = 恒等空转。
+C62_HOME="$LAB/home62"
+C62_META="$C62_HOME/.local/state/nao-fleet"
+mkdir -p "$C62_HOME/.pi" "$C62_META"
+t4_assert_dir "$C62_META" "AC3 前置：夹具 meta 根已建（快照不为空集 —— 防空转）"
+c62_run_isolated() { # 同 c62_run，但 HOME / NAO_FLEET_META_DIR 都指进夹具
+  local of ef
+  of="$(mktemp)"; ef="$(mktemp)"
+  ( cd "$T4_ROOT" && env "${T4_HERDR_UNSET_ARGS[@]}" HOME="$C62_HOME" NAO_FLEET_META_DIR="$C62_META" \
+      bash "$FLEET" "$@" ) >"$of" 2>"$ef"
+  T6_RC=$?; T6_OUT="$(cat "$of")"; T6_ERR="$(cat "$ef")"
+  rm -f "$of" "$ef"
+}
+SNAP62_BEFORE="$(find "$C62_HOME" | sort)"
+t4_assert_ge 3 "$(printf '%s\n' "$SNAP62_BEFORE" | grep -c .)" "AC3 前置：快照覆盖 ≥3 条路径（HOME / .pi / meta）"
+c62_run_isolated -h
+t4_assert_eq "0" "$T6_RC" "AC3 隔离 HOME 下 -h 仍 rc=0"
+t4_assert_eq "$SNAP62_BEFORE" "$(find "$C62_HOME" | sort)" \
+  "AC3 打印帮助不写盘（HOME + NAO_FLEET_META_DIR 均指夹具，前后逐条一致）"
+for c in "${CMDS[@]}"; do c62_run_isolated "$c" -h >/dev/null 2>&1; done
+t4_assert_eq "$SNAP62_BEFORE" "$(find "$C62_HOME" | sort)" \
+  "AC3 打印 7 篇子命令帮助同样不写盘（含 ensure/close 等有状态面的命令）"
 
 # ============================================================ AC4 退出码语义不变 + 指路
 c62_run "$FLEET" bogus-command

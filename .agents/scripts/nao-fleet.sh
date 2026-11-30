@@ -206,7 +206,7 @@ term_backend || exit 2
 
 # session-start：--session 必填（在一切副作用之前；herdr 实现内部再校 default/字符集/socket 前缀）
 if [[ "$CMD" == "session-start" && -z "$SESSION_ARG" ]]; then
-  die "session-start 需要 --session <名>（如 nao-fleet.sh session-start --session nao-fleet）"
+  die "session-start 需要 --session <名>（如 nao-fleet.sh session-start --session nao-fleet）（$FLEET_HELP_HINT）"
 fi
 
 # 唯一运行前提闸门（BR1/BR3）：先于 load_manifest 与任何副作用；不满足 ⇒ exit 3（命令未执行）。
