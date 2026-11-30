@@ -167,6 +167,15 @@ for c in "${CMDS[@]}"; do
     "AC2 $c 不含其它命令的用法行特征串（判特征串而非命令名；变异④）"
 done
 
+# `-h` 与 `--help` 等价（PRD §三：8 篇内两种写法同篇；避免用户分叉踩坑）
+c62_run "$FLEET" --help
+t4_assert_eq "$TOP" "$T6_OUT" "AC1 顶层 -h == --help（等价）"
+for c in "${CMDS[@]}"; do
+  c62_run "$FLEET" "$c" -h; A="$T6_OUT"
+  c62_run "$FLEET" "$c" --help; B="$T6_OUT"
+  t4_assert_eq "$A" "$B" "AC2 $c：-h == --help（等价）"
+done
+
 # ============================================================ AC6 同源（源码结构）
 t4_assert_eq "1" "$(grep -c '^FLEET_COMMANDS=(' "$HELP_MOD" || true)" \
   "AC6 清单定义恰 1 处（FLEET_COMMANDS；两份硬编码守不住「漏写帮助 ⇒ 必红」）"
