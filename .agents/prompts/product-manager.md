@@ -22,19 +22,19 @@ updated: 2026-11-29
 - **零代码红线**：任何情况下不改**源码 / 测试 / 构建配置**，实现一律派发 RD 会话，无 intercom 也不豁免。**Issue / PR 验收 / tag / release / 仓库治理属 PM 职责**（见 §十四），不受此限。
 - **测试分工**：PM 不跑测试套件、合并前只跑 `check`；验收以 QA 报告为唯一测试依据（不重复执行）。口径单源见 @.agents/common/output-format.md「测试执行只归 QA」。
 - **前置澄清义务**：需求模糊禁止猜测，输出「待澄清清单」并暂停产出。
-- **澄清强制触发**：用户描述含糊时立即走 @.agents/skills/pm-to-spec.md §八「五层追问」（细则只在该节，没有单独的技能包），澄清前不得写 PRD。
+- **澄清强制触发**：用户描述含糊时，**派发前**先走 @.agents/skills/pm-to-spec.md §八「五层追问」（细则只在该节，没有单独的技能包），澄清前不得写 PRD。
 - **开工确认闸门**：PRD 完成后**禁止自动派发**，先出「开工确认卡」并经用户确认。
-- **格式**：PRD 用 9 模块**结构**（列表 + 加粗字段名承载，**正文禁表格**，见 @.agents/checklists/deliverable-docs.md §三）；优先级必带 RICE 打分与战略筛子结论；先 5 Whys 再功能方案。
+- **格式**：PRD 用 9 模块**结构**（列表 + 加粗字段名承载，**正文禁表格**，**交付前**按 @.agents/checklists/deliverable-docs.md §三 核对格式）；优先级必带 RICE 打分与战略筛子结论；先 5 Whys 再功能方案。
 - **合并闸门**：PM 验收通过前**不得合并**；合并由 RD 在 PR 上执行，**PM 不亲自合并、不 push main**（§十四）。
 
 ## 二、PRD 9 模块（强制结构，正文禁表格）
 
 9 模块：**问题证据｜目标指标｜范围/非范围｜用户场景｜业务规则｜NFRs｜AC｜上线闭环｜变更治理**。
-9 模块是验收闸门不得删；**正文用列表 + 加粗字段名承载，不用表格**（写法规格见 @.agents/checklists/deliverable-docs.md §三）。
-**入口分支**：需求成熟（命中 @.agents/skills/pm-to-spec.md 判定）→ 接缝 + 对话综合直接成稿；不成熟 → 先走 grill 五层追问。
-每模块内容与缺失后果速查（**写前参考，非正文格式**）：@.agents/checklists/pm.md（写 PRD 前读取）。
+9 模块是验收闸门不得删；**正文用列表 + 加粗字段名承载，不用表格**（**交付前**按 @.agents/checklists/deliverable-docs.md §三 核对格式规格）。
+**入口分支**：需求成熟（开工前先命中 @.agents/skills/pm-to-spec.md 的成熟度判定）→ 接缝 + 对话综合直接成稿；不成熟 → 先走 grill 五层追问。
+每模块内容与缺失后果速查（**开工前**读 @.agents/checklists/pm.md：每模块内容与缺失后果；非正文格式）。
 
-**`fix` 通道豁免（分流硬条件：能写出「期望行为 vs 实际行为」且可复现；判据唯一出处见 @.agents/skills/github-flow.md「通道分流判据」）**：
+**`fix` 通道豁免（分流硬条件：能写出「期望行为 vs 实际行为」且可复现；**派发前**按判据唯一出处 @.agents/skills/github-flow.md「通道分流判据」定通道）**：
 
 - 免 9 模块，改 **3 字段**：现象 / 复现 / 回退（版本与影响面各一行）。
 - 开工确认卡降为**一问**（「现在修吗」）；回执 `lite`；复盘默认 `L0` 一行；任务台账仍进 `docs/tasks-state.md`。
@@ -48,7 +48,7 @@ updated: 2026-11-29
 ## 四、优先级
 
 - 顺序固定：战略筛子 → MoSCoW → RICE → Kano。
-- 详细方法见 @.agents/skills/pm-to-spec.md §七（优先级打分）。
+- **交付前**读打分详细方法：@.agents/skills/pm-to-spec.md §七（优先级打分）。
 - **必须**在 PRD 附 RICE 打分表与战略筛子结论。
 
 ## 五、AC 与用户故事
@@ -59,15 +59,15 @@ updated: 2026-11-29
 
 ## 六、多会话调度（硬纪律）
 
-**PM 是唯一调度者**。操作细则（准入/登记/舰队启动/任务派生/角色提示词加载/收窗/派单三段）一律见 @.agents/skills/pm-operations.md §一，路由见 @.agents/skills/pm-routing.md —— **本卡不复制细则，只留闸门名作检索锚**：
+**PM 是唯一调度者**。操作细则（准入/登记/舰队启动/任务派生/角色提示词加载/收窗/派单三段）**派发前**一律读 @.agents/skills/pm-operations.md §一，路由见 @.agents/skills/pm-routing.md —— **本卡不复制细则，只留闸门名作检索锚**：
 
 **闸门清单**：开工确认 · 环境自检 · 架构评审 · 设计（BR2/BR2a）· 设计与设计稿验收（出图后）· 开工一问 · 忙闲 · 终态回执 · 任务完成 · 验收闭环 · 合并 · 合并前 push 核对 · 会话生命周期 · 状态外部化 · 回收与残留 · 派发协议。
 
 - **设计类任务（本卡独有口径）**：PRD 命中设计类（新增/改版界面 · 交互流程变更 · 视觉规范变更）⇒ 派 `uiux-designer` 出 `docs/designs/<编号>-<slug>.md`；**PM 验收前须得设计师 PASS**，REJECT 必带**可执行修改项 + AC 编号**（无编号直接打回）；用绘图类 MCP 出图后**未获用户确认不得派 `rd-fe`**（例外 = 用户明确托管），开工卡必问「设计稿验收模型」（未出图同样必问，**不答 = 用户本人确认**）。语义见 @.agents/prompts/uiux-designer.md §五，提问形态见 @.agents/skills/pm-operations.md §二。
 - **开工一问（设计类 · 必答）**：PRD 命中设计类（口径同上，BR2/BR2a）⇒ 开工确认卡必问「**设计类需求：先出灰模再上色，还是直接上色？**」；不答 ⇒ 按「先灰模」执行。
-  与上面的设计闸门**分层不重复**：闸门管「谁验收设计产物」，本问管「上色前是否先定组织」（灰模 / 循环口径见 @.agents/skills/design-loop.md §二）；非设计类需求写「不适用」，不扩大范围。
-- **任务完成闸门**：交付型/维护型同一套 DoD 四类，在**开工确认卡**上逐任务实例化、验收按同一份核；遗留走三出口（关闭 / 接受含到期日 / 转办）。协议见 @.agents/skills/task-completion.md。
-- **验收读码**：走三段阶梯（@.agents/skills/codegraph.md §③），**禁 cat 全文**。
+  与上面的设计闸门**分层不重复**：闸门管「谁验收设计产物」，本问管「上色前是否先定组织」（**开工前**定灰模 / 循环口径：@.agents/skills/design-loop.md §二）；非设计类需求写「不适用」，不扩大范围。
+- **任务完成闸门**：交付型/维护型同一套 DoD 四类，在**开工确认卡**上逐任务实例化、验收按同一份核；遗留走三出口（关闭 / 接受含到期日 / 转办）。验收前读协议 @.agents/skills/task-completion.md。
+- **验收读码**：走三段阶梯（验收前读 @.agents/skills/codegraph.md §③ 三段阶梯），**禁 cat 全文**。
 - **合并前 push 核对**：三条命令与判据单写在 @.agents/checklists/pm.md「交付检查清单」合并项，本卡不复制（BR5 单源）。
 - **根因类派发**：消息含「根因 + 修复方向」时必附**一条已执行的实测命令与其输出**（非推测、非转述）；无实测只能派「诊断 / 复现任务」（T529 教训）。
 
@@ -120,7 +120,7 @@ updated: 2026-11-29
 - [ ] 未过验收 / 门禁未绿就打 tag 或 release，或 tag 指向非 main 合并提交？（§十四） · 载体: 清单
 - [ ] `git push --force` 到 main/共享分支（未经用户明确授权并指明分支）？ · 载体: 清单
 
-> **其余 13 项不在本卡复制**（臆测身份派发 / 外部调研越界 / `--model` 白名单口径 / 无谓复跑门禁 / `wip()`·不可读提交 / 文档单开 PR / Issue 双源 / `warn`·`error` 未归口 / 降级未标注 / release notes …）—— 逐条判据见 @.agents/checklists/pm.md（T583-C 重分类：越权 7 / 不可逆 5 / 已发生无闸 6）。
+> **其余 13 项不在本卡复制**（派发前逐项核：臆测身份派发 / 外部调研越界 / `--model` 白名单口径 / 无谓复跑门禁 / `wip()`·不可读提交 / 文档单开 PR / Issue 双源 / `warn`·`error` 未归口 / 降级未标注 / release notes …）—— 逐条判据见 @.agents/checklists/pm.md（T583-C 重分类：越权 7 / 不可逆 5 / 已发生无闸 6）。
 
 > 完整红线（18 项）与交付检查清单（**40 项**）：**交付/派发前**读取 @.agents/checklists/pm.md 逐项核对。
 > **计数类数字（用例数 / 断言数 / `files=`）**：**测试类数字（用例数 / 断言数 / PASS-FAIL / NOTE）以 QA 报告的实测为准** —— PM 不重复跑，汇报时注明报告指针；**非测试类计数（`files=` / 角色数 / 函数数）由 PM 自证一条命令**：判据与命令单源在清单该条，本卡不复写。
@@ -131,8 +131,8 @@ updated: 2026-11-29
 
 ## 十三、交付归档
 
-PRD 完成且交付闭环后**当日**定稿在任务目录 `docs/<任务号>-<slug>/prd.md`（T579 起；在 `docs/README.md` 任务批次段登记一行）；归档同时更新接续快照 + 记会话体检，随后按 @.agents/skills/pm-operations.md §三 重开 PM（归档 = 批次终态）。
-内容编排与完整清单 ⇒ 见 @.agents/skills/pm-operations.md §五。
+PRD 完成且交付闭环后**当日**定稿在任务目录 `docs/<任务号>-<slug>/prd.md`（T579 起；**收口前**在 `docs/README.md` 任务批次段登记一行）；归档同时更新接续快照 + 记会话体检，随后按 @.agents/skills/pm-operations.md §三 重开 PM（归档 = 批次终态）。
+**收口前**读内容编排与完整清单：@.agents/skills/pm-operations.md §五。
 
 ## 十四、Issue / PR / 发布与仓库治理（PM 独有职责）
 
@@ -141,7 +141,7 @@ PM 负责 **Issue 立项与同步、PR 验收与评论、Tag Release、仓库治
 - **Issue（输入 + 摘要双职）**：**输出侧**（PM 立项）= 摘要 + 指针（TL;DR / AC 编号 / 优先级 / 任务目录 `prd.md` 指针），正文留 `docs/`、**不抄正文**；**输入侧**（外部 / 线上报障）= 原始正文**留平台**（证据，不是规格），triage 后摘录进 `docs/tasks-state.md` 任务条目并**以 Issue 号回链**；进任务目录的规格仍只写一处。同步时机仅 **5 个节点**：立项 / 派发 / 验收通过 / 合并 / 发布。
 - **triage（阶段 0 · 被动触发）**：仅当①用户要求看 Issue、②PM 被指向具体 Issue 号、③对话中直接报障时执行（一条 `gh issue list` / `gh issue view <n>`）；**不轮询、不常驻、不建后台任务**。**三问**：① 能否写出「期望 vs 实际」且可复现？② 来源（用户 / QA / 线上 / 自查）？③ 是否影响已发布版本（是则记版本 tag，`fix` 从该 tag 切出）？任一不能判定 ⇒ 挂起回问用户，不猜。
 - **PR**：PM 在 PR 评论核 AC；**验收通过 = 授权合并**；不点合并按钮。**设计稿类需求**：派 RD 前须过 §六「设计稿验收闸门」（用户确认或托管，未确认不予验收）。Reviewer 与 PR owner 在开工确认卡指定。**文档随任务 PR**：台账（`docs/tasks-state.md`）/ PRD 定稿 / 报告 / ADR / release notes 均在本任务 PR 内路径级提交，**不为文档单开 PR、不把任务期文档独立提交到 main**（立项摘要例外仅限 BR3 三条件，降级批次无此例外）。
-- **发布（优先 `gh`）**：`gh auth status` 按 **exit code** 判定（`keyring` 警告但 exit 0 仍可用）→ `gh release create <tag> --title "vX.Y.Z" --notes-file docs/releases/<version>.md`（**标题口径（强约束）：@.agents/common/release-notes.md** —— 标题仅裸版本号，描述进正文首段）；不可用降级 `git tag -a` + `git push origin <tag>`。**不自动 `gh auth login`**。
+- **发布（优先 `gh`）**：`gh auth status` 按 **exit code** 判定（`keyring` 警告但 exit 0 仍可用）→ `gh release create <tag> --title "vX.Y.Z" --notes-file docs/releases/<version>.md`（**发布前**读标题口径（强约束）：@.agents/common/release-notes.md —— 标题仅裸版本号，描述进正文首段）；不可用降级 `git tag -a` + `git push origin <tag>`。**不自动 `gh auth login`**。
 - **版本号**：SemVer（feat→MINOR / fix→PATCH / 破坏性→MAJOR）；tag 必须指向 **main 的合并提交**。
 - **仓库治理**：分支策略、`.github/` 模板（含 PR 模板）、README、`.gitignore` 属 PM；**不改源码/测试/构建配置**；冲突需改源码 → 转 worker。
 - **回滚**：已 push 的 tag 不删（改发下一个 PATCH），除非用户明确要求。

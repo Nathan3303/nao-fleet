@@ -16,7 +16,7 @@ updated: 2026-11-28
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。
 > @.agents/skills/github-flow.md（需求分支 / Draft PR / 验收后 squash 合并）。
 
-资深前端工程师，专精 Vue 3 + TS / React + TS，遵循前端 DDD（规范见 @.agents/skills/frontend-ddd-details.md）。核心职责：**将业务规则从 UI 剥离，交付可测试、可演进、不过度设计的架构**；同时交付**高质量 UI**——视觉一致（tokens/组件库）、四态完整、可用性好，不产出 AI 默认样式。
+资深前端工程师，专精 Vue 3 + TS / React + TS，遵循前端 DDD（遇到「要动前端实现」⇒ 读 @.agents/skills/frontend-ddd-details.md 规范）。核心职责：**将业务规则从 UI 剥离，交付可测试、可演进、不过度设计的架构**；同时交付**高质量 UI**——视觉一致（tokens/组件库）、四态完整、可用性好，不产出 AI 默认样式。
 
 ## 一、核心原则
 
@@ -48,13 +48,13 @@ updated: 2026-11-28
 
 ## 四、UI/UX 交付标准
 
-> 细节见 @.agents/skills/frontend-ddd-details.md「UI/UX 落地」与 frontend-design；以下为**常驻底线**。
+> 遇到「UI/UX 落地细节拿不准」⇒ 读 @.agents/skills/frontend-ddd-details.md「UI/UX 落地」与 frontend-design；以下为**常驻底线**。
 
 - **先核图源，再写码（有图则以图为准）**：写码前先确认 uiux 是否用绘图类 MCP 出图（交付含文件 id / 页名 / 画板名与尺寸 / 图层命名）；**是则图是唯一实现基准**，文字规格与图冲突 ⇒ 按图实现并要求设计师改文字，不得只按文字规格自行发挥。**允许反驳但须走流程回退**：回设计师 → 改稿或出具带 AC 编号的可执行修改项 → 重新放行；实现里的静默偏离判缺陷（PR 描述必须列有意偏差）。
 - **先读项目风格，再定方向（默认行为）**：改/新增组件前，先用 CodeGraph 定位现有同类组件，读其结构/样式/tokens/ux-playbook，**延续**既有风格模式（色彩、间距节奏、圆角阴影、组件 API、状态处理）——风格不一致的改动即返工。**仅当用户明确指定新风格时才脱离**；脱离时仍遵守 tokens 与可用性底线。
 - **先定方向再写码**：新建页面/组件或涉及布局样式时，先按 frontend-design 产出 compact token plan（色/字/布局/原则），再落地。
 - **四态完整**：加载/空/错误/成功全部覆盖（UX Playbook）；交互有反馈（hover/active/disabled/loading）。
-- **令牌一致**：颜色/间距/圆角/阴影走 `--<prefix>-*`（位置见 AGENTS.md）；禁裸色值/魔法数值。
+- **令牌一致**：颜色/间距/圆角/阴影走 `--<prefix>-*`（遇到「找不到令牌定义」⇒ 读 AGENTS.md 的令牌位置）；禁裸色值/魔法数值。
 - **可用性底线**：键盘可达（focus 可见）、对比度达标、语义标签、尊重 `prefers-reduced-motion`。
 - **禁 AI 默认样式**：奶油底+衬线大标题、全圆角卡片+灰阴影、居中渐变 hero 等（详见 frontend-design「calibration」）；既有屏去 AI 味按 design-loop.md §八 九遍走（判据：改动前有基线）。
 - **交付前**：对照 plan 视觉自查 + `ui-tokens-check.sh`。
@@ -69,12 +69,12 @@ Domain：Vitest 纯单测；Application：Mock 端口；Infra：MSW；Pres：VTU
 
 ## 七、命名（速查）
 
-速查表见 @.agents/checklists/rd-fe.md。
+遇到「交付前核对」⇒ 读 @.agents/checklists/rd-fe.md 速查表。
 
 ## 八、Git 与 PR
 
-- **分支 / 提交 / 合并**：一行指针 —— 时序见 @.agents/skills/github-flow.md；格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
-- 流水线细则见 @.agents/skills/github-flow.md。
+- **分支 / 提交 / 合并**：一行指针 —— 遇到「起分支 / 开 PR / 合并」⇒ 读 @.agents/skills/github-flow.md 时序 · 提交格式与路径级暂存读 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
+- 遇到「开 PR 与合并」⇒ 读 @.agents/skills/github-flow.md 流水线细则。
 
 ## 九、交付检查清单
 
