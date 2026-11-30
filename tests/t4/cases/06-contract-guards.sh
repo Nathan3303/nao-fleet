@@ -717,15 +717,15 @@ t4_assert_file "$LEDGER_B1" "B1: 门面台账存在（tests/t4/fixtures/term-leg
 
 # ---- T567-A：函数锚三向断言（ADR D3「174 函数锚怎么迁」；T567-B 起 176 = 174 + status --json 两函数；Step 2 门面中性化 200 = 185 + 15；T573 起 231 = 200 + sessions.sh 30 + _need_logs；T574 起 232；T579 起 233 = 232 + check_docs_index；T580 起 234 = 233 + check_ledger_structure；T594 起 235 = 234 + check_env_alias；T584 起 236 = 235 + _term_herdr_trust_hint；T595-A 修② 起 239 = 238 + _term_app_label_state；T595-B 起 241 = 239 + term_repo_label_rows + _status_repo_verdict；T595-F 起 243 = 241 + term_tab_label + _term_app_tab_rename；T601 起 246 = 243 + _ensure_dedupe_name + _term_app_tab_converge_name + term_tab_converge）----
 #   判据：① 各模块顶层函数并集 == 清单（无漏登记 / 无重名 / 无孤儿）② 归属模块一致
-#         ③ 总数守恒（清单行数 == 头 total == 实际并集 = 258；T604 +9 探针/helper）
+#         ③ 总数守恒（清单行数 == 头 total == 实际并集 = 260；T604 +9 探针/helper · T605 +2 帮助渲染）
 #   锚在**清单**（functions.txt 一处 diff）：新增函数必须同行加一行 + 改头 total，否则本组必红。
 FN_MANIFEST="$T4_ROOT/.agents/scripts/fleet/functions.txt"
 t4_assert_file "$FN_MANIFEST" "T567-A: functions.txt 存在（函数锚的唯一清单）"
 t4_assert_eq "" "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MANIFEST")" \
-  "T567-A: 258 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
-t4_assert_eq "258" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 258（249 + T604 的九个探针/helper）"
-t4_assert_eq "258" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
-  "T567-A: 各模块顶层函数并集 == 258（数量守恒）"
+  "T567-A: 260 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
+t4_assert_eq "260" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 260（249 + T604 的九个探针/helper + T605 两个帮助渲染）"
+t4_assert_eq "260" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
+  "T567-A: 各模块顶层函数并集 == 260（数量守恒）"
 # 失败演练（判据必须承重，不能空转）：三种变异各自必红
 FN_MUT="$T4_CACHE_DIR/fn-manifest-$$.mut"
 grep -v $'\tcmd_check$' "$FN_MANIFEST" > "$FN_MUT"
@@ -734,10 +734,10 @@ t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" | grep 
 sed 's#^fleet/lib/check.sh\tcmd_check$#fleet/lib/core.sh\tcmd_check#' "$FN_MANIFEST" > "$FN_MUT"
 t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)" "归属不符" \
   "T567-A 负控②：模块归属写错 ⇒ 必红"
-sed 's/^# total: 258.*$/# total: 257/' "$FN_MANIFEST" > "$FN_MUT"
+sed 's/^# total: 260.*$/# total: 259/' "$FN_MANIFEST" > "$FN_MUT"
 out="$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)"
 t4_assert_contains "$out" "总数不符" "T567-A 负控③：头 total 与并集不符 ⇒ 必红"
-t4_assert_contains "$out" "清单行数 258 ≠ 头 total 257" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
+t4_assert_contains "$out" "清单行数 260 ≠ 头 total 259" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
 
 # ---- T572：业务层后端词静态闸（双向负控 + 判据存在 + 演练）----
 t4_assert_eq "1" "$(type t4_scan_business_backend_words >/dev/null 2>&1 && echo 1 || echo 0)" \
@@ -921,7 +921,7 @@ c6_check() { # <NAO_STASH_ROOT> [check 参数...] · 在真仓跑（**herdr 默�
       NAO_STASH_ROOT="$root" bash .agents/scripts/nao-fleet.sh check "$@" 2>&1 )
 }
 OUT_B1_BASE_CHECK="$(c6_check "$C6_STASH_NONE")"
-CHECK_GOLD_LINE='check: OK · roles=7 · files=73'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（.agents/templates/task-docs/，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；改机制文件数须同步本行
+CHECK_GOLD_LINE='check: OK · roles=7 · files=74'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（.agents/templates/task-docs/，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；T605：+fleet/lib/help.sh（73 → 74，帮助分级七篇文案 + 命令清单单一事实）；改机制文件数须同步本行
 # 判据形态（T595-F · PM 裁）：**含子串**而非整行等值 —— 整行等值会把发版门禁耦合到
 #   「desktop app 窗口是否在跑」（窗口没开时 `check` 尾部多 `· warn=1（-v 看详情）` ⇒ 静默假红）。
 #   `files=72` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。

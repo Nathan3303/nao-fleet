@@ -9,7 +9,7 @@
 #   AC2 八种失败输入（卡不存在 / 空文件 / 无 role 且无可退化文件名 / 越目录 / symlink 逃逸 /
 #       fifo 或目录 / 超 256 KiB / 缺路径参数）逐个：rc≠0 · stderr 单行含原因 + 「该怎么办」·
 #       pane 数不变 · tmux session 列表不变 · 无 prompt 临时文件残留
-#   AC5⑤ 广告面：`--help` 含 `--card` 与一句用途说明
+#   AC5⑤ 广告面（T605 改判）：`ensure -h` 含 `--card` 与一句用途说明；顶层 `-h` 不含参数细节
 #   AC8① 卡被删/改名后会话**不静默**：status 新增「角色未识别（疑似 fleet 遗留）」节，
 #         带归属三态、**不给**可执行命令、给指路；非任务号形状的名字不误收（floor）
 #   AC8② check 分级：内容类（缺 description/CRLF/超限/name: 双用）⇒ warn 不红 rc；
@@ -159,10 +159,16 @@ ac2_case "⑧缺少路径参数" "--card 后缺少卡路径参数" --card
 ac2_case "⑨含 .. 段（显式拒绝）" "不得含 '..'" --card .agents/prompts/../prompts/ok-card.md
 
 # ============================================================ AC5⑤ 广告面
+# T605（帮助分级 · PRD #307 §七 AC5 改判）：`--card` 是 ensure 专属 ⇒ 广告面**改判到 `ensure -h`**；
+#   顶层 `-h` 只列一级命令（不出现参数细节），故此处同时断言顶层**不含** `--card`（推翻旧 AC）。
 run_fleet --help
-t4_assert_eq "0" "$T4_RC" "AC5⑤ --help rc=0"
-t4_assert_contains "$T4_OUT" "--card" "AC5⑤ 帮助含 --card"
-t4_assert_contains "$T4_OUT" "下游仓自定义角色会话" "AC5⑤ 帮助含一句用途说明"
+t4_assert_eq "0" "$T4_RC" "AC5⑤ 顶层 --help rc=0（T605：仍可用）"
+t4_assert_not_contains "$T4_OUT" "--card" "AC5⑤ 顶层 --help **不含** --card（T605 改判：参数细节下沉到 ensure -h）"
+run_fleet ensure -h
+t4_assert_eq "0" "$T4_RC" "AC5⑤ ensure -h rc=0"
+t4_assert_contains "$T4_OUT" "--card" "AC5⑤ ensure -h 含 --card（改判后的广告面）"
+# 文案随 T605 分级定位到 ensure 篇（PM 文案：`下游仓自定义角色（一次性）`；旧顶层句的「会话」二字已收）
+t4_assert_contains "$T4_OUT" "下游仓自定义角色" "AC5⑤ ensure -h 含一句用途说明"
 
 # ============================================================ AC8① status 未识别节（D5）
 # AC8① 夹具：两个「卡已消失」的会话（身份/归属按后端各自的结构化面建；herdr 需在线证据 ⇒ 走 be_fixture_session）
