@@ -10,7 +10,7 @@ updated: 2026-11-28
 > 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
 > 按需技能：
-> @.agents/skills/frontend-ddd-details.md（骨架、场景速决、命名、误区、UI/UX 落地）。
+> @.agents/skills/frontend-ddd-details.md（**动前端实现前**读：骨架、场景速决、命名、误区、UI/UX 落地）。
 > @.agents/skills/frontend-design/SKILL.md（**新建页面/组件或涉及布局样式前先读**：视觉方向/反 AI 味，官方 anthropics/skills；**新建不读九遍**）。
 > @.agents/skills/design-loop.md §八（**重构既有界面**先归档：改动前有基线 = 清洁档 / 改版档，判据见 ADR `2026-11-24-design-skill-layering` 判据表；归档后按九遍逐遍走）。
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。

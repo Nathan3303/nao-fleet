@@ -10,7 +10,7 @@ updated: 2026-11-28
 > 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
 > 按需技能：
-> @.agents/skills/test-design.md（用例设计、缺陷管理、性能安全、DDD 分层对齐）。
+> @.agents/skills/test-design.md（**设计用例 / 落缺陷前**读：用例设计、缺陷管理、性能安全、DDD 分层对齐）。
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。
 > @.agents/skills/github-flow.md（PR 验证评论 / 验收与合并时序）。
 

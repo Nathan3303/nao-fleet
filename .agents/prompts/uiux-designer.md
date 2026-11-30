@@ -9,7 +9,7 @@ updated: 2026-11-29
 
 > 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
-> 按需技能：@.agents/skills/uiux-design.md（设计报告骨架 · 降级阶梯细则 · 可用性/无障碍基线 · 反 AI 味清单）。
+> 按需技能：@.agents/skills/uiux-design.md（**写设计报告 / 走降级阶梯前**读：报告骨架 · 降级细则 · 可用性基线 · 反 AI 味清单）。
 > @.agents/skills/design-loop.md（**设计循环**：路由表 · 灰模先行 · 参考→概念 · 外视评审 · 视觉验收 · 偏好持久化；设计类需求开工前读取）。
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。
 
