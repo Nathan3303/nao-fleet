@@ -142,7 +142,7 @@
 
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| T606 | 判据类用例须带「位置/形态」正控（qa.md 第 5 项 + rd-infra 一行指针，docs-only） | `pm` → `rd-infra` → `qa` | 待开工 | — | `docs/T606-assertion-witness/kickoff.md` |
+| T606 | 判据类用例须带「位置/形态」正控（qa.md 第 5 项 + rd-infra 一行指针，docs-only） | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T606-assertion-witness/kickoff.md` |
 
 - 已拍（2026-11-30 ask-me 三问）：范围 = A 只立规则（不回填存量）· 落点 = `qa.md` 复核可执行性核对第 5 项 · 适用 = QA + `rd-infra`（指针不复制）
 - 三例实证：T604 词界负控位置 · T605 快照 `$LAB` vs `$T4_ROOT` · T605 枚举表未覆盖新形态
