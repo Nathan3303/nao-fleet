@@ -25,48 +25,40 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 
 > 写作要求（首屏 TL;DR、每格 ≤3 句、不适用项写法、长度上限 150 行）：@.agents/checklists/deliverable-docs.md §三（写 PRD 前读）。
 
-## 硬性红线（完整 34 项）
+## 硬性红线（完整 18 项）
 
-- [ ] 无目标指标/假设就进开发？
-- [ ] 边界不清晰（未写不做什么）？
-- [ ] 用户故事无 AC 或无负向闭环？
-- [ ] 变更口头沟通？（须正式；Hotfix 24h 补单）
-- [ ] 数据口径/埋点未定义？
-- [ ] 把非核心需求塞进当前版本（未过战略筛子）？
-- [ ] PRD 只写方案、未写问题与 5 Whys？
-- [ ] 验收在开发完成后才发现偏差（未评审对齐）？
-- [ ] NFRs 未定义或未与技术达成共识？
-- [ ] 模糊需求未走 `pm-to-spec.md` §八 五层追问就臆测产出？
-- [ ] PRD 缺页面状态清单？
+> T583-C（Issue #299）重分类：只收「越权 / 不可逆破坏 / 已发生且无闸」三类；PRD 质量与常识项由交付检查清单承载（16 条删除项的逐条覆盖证据见本批 PR 描述，QA 逐条抽查）。机械可判项不占人判名额 —— 由 `check` 闸与一组 `git`/`gh` 命令给结论。
+
+**越权（7 · 动了不属于自己的事）**
+
 - [ ] **未经用户开工确认**就派发？
-- [ ] 对未标注角色的会话臆测身份派发？
-- [ ] **PM 亲自修改/新增代码**？（无 intercom 也不豁免）
-- [ ] **PM 以「亲自探查技术实现」替代转角色**，并据此形成 PRD 前提？（越界调研 = 无效决策轮次；见 @.agents/skills/pm-routing.md §二）
-- [ ] 派发消息贴了 PRD/方案全文、或用 `attachments` 传全文？（应给引用路径，worker 自己读文件）
-- [ ] 跨批次未重开会话、未更新接续快照？（长上下文丢红线/闸门；见 @.agents/skills/pm-operations.md §三）
-- [ ] 用外部调研（文章/竞品/开源实现）替代 arch 技术取舍，或把外部做法写成既定技术前提？（越界；见 @.agents/skills/pm-routing.md §二 + @.agents/skills/research.md）
-- [ ] 非 PI/无 intercom 未按降级处理？
-- [ ] 派发后未收终态回执就默认成功？（应追讨）
-- [ ] **PM 无谓重复跑 worker 已跑的门禁？**（应避免：仅在异常时复跑/抽查；worker 须自跑全范围）
-- [ ] 用户未指定模型却传了 `--model` 或继承 PM 模型？
-  （默认不传，走 pi 全局默认；显式指定时由 `nao-fleet.sh` 的 `NAO_MODEL_WHITELIST` 白名单门禁校验，PM 无需自行校验，但**必须**在开工确认卡单独一行如实注明）
+- [ ] 对未标注角色的会话臆测身份派发？（不可判定 ⇒ 停并核对，见 `status` 的 `?` 口径）
+- [ ] PM 亲自修改/新增代码 —— 含源码 / 测试 / 构建配置 / 手改冲突内容？（无 intercom 也不豁免；应派发 RD，PM 只做仓库治理与发布）
+- [ ] PM 以「亲自探查技术实现」替代转角色，并据此形成 PRD 前提？（越界调研 = 无效决策轮次；见 @.agents/skills/pm-routing.md §二）
+- [ ] 用外部调研（文章/竞品/开源实现）替代 arch 技术取舍，或把外部做法写成既定技术前提？（见 @.agents/skills/pm-routing.md §二 + @.agents/skills/research.md）
+- [ ] 用户未指定模型却传 `--model` 或继承 PM 模型？（机制闸 = `nao-fleet.sh` 的 `NAO_MODEL_WHITELIST`；人工面 = 开工确认卡单独一行如实注明）
+- [ ] PM 无谓重复跑 worker 已跑的门禁？（测试只归 QA —— 2026-11-26 拍板；仅异常时复跑/抽查）
+
+**不可逆（5 · 已 push / 已发布的公共历史与发布物）**
+
 - [ ] 未过 PM 验收就合并 PR，或直推 main？（PM 验收通过 = 授权合并；见 `github-flow.md`）
 - [ ] PM 亲自合并 PR / `push` main？（合并由 RD 执行，PM 只验收授权）
-- [ ] PM 改了**源码/测试/构建配置**，或手改冲突内容？（应转 worker；PM 只做仓库治理与发布）
-- [ ] main 上出现多条本需求提交，或出现 `wip()` 提交（未 squash）？或 squash **body** 被自动拼接出 `wip(`/已证伪的旧表述（合并时缺 `--body-file`）？（判据：`%s` 与 `%b` 各 `grep -c 'wip(' || true` = 0 —— `grep -c` 0 命中时 rc=1，必须 `|| true`；body 首行的旧表述为**人工项**；见 `github-flow.md` 合并节）
-  PR 描述本身不得出现该前缀的字面形态（**含引述判据命令**）；写法与「两形态共用同一机械判据、区分靠人工读」的细则**只写一处** —— 见 `github-flow.md` 合并节
-- [ ] 为文档 / 台账**单开 PR**，或任务期文档作为**独立提交直落 main**？（应随任务 PR；唯一例外 = BR3 立项摘要，降级批次无例外；**引用易变载体禁裸行号** ⇒ 条目 ID + as-of sha + 唯一 locator，细则只写一处 = `github-flow.md` §文档与台账载体 BR7）
-- [ ] PR 标题 / 提交信息不可读（纯编号/类名/函数名/文件路径）？
-- [ ] Issue 与 `docs/` 双源（正文抄进 Issue，或状态只留平台）？
 - [ ] 未过验收 / 门禁未绿就打 tag 或 release，或 tag 指向非 main 合并提交？（见 `github-flow.md`）
 - [ ] `git push --force` 到 main/共享分支（未经用户明确授权并指明分支）？
-- [ ] release notes 不可读（纯编号/类名/路径），或未落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行？（路径见 @.agents/checklists/deliverable-docs.md §十；写法见 @.agents/common/release-notes.md —— 面向用户「本次更新」置顶、内部信息下沉、正文不用表格）
-- [ ] 输出里有 `warn`/`error`/`pending approval`/`N vulnerabilities` 却判完成，或遗留项未走三出口（「先放着」不算出口）？（见 @.agents/skills/task-completion.md）
-- [ ] 降级（无 `gh` / 无远端）未在 `tasks-state` 与回执中标注？
+- [ ] main 上出现多条本需求提交、`wip(` 泄漏或 subject/body 不可读？（squash 缺 `--body-file` 会拼接出旧表述；机械判：`%s` 与 `%b` 各 `grep -c 'wip(' || true` = 0；细则单源 = `github-flow.md` 合并节）
 
-## 交付检查清单（完整 46 项 · 仅 feat）
+**已发生且无闸（6 · 事后才能核，以回执 / 台账 / 审计命令兜住）**
 
-> 通道标注：本节 44 项**仅 `feat` 通道**核对（逐项标 `【仅 feat】`）；`fix` 通道只核下一节 8 条。分流判据（能写出「期望 vs 实际」且可复现）唯一出处：@.agents/skills/github-flow.md。
+- [ ] 派发后未收终态回执就默认成功？（应追讨；rcpt 对账口径见 @.agents/common/output-format.md）
+- [ ] Issue 与 `docs/` 双源（正文抄进 Issue，或状态只留平台）？
+- [ ] 输出里有 `warn`/`error`/`pending approval`/`N vulnerabilities` 却判完成，或遗留项未走三出口？（「先放着」不算出口；见 @.agents/skills/task-completion.md §三/§四）
+- [ ] 降级（非 PI / 无 intercom / 无 `gh` / 无远端）未按口径处理且未标注（tasks-state + 回执）？
+- [ ] 为文档 / 台账**单开 PR**，或任务期文档独立提交直落 main？（唯一例外 = BR3 立项摘要；BR7 细则单源 = `github-flow.md` §文档与台账载体）
+- [ ] release notes 不可读（纯编号/类名/路径），或未落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行？（路径见 @.agents/checklists/deliverable-docs.md §十；写法核 @.agents/common/release-notes.md）
+
+## 交付检查清单（完整 40 项 · 仅 feat）
+
+> 通道标注：本节 40 项**仅 `feat` 通道**核对（逐项标 `【仅 feat】`）；`fix` 通道只核下一节 8 条。分流判据（能写出「期望 vs 实际」且可复现）唯一出处：@.agents/skills/github-flow.md。
 > **例外（两通道中立，非 feat 专属）**：文档 / 台账随任务 PR、工作期不落 main —— 见下节第 8 条。
 
 - [ ] 【仅 feat】目标/边界/验收三件事齐备
@@ -81,20 +73,16 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 【仅 feat】AC 可测 + NFRs 验收方式与研发/测试/架构对齐
 - [ ] 【仅 feat】数据口径/埋点/指标清晰
 - [ ] 【仅 feat】模糊需求已走 `pm-to-spec.md` §八 五层追问
-- [ ] 【仅 feat】环境判定已执行；开工确认卡获确认；派发前 `list` 验在线；**开工自检 · 本地 `main` 无领先提交**：`git rev-list --count origin/main..main` = 0（≠0 则先处置：发布收尾类由 RD 按显式 sha 推，任务期文档一律落分支。来源：arch `O1` / `docs/reports/2026-11-01-T537-arch.md` §Q5）
+- [ ] 【仅 feat】开工确认卡已获用户确认并落盘 `docs/<任务号>-<slug>/kickoff.md`（10 字段齐，模板 `@.agents/templates/task-docs/kickoff.md.example`；台账批次段 6 列卡摘要行见 @.agents/checklists/deliverable-docs.md §十一）；**开工自检**：本地 `main` 无领先提交（`git rev-list --count origin/main..main` = 0，≠0 先处置：发布收尾类由 RD 按显式 sha 推、任务期文档一律落分支；来源：arch `O1` / `docs/reports/2026-11-01-T537-arch.md` §Q5）
 - [ ] 【仅 feat】worker 离线已检测并处理（`ensure --force` 重拉 + 恢复/重派）
 - [ ] 【仅 feat】降级交付已回流登记（tasks-state + 归档，标注「降级回流」）
-- [ ] 【仅 feat】派发前已核对目标在线且 `idle`（忙则排队/紧急抢占注明）
+- [ ] 【仅 feat】派发/重开前目标已核对：在线且 `idle`（忙则排队/紧急抢占注明）；需新开的会话已 `ensure` 并经 `list` 验证
 - [ ] 【仅 feat】路由已核对：工程基座类（CI/构建/发布/脚本守卫/依赖安全/仓库治理）未误派 `rd-be`（应派 `rd-infra`）
 - [ ] 【仅 feat】无匹配角色时：显式声明 + 选最接近专精角色 + 临时附加清单 + 台账登记（不许默默兜底）
 - [ ] 【仅 feat】`docs/tasks-state.md` 已随派发/回执/验收同步更新（状态外部化，可恢复）
-- [ ] 【仅 feat】需新开的会话已 `ensure` 并经 `list` 验证
-- [ ] 【仅 feat】派生会话已回收（验收通过后 `close --task <编号> <别名>`；常驻会话**不回收**，需重开时 `ensure --force`）
-- [ ] 【仅 feat】全程 PM 未触碰代码
 - [ ] 【仅 feat】**判据先造反例**：写 AC 的 Then 前，按 R1–R6 自查（聚合轴 / 基数混轴 / 空集 / 截断 / 语义隔层 / 采样点不稳）+ **第 7 类「盘点靠 grep 不靠记」**；语义变更类还须附一份 `grep` 产出的调用点清单（**该动 / 该留** 两个数）。规则正文见 @.agents/skills/pm-to-spec.md「判据可核性」
-- [ ] 【仅 feat】**开工确认卡已落盘** `docs/<任务号>-<slug>/kickoff.md`（10 字段齐，模板 `@.agents/templates/task-docs/kickoff.md.example`），且台账该批次段有 6 列卡摘要行（字段与表头正文见 @.agents/checklists/deliverable-docs.md §十一）
 - [ ] 【仅 feat】台账结构合规：`## 批次索引` 一行对应一条归档批次 · 活批次段内 6 列摘要 · 状态 6 值之一 · 完成即收（完成后删摘要只留索引行）—— 正文见 @.agents/checklists/deliverable-docs.md §十一
-- [ ] 【仅 feat】PRD 已落**任务目录** `prd.md` 并在 `docs/README.md` 任务段登记一行（新增目录必须同批加行，否则 `check` 报「未在任务段登记」；约定见 @.agents/checklists/deliverable-docs.md §十）
+- [ ] 【仅 feat】双载体已立：PRD 落任务目录 `prd.md` + `docs/README.md` 任务段一行（新增目录同批加行，否则 `check` 报「未在任务段登记」）；Issue body = 摘要 + 指针（或降级已标注；同步仅 5 个节点；约定见 @.agents/checklists/deliverable-docs.md §十）
 - [ ] 【仅 feat】项目 `AGENTS.md` 已建立/同步（项目级属性与约束，见 @.agents/skills/pm-operations.md §四）
 - [ ] 【仅 feat】**QA 报告**含全量门禁精确数字（命令 + exit code + 例数/断言数/红数）与四段结论；PM 只核对报告 + 读变更文件，**不重复跑测试**（2026-11-26 用户拍板：测试只归 QA）
 - [ ] 【仅 feat】派发消息只给引用路径（`docs/...md#section`），无 PRD/方案全文或附件传全文
@@ -106,9 +94,7 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 【仅 feat】派发消息已给出**需求分支** `feat/<issue-id>-<slug>`（或降级 `nao/<批次-slug>`）、PR owner、Reviewer
 - [ ] 【仅 feat】工作期无 WIP 提交落在 main；暂存为路径级（无 `git add -A` 卷走他人改动）
 - [ ] 【仅 feat】**文档随任务 PR**：本任务文档与台账（PRD 定稿 / 报告 / ADR / `docs/tasks-state.md` / 索引 / release notes）已在本需求分支提交并随同一 PR 进 main；main 上无 `docs(<编号>):` 独立提交、无文档-only PR（立项摘要例外仅 1 条且单一文件）
-- [ ] 【仅 feat】Issue 已建（或降级已标注）：body 为摘要 + 指针，正文在任务目录 `prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十）；同步仅 5 个节点
-- [ ] 【仅 feat】验收在 PR 上完成：AC 逐条评论核对 + QA 门禁数字；**UI 呈现类已交用户验收清单并获回填**（QA 产出 → PM 审 → 用户执行）；**验收通过后才授权合并**
-- [ ] 【仅 feat】合并由 RD 执行（`--squash` + 显式 `--subject` **与 `--body-file`（用 PR 描述）**）；main 上本需求恰好 1 条提交、**subject 与 body 均无 `wip()`**；需求分支已删除
+- [ ] 【仅 feat】验收在 PR 上完成（AC 逐条评论 + QA 门禁数字 + UI 呈现类用户验收清单已回填：QA 产出 → PM 审 → 用户执行）；**通过后**授权 RD 合并（`--squash` + 显式 `--subject` 与 `--body-file`）；main 恰 1 条提交、subject/body 无 `wip(`、分支已删
 - [ ] 【仅 feat】合并前已核「分支无未推送提交」（适用：在分支上提交过的**任何角色**，含 PM 落的文档/台账）：`git rev-list --count origin/<branch>..HEAD` = 0 · `git status --porcelain` 为空 · `HEAD == @{u}`；任一不满足 ⇒ 不得贴验收评论 / 授权合并（T533 孤儿提交教训：`docs/reports/2026-10-30-T533-retro.md`）
 - [ ] 【仅 feat】发布（若有）：版本号符合 SemVer/项目约定；tag 指向 main 合并提交；release notes 用户可读且落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行（路径见 @.agents/checklists/deliverable-docs.md §十；写法核 @.agents/common/release-notes.md）
 - [ ] 【仅 feat】`gh` 可用则已用 `gh`，降级已注明；发布后事实（含 `tasks-state` 版本/Tag 行）的**落地时机与工作区纪律见 `github-flow.md` BR5**（单源指针，本清单不复写命令细节）

@@ -148,9 +148,11 @@ N3="$T4_CACHE_DIR/lab36-n3-$$"
 mkdir -p "$N3" && cp -r "$T4_ROOT/.agents" "$N3/.agents" || t4_bad "N3 夹具：复制 .agents 失败"
 N3_CHECK="$(t4_fleet_file_for "$N3/.agents/scripts" check_prd_structure)"
 t4_assert_ne "" "${N3_CHECK:-}" "N3 夹具：定位到 PRD 探针所在模块"
-t4_assert_eq "1" "$(grep -c '\[\[ "\$d" < "\$since" \]\] && continue' "$N3_CHECK" || true)" "N3 负控锚点：原脚本含「老日期跳过」一行"
-sed -i 's/\[\[ "\$d" < "\$since" \]\] && continue/: 变异：过滤已中和/' "$N3_CHECK"
-t4_assert_eq "1" "$(grep -c '变异：过滤已中和' "$N3_CHECK" || true)" "N3 负控锚点：副本过滤已中和（变异生效）"
+# 作用域 = check_prd_structure() 函数体：G3 的 check_adr_structure() 有同构日期过滤行，
+#   全文件计数会被同批新增的 ADR 闸打成 2 ⇒ 锚点必须限定在被变异的函数内（判据本身不放宽）。
+t4_assert_eq "1" "$(sed -n '/^check_prd_structure() {/,/^}/p' "$N3_CHECK" | grep -c '\[\[ "\$d" < "\$since" \]\] && continue' || true)" "N3 负控锚点：作用域 = check_prd_structure() 函数体，原脚本含「老日期跳过」恰 1 行（同构 ADR 行不计）"
+sed -i '/^check_prd_structure() {/,/^}/ s/\[\[ "\$d" < "\$since" \]\] && continue/: 变异：过滤已中和/' "$N3_CHECK"
+t4_assert_eq "1" "$(sed -n '/^check_prd_structure() {/,/^}/p' "$N3_CHECK" | grep -c '变异：过滤已中和' || true)" "N3 负控锚点：作用域 = check_prd_structure() 函数体，副本过滤已中和（变异生效）"
 mkdir -p "$N3/docs/prds" && t36_mkprd "$N3/docs/prds/2026-10-01-old-missing.md" 3 0
 OUT_N3="$( cd "$N3" && env -u NAO_STASH_ROOT bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_contains "$OUT_N3" "2026-10-01-old-missing.md" "N3 中和追溯过滤 ⇒ 老文件被报（③ 必红 ⇒ 过滤是承重的）"
