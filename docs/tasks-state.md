@@ -12,10 +12,10 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
-| T604 | `docs/tasks-archive.md#T604` | 已合并 | 2026-11-30 |
-| T603 | `docs/tasks-archive.md#T603` | 已合并 | 2026-11-30 |
+| T604 | `docs/tasks-archive.md#T604` | 已发布 | 2026-11-30 |
+| T603 | `docs/tasks-archive.md#T603` | 已发布 | 2026-11-30 |
 | T602 | `docs/tasks-archive.md#T602` | 已合并 | 2026-11-29 |
-| T583-C | `docs/tasks-archive.md#T583` | 已合并 | 2026-11-30 |
+| T583-C | `docs/tasks-archive.md#T583` | 已发布 | 2026-11-30 |
 | T600 | `docs/tasks-archive.md#T600` | 已合并 | 2026-11-28 |
 | T597 | `docs/tasks-archive.md#T597` | 已合并 | 2026-11-28 |
 | T583 | `docs/tasks-archive.md#T583` | 已合并 | 2026-11-28 |

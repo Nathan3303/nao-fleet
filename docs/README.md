@@ -27,6 +27,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.38.0 | `docs/T604-rule-carriers/release-notes-v0.38.0.md` | 2026-11-30 |
 | v0.37.4 | `docs/T595-multirepo-naming/release-notes-v0.37.4.md` | 2026-11-29 |
 | v0.37.3 | `docs/T595-multirepo-naming/release-notes-v0.37.3.md` | 2026-11-29 |
 | v0.37.2 | `docs/T595-multirepo-naming/release-notes-v0.37.2.md` | 2026-11-28 |
