@@ -106,7 +106,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 
 ### 异常
 
-- **AC2（TUI 真实执行 · 取证方式见 §九 变更记录）**：TUI 形态（host 直给 `HERDR_ENV=1` + 合法 socket）下，`27` 的 2 条端点断言**真实执行**；负控：故意破坏被测行为 ⇒ **必红**（不得因分层变成永不失败）。**本机无真 TUI pane ⇒ 取证方式为「形似合成」时必须在验收结论里保留「真 TUI 未取证」残留**，不得以形似代替。
+- **AC2（TUI 真实执行 · 取证方式见 §九 变更记录）**：TUI 形态（host 直给 `HERDR_ENV=1` + 合法 socket）下，`27` 的 2 条端点断言**真实执行**；负控：故意破坏被测行为 ⇒ **必红**（不得因分层变成永不失败）。**取证方式已定（用户 2026-11-30 拍）：验收轮由用户在其 herdr TUI 会话内执行 QA 给出的单条命令并回贴结果**；形似合成只作分支覆盖，不得代替该列。
 - **AC6（TUI 零写入 · payload 层负控）**：TUI 形态 spawn 的 payload 中 `NAO_TERMINAL=` 出现 **0 次**（用 herdr-double 的 `T4_HERDR_SPAWN_LOG` 取证；不判真 TUI 子会话 env）。
 
 ### 边界
@@ -140,6 +140,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 **变更记录**
 
 - **2026-11-30 · AC 修订（QA 实测推翻 PRD 前提）**：QA 三形态 9 格实测 `docs/T603-env-predicate/test-plan.md` §二 —— 只有 `27` 真形态敏感（app/CI 19 条内早退 FAIL 1），`32`/`41` **三形态逐字同数字** ⇒ 红因是夹具前提缺失、非形态。故：① AC1 拆为 AC1a（27 · 端点断言 SKIP）/ AC1b（32/41 · 修夹具，**禁 SKIP**）；② AC5 计数面改判 payload 层（env 层恒真）；③ AC2 取证方式待 PM 定（真 TUI / 形似+残留）；④ AC7 作废原文案、改为不激活 + B 另立项；⑤ 新增 AC9（矛盾守卫，单点、不做自判）；⑥ 注入点按 arch D3 订正为 `_term_app_spawn` 内改写 `$inner`（不写业务层 `ensure.sh:84`）。用户原选「三例 SKIP」的前提已不成立，需其确认新口径。
+- **2026-11-30 二轮裁定（用户）**：① `32`/`41` **改修夹具**（AC1b 维持，禁 SKIP）；② AC2 真 TUI 列 = **验收轮由用户在其 herdr TUI 会话内跑 QA 给出的单条命令并回贴**（形似仅作分支覆盖）。
 
 **用户裁定（2026-11-30）**
 
