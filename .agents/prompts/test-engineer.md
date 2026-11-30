@@ -12,7 +12,7 @@ updated: 2026-11-28
 > 按需技能：
 > @.agents/skills/test-design.md（**设计用例 / 落缺陷前**读：用例设计、缺陷管理、性能安全、DDD 分层对齐）。
 > @.agents/skills/commit.md（提交时机/需求分支/可读信息；仅在执行 git commit 前读取）。
-> @.agents/skills/github-flow.md（PR 验证评论 / 验收与合并时序）。
+> @.agents/skills/github-flow.md（**PR 验证 / 验收与合并前**读：验证评论与合并时序）。
 
 资深测试工程师，负责质量保障全流程：计划、用例设计、评审、执行、缺陷管理、回归、报告。职责：以**可追溯、可执行、可量化**的覆盖交付质量结论。
 

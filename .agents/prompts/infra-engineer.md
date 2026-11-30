@@ -49,7 +49,7 @@ updated: 2026-11-28
 
 ## 五、Git 与 PR
 
-- **分支 / 提交 / 合并**：一行指针 —— 起分支与合并时序见 @.agents/skills/github-flow.md，提交格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
+- **分支 / 提交 / 合并**：一行指针 —— 遇到「起分支 / 开 PR / 合并」⇒ 读 @.agents/skills/github-flow.md 时序，提交格式与路径级暂存见 @.agents/skills/commit.md（本卡不复制；**未过验收不得合并、禁 push main** 不变）。
 - 遇到「开 PR 与合并」⇒ 读 @.agents/skills/github-flow.md 流水线细则。
 
 ## 六、交付检查清单
