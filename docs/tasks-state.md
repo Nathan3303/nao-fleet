@@ -186,6 +186,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261130-case27-runtime | 观察 · 2027-02-28 | **`cases/27` 单价 34.4s → 104.4s（≈3.0×，全量 +70s/+5.7%）**：成因 = AC8 的 M1/M2 各跑一遍**完整用例**。QA 判「可接受」（该例在 `FAST_SKIP_REAL`、`FAST_CASES` 未变 ⇒ 快档零影响）。优化方向（本轮不实现）：① M1/M2 拆独立最小用例（预计回 ~40s）② M2 换只 source 谓词块的最小探针（~1s）③ 不推荐给子进程跳过 labs/sweep（削弱行为面语义）。判定要点：到期回看单例调试频次是否已成痛点，是则按方向①立项 | T603 QA 报告 §六（`c0c1281`） |
 | M20261130-abs-paths | 接受 · 2027-05-31 | **历史文档含绝对家目录路径 21 处**（`git grep -c '/home/nathan' -- docs .agents tests bin` 实测、14 个文件，全在 `docs/adr`/`docs/prds`/`docs/reports`/`docs/tasks-archive.md`；RD 口径曾报「5 处」，**以命令为准**）。口径 = 「历史归档文档不改」⇒ 接受；**新产物必须合规**（T603 的 `docs/T603-env-predicate/test-plan.md` 已清零，含 `cd` 改 `git rev-parse --show-toplevel`）。判定要点：到期重跑该 grep，**命中数 > 21 即新增违规**（不是看是否存在） | T603 敏感面（QA 脱敏 `test-plan.md:38` 时发现） |
 | M20261116-pkgver-classified | 观察 · 2027-05-09 | **`#132` 完备性判据会把包版本判「未归类」**（`pi-subagents 0.x` 这类；现仓 0 命中）。处置口径已定（写 `≥` 或加「截至」），到期回看是否需要开特例。判定命令：`grep -rnE "pi-[a-z]+[[:space:]]+[0-9]+\.[0-9]+" $(git ls-files "*.md" \| grep -vE "^docs/(adr\|prds\|releases\|reports)/")` | 批次 E QA P3-3(c) |
 | M20261028-F5 | 定时 · 2026-12-28 | **到期重评** 插件 0.1.0 × CLI 1.6.2 版本耦合（工具集合/行为无版本承诺）；期间观察上游 | 定时：**2026-12-28** |
