@@ -15,7 +15,7 @@
 
 ## DoD（四类 · 本任务实例化）
 
-- **产物路径**：`fleet/lib/` 或 `nao-fleet.sh` 的帮助分派 + 8 篇帮助文本 · `tests/t4` 相关用例/新用例 · `README` 一行指针 · `docs/reports/T605-qa.md`
+- **产物路径**：`fleet/lib/` 或 `nao-fleet.sh` 的帮助分派 + 8 篇帮助文本（**文案源 = `docs/T605-help-tiered/help-copy.md`，PM 交付，RD 禁自拟**） · `tests/t4` 相关用例/新用例 · `README` 一行指针 · `docs/reports/T605-qa.md`
 - **可执行验证判据**：8 篇行数矩阵（顶层 ≤25 / 各子命令 ≤20）· 7↔7 同源断言 · 顶层无 `--task|--purge|--card` · 缺端前提 rc=0 · 变异自证（删分派 / 换全文）· `check` rc=0
 - **遗留项**：三出口（关闭 / 接受含到期 / 转办并进 `tasks-state` 队列）；零遗留写「无」
 - **交接**：合并后台账收行（完成即收）+ `docs/README.md` 行 + 会话回收 `close --task T605 <角色>`
