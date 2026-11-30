@@ -1,17 +1,38 @@
 # 载体普查表 · T604（行为不变量 → 载体）
 
-> 分母口径与分类判据见 `.agents/checklists/deliverable-docs.md` §十二（单一正文）。本表是**初版**：`questions/闸候选` 列为「关键词命中 `tests/t4`」的机械筛查结果，**待 QA 复核**后定稿。
+> 分类判据单一正文 = `.agents/checklists/deliverable-docs.md` §十二。
+> **口径经 QA 复核修订（2026-11-30）**：原「分母 = 带标注的行」是**自派生**⇒覆盖率恒 100%，已废弃；改用**结构位置**分母。
 
-## 一、分母与取数命令
+## 一、分母与取数命令（唯一口径，不写死数字）
 
 ```bash
-# 分母：各清单「硬性红线」段的 `- [ ]` 条目数（段头「完整 N 项」应与之一致，G1 同口径）
+# 分母 A（覆盖率用）：卡内标题含「硬性红线｜铁律｜不变量｜底线」的 ## 段内 bullet 行
+python3 - <<'PY2'
+import re,pathlib
+tot=0
+for p in sorted(pathlib.Path('.agents/prompts').glob('*.md')):
+    insec=False; n=0
+    for l in p.read_text().split('\n'):
+        if re.match(r'^##\s', l):
+            insec = bool(re.search(r'硬性红线|铁律|不变量|底线', l)); continue
+        if insec and re.match(r'^-\s+\S', l): n+=1
+    tot+=n; print(f'{p.name:26} {n}')
+print('合计', tot)
+PY2
+
+# 分母 B（参考清单类载体，不计入覆盖率）：各清单「硬性红线」段的 `- [ ]` 条目
 for f in .agents/checklists/*.md; do awk '/^## .*红线/{s=1;next} s&&/^## /{s=0} s&&/^- \[ \]/{n++} END{if(n)printf "%s %d\n", FILENAME, n}' "$f"; done
 ```
 
-**分母合计 = 73 条**（6 份含红线段清单）· 段头声明与实际**逐卡一致**（12/18/6/9/19/9）。
+**快照（2026-11-30 实测，数字随内容漂，以命令为准）**：分母 A = **34**（arch 3 / rd-be 3 / rd-fe 6 / infra 2 / pm 5 / qa 8 / uiux 7；QA 口径曾报 38，差异在 arch 段头归属，**以命令为准**并请 QA 复核）· 分母 B = **73**（12/18/6/9/19/9，段头声明与实际逐卡一致）。
 
-## 二、分卡统计
+## 二、分母 A（覆盖率分母 · 34 条，须逐条标注 `载体:`）
+
+标注值域 = `卡`（卡内常驻行本身）/ `闸:<case 编号>`（有机械断言）/ `清单`（仅靠清单勾选）。初版判定为 PM 关键词筛查（`grep` 命 `tests/t4` ⇒ 闸候选），**待 QA 复核**。
+
+## 三、分母 B（参考清单类载体 · 73 条，不计入覆盖率）
+
+分卡统计
 
 - **architecture-designer**：分母 12 · 闸候选 5 · 仅清单 7
 - **pm**：分母 18 · 闸候选 17 · 仅清单 1
@@ -22,7 +43,7 @@ for f in .agents/checklists/*.md; do awk '/^## .*红线/{s=1;next} s&&/^## /{s=0
 
 **合计**：分母 **73** · 闸候选 **46** · 仅清单 **27**。
 
-## 三、「仅清单」条目（= 待转闸候选池，逐条列行号）
+## 四、「仅清单」条目（= 待转闸候选池，逐条列行号）
 
 ### architecture-designer（7 条）
 
@@ -69,7 +90,7 @@ for f in .agents/checklists/*.md; do awk '/^## .*红线/{s=1;next} s&&/^## /{s=0
 
 - `.agents/checklists/rd-infra.md:16` · **不自验自己的守卫**（验收由 `qa`/`pm` 独立执行）
 
-## 四、首批三条闸覆盖了本表哪部分
+## 五、首批三条闸覆盖了本表哪部分
 
 - **G-A（载体覆盖率）**：覆盖**全部 73 条**的归属完整性（行数 == 分母、载体值 ∈ 枚举），不判断「该不该上闸」。
 - **G-B（触发式指针）**：覆盖 `prompts/*.md` 内指针（现状 72 处），与红线条目正交。
