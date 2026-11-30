@@ -28,6 +28,12 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 source "$T4_ROOT/tests/t4/lib-backend.sh"
 
+# ---------------------------------------------------------------- T603/AC1b：SKIP 站点 allowlist judge（判据与被测分离）
+# 口径（QA §12.2）：**环境前提** SKIP 允许（27 3 处 / 32 2 处 / 41 0 处）；**夹具前提** SKIP 必红。
+#   judge 在 lib-backend（`be_judge_skip_allowlist`，主键 = reason 串；行号只作红文案定位）。
+#   本组把「静态 allowlist」与「行为面（新增一条 SKIP 是否被咬住）」两面合读，任一面单跑都可能空转。
+C41_CASES="$T4_ROOT/tests/t4/cases"
+
 FLEET="$T4_ROOT/.agents/scripts/nao-fleet.sh"
 FLEET_BUNDLE="$(t4_fleet_bundle "$T4_ROOT/.agents/scripts")"   # T567-A：只读内容断言按文件集（入口 + fleet/lib）
 PATH="$T4_ROOT/tests/t4/fixtures/herdr-double:$PATH"; export PATH
@@ -75,8 +81,56 @@ t4_run_in_dir "$T4_ROOT" env NAO_TERMINAL=herdr timeout 60 bash "$FLEET" cleanup
 t4_assert_eq "2" "$T4_RC" "④ cleanup -S ⇒ rc=2（旧实验场 socket 面已随 tmux 移除 —— AC4）"
 t4_assert_contains "$T4_ERR" "--session" "④ 指路新写法 --session <名>（fail loud，不静默吞参）"
 t4_assert_eq "1" "$(printf '%s\n' "$T4_ERR" | grep -c .)" "④ 提示恰 1 行"
-t4_run_in_dir "$T4_ROOT" env NAO_TERMINAL=herdr timeout 60 bash "$FLEET" status -S /tmp/c41-sock
+# ---- ⑤ 前置（T603/AC1b · QA §3.3 M41-A1）：`-S` 守卫位于**前提闸门之后**（term_require 先于 -S 判）
+#   ⇒ 必须给私有场前提（herdr-double 私有会话，真 server 不需要）。**唯一允许的修法 = 补前提**；
+#   **禁**给 ⑤ 加 SKIP 分支 —— 那会让 AC2 变异（改坏 -S 守卫）在本形态失效（改坏也绿）。
+BE_CACHE_ROOT="$T4_CACHE_DIR"
+be_init "$LAB/s41" "nao-t4-41-$$" || { t4_bad "⑤ 前提：be_init 失败"; t4_exit; }
+be_start_server >/dev/null || { t4_bad "⑤ 前提：herdr-double server 起不来"; t4_exit; }
+P41_ROOT="$BE_CFGROOT"; P41_SESS="$BE_SESSION"
+p41_env() { printf '%s\n' "NAO_TERMINAL=herdr" "HERDR_ENV=1" "HERDR_SESSION=$P41_SESS" \
+  "HERDR_SOCKET_PATH=$P41_ROOT/herdr/sessions/$P41_SESS/herdr.sock" "XDG_CONFIG_HOME=$P41_ROOT"; }
+run_p41() { # <fleet 脚本> [额外 env…]：统一「私有场前提 + timeout 60 + status -S」
+  local script="$1"; shift
+  t4_run_in_dir "$T4_ROOT" env $(p41_env) "$@" timeout 60 bash "$script" status -S /tmp/c41-sock
+}
+run_p41 "$FLEET"
+t4_assert_ne "124" "$T4_RC" "⑤-超时态：命令未挂住（timeout 60 兜底 ⇒ 超时不许把整例拖死/中止）"
 t4_assert_eq "2" "$T4_RC" "⑤ 非 cleanup 子命令带 -S ⇒ 仍 rc=2（既有守卫保留，同一口径）"
+t4_assert_contains "$T4_ERR" "--session" "⑤ 守卫给指路（-S → --session；前提齐时也照旧 fail loud）"
+# ② 失败有输出（守卫被删空）：探针必须**不再**得 2 ⇒ 证明 ⑤ 的 rc=2 承重（AC2 变异点）
+M41="$LAB/mut41"; mkdir -p "$M41" && cp -r "$T4_ROOT/.agents" "$M41/.agents"
+python3 - "$M41/.agents/scripts/nao-fleet.sh" <<'PYM41'
+import sys, re
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+old=re.search(r'if \[\[ -n "\$\{CLEANUP_SOCK:-\}" \]\]; then.*?\nfi\n', s, re.S)
+assert old, 'mutation anchor missing (nao-fleet.sh -S guard)'
+open(p,'w',encoding='utf-8').write(s[:old.start()] + s[old.end():])
+PYM41
+t4_assert_eq "0" "$(grep -cF 'if [[ -n "${CLEANUP_SOCK:-}" ]]; then' "$M41/.agents/scripts/nao-fleet.sh" || true)" \
+  "⑤-变异自证A：副本的 -S 守卫块已删空（按守卫结构判，不按文案判 —— 文案在 help 里还有一处）"
+run_p41 "$M41/.agents/scripts/nao-fleet.sh"
+t4_assert_ne "2" "$T4_RC" "⑤-失败有输出态：守卫删空 ⇒ rc ≠ 2（⑤ 的 rc=2 确实由守卫产生）"
+# ③ 失败无输出（静默）：守卫改成静默 exit 0 ⇒ rc=0 且 stderr 空（比报错更重，必须被 ⑤ 拦下）
+M41B="$LAB/mut41b"; mkdir -p "$M41B" && cp -r "$T4_ROOT/.agents" "$M41B/.agents"
+python3 - "$M41B/.agents/scripts/nao-fleet.sh" <<'PYM41B'
+import sys, re
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+old=re.search(r'if \[\[ -n "\$\{CLEANUP_SOCK:-\}" \]\]; then.*?\nfi\n', s, re.S)
+assert old, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s[:old.start()] + 'if [[ -n "${CLEANUP_SOCK:-}" ]]; then exit 0; fi\n' + s[old.end():])
+PYM41B
+t4_assert_eq "1" "$(grep -c 'then exit 0; fi' "$M41B/.agents/scripts/nao-fleet.sh" || true)" \
+  "⑤-变异自证B：副本的 -S 守卫改成静默 exit 0"
+run_p41 "$M41B/.agents/scripts/nao-fleet.sh"
+t4_assert_eq "0" "$T4_RC" "⑤-失败无输出态：静默守卫 ⇒ rc=0（不是 2）"
+t4_assert_eq "0" "$(printf '%s\n' "$T4_ERR" | grep -c . || true)" \
+  "⑤-失败无输出态：stderr 为空（静默失败形态 —— ⑤ 的「rc=2 + 指路」判据把它判红）"
+# ④ 无凭据（前提闸门先于 -S 守卫）：显式清 HERDR_* ⇒ rc=3 + 点名缺 HERDR_ENV（这是 wired 正控，不是 SKIP）
+t4_run_in_dir "$T4_ROOT" env "${T4_HERDR_UNSET_ARGS[@]}" NAO_TERMINAL=herdr timeout 60 bash "$FLEET" status -S /tmp/c41-sock
+t4_assert_eq "3" "$T4_RC" "⑤-无凭据态：清掉 HERDR_* ⇒ rc=3（前提闸门先于 -S 守卫 —— 现行序秩序）"
+t4_assert_contains "$T4_ERR" "HERDR_ENV=1 缺失" "⑤-无凭据态：点名缺 HERDR_ENV（可诊断，不是笼统 3）"
+be_teardown >/dev/null 2>&1 || true
 t4_run_in_dir "$T4_ROOT" env NAO_TERMINAL=herdr timeout 60 bash "$FLEET" cleanup
 t4_assert_eq "2" "$T4_RC" "⑥ cleanup 缺 --session ⇒ rc=2（显式目标必给）"
 t4_assert_contains "$T4_ERR" "--session" "⑥ 缺参给可执行指路"
@@ -212,5 +266,42 @@ t4_assert_eq "0" "$(grep -cE 'NAO_TMUX_LAYOUT|NAO_TMUX_MAIN_WIDTH|NAO_TMUX_MIN_P
 t4_assert_eq "0" "$(grep -c '== tmux 布局 ==' "$FLEET_BUNDLE" || true)" "⑮ check 的「== tmux 布局 ==」节已删（D3）"
 t4_assert_eq "0" "$(grep -cE 'main_row2_geom|_layout_checksum|build_main_row2_layout' "$FLEET_BUNDLE" || true)" \
   "⑮ tmux 布局几何函数（checksum / main-row2 算式）已整组删"
+
+# ---------------------------------------------------------------- T603/AC1b judge（静态 allowlist + 变异 + 行为面）
+t4_assert_eq "" "$(be_judge_skip_allowlist "$C41_CASES")" \
+  "AC1b-B2 真件（静态）：27/32/41 的 SKIP 站点全部落**环境前提** allowlist（夹具前提 0 处）"
+t4_assert_eq "0" "$(grep -cE '^[[:space:]]*t4_skip' "$C41_CASES"/41-*.sh || true)" \
+  "AC1b-B2 真件（静态）：cases/41 零 SKIP 站点（⑤ 只许补前提）"
+# 变异副本：往 32 的夹具前提处注入一条 SKIP ⇒ judge 必须命中并给固定文案（行号只作定位）
+# 副本必须落在「有 lib.sh 的兄弟目录」下（用例靠 `$(dirname $0)/../lib.sh`，裸放会变成无 lib 脚本）
+MUT_CASES_ROOT="$T4_CACHE_DIR/cases-copy-$$"
+mkdir -p "$MUT_CASES_ROOT/cases" && cp "$T4_ROOT"/tests/t4/lib*.sh "$MUT_CASES_ROOT/"
+MUT_CASES="$MUT_CASES_ROOT/cases"
+cp "$C41_CASES"/27-*.sh "$C41_CASES"/32-*.sh "$C41_CASES"/41-*.sh "$MUT_CASES"/
+python3 - "$MUT_CASES/32-real-herdr-roundtrip.sh" <<'PYAC1B'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+anchor='t4_assert_eq "22" "$PROTO" "① 前提：herdr protocol=22（AC1.5 第一类）"\n'
+assert anchor in s, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s.replace(anchor, anchor + 't4_skip "夹具缺 trust-gated 仓库（变异注入）"\n', 1))
+PYAC1B
+t4_assert_eq "1" "$(grep -c '夹具缺 trust-gated 仓库（变异注入）' "$MUT_CASES/32-real-herdr-roundtrip.sh" || true)" \
+  "AC1b-B2 变异自证：副本已注入 1 条夹具前提 SKIP（判据非空转）"
+C41_BAD="$(be_judge_skip_allowlist "$MUT_CASES")"
+t4_assert_contains "$C41_BAD" "夹具缺陷不得洗成免检（AC1b）：cases/32" \
+  "AC1b-B2 变异：judge 命中并给固定红文案（含 cases/32 与行号定位）"
+t4_assert_contains "$C41_BAD" "夹具缺 trust-gated 仓库" "AC1b-B2 变异：红文案回显该站点原文（可定位到具体断言）"
+t4_assert_eq "1" "$(printf '%s\n' "$C41_BAD" | grep -c . || true)" "AC1b-B2 变异：命中恰 1 处（不多报环境前提站点）"
+# 行为面（B3）：同一条变异**真跑** ⇒ 以整例 SKIP 退出（rc=77）⇒ 32 的「0 SKIP」行为判据必红
+MUT_B1_LOG="$T4_CACHE_DIR/mut-32-b1-$$.log"
+env "${T4_HERDR_UNSET_ARGS[@]}" timeout 120 bash "$MUT_CASES/32-real-herdr-roundtrip.sh" >"$MUT_B1_LOG" 2>&1
+MUT_B1_RC=$?
+t4_assert_eq "77" "$MUT_B1_RC" "AC1b-B3 行为负控：变异件整例 SKIP ⇒ rc=77（真件 rc=0）"
+t4_assert_eq "1" "$(grep -cE '^[[:space:]]*SKIP:' "$MUT_B1_LOG" || true)" \
+  "AC1b-B3 行为负控：整例 SKIP: 行恰 1（行为面与静态面同样咬得住）"
+t4_assert_eq "1" "$(grep -cE '^  \[PASS\]' "$MUT_B1_LOG" || true)" \
+  "AC1b-B3 行为负控：早退 ⇒ 只剩门前的协议断言 1 条 PASS（不是「先跳过再声称覆盖」）"
+t4_assert_eq "0" "$(grep -cE '^  \[PASS\] ③' "$MUT_B1_LOG" || true)" \
+  "AC1b-B3 行为负控：门后的布局/生命周期组 0 条 PASS（确实没跑）"
 
 t4_exit

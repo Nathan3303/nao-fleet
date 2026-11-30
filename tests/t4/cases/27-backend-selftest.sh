@@ -180,28 +180,51 @@ SOCK_B="${BE_SOCK:-}"; ROOT_B="${BE_CFGROOT:-}"
 #   herdr：**HERDR_SOCKET_PATH 是权威** —— 它是 host 直给的实际端点（本机实测
 #     `$XDG_CONFIG_HOME/herdr/sessions/<会话>/herdr.sock`）；由 `HERDR_SESSION` 反推是**猜目录布局**，
 #     只在 socket 缺失时降级派生。两者都不可判定 ⇒ 红（静默跳过正是本仓反复打的假绿类型）。
-PROD_SOCK=""; PROD_HERDR_SOCK=""
+# 生产端点锚 —— **T603/AC1a 分层**（QA §3.1 / §4.1）：端点不可判定 ⇒ 段内 `[SKIP]` + 原因行（**不早退、不断言红**），
+#   其余 46+ 条继续执行；TUI 形态下两条端点断言**真实执行**且标签逐字保留（QA 真 TUI 机判按标签 grep）。
+#   形态谓词：**禁读 `NAO_TERMINAL`**（`run.sh:222` 恒导出 ⇒ 拿它判形态必然误判）；共现按 **TUI 优先**（QA §三）。
+t27_form() { # → tui|app|none（谓词只读形态键；禁读后端身份键，理由见调用点注释）
+  if [ "${HERDR_ENV:-}" = "1" ]; then printf 'tui'
+  elif [ -n "${HC_SCOPE:-}${HC_TERMINAL_ID:-}${HC_TERMINAL_SOCKET:-}" ]; then printf 'app'
+  else printf 'none'; fi
+}
+PROD_SOCK=""; PROD_HERDR_SOCK=""; T27_FORM="$(t27_form)"; T27_SKIP_N=0; T27_ANCHOR=0
   PROD_HERDR_SOCK="${HERDR_SOCKET_PATH:-}"
   if [ -z "$PROD_HERDR_SOCK" ] && [ -n "${HERDR_SESSION:-}" ]; then
     PROD_HERDR_SOCK="${XDG_CONFIG_HOME:-$HOME/.config}/herdr/sessions/$HERDR_SESSION/herdr.sock"
-  fi 
-# 独立判据（**不依赖上面分支是否命中**）：herdr 后端必须拿到非空且真实存在的生产端点
-  [ -n "${PROD_HERDR_SOCK:-}" ] || { t4_bad "生产端点不可判定：herdr 后端需要 HERDR_SOCKET_PATH（或可派生的 HERDR_SESSION），实际均空 —— fail loud，不静默跳过"; t4_exit; }
-  [ -e "$PROD_HERDR_SOCK" ] || { t4_bad "生产端点不可判定：$PROD_HERDR_SOCK 不存在（stale env？）—— fail loud"; t4_exit; }
+  fi
+# 段内 SKIP 单点（T603-PREMISE-SKIP：**整例跳过变异**的单行锚点 —— 变异副本只替换本行，见文末 A1a-N）
+t27_skip_anchor() { printf '  [SKIP] 生产端点锚：%s\n' "$1"
+                    printf '  [SKIP] 生产端点快照：同 M27-A1（无生产端点 ⇒ 快照 diff 无意义，不当绿灯）\n'; }
+# 端点可否判定（三态：无键 / 取不到 / 可判定）—— 只读探测，全部带 `timeout 5`（NFS/权限挂住不许拖死整例）
+T27_SOCK_WHY=""
+if [ -z "$PROD_HERDR_SOCK" ]; then
+  T27_SOCK_WHY="本形态无 herdr TUI 生产端点（缺 HERDR_SOCKET_PATH 且缺 HERDR_SESSION；form=$T27_FORM）⇒ 渗透对照面不可判定"
+elif ! timeout 5 test -e "$PROD_HERDR_SOCK"; then
+  T27_SOCK_WHY="端点取不到（$PROD_HERDR_SOCK 不存在/不可读；stale env 或权限；form=$T27_FORM）⇒ 渗透对照面不可判定"
+elif ! timeout 5 test -r "$PROD_HERDR_SOCK"; then
+  T27_SOCK_WHY="端点取不到快照（$PROD_HERDR_SOCK 存在但不可读；权限；form=$T27_FORM）⇒ 渗透对照面不可判定"
+fi
+if [ -n "$T27_SOCK_WHY" ]; then
+  t27_skip_anchor "$T27_SOCK_WHY"
+  T27_SKIP_N=$((T27_SKIP_N + 2))
+else
+  T27_ANCHOR=1
   case "$PROD_HERDR_SOCK" in
     "$ROOT_A"/*|"$ROOT_B"/*|"$T4_CACHE_DIR"/*)
-      t4_bad "生产端点锚落在实验根内（$PROD_HERDR_SOCK）—— 渗透检查会拿隔离端点自证"; t4_exit ;;
+      t4_bad "锚点：生产端点落在实验根内（$PROD_HERDR_SOCK）—— 渗透检查会拿隔离端点自证" ;;
+    *) t4_ok "锚点：生产端点不在任何实验根内（取证：$PROD_HERDR_SOCK）" ;;
   esac
-t4_assert_ne "$(dirname "$PROD_HERDR_SOCK")" "$ROOT_A/herdr/sessions/$SESS_A" "锚点：生产端点目录 ≠ 实验会话 A 目录（未拿隔离端点自证）" 
+t4_assert_ne "$(dirname "$PROD_HERDR_SOCK")" "$ROOT_A/herdr/sessions/$SESS_A" "锚点：生产端点目录 ≠ 实验会话 A 目录（未拿隔离端点自证）"
+fi
 # 生产端点快照（只读；不连 server）：
-#   tmux  = 生产 server 的 pane 清单（原语义）
 #   herdr = socket 文件的 inode/size + 会话目录条目名（停/删/重建会话都会变；**连接**既有 server
 #           不改 inode ⇒ 不误报。不纳入会话日志 mtime：本 run 自身 pane 就在写它）
 prod_anchor_snapshot() {
-{ stat -c '%i %s' "$PROD_HERDR_SOCK" 2>/dev/null
-           ls -A "$(dirname "$PROD_HERDR_SOCK")" 2>/dev/null | sort; } || true 
+{ timeout 5 stat -c '%i %s' "$PROD_HERDR_SOCK" 2>/dev/null
+           timeout 5 ls -A "$(dirname "$PROD_HERDR_SOCK")" 2>/dev/null | sort; } || true
 }
-before_prod="$(prod_anchor_snapshot)"
+if [ "$T27_ANCHOR" = "1" ]; then before_prod="$(prod_anchor_snapshot)"; fi
 
 t4_assert_ne "$SESS_A" "$SESS_B" "隔离：两会话名唯一且不同（含 \$\$ 唯一化）"
 t4_assert_match "$SESS_A" '^nao-t4-27-a-[0-9]+$' "隔离：会话名带 \$\$（跨次/并发不撞名）"
@@ -344,7 +367,79 @@ t4_assert_eq "0" "$ok_a" "零残留③：A pane shell pid 已退出"
 t4_assert_eq "0" "$ok_b" "零残留④：B pane shell pid 已退出"
   t4_assert_eq "0" "$(ls -A "$(be_sessions_dir)" 2>/dev/null | grep -c . || true)" \
     "零残留⑤：实验根 sessions/ 为空（BR4：stop+delete 后无残留会话场）" 
-after_prod="$(prod_anchor_snapshot)"
-t4_assert_eq "$before_prod" "$after_prod" "default 不可达：生产端点快照 diff 空（tmux=pane 清单 / herdr=socket inode+目录条目；全程未触及生产端点）"
+if [ "$T27_ANCHOR" = "1" ]; then
+  after_prod="$(prod_anchor_snapshot)"
+  t4_assert_eq "$before_prod" "$after_prod" "default 不可达：生产端点快照 diff 空（tmux=pane 清单 / herdr=socket inode+目录条目；全程未触及生产端点）"
+fi
+# ---------------------------------------------------------------- T603/AC1a：矩阵自检 + judge（判据与被测分离）
+# 收口断言（QA §3.1「防三形态都 SKIP」）：TUI 列 SKIP 必须 0；app/CI 列必须恰 2（A1+A2）。
+t4_assert_eq "$([ "$T27_FORM" = "tui" ] && echo 0 || echo 2)" "$T27_SKIP_N" \
+  "AC1a 收口：段内 SKIP 数 = $T27_SKIP_N（form=$T27_FORM；TUI ⇒ 0 / app|none ⇒ 2）"
+t4_assert_eq "0" "$(grep -c 'NAO_TERMINAL' <<< "$(sed -n '/^t27_form()/,/^}/p' "$BE_SELF")" || true)" \
+  "AC1a 谓词：形态判定不读 NAO_TERMINAL（run.sh 恒导出 ⇒ 读它必误判）"
+if [ "$T27_FORM" = "tui" ] && [ -n "${HC_SCOPE:-}${HC_TERMINAL_ID:-}${HC_TERMINAL_SOCKET:-}" ]; then
+  t4_info "形态：form=tui(+HC_*) —— 共现按 TUI 优先（QA §三：app 起的 TUI pane 整段继承两族键）"
+fi
+
+# judge（**只读日志**；同一函数喂两个 subject：真件 / 变异副本）—— 合格 = 段内 2 SKIP ∧ 0 FAIL ∧ 0 整例 SKIP ∧ 4 哨兵 ∧ PASS≥63
+t27_judge() { # <日志> <rc> <期望段内 SKIP 数> → 打印 ok | bad:<原因…>
+  local log="$1" rc="$2" want="$3"; local -a bad=()
+  [ -f "$log" ] || { printf 'bad:日志缺失（%s）' "$log"; return 0; }
+  [ "$rc" = "0" ] || bad+=("rc=$rc")
+  [ "$(grep -cE '^  \[FAIL\]' "$log" || true)" = "0" ] || bad+=("[FAIL]>0")
+  [ "$(grep -cE '^[[:space:]]*SKIP:' "$log" || true)" = "0" ] || bad+=("整例跳过(SKIP: 行数>0) ≠ 段内 SKIP")
+  if [ "$want" = "2" ]; then
+    [ "$(grep -cE '^  \[SKIP\] 生产端点锚：.*HERDR_SOCKET_PATH.*HERDR_SESSION.*form=(app|none).*不可判定' "$log" || true)" = "1" ] \
+      || bad+=("生产端点锚 SKIP 行 ≠ 1（期望逐字含 HERDR_SOCKET_PATH/HERDR_SESSION/form=）")
+    [ "$(grep -cE '^  \[SKIP\] 生产端点快照：' "$log" || true)" = "1" ] || bad+=("生产端点快照 SKIP 行 ≠ 1")
+  fi
+  [ "$(grep -cE '^  \[SKIP\]' "$log" || true)" = "$want" ] || bad+=("段内 SKIP 总数 ≠ $want")
+  local s
+  for s in '隔离：两会话 terminal_id 交集为空' '孤儿 sweep③' '拆场②' '零残留⑤'; do
+    [ "$(grep -cF -- "  [PASS] $s" "$log" || true)" -ge 1 ] || bad+=("哨兵缺失：$s")
+  done
+  [ "$(grep -c '^  \[PASS\]' "$log" || true)" -ge 63 ] || bad+=("执行断言数 < 63（PASS 计数）")
+  if [ "${#bad[@]}" -eq 0 ]; then printf 'ok'; else local IFS='|'; printf 'bad:%s' "${bad[*]}"; fi
+}
+WANT_SKIP=2; [ "$T27_FORM" = "tui" ] && WANT_SKIP=0
+REAL_LOG="${T4_CACHE_DIR:-}/case-27.log"
+if [ -s "${REAL_LOG:-/nonexistent}" ]; then
+  t4_assert_eq "ok" "$(t27_judge "$REAL_LOG" 0 "$WANT_SKIP")" \
+    "AC1a judge 正控：真件日志判合格（段内 SKIP=$WANT_SKIP · 哨兵 4 · 0 FAIL · 无整例跳过）"
+  t4_assert_match "$(t27_judge "$REAL_LOG" 77 "$WANT_SKIP")" '^bad:.*rc=77' \
+    "AC1a judge 判据自证：同一日志把期望反转成 rc=77 ⇒ 必红（judge 非恒绿）"
+else
+  printf '  [SKIP] AC1a judge 正控：本次非 run.sh 路径（无 %s）⇒ 自判面跳过（变异面仍跑）\n' "$REAL_LOG"
+fi
+# ---------------------------------------------------------------- T603/AC1a-N：整例跳过变异（rc=77 负控）
+if [ "${T4_T603_AC1A_N:-0}" != "1" ]; then
+  # 副本必须落在「有 lib.sh 的兄弟目录」下：用例靠 `source $(dirname $0)/../lib.sh` 取 t4_* 函数，
+  #   裸放到 $T4_CACHE_DIR 会让变异件变成无 lib 的脚本（实测：t4_skip 未定义 ⇒ 后续静默挂住）
+  MUT_ROOT="${T4_CACHE_DIR}/mut-t4-$$"
+  # 同时要 lib-backend.sh（用例按 `dirname/../lib-backend.sh` 定位后端抽象层）
+  mkdir -p "$MUT_ROOT/cases" && cp "$T4_ROOT"/tests/t4/lib*.sh "$MUT_ROOT/"
+  MUT_CASE="$MUT_ROOT/cases/27-backend-selftest.sh"
+  sed 's|^  t27_skip_anchor "\$T27_SOCK_WHY"$|  t4_skip "生产端点锚：$T27_SOCK_WHY"|' "$BE_SELF" > "$MUT_CASE"
+  t4_assert_eq "1" "$(grep -cE '^  t4_skip "生产端点锚：' "$MUT_CASE" || true)" \
+    "AC1a-N 变异自证：副本已把段内 SKIP 换成整例 t4_skip（单行锚点命中；锚定行首 ⇒ 不数 sed/断言自身）"
+  t4_assert_eq "0" "$(grep -cE '^  t27_skip_anchor ' "$MUT_CASE" || true)" \
+    "AC1a-N 变异自证：副本内段内 SKIP 调用已 0 处（替换是真生效，不是两处共存）"
+  MUT_LOG="${T4_CACHE_DIR}/mut-27-wholeskip-$$.log"
+  # 变异子进程跑 **app 形态**（无 HERDR_ENV；HC_* 在场）⇒ reason 非空 ⇒ 在锚点处整例退出（早退区之前的静态段很快）
+  env "${T4_HERDR_UNSET_ARGS[@]}" T4_T603_AC1A_N=1 HC_SCOPE=c27 HC_TERMINAL_ID=t0 \
+    HC_TERMINAL_SOCKET="${HC_TERMINAL_SOCKET:-/nonexistent/c27.sock}" \
+    bash "$MUT_CASE" >"$MUT_LOG" 2>&1
+  MUT_RC=$?
+  t4_assert_ne "0" "$MUT_RC" "AC1a-N 负控：变异副本 rc ≠ 0（真件 rc=0）"
+  t4_assert_eq "77" "$MUT_RC" "AC1a-N 负控：变异副本 rc=77（**整例跳过**的机械特征，与段内 SKIP 的 rc=0 可分）"
+  t4_assert_eq "0" "$(grep -cF -- '  [PASS] 隔离：两会话 terminal_id 交集为空' "$MUT_LOG" || true)" \
+    "AC1a-N 负控：哨兵命中 0（早退 ⇒ 锚点之后的组一条没跑）"
+  t4_assert_eq "1" "$(grep -cE '^[[:space:]]*SKIP:' "$MUT_LOG" || true)" \
+    "AC1a-N 负控：整例 SKIP: 行恰 1（与「段内 2 行 [SKIP]」互斥）"
+  t4_assert_match "$(t27_judge "$MUT_LOG" "$MUT_RC" 2)" '^bad:.*rc=77' \
+    "AC1a-N judge：喂变异件必红且点名 rc=77（不是笼统失败）"
+  t4_assert_contains "$(t27_judge "$MUT_LOG" "$MUT_RC" 2)" "整例跳过" \
+    "AC1a-N judge：红文案点明「整例跳过(rc=77) ≠ 段内 SKIP」"
+fi
 
 t4_exit

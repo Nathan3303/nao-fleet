@@ -567,6 +567,43 @@ be_fleet_handles() { # 打印运行生产脚本所需的后端句柄（每行 VA
       "$BE_SESSION" "$BE_CFGROOT" "$BE_SESSION" "$BE_CFGROOT" 
 }
 
+# ---------------------------------------------------------------- T603/AC1b（Issue #301）：SKIP 站点 allowlist judge
+# 口径（QA test-plan §12.2）：**环境前提** SKIP 允许（真无 herdr / 版本不可解析 / 协议不符 ⇒ 整例 SKIP + 原因行）；
+#   **夹具前提** SKIP 必红 —— 它会把夹具缺陷洗成免检。主键 = **reason 串**；行号只用于红文案定位
+#   （行号是快照，写进判据就会一改文件即漂移假红）。
+# 判据与被测分离：一个 judge（本函数）喂两个 subject（真件 cases 目录 / `$T4_CACHE_DIR` 内的变异副本）。
+be_judge_skip_allowlist() { # <cases 目录> → 打印命中（空输出 = 合格）
+  local dir="${1-}"
+  local -a allow=(
+    '环境缺少 herdr'        # 环境前提：herdr 未安装
+    '--version 无法解析'     # 环境前提：版本探针不可解析
+    'api schema protocol='   # 环境前提：协议号不符（27 措辞）
+    'herdr protocol='        # 环境前提：协议号不符（32 措辞）
+  )
+  local f ln body cid a ok bad=0
+  for f in "$dir"/27-*.sh "$dir"/32-*.sh "$dir"/41-*.sh; do
+    [ -f "$f" ] || continue
+    cid="$(basename "$f" | cut -d- -f1)"
+    while IFS= read -r ln; do
+      [ -n "$ln" ] || continue
+      body="$(sed -n "${ln}p" "$f")"
+      case "$body" in *[[:space:]]#*|'# '*) continue ;; esac
+      ok=0
+      for a in "${allow[@]}"; do
+        case "$body" in *"$a"*) ok=1; break ;; esac
+      done
+      [ "$ok" = "1" ] || { printf '夹具缺陷不得洗成免检（AC1b）：cases/%s 新增 SKIP 站点 %s: %s\n' "$cid" "$ln" "$body"; bad=$((bad + 1)); }
+    done < <(awk '
+      { l=$0; sub(/^[[:space:]]+/, "", l) }
+      l ~ /^#/ { next }
+      l ~ /^(t4_skip|t4_skip_premise)[[:space:]]/ { print NR; next }
+      $0 ~ /(\|\||&&|;)[[:space:]]*(t4_skip|t4_skip_premise)[[:space:]]/ { print NR; next }
+      $0 ~ /then[[:space:]]+(t4_skip|t4_skip_premise)[[:space:]]/ { print NR }
+    ' "$f" 2>/dev/null | sort -u)
+  done
+  return 0
+}
+
 # ---------------------------------------------------------------- app 后端（T562 / Issue #168）
 # 隔离模型（arch R1 定论 ③ 部分隔离）：
 #   私有 `XDG_RUNTIME_DIR`（socket 必须落在其 `herdr-core/` 下，被测脚本按此守卫）+ 私有
