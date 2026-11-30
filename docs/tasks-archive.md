@@ -1441,6 +1441,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - ✅ **已合并 `ee58d41`**（PR #284 · Issue #281）：`_term_app_liveness` 在**已通过 repo 过滤的行**上判「缺 `herdr.space`」⇒ 一律 `unknown`（三态在数据源分开，不在输出层拼）· `--json` 加 `liveness`/`state`（`online`/`unknown`/`absent`，schema 仍 1）· 信号收敛（原三处打架 → 行内 `? 不可判定` + 一行指路）· `integration-missing` 族保留。**首版只修了「repo 过滤后为空」路径，QA 两轮 NO-GO 逼出「本仓内才是真实场景」+「夹具必须用真实 cwd」**。
 
 <a id="T604"></a>
+- 🚀 **随 v0.38.0 发布（2026-11-30）**：本批是本版归属任务（含 T583-C / T603）。
 ## T604 · rule-carriers（规则载体三分类 + 触发式指针 + 载体覆盖率机判）
 
 - ✅ **已合并（PR #305 · Issue [#286](https://github.com/Nathan3303/nao-fleet/issues/286) · 2026-11-30 · `git log --grep T604` 可定位）**：
@@ -1453,6 +1454,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **门禁**：`npm test` 50 例 **3116 PASS / 0 FAIL** · `--case 61` 85 PASS · `check` rc=0 且三闸零输出 · `-v` 三分自洽。**不单独发版**（机制 + 探针/用例）。
 
 <a id="T603"></a>
+- 🚀 **随 v0.38.0 发布（2026-11-30）**：判据分层 + 后端身份随进程 + 矛盾守卫随本版进 npm。
 ## T603 · env-predicate（环境判据分层 + app 形态后端身份随进程）
 
 - ✅ **已合并（PR #304 · Issue [#301](https://github.com/Nathan3303/nao-fleet/issues/301) · 2026-11-30 · squash 单提交，`git log --grep T603` 可定位）**：
@@ -1471,6 +1473,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - ✅ **已合并 `84454b0`**（Issue #297）：`⑰④c⑥` 错标终端的 `nao.repo` 未被改写（读真值）· `⑰④c⑥b-1` 归属 label 写入点唯一（app 仅 spawn 一处 `--label nao.repo=`）· `⑰④c⑥b-2` 业务模块零 label 写入（`ensure`/`status`/`close` 禁顺手改他人现场 —— 采用「不许写」口径，未补正则片段）· `impl` 措辞校准（「cwd 不可读」⇒「不加冲突判定」）。2 文件 +17/−1，无逻辑改动。
 
 <a id="T583"></a>
+- 🚀 **C 批随 v0.38.0 发布（2026-11-30）**：34→18 红线与三道闸随本版进 npm。
 ## T583 · mechanism-converge（T581 报告的落地：A 纠错 / B 去重 / C 重分类）
 
 - ✅ **A 批已合并 `969573c`**（PR #276）：`grill-me` 不存在（3 处改指 `pm-to-spec §八`）· PM 卡 §互引错位 3 处 · `rd-infra` 清单「8 项」→9 · `docs/prds` 过期指引改任务目录。pm 卡 v43。
