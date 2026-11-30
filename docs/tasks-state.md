@@ -12,6 +12,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T606 | `docs/tasks-archive.md#T606` | 已合并 | 2026-11-30 |
 | T605 | `docs/tasks-archive.md#T605` | 已合并 | 2026-11-30 |
 | T604 | `docs/tasks-archive.md#T604` | 已发布 | 2026-11-30 |
 | T603 | `docs/tasks-archive.md#T603` | 已发布 | 2026-11-30 |
@@ -137,16 +138,6 @@
 | I126 | `docs/tasks-archive.md#I126` | 已关闭 | — |
 | I124 | `docs/tasks-archive.md#I124` | 已关闭 | — |
 | I123 | `docs/tasks-archive.md#I123` | 已关闭 | 2026-11-14 |
-
-## T606 · assertion-witness
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T606 | 判据类用例须带「位置/形态」正控（qa.md 第 5 项 + rd-infra 一行指针，docs-only） | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T606-assertion-witness/kickoff.md` |
-
-- 已拍（2026-11-30 ask-me 三问）：范围 = A 只立规则（不回填存量）· 落点 = `qa.md` 复核可执行性核对第 5 项 · 适用 = QA + `rd-infra`（指针不复制）
-- 三例实证：T604 词界负控位置 · T605 快照 `$LAB` vs `$T4_ROOT` · T605 枚举表未覆盖新形态
-- 门禁：`check` rc=0 且 `files=` 不变 · 定义句仅 `qa.md` 一处 · `--case 54` · 不跑全量（docs-only）
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
