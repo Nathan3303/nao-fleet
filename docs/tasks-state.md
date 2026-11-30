@@ -139,7 +139,7 @@
 
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| T603 | 判据分层（前提缺失⇒SKIP / 行为不符⇒FAIL）+ `ensure` 在 app 形态把后端身份写进子进程 env（派发第二跳不再 exit 3） | `arch-designer` → `rd-infra` → `qa` | 待开工 | — | `docs/T603-env-predicate/kickoff.md` |
+| T603 | 判据分层（前提缺失⇒SKIP / 行为不符⇒FAIL）+ `ensure` 在 app 形态把后端身份写进子进程 env（派发第二跳不再 exit 3） | `arch-designer` → `rd-infra` → `qa` | 进行中 | — | `docs/T603-env-predicate/kickoff.md` |
 
 - Issue [#301](https://github.com/Nathan3303/nao-fleet/issues/301) · PRD `docs/T603-env-predicate/prd.md` · 分支 `feat/301-env-predicate` · 计划开工 2026-11-30 12:05
 - 已拍（2026-11-30）：三例口径 = `27` 端点断言 SKIP + `32`/`41` **修夹具**（禁 SKIP）· 落点 B **本单不做**（另立 Issue #303，前置新 ADR）· 冲突守卫 AC9 本单做 · 不单独发版 · AC2 真 TUI 列由用户在验收轮跑一条命令

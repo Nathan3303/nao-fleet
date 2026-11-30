@@ -285,7 +285,9 @@ run_app() {
     "HC_DOUBLE_STATE=$BE_APP_STATE" "PATH=$FIXT_APP:$PATH" "NAO_SKILLS=$LAB"
     "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent")
   local script="${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}"
-  t4_run_in_dir "$LAB" env "${envs[@]}" timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script" "$@"
+  # T603/AC9：app 终端仿真不继承宿主 HERDR_* —— 只经 lib-backend 单源（be_clean_env；本文件禁直写派生数组）
+  local -a clean28=(); mapfile -t clean28 < <(be_clean_env)
+  t4_run_in_dir "$LAB" env "${clean28[@]}" "${envs[@]}" timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script" "$@"
   APP_RC=$T4_RC; APP_OUT="$T4_OUT"; APP_ERR="$T4_ERR"
 }
 stub_hc() { HC_DOUBLE_STATE="$BE_APP_STATE" "$FIXT_APP/hc" "$@"; }

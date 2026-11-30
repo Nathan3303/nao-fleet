@@ -237,4 +237,36 @@ t4_assert_absent "$OTHER_DIR/2026-11-23T05-00-00-000Z_pm.jsonl" "⑨ --repo all 
 run_fleet logs qa
 t4_assert_eq "0" "$T4_RC" "⑩ logs 无记录 rc=0"
 t4_assert_contains "$T4_OUT_ANSI" "无记录" "⑩ 无记录给一行提示"
+# ================================================================ ⑪ AC6 TUI 零写入（T603/#301 · payload 层负控）
+#   判据面（QA §6.3）：TUI 分支 spawn 的 payload 中 `NAO_TERMINAL=` 出现 **0 次**；不判真 TUI 子会话 env
+#   （真 herdr server 的 env 由宿主提供，可能自带该键 ⇒ env 层计数不确定）。
+#   载体 = 替身 `pane run` 的**原始命令串**（`T4_HERDR_SPAWN_LOG` 每行一条，① 段的 ensure 已产生）。
+TUI_SPAWN="$(grep -F -- 'exec pi' "$SPAWN_LOG" 2>/dev/null | tail -1 || true)"
+t4_assert_ne "" "$TUI_SPAWN" "⑪ 前置：替身 spawn 日志里有 pane run 命令串（判据载体在场）"
+t4_assert_eq "0" "$(printf '%s' "$TUI_SPAWN" | grep -o 'NAO_TERMINAL=' | wc -l | tr -d ' ')" \
+  "⑪ AC6-A1 TUI payload：NAO_TERMINAL 键出现 0 次（注入必须条件化在 app 臂）"
+t4_assert_eq "cd " "$(printf '%s' "$TUI_SPAWN" | cut -c1-3)" \
+  "⑪ AC6-A1 payload 仍以「cd 」开头（形态未被注入改写）"
+t4_assert_contains "$TUI_SPAWN" "export CODEGRAPH_TELEMETRY=0 && exec pi" \
+  "⑪ AC6-A1 payload 仍含 telemetry 注入 + exec pi 段（共用串未被改写）"
+t4_assert_eq "0" "$(grep -o 'NAO_TERMINAL=' "$SPAWN_LOG" 2>/dev/null | wc -l | tr -d ' ')" \
+  "⑪ AC6-A1 全日志 0 次（不是只看最后一条 ⇒ 拒「只看一条就下结论」）"
+# 静态锁（补充判据，不是主判据）：注入点**唯一且在 `_term_app_spawn` 函数体内**
+APP_MOD51="$(t4_fleet_file_for "$T4_ROOT/.agents/scripts" _term_app_spawn)"
+t4_assert_eq "0" "$(grep -c 'NAO_TERMINAL=app' "$T4_ROOT/.agents/scripts/fleet/lib/term-herdr.sh" || true)" \
+  "⑪ AC6-A2 herdr 实现区无注入（term-herdr.sh 0 处）"
+t4_assert_eq "0" "$(grep -c 'NAO_TERMINAL=app' "$T4_ROOT/.agents/scripts/fleet/lib/ensure.sh" || true)" \
+  "⑪ AC6-A2 业务层无注入（ensure.sh 0 处 —— 写进业务层 = 破门面纪律）"
+t4_assert_eq "1" "$(grep -rc 'export NAO_TERMINAL=' "$T4_ROOT/.agents/scripts" | awk -F: '{s+=$2} END{print s+0}')" \
+  "⑪ AC6-A2 全脚本 export NAO_TERMINAL 赋值恰 1 处（单源：注释/文案里的提及不计）"
+INJ51_LINE="$(grep -n 'inner="export NAO_TERMINAL=app' "$APP_MOD51" | cut -d: -f1 | head -1)"
+t4_assert_eq "1" "$(awk -v ln="${INJ51_LINE:-0}" '
+  /^_term_app_spawn\(\) \{/ { inb=1; next }
+  inb && /^\}/ { inb=0 }
+  inb && NR==ln { print 1 }
+' "$APP_MOD51")" \
+  "⑪ AC6-A2 注入行落在 _term_app_spawn 函数体内（行 $INJ51_LINE；复用函数体起止取法）"
+t4_assert_eq "1" "$(t4_fleet_count '^NAO_TERMINAL=' "$T4_ROOT/.agents/scripts")" \
+  "⑪ AC6-A2 默认值赋值点仍唯一（cases/06 D3 同口径；本改动未重述字面量）"
+
 t4_exit

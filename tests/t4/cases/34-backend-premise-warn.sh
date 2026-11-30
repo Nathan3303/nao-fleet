@@ -220,6 +220,88 @@ t4_assert_contains "$C34_OUT" "== 运行前提" "E4e 无 AGENTS.md + -v：报告
 t4_assert_not_contains "$C34_OUT" "AGENTS.md:absent" "E4f 无 AGENTS.md：不再出现 \`AGENTS.md:absent\` 乱码式文案"
 mv "$BAK/AGENTS.e4" "$AGENTS"
 
+# ============================================================ F 矛盾守卫（T603/AC9 · Issue #301）：显式 app ∧ HERDR_ENV=1
+# 判据（PRD §七 AC9）：`term_backend` **单点** ⇒ 一行 stderr + `exit 2`（命令未执行），点名两个键并给
+#   `NAO_TERMINAL=herdr` 的**可粘贴行**；**不做任何形态自判**（自判另立项，AC7 不激活）。
+# 三态负控（都要断言）：② 仅 HC_*（无 HERDR_ENV）⇒ 放行 · ③ 显式 herdr ∧ HERDR_ENV=1 ⇒ 放行。
+#   ③ 的「未设」形态 = 显式 herdr —— `NAO_TERMINAL="${NAO_TERMINAL:-herdr}"` 是唯一赋值点（D3 已钉），
+#   `:`-默认等价 ⇒ 不另造 unset 探针（否则要在 cases/06 的默认值探针白名单上加文件）。
+F_RC=0; F_OUT=""; F_ERR=""
+run_guard() { # <脚本路径> [KEY=VALUE…]：额外 env 只许赋值形态（选项落在赋值之后会被 env 拒）
+  local script="${1-}" of ef; shift || true
+  of="$(mktemp)"; ef="$(mktemp)"
+  ( cd "$FX" && "${C34_ENV[@]}" "$@" timeout 120 bash "$script" check ) >"$of" 2>"$ef"
+  F_RC=$?; F_OUT="$(cat "$of")"; F_ERR="$(cat "$ef")"
+  rm -f "$of" "$ef"
+}
+FLEET_F="$FX/.agents/scripts/nao-fleet.sh"
+run_guard "$FLEET_F" NAO_TERMINAL=app HERDR_ENV=1
+t4_assert_ne "124" "$F_RC" "F0 守卫调用未超时（timeout 120 兜底；超时不能混成「守卫生效」）"
+t4_assert_eq "2" "$F_RC" "F1 显式 app ∧ HERDR_ENV=1 ⇒ exit 2（fail loud，不静默降级）"
+t4_assert_eq "1" "$(grep -c . <<< "$F_ERR" || true)" "F2 stderr 恰 1 行（不刷屏）"
+t4_assert_contains "$F_ERR" "NAO_TERMINAL=app" "F3 点名第一个键（NAO_TERMINAL=app）"
+t4_assert_contains "$F_ERR" "HERDR_ENV=1" "F3b 点名第二个键（HERDR_ENV=1）"
+t4_assert_contains "$F_ERR" "NAO_TERMINAL=herdr" "F4 给可粘贴的修正行（NAO_TERMINAL=herdr …）"
+t4_assert_eq "0" "$(printf '%s\n' "$F_OUT" | grep -c . || true)" "F5 命令未执行（stdout 空 ⇒ 不是「先跑再报」）"
+t4_assert_not_contains "$F_OUT" "check: OK" "F5b 真没跑 check（不以 rc 单独判「未执行」）"
+
+# ② 仅 HC_*（无 HERDR_ENV）：app 终端的真实形态 ⇒ 放行
+run_guard "$FLEET_F" NAO_TERMINAL=app HC_SCOPE=c34 HC_TERMINAL_ID=t0 HC_TERMINAL_SOCKET=/tmp/nao-c34-notapp.sock
+t4_assert_eq "0" "$F_RC" "F6 仅 HC_*（无 HERDR_ENV）⇒ 放行（rc=0）"
+t4_assert_not_contains "$F_ERR" "后端身份冲突" "F6b 不误报冲突"
+t4_assert_contains "$F_OUT" "check: OK" "F6c 命令真的执行了（正锚 ⇒ 放行不是空转）"
+# ③ 显式 herdr ∧ HERDR_ENV=1（= herdr pane 的日常形态）⇒ 放行
+run_guard "$FLEET_F" NAO_TERMINAL=herdr HERDR_ENV=1
+t4_assert_eq "0" "$F_RC" "F7 显式 herdr ∧ HERDR_ENV=1 ⇒ 放行（rc=0）"
+t4_assert_not_contains "$F_ERR" "后端身份冲突" "F7b 不误报冲突"
+t4_assert_contains "$F_OUT" "check: OK" "F7c 命令照跑（正锚）"
+
+# 变异自证（每条判据至少一条「改空 / 改错 ⇒ 必红」）
+F_MUT="$T4_CACHE_DIR/c34/mut"
+[ -d "$F_MUT/.agents" ] || { mkdir -p "$F_MUT"; cp -r "$FX/.agents" "$F_MUT/.agents"; }
+F_MUT_TERM="$F_MUT/.agents/scripts/fleet/lib/term.sh"
+cp "$F_MUT_TERM" "$BAK/term.mut.bak"
+# 变异 A（改空：守卫条件置假）⇒ F1 的 rc=2 必消失
+grep -c 'if \[\[ "${HERDR_ENV:-}" == "1" \]\]; then' "$F_MUT_TERM" | grep -qx 1 \
+  || t4_bad "F8 变异锚点缺失（term_backend 的守卫条件行；改文案/改形状须同步本断言）"
+python3 - "$F_MUT_TERM" <<'PYC34'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+anchor='if [[ "${HERDR_ENV:-}" == "1" ]]; then'
+assert anchor in s, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s.replace(anchor,'if false; then',1))
+PYC34
+t4_assert_eq "1" "$(grep -c 'if false; then' "$F_MUT_TERM" || true)" "F8a 变异自证：副本守卫条件已置假（判据非空转）"
+run_guard "$F_MUT/.agents/scripts/nao-fleet.sh" "NAO_SKILLS=$F_MUT" NAO_TERMINAL=app HERDR_ENV=1
+t4_assert_eq "0" "$F_RC" "F8b 变异 A（条件置假）⇒ rc=0：F1 的 rc=2 确实由守卫产生"
+t4_assert_not_contains "$F_ERR" "后端身份冲突" "F8c 变异 A：冲突文案同时消失（文案不是常驻噪音）"
+# 变异 B（改错：`exit 2` → `:` = warn-only）⇒ 命令照跑、rc=0 ⇒ F1 必红
+cp "$BAK/term.mut.bak" "$F_MUT_TERM"
+python3 - "$F_MUT_TERM" <<'PYC34B'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+old=">&2\n        exit 2\n      fi"
+assert s.count(old)==1, 'mutation anchor count != 1'
+open(p,'w',encoding='utf-8').write(s.replace(old,">&2\n        :\n      fi",1))
+PYC34B
+run_guard "$F_MUT/.agents/scripts/nao-fleet.sh" "NAO_SKILLS=$F_MUT" NAO_TERMINAL=app HERDR_ENV=1
+t4_assert_eq "0" "$F_RC" "F9 变异 B（warn-only：把 exit 2 改成冒号）⇒ rc=0 ⇒ F1 的「exit 2」判据必红"
+t4_assert_contains "$F_ERR" "后端身份冲突" "F9b 变异 B：文案仍在（假处理 = warn-only 已被 F1 拦下）"
+# 变异 C（改错：抹掉可粘贴行）⇒ F4 必红
+cp "$BAK/term.mut.bak" "$F_MUT_TERM"
+sed -i 's/`NAO_TERMINAL=herdr bash .agents\/scripts\/nao-fleet.sh <子命令>`/\<子命令\>/' "$F_MUT_TERM"
+run_guard "$F_MUT/.agents/scripts/nao-fleet.sh" "NAO_SKILLS=$F_MUT" NAO_TERMINAL=app HERDR_ENV=1
+t4_assert_not_contains "$F_ERR" "NAO_TERMINAL=herdr" "F10 变异 C（抹掉修正行）⇒ F4 的「可粘贴行」判据必红"
+cp "$BAK/term.mut.bak" "$F_MUT_TERM"
+run_guard "$F_MUT/.agents/scripts/nao-fleet.sh" "NAO_SKILLS=$F_MUT" NAO_TERMINAL=app HERDR_ENV=1
+t4_assert_contains "$F_ERR" "NAO_TERMINAL=herdr" "F10b 复原后复绿（修正行回来）"
+t4_assert_eq "2" "$F_RC" "F10c 复原后复绿：rc 回到 2（先红后绿）"
+# 单点静态面：冲突守卫只在 `term_backend` 里一处（业务层零命中）
+t4_assert_eq "1" "$(grep -rc '后端身份冲突' "$T4_ROOT/.agents/scripts" | awk -F: '{s+=$2} END{print s+0}')" \
+  "F11 守卫文案全脚本唯一（单点；两个出口各写一份 ⇒ 2 命中必红）"
+t4_assert_eq "0" "$(grep -l '后端身份冲突' "$T4_ROOT/.agents/scripts/fleet/lib"/*.sh | grep -vc 'term\.sh$' || true)" \
+  "F12 守卫不在 term.sh 之外（业务模块/实现层零命中）"
+
 # ============================================================ D 静态面（单点 + warn-only + 默认值单源）
 t4_assert_ge "2" "$(t4_fleet_count 'check_backend_premise' "$T4_ROOT/.agents/scripts")" \
   "D1 单点实现 + 单点调用（定义 1 + 调用 1）"

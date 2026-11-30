@@ -171,6 +171,9 @@ case "$cmd" in
       esac
     done
     [ -n "$name" ] || { printf 'HC-DOUBLE-VIOLATION: run 缺 --name\n' >&2; exit 9; }
+    # T603/AC5：payload（`--` 之后）原样落单行文件 —— 日志行用 `$*` 拼空格，会把引号/多空格抹平，
+    #   逐字前缀断言需要原件（判据面 = payload 串，不是 env 映射）。无 payload ⇒ 清掉旧件（防空转）。
+    if [ "$#" -ge 3 ]; then printf '%s\n' "${3}" > "$ST/last-payload"; else rm -f "$ST/last-payload"; fi
     # 与真 hc 同形：--name 限 [a-z0-9._-]{1,32}（v3 合法化后必须满足；原样传括号名 ⇒ 必红）
     case "$name" in
       *[!a-z0-9._-]*) printf '{"error":{"code":"invalid_name","message":"invalid terminal name: %s"}}\n' "$name"; exit 0 ;;

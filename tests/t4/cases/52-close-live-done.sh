@@ -39,7 +39,7 @@ run_app() {
     "HC_DOUBLE_STATE=$BE_APP_STATE" "PATH=$FIXT:$PATH"
     "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent")
   local script="${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}"
-  t4_run_in_dir "$LAB" env "${envs[@]}" timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script" "$@"
+  t4_run_in_dir "$LAB" env "${T4_HERDR_UNSET_ARGS[@]}" "${envs[@]}" timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script" "$@"
   APP_RC=$T4_RC; APP_OUT="$T4_OUT"; APP_ERR="$T4_ERR"
 }
 stub_hc() { HC_DOUBLE_STATE="$BE_APP_STATE" "$FIXT/hc" "$@"; }

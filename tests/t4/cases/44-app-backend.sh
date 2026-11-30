@@ -44,7 +44,8 @@ run_app() { # 走与生产一致的 env 面（显式 NAO_TERMINAL=app + 三件�
     "HC_DOUBLE_STATE=$BE_APP_STATE" "PATH=$FIXT:$PATH"
     "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent")
   local script="${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}"
-  local -a argv=(env)
+  # 310 T603/AC9：app 终端仿真必须**不继承**宿主的 HERDR_* —— 显式 app ∧ HERDR_ENV=1 是矛盾守卫要拦的态
+  local -a argv=(env "${T4_HERDR_UNSET_ARGS[@]}")
   argv+=("${envs[@]}")
   if (( ${#APP_OVR[@]} )); then argv+=("${APP_OVR[@]}"); fi
   argv+=(timeout "${BE_FLEET_TIMEOUT:-120}" bash "$script")
@@ -253,9 +254,9 @@ t4_assert_ne "" "$(app_field t0 name)" "⑨ 自身/非舰队终端不动（t0 �
 #   若日后改成非默认值断言，必须移出白名单（维护约束见 docs/reports/168-impl-rd-infra.md §六）
 t4_run_in_dir "$LAB" env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
   -u HC_DOUBLE_STATE -u XDG_RUNTIME_DIR bash "${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}" check
-# <<< default-value-probe END
+# >>> default-value-probe END
 t4_assert_contains "$T4_OUT" "生效后端 NAO_TERMINAL=herdr（形态 TUI；desktop app 走 NAO_TERMINAL=app" "⑩ 未设 ⇒ herdr 生效后端文案 = AC4 新口径（AC1 允许面第 5 类：仅此一行）"
-t4_run_in_dir "$LAB" env NAO_TERMINAL=app bash "${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}" check
+t4_run_in_dir "$LAB" env "${T4_HERDR_UNSET_ARGS[@]}" NAO_TERMINAL=app bash "${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}" check
 t4_assert_contains "$T4_OUT" "生效后端 NAO_TERMINAL=app（第二后端" "⑩ app ⇒ 打印第二后端（不谎报唯一）"
 t4_run_in_dir "$LAB" env NAO_TERMINAL=bogus bash "${BE_FLEET_SCRIPT:-$LAB/.agents/scripts/nao-fleet.sh}" status
 t4_assert_eq "2" "$T4_RC" "⑩ 非法后端值 rc=2（用法守卫不变）"
@@ -530,7 +531,7 @@ t4_assert_eq "absent" "$(jstate rd-be)" "⑮④ --json：确实没有 ⇒ state=
 GITLAB="$T4_CACHE_DIR/lab44-git-$$"; rm -rf "$GITLAB"; mkdir -p "$GITLAB"
 git -C "$GITLAB" init -q 2>/dev/null && git -C "$GITLAB" config user.email t4@example.invalid && git -C "$GITLAB" config user.name t4
 status_in_gitlab() {
-  t4_run_in_dir "$GITLAB" env NAO_TERMINAL=app "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+  t4_run_in_dir "$GITLAB" env "${T4_HERDR_UNSET_ARGS[@]}" NAO_TERMINAL=app "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
     "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
     "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
     timeout 120 bash "$LAB/.agents/scripts/nao-fleet.sh" "$@"
@@ -577,7 +578,7 @@ B_KEY="$(bash -c 'source "$1/.agents/scripts/fleet/lib/core.sh" 2>/dev/null; sou
 t4_info "DBG7 A_KEY=[$A_KEY] B_KEY=[$B_KEY]"
 status_in() { # <cwd> [args...]
   local wd="$1"; shift
-  t4_run_in_dir "$wd" env NAO_DEBUG_REPO=1 NAO_TERMINAL=app "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+  t4_run_in_dir "$wd" env "${T4_HERDR_UNSET_ARGS[@]}" NAO_DEBUG_REPO=1 NAO_TERMINAL=app "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
     "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
     "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
     timeout 120 bash "$LAB/.agents/scripts/nao-fleet.sh" "$@"
@@ -748,5 +749,140 @@ t4_assert_eq "2" "$(printf '%s\n' "$APP_ERR" | grep -c 'tab 条改名失败' || 
   "⑰③b 双目标：两条 warn 各点名一次（降级对每个终端独立生效，不是只对第一个）"
 t4_assert_eq "$((_n3b + 2))" "$(app_addrs | grep -c . || true)" \
   "⑰③b 双目标：两个终端都建出来了（显示失败 ≠ 建不出来）"
+
+# ================================================================ ⑱ AC5 后端身份随进程（T603 · Issue #301）
+#   判据面（QA §6.1）：payload 层能判「恰 1 次」，env 层只能判「值 = app」；嵌套 ensure 判第二跳真的发出。
+#   数据通道：hc 替身把 `--` 之后的 payload 原样落 $BE_APP_STATE/last-payload（**参数面**，不经全局变量跨子 shell）。
+P18="$BE_APP_STATE/last-payload"
+PREFIX18="export NAO_TERMINAL=app"
+payload_count() { printf '%s' "${1-}" | grep -o 'NAO_TERMINAL=app' | wc -l | tr -d ' '; }
+spawn_payload() { # <fleet 脚本> → 起一次 app ensure 并回读 payload（空 = 没抓到）
+  rm -f "$P18"; app_reset
+  BE_FLEET_SCRIPT="$1" run_app ensure rd-fe
+  cat "$P18" 2>/dev/null || true
+}
+app_reset
+run_app ensure rd-fe
+t4_assert_eq "0" "$APP_RC" "⑱① 前置：app 形态 ensure rc=0"
+t4_assert_file "$P18" "⑱① 夹具取证：替身已落 payload 单行文件（判据载体在场）"
+PAY18="$(cat "$P18" 2>/dev/null || true)"
+# ① payload 层：前缀恰 1 次、位于首位、后接分隔符
+t4_assert_eq "1" "$(payload_count "$PAY18")" "⑱① payload：NAO_TERMINAL=app 恰 1 次（grep -o 数出现次数；双写必红）"
+t4_assert_eq "$PREFIX18" "$(printf '%s' "$PAY18" | cut -c1-${#PREFIX18})" "⑱① payload 首位 = 导出前缀（不是插在中间）"
+t4_assert_eq "1" "$(printf '%s' "$PAY18" | grep -cE '^export NAO_TERMINAL=app (&&|;) ' || true)" \
+  "⑱① 前缀后紧跟分隔符（&& 或 ;，判据不锁实现细节）"
+REST18="${PAY18#"$PREFIX18" && }"
+t4_assert_eq "cd " "$(printf '%s' "$REST18" | cut -c1-3)" "⑱① 剥前缀后从原 inner 的 cd 段起（没吞掉首段）"
+t4_assert_contains "$REST18" "export CODEGRAPH_TELEMETRY=0 && exec pi" \
+  "⑱① 剥前缀后原 inner 结构完整（telemetry 注入 + exec pi 段逐字在）"
+# ② 剥前缀「逐字不变」：参考件 = **未注入副本**（同现场同参数跑同一 ensure）
+MUT18="$T4_CACHE_DIR/lab44-noinject-$$"
+mkdir -p "$MUT18" && cp -r "$LAB/.agents" "$MUT18/.agents"
+python3 - "$MUT18/.agents/scripts/fleet/lib/term-app.sh" <<'PYMUT18'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+line='  inner="export NAO_TERMINAL=app && $inner"\n'
+assert line in s, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s.replace(line,'',1))
+PYMUT18
+t4_assert_eq "0" "$(grep -c 'inner="export NAO_TERMINAL=app' "$MUT18/.agents/scripts/fleet/lib/term-app.sh" || true)" \
+  "⑱② 变异自证：参考副本已删注入行（判据非空转）"
+PAY18_REF="$(spawn_payload "$MUT18/.agents/scripts/nao-fleet.sh")"
+t4_assert_ne "" "$PAY18_REF" "⑱② 参考件：未注入副本仍抓到 payload（对照可测）"
+t4_assert_eq "0" "$(payload_count "$PAY18_REF")" "⑱② 参考件：未注入 ⇒ 0 次（provenance：注入是唯一来源）"
+# 唯一归一化 = prompt 临时件路径（`build_system_prompt` 每次 mktemp ⇒ 跨跑本来就不是同一路径；这是
+#   inner 里**非注入部分**的易变 token，归一后仍逐字比对，**不得**用它替「整体逐字」以外的判据）
+norm18() { printf '%s' "$1" | sed -E 's#[^ ]*nao-fleet-[^ ]*\.md#<PROMPT>#g'; }
+t4_assert_eq "1" "$(printf '%s\n' "$PAY18" | grep -o '[^ ]*nao-fleet-[^ ]*\.md' | wc -l | tr -d ' ')" \
+  "⑱② 归一化自证：payload 里恰 1 个 mktemp prompt 路径（归一不是空转）"
+t4_assert_eq "$(norm18 "$PAY18_REF")" "$(norm18 "$REST18")" \
+  "⑱② 剥前缀后与未注入前的 inner **逐字相等**（唯一归一化 = prompt 临时路径；注入没有改写共用串）"
+# ③ 变异「双写」⇒ ① 的「恰 1 次」必红（grep -c 数行抓不到，必须 grep -o 数出现）
+MUT18B="$T4_CACHE_DIR/lab44-double-$$"
+mkdir -p "$MUT18B" && cp -r "$LAB/.agents" "$MUT18B/.agents"
+python3 - "$MUT18B/.agents/scripts/fleet/lib/term-app.sh" <<'PYMUT18B'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+line='  inner="export NAO_TERMINAL=app && $inner"\n'
+assert line in s, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s.replace(line,'  inner="export NAO_TERMINAL=app && export NAO_TERMINAL=app && $inner"\n',1))
+PYMUT18B
+PAY18_D="$(spawn_payload "$MUT18B/.agents/scripts/nao-fleet.sh")"
+t4_assert_eq "2" "$(payload_count "$PAY18_D")" "⑱③ 变异（双写）⇒ 计数 2 ⇒ ① 的「恰 1 次」判据必红（这才是判据承重的证据）"
+# ④ 变异「丢分隔符」⇒ ① 的「后接分隔符」必红（计数仍是 1 ⇒ 证明分隔符断言不可省）
+MUT18C="$T4_CACHE_DIR/lab44-nosep-$$"
+mkdir -p "$MUT18C" && cp -r "$LAB/.agents" "$MUT18C/.agents"
+python3 - "$MUT18C/.agents/scripts/fleet/lib/term-app.sh" <<'PYMUT18C'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8').read()
+line='  inner="export NAO_TERMINAL=app && $inner"\n'
+assert line in s, 'mutation anchor missing'
+open(p,'w',encoding='utf-8').write(s.replace(line,'  inner="export NAO_TERMINAL=app$inner"\n',1))
+PYMUT18C
+PAY18_C="$(spawn_payload "$MUT18C/.agents/scripts/nao-fleet.sh")"
+t4_assert_eq "1" "$(payload_count "$PAY18_C")" "⑱④ 变异（丢分隔符）：计数仍 = 1（⇒ 只判计数会假绿，分隔符/逐字断言不可省）"
+t4_assert_eq "0" "$(printf '%s' "$PAY18_C" | grep -cE '^export NAO_TERMINAL=app (&&|;) ' || true)" \
+  "⑱④ 变异（丢分隔符）⇒ ① 的「后接分隔符」判据必红"
+# ⑤ AC5-A2 真 hc 私有 core：子进程 env 的**值** = app（计数面在 env 层恒真）
+if [ -z "$REAL_HC" ]; then
+  printf '  [SKIP] ⑱⑤ 真 hc 私有 core：子进程 env 的 NAO_TERMINAL 值 = app（本机无 hc；payload 面已覆盖，真机 env 归人工验收）\n'
+else
+  R18="$T4_CACHE_DIR/c44-r18-$$"; mkdir -p "$R18"
+  SESS18="nao-t4-r18-$$"
+  racc18() { XDG_RUNTIME_DIR="$R18" XDG_STATE_HOME="$R18/state" HC_SESSION="$SESS18" timeout 60 "$REAL_HC" "$@" 2>&1; }
+  ENVF18="$R18/child-env.txt"
+  # 用**实现产物**里的前缀（PAY18），只把 `exec pi` 之后的段换成取证命令 ⇒ 真 hc 运行时下验前缀落地
+  inner18="${PAY18%%exec pi*}env > $(printf '%q' "$ENVF18"); sleep 20"
+  out18="$(racc18 run --bg --no-parent --keep --name r18-env --label herdr.space=sp18 --label herdr.tab=tb18 \
+            -- "${SHELL:-/bin/bash}" -lc "$inner18" || true)"
+  addr18="$(sed -n 's/.*"address":"\([^"]*\)".*/\1/p' <<< "$out18" | head -1)"
+  if [ -z "$addr18" ]; then
+    printf '  [SKIP] ⑱⑤ 真 hc 私有 core 未就绪（无真 hc 能力）：%s\n' "$(printf '%s' "$out18" | head -c 120)"
+  else
+    for _i in $(seq 1 50); do [ -s "$ENVF18" ] && break; sleep 0.1; done
+    t4_assert_eq "1" "$(grep -cE '^NAO_TERMINAL=' "$ENVF18" 2>/dev/null || true)" \
+      "⑱⑤ 子进程 env：NAO_TERMINAL 行恰 1（映射面恒真 ⇒ 计数只是附带断言）"
+    t4_assert_eq "app" "$(sed -nE 's/^NAO_TERMINAL=(.*)$/\1/p' "$ENVF18" 2>/dev/null | head -1)" \
+      "⑱⑤ 子进程 env 的 **值 = app**（只判计数会假绿：run.sh 恒定导出 herdr）"
+    racc18 kill "$addr18" >/dev/null 2>&1 || true
+    racc18 rm "$addr18" >/dev/null 2>&1 || true
+  fi
+  XDG_RUNTIME_DIR="$R18" XDG_STATE_HOME="$R18/state" HC_SESSION="$SESS18" timeout 60 "$REAL_HC" server stop >/dev/null 2>&1 || true
+  _t4_rm_cache_dir "$R18"
+fi
+# ⑥ AC5-A3 嵌套 ensure：第二跳真的发出去（rc≠3 ∧ 无端前提文案 ∧ hc run 计数 +1）
+NEST_REPO18="$T4_CACHE_DIR/lab44-nest-$$/repo-b"; mkdir -p "$NEST_REPO18"
+nested_prefix="${PAY18%%exec pi*}"          # 截断点 = `&& exec pi`（前缀段全部保留）
+t4_assert_contains "$PAY18" "&& exec pi" "⑱⑥ 截断点存在（判据非空转）"
+t4_assert_contains "$nested_prefix" "$PREFIX18" "⑱⑥ 导出前缀在被截掉的部分之前（截断合法性自检）"
+t4_assert_contains "$PAY18" "$PREFIX18" "⑱⑥ raw payload 同样含前缀（不只凭截断文本下结论）"
+NEST_CMD18="bash $(printf '%q' "$LAB/.agents/scripts/nao-fleet.sh") ensure $(printf '%q' "qa@$NEST_REPO18")"
+app_reset
+_n18_before="$(app_log | grep -c '^run ' || true)"
+# 外层 env = app 终端仿真：HC_* 在场、**NAO_TERMINAL 未设**（真机形态，PRD 证据 B）、PATH 前置 hc 替身
+# >>> default-value-probe BEGIN（本块验「app 终端内未设 NAO_TERMINAL」这条真实形态 ⇒ 44 已在 cases/06 白名单内）
+t4_run_in_dir "$LAB" env -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+  "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
+  "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
+  timeout 120 bash -lc "$nested_prefix export PATH=$(printf '%q' "$FIXT:$PATH") && $NEST_CMD18"
+# >>> default-value-probe END
+t4_assert_ne "124" "$T4_RC" "⑱⑥ 嵌套 ensure 未超时（timeout 兜底 ⇒ 不让 rc 抖动）"
+t4_assert_ne "3" "$T4_RC" "⑱⑥ 嵌套 ensure rc ≠ 3（不再撞端前提闸门）"
+t4_assert_not_contains "$T4_ERR" "需要 herdr pane" "⑱⑥ stderr 无「需要 herdr pane」"
+t4_assert_not_contains "$T4_ERR" "HERDR_ENV=1 缺失" "⑱⑥ stderr 无「HERDR_ENV=1 缺失」"
+t4_assert_eq "$((_n18_before + 1))" "$(app_log | grep -c '^run ' || true)" \
+  "⑱⑥ 第二跳真的发出：hc run 计数 +1（只判 stderr 不含某串是弱形态）"
+# ⑦ 负控：同一环境**去掉注入前缀** ⇒ 回落到 herdr 分支被前提闸门挡住（证明前缀承重）
+app_reset
+_n18_before2="$(app_log | grep -c '^run ' || true)"
+# >>> default-value-probe BEGIN（同上：未设 NAO_TERMINAL 的真实形态）
+t4_run_in_dir "$LAB" env -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+  "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
+  "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
+  timeout 120 bash -lc "export PATH=$(printf '%q' "$FIXT:$PATH") && $NEST_CMD18"
+# >>> default-value-probe END
+t4_assert_eq "3" "$T4_RC" "⑱⑦ 负控：无前缀（未设 NAO_TERMINAL）⇒ rc=3（前提闸门；注入承载整个第二跳）"
+t4_assert_contains "$T4_ERR" "需要 herdr pane" "⑱⑦ 负控：点名缺 HERDR_ENV（与 ⑱⑥ 的 stderr 判据同面）"
+t4_assert_eq "$_n18_before2" "$(app_log | grep -c '^run ' || true)" "⑱⑦ 负控：没有发出第二跳（run 计数不变）"
 
 t4_exit
