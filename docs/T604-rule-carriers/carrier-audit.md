@@ -77,23 +77,29 @@ done | awk '{s+=$2; print} END{print "TOTAL", s}'
 ### 分类规则与复算命令（可全量复核，非抽样）
 
 ```bash
-# 规则：取 bullet 文本按非字母数字/中文边界切词，保留长度 ≥3 的 token（前 6 个）；
-#       与该角色清单文件按「子串命中」比对，命中 ≥2 个 token ⇒ 清单，否则 卡；有完整机械闸才写 闸:<case>。
+# 规则：① **先剥标注后缀**（否则「清单」二字参与切词，短 bullet 会自证判「清单」）
+#       ② 按非字母数字/中文边界切词，保留长度 ≥3 的 token（前 6）
+#       ③ 与该角色清单按子串命中，命中 ≥2 个 ⇒ 清单，否则 卡
+#       ④ **同时输出最佳匹配行**（最长命中 token 在清单里的首个命中行），复核看证据不看计数
+#       ⑤ 有完整机械闸才可写 `闸:<case>`（本批 0 条）
 python3 - <<'PY2'
 import re,pathlib
 M={'architecture-designer':'architecture-designer','backend-developer':'rd-be','frontend-developer':'rd-fe',
    'infra-engineer':'rd-infra','product-manager':'pm','test-engineer':'qa','uiux-designer':'uiux-designer'}
 for p in sorted(pathlib.Path('.agents/prompts').glob('*.md')):
-    cl=(pathlib.Path('.agents/checklists')/f'{M[p.stem]}.md')
-    txt=cl.read_text() if cl.exists() else ''
+    cl=pathlib.Path('.agents/checklists')/f'{M[p.stem]}.md'
+    cll=cl.read_text().split('\n') if cl.exists() else []
     on=False
     for i,l in enumerate(p.read_text().split('\n'),1):
         if l.startswith('## '):
             on=bool(re.search(r'硬性红线|铁律|不变量|底线',re.sub(r'（[^）]*）','',l))); continue
         if not(on and l.startswith('- ')): continue
-        toks=[w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9_-]+',re.sub(r'[*（）()【】「」/]',' ',l)) if len(w)>=3][:6]
-        hits=[t for t in toks if t in txt]
-        print(f'{p.name}:{i}', '清单' if len(hits)>=2 else '卡', hits[:2])
+        body=re.sub(r'·\s*载体:.*$','',l)                    # ① 剥标注
+        toks=[w for w in re.split(r'[^\u4e00-\u9fa5A-Za-z0-9_-]+',re.sub(r'[*（）()【】「」/]',' ',body)) if len(w)>=3][:6]
+        hits=[t for t in toks if any(t in x for x in cll)]
+        best=(max(hits,key=len) if hits else '')
+        bl=next((n for n,x in enumerate(cll,1) if best and best in x), 0)
+        print(f'{p.stem}:{i}', '清单' if len(hits)>=2 else '卡', f'best={best}@{cl.name}:{bl}', '| hits=', len(hits))
 PY2
 ```
 
