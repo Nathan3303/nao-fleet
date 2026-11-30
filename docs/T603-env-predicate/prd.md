@@ -100,7 +100,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 ### 主路径
 
 - **AC1a（`27` · 真形态敏感）**：`cases/27` 中**仅 2 条端点断言**（端点锚 / 端点快照）在 app 形态与无端点(CI)形态下 ⇒ `SKIP` + **原因行逐字**点名缺失端点；同例其余 46 条断言**继续执行**（不得整例跳过）。TUI 形态下这 2 条**真实执行**。
-- **AC1b（`32`/`41` · 夹具缺陷，禁 SKIP）**：`cases/32` 补 trust-gated 仓库夹具、`cases/41` 补 herdr-double 私有场夹具后，两例在 **app / TUI形似 / CI 三形态全部 PASS**（0 FAIL / 0 SKIP）。**任何一条改成 SKIP 即判不放行**（会把夹具缺陷洗成免检）。
+- **AC1b（`32`/`41` · 夹具缺陷，禁 SKIP）**：`cases/32` 补 trust-gated 仓库夹具、`cases/41` 补 herdr-double 私有场夹具后，两例在 **app / TUI形似 / CI 三形态全部 PASS**（0 FAIL / 0 SKIP）。**任何一条夹具前提分支改成 SKIP 即判不放行**（会把夹具缺陷洗成免检）。**限定（QA §12.2 提出，PM 采纳）**：「禁 SKIP」**仅限夹具前提分支**；**环境前提**（真无 herdr / `--version` 不可解析 / `protocol=` 不符 —— `27` 3 处 · `32` 2 处 · `41` 0 处）仍允许**整例 SKIP + 原因行**，否则真 CI 无 herdr 时恒红。SKIP 站点以 allowlist 钉住：新增站点 ⇒ 判据必红并点名行号。
 - **AC5（后端身份随进程 · 判据在 payload 层）**：app 形态 spawn 时，`$inner` 中 `NAO_TERMINAL=app` 的 export 前缀**恰出现 1 次且位于首位**，且剥离该前缀后原 `$inner` 逐字不变；子会话进程 env 中 `NAO_TERMINAL` 的**值 == `app`**（注：env 是映射，「出现次数」在 env 层恒真，故计数面只能判 payload —— 依 QA §八.1）。该会话内嵌套 `ensure <角色>`：`rc ≠ 3` ∧ 输出无「需要 herdr pane」∧ 第二跳 spawn 计数 +1。
 - **AC9（矛盾守卫 · 单点）**：`term_backend` 单点（`nao-fleet.sh:250` 调用处）对「**显式** `NAO_TERMINAL=app` ∧ `HERDR_ENV=1`」⇒ 一行 stderr + `exit 2`（命令未执行），文案点名两个键并给 `NAO_TERMINAL=herdr` 粘贴行。**不做任何形态自判**（无自判 ⇒ 无共现歧义）。负控：仅 `HC_*`（无 `HERDR_ENV`）⇒ 放行；显式 `herdr`/未设 ∧ `HERDR_ENV=1` ⇒ 放行（三态都要断言）。
 
