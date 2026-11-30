@@ -242,11 +242,13 @@ t4_assert_ge "1" "$GB_JUDGE" "G-B① 需判面非空（当场算：$GB_JUDGE；�
 t4_assert_eq "$GB_ALL" "$((GB_RED + GB_RES + GB_JUDGE))" \
   "G-B① 分解恒等式：指针行 $GB_ALL == 红线豁免 $GB_RED + 常驻豁免 $GB_RES + 需判 $GB_JUDGE（当场自洽）"
 GB_REALV="$(t61_check "$T4_ROOT" -v)"
-t4_assert_match "$GB_REALV" '^  需判 [0-9]+ · 已带条件 [0-9]+ · 未达标 0' \
-  "G-B① -v 三分解行形如「需判 N · 已带条件 M · 未达标 0」（PM/QA 按它复算；真仓终态 0）"
+t4_assert_match "$GB_REALV" '^  候选 [0-9]+（红线 bullet 豁免 [0-9]+）· 需判 [0-9]+ · 常驻 [0-9]+ · 已带条件 [0-9]+ · 未达标 0' \
+  "G-B① -v 三分解行（候选/需判/常驻/已带/未达标；P3 订正后命名，PM/QA 按它复算）"
 t4_assert_contains "$GB_REALV" "常驻豁免 $GB_RES" "G-B① 真仓：-v 的常驻豁免数 == 当场命令算出的 $GB_RES"
-t4_assert_eq "$((GB_ALL - GB_RED))" "$(printf '%s\n' "$GB_REALV" | sed -nE 's/^  需判 ([0-9]+) ·.*/\1/p' | head -1)" \
-  "G-B① -v 的「需判」== 指针行 − 红线豁免（$((GB_ALL - GB_RED))；同源）"
+t4_assert_eq "$((GB_ALL - GB_RED))" "$(printf '%s\n' "$GB_REALV" | sed -nE 's/^  候选 ([0-9]+)（.*/\1/p' | head -1)" \
+  "G-B① -v 的「候选」== 指针行 $GB_ALL − 红线豁免 $GB_RED（同源）"
+t4_assert_eq "$GB_JUDGE" "$(printf '%s\n' "$GB_REALV" | sed -nE 's/^  候选 [0-9]+（红线 bullet 豁免 [0-9]+）· 需判 ([0-9]+) ·.*/\1/p' | head -1)" \
+  "G-B① -v 的「需判」== 当场命令算出的 $GB_JUDGE（常驻另列，不进需判）"
 t4_assert_eq "" "$(t61_aggN "$GB_REAL")" "G-B① 真仓聚合行缺席 == 未达标 0（有违规才会打聚合行）"
 GB="$(t61_lab gb)"
 t61_only_card "$GB"
@@ -262,10 +264,19 @@ t61_card "$GB_CARD" '- 若契约变更则读 @.agents/skills/github-flow.md 时�
 t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B③ 式②正控：若…则 ⇒ 零输出"
 t61_card "$GB_CARD" '- **交付前**读 @.agents/checklists/rd-infra.md 逐项核对。'
 t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③正控：中文词+前（交付前）⇒ 零输出"
-t61_card "$GB_CARD" '- **前提**见 @.agents/skills/github-flow.md。'
-t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③噪声负控：词尾「前提」在噪声表 ⇒ 必红"
+# ④' 噪声负控**必须在行中**（QA P1：行首形态恰好避开词界 bug ⇒ 「通过」与噪声表无关）
+t61_card "$GB_CARD" '- 注意运行前提见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 噪声负控（行中）：注意运行**前提**见 ⇒ 必红"
+t61_card "$GB_CARD" '- 当前见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 噪声负控（行中）：**当前**见 ⇒ 必红（式②词界）"
+t61_card "$GB_CARD" '- 必要时见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 噪声负控（行中）：**必要时**见 ⇒ 必红（3 字窗口）"
+t61_card "$GB_CARD" '- 合并时序见 @.agents/skills/github-flow.md。'
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 噪声负控（行中）：合并**时序**见 ⇒ 必红（后缀+右 1 窗口）"
 t61_card "$GB_CARD" '- 同时见 @.agents/skills/github-flow.md。'
-t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③噪声负控：词尾「同时」在噪声表 ⇒ 必红"
+t4_assert_eq "1" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 噪声负控（行首保留）：**同时**见 ⇒ 必红"
+t61_card "$GB_CARD" '- 合并前读 @.agents/skills/github-flow.md。'
+t4_assert_eq "0" "$(t61_gb "$(t61_check "$GB")")" "G-B④ 式③正控（行中）：合并**前**读 ⇒ 零输出（非噪声词，仍算条件）"
 # ⑤ 常驻豁免三条件：卡头块 ∧ 指针全在 @.agents/common/ ∧ 含「（常驻）」——缺一不豁免
 t61_card "$GB_CARD" '- 正文一行。'
 python3 - "$GB_CARD" <<'PY'

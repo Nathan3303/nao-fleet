@@ -734,32 +734,50 @@ check_carrier_annotations() { # G-A 载体覆盖率（warn-only）
 #     ② `当…(时|前|后)` · `若…则` · `被指派为/被指定为/如需`
 #     ③ `<中文词>(前|时|后)` 且该词尾**不在噪声表**
 #   噪声表（T604 · 到期复核）：这些词尾虽含 前/时/后，但不是「何时读」的情形 —— 必须常量化（QA 要求）。
-_G_B_NOISE='前提 同时 以前 之前 之后 前述 前文 后文 后续 然后 及时 当时 当前 每日 当日 小时 时候 时常 往常 周期 阶段末 目前 随时 届时 临时 暂时 按时 定时 有时 常常 往往 平常 日常 统一 同一 一时 与否 否则'
+_G_B_NOISE='前提 同时 以前 之前 之后 前述 前文 后文 后续 然后 及时 当时 当前 每日 当日 小时 时候 时常 往常 周期 阶段末 目前 随时 届时 临时 暂时 按时 定时 有时 常常 往往 平常 日常 统一 同一 一时 与否 否则 时序 时机 时间 时段 时长 期限 期间 必要时 需要时'
 _G_B_GENERIC='问题 情况 事情 相关 有关 必要时 需要时 需要'
 _CHECK_POINTER_RE='(见 ?[`"]?[A-Za-z0-9_./@-]*\.(md|example)|@\.agents/[A-Za-z0-9_./-]+\.md)'
 # 单点判定（AC8 变异锚点：把 `"$line"` 换成 `"$para"` ⇒ 段级匹配负控必红）
 # >>> T604-GB-SCOPE BEGIN
 _check_pointer_trigger_scope() { local line="${1-}" para="${2-}"; _check_trigger_text "$line"; }
 # <<< T604-GB-SCOPE END
-_check_trigger_text() { # <文本> → 0 已带条件 / 1 缺（三式任一命中；行内）
+_check_trigger_text() { # <文本> → 0 已带条件 / 1 缺（行内三式；式②③ 带**词界**，噪声/泛化词一律不算）
   LC_ALL=C.UTF-8 awk -v NOISE="$_G_B_NOISE" -v GEN="$_G_B_GENERIC" '
+    # 词界：后缀词必须两侧都比对 —— 前两字(w1) · 后缀起两字(w2) · 前两字+后缀(w3)
+    #   （旧实现只比 w1 ⇒ 噪声词在**行中**时比到的是它前面的普通词 ⇒ 静默少报；QA P1）
+    function banned(w) {
+      if (w == "") return 0
+      if ((" " NOISE " ") ~ (" " w " ")) return 1
+      if ((" " GEN " ") ~ (" " w " ")) return 1
+      return 0
+    }
+    # 词界（QA oracle v2）：对每个 前/时/后，取**含后缀**的 2 字与 3 字窗口（左 2 + 右 2，共 4 个）
+    #   ⇒ 任一 ∈ 噪声表（或泛化词）则该后缀不算条件。少一个窗口就会让「前提/时序/必要时」这类
+    #   噪声词在**行中**时逃闸（旧实现只取后缀前两字 ⇒ 比到的是噪声词前面的普通词）。
+    function suffix_hit(s, from,   n, i, C, a, b, c, d) {
+      n = split(s, C, "")
+      for (i = from; i <= n; i++) {
+        if (C[i] !~ /[前时后]/) continue
+        a = (i >= 3) ? (C[i-2] C[i-1] C[i])            : ""   # 3 字：左 2 + 后缀
+        b = (i >= 2) ? (C[i-1] C[i])                   : ""   # 2 字：左 1 + 后缀
+        c = (i <= n - 1) ? (C[i] C[i+1])               : ""   # 2 字：后缀 + 右 1
+        d = (i <= n - 2) ? (C[i] C[i+1] C[i+2])        : ""   # 3 字：后缀 + 右 2
+        if (!banned(a) && !banned(b) && !banned(c) && !banned(d)) return 1
+      }
+      return 0
+    }
     { s = $0
       # 式①：遇到「<具体情形>」⇒ 读 —— 情形不得是泛化词
       if (!ok && match(s, /遇到「[^」]*」[[:space:]]*(⇒|->|→)/)) {
         x = substr(s, RSTART + 3, RLENGTH - 3); sub(/」.*/, "", x)
         if ((" " GEN " ") !~ (" " x " ")) ok = 1
       }
-      # 式②：当…(时|前|后) · 若…则 · 被指派为/被指定为/如需
-      if (!ok && (s ~ /当.*(时|前|后)/ || (s ~ /若/ && s ~ /则/) || s ~ /被指派为|被指定为|如需/)) ok = 1
-      # 式③：<中文词>(前|时|后)，词尾不在噪声表
-      if (!ok) {
-        t = s
-        while (match(t, /[前时后]/)) {
-          w = substr(t, RSTART - 2, 2)
-          if (w ~ /^[^ -~][^ -~]$/ && (" " NOISE " ") !~ (" " w " ")) { ok = 1; break }
-          t = substr(t, RSTART + 1)
-        }
-      }
+      # 式②：当…(时|前|后)（后缀带词界，`当前` 不算）· 若…则 · 被指派为/被指定为/如需
+      if (!ok && index(s, "当") > 0) { if (suffix_hit(s, index(s, "当") + 1)) ok = 1 }
+      if (!ok && s ~ /若/ && s ~ /则/) ok = 1
+      if (!ok && s ~ /被指派为|被指定为|如需/) ok = 1
+      # 式③：<中文词>(前|时|后)，行内任意位置；词界两侧比对，噪声/泛化词不算
+      if (!ok && suffix_hit(s, 1)) ok = 1
     }
     END { exit (ok ? 0 : 1) }' <<< "${1-}"
 }
@@ -826,8 +844,8 @@ check_pointer_triggers() { # G-B 卡内指针触发条件（warn-only；默认�
   done
   shopt -u nullglob
   $VERBOSE && printf '  常驻豁免 %d（卡头块 · 指针全在 @.agents/common/ · 含「（常驻）」——三条件同时成立）\n' "$res"
-  $VERBOSE && printf '  需判 %d · 已带条件 %d · 未达标 %d（红线 bullet 豁免 %d ⇒ 指针行合计 %d）\n' \
-    "$((all - red))" "$((judged - n))" "$n" "$red" "$all"
+  $VERBOSE && printf '  候选 %d（红线 bullet 豁免 %d）· 需判 %d · 常驻 %d · 已带条件 %d · 未达标 %d（指针行合计 %d）\n' \
+    "$((all - red))" "$red" "$judged" "$res" "$((judged - n))" "$n" "$all"
   (( n > 0 )) && printf '  ! 指针触发：%d 处缺触发条件（-v 逐行）\n' "$n"
   return 0
 }
