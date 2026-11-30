@@ -143,7 +143,7 @@
 
 - Issue [#301](https://github.com/Nathan3303/nao-fleet/issues/301) · PRD `docs/T603-env-predicate/prd.md` · 分支 `feat/301-env-predicate` · 计划开工 2026-11-30 12:05
 - 已拍（2026-11-30）：三例口径 = `27` 端点断言 SKIP + `32`/`41` **修夹具**（禁 SKIP）· 落点 B **本单不做**（另立 Issue #303，前置新 ADR）· 冲突守卫 AC9 本单做 · 不单独发版 · AC2 真 TUI 列由用户在验收轮跑一条命令
-- **阶段 2 待派**（等 `rd-infra` 阶段 1 回执后派）：`cases/27`（仅 2 条端点断言分层）/ `32`（补 trust-gated 仓库夹具）/ `41`（补 herdr-double 私有场夹具）+ AC1b 三形态 PASS + AC2 真 TUI 取证
+- **阶段 2 待派**（等 `rd-infra` 阶段 1 回执后派）：`cases/27`（仅 2 条端点断言分层）/ `32`（补 trust-gated 仓库夹具）/ `41`（补 herdr-double 私有场夹具）+ AC1b 三形态 PASS + AC2 真 TUI 取证。**派单须带**：SKIP allowlist 以 **reason 串为主键**（`环境缺少 herdr` / `--version 无法解析` / `protocol=`），行号（27 L83/L95/L97 · 32 L42/L52）仅作红文案定位输出 —— 行号是快照会漂移（QA §12.2 提醒）；`cases/27` 两条断言标签须逐字保留（QA 真 TUI 机判依赖）
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
