@@ -46,7 +46,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 
 ## 二、目标指标
 
-- **`rc` 信号恢复**：app 形态下 `npm test` 的 FAIL 集合 = 真回归集合；`cases/27`、`32`、`41` 不再常红（**目标 0 FAIL**，允许 SKIP 并计入 SKIP 计数）。
+- **`rc` 信号恢复**：app 形态下 `npm test` 的 FAIL 集合 = 真回归集合（**目标 0 FAIL**）。口径按 QA 实测二分（`docs/T603-env-predicate/test-plan.md` §八.3）：`27` 的端点断言在 app/CI ⇒ `SKIP + 原因行`；`32`/`41` 属**夹具缺陷**（三形态同数字）⇒ **修夹具后三形态 PASS，禁 SKIP**。
 - **三形态确定性**：TUI / app / CI（无图形）三种环境下，同一用例给出**确定结论**（PASS 或带原因的 SKIP），不出现「看机器而定」的红。
 - **派发第二跳成功率 100%**：app 形态下 fleet 拉起的会话内 `ensure <角色>` 不再出现端前提失败（`exit 3`）。
 - **零假绿**：凡因前提缺失而 SKIP 的用例，`T4_REQUIRE_FULL=1` 下不得被视为绿灯（阈值语义同步，不得因此放宽发布前门禁）。
@@ -87,39 +87,37 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 - **判据分层（硬规则）**：一条断言的失败原因必须可归入「环境前提缺失」或「被测行为不符」之一；前者 ⇒ SKIP + 原因行（禁 FAIL、禁静默 PASS），后者 ⇒ FAIL。
 - **SKIP 不得变成免检**：`T4_REQUIRE_FULL=1`（发布前置）下 SKIP 仍不得当绿灯；阈值/白名单改动必须在 PR 内显式说明。
 - **后端身份随进程**：fleet 已判定的后端必须在 spawn 时写入子进程 env；**用户手工开的 pi 不在本单范围**（无 spawn 植入点）。
-- **不猜形态**：若做调用方自判（落点 B，可选），三态（仅 `HERDR_ENV` / 仅 `HC_*` / 都无）各自结论确定；两者冲突 ⇒ fail loud，不静默选一侧。
-- **不静默降级**：任何一处「跳过」都必须留一行原因，且可被 QA 逐条点名。
+- **不猜形态 + 不静默降级**：本单**不做**形态自判（B 另立项）；任何一处「跳过」都必须留一行原因，且可被 QA 逐条点名。
 
 ## 六、NFRs（业务视角，技术指标待 arch 转译）
 
-- **可诊断性**：SKIP/FAIL 的原因行必须能指向「缺哪个变量 / 缺哪个端点」，不写「视情况」。
-- **向后兼容**：TUI 形态输出与 rc 逐字不变（含 `check` 首行、`status` 表）。
-- **测试时长**：用例墙钟不显著增加（SKIP 路径应快于 FAIL 路径）；三形态夹具各自可单跑。
-- **幂等**：重复 `ensure` 不新增 env 副作用、不改 label（承 T601 dedupe 语义）。
-- **零新依赖**：不引入新运行时依赖；只用现有 shell / 现有夹具设施。
-- **文档一致性**：受影响期望串清单必须闭环（无「文档说 A、实测 B」）。
+- **可诊断性 + 向后兼容**：SKIP/FAIL 的原因行必须指向「缺哪个变量 / 缺哪个端点」（禁「视情况」）；TUI 形态输出与 rc 逐字不变（含 `check` 首行、`status` 表）。
+- **测试时长 + 幂等**：用例墙钟不显著增加（SKIP 路径应快于 FAIL 路径）；三形态夹具各自可单跑；重复 `ensure` 不新增 env 副作用、不改 label（承 T601 dedupe）。
+- **零新依赖 + 文档一致性**：不引入新运行时依赖（只用现有 shell / 夹具设施）；受影响期望串清单必须闭环（无「文档说 A、实测 B」）。
 
 ## 七、AC（五覆盖分组）
 
 ### 主路径
 
-- **AC1**：app 形态下 `cases/27`、`32`、`41` 全部 **PASS 或带原因 SKIP**，0 FAIL；`npm test` 的 FAIL 集合不再包含这三例。
-- **AC5**：app 形态下 fleet 拉起的会话内 `env` 中 `NAO_TERMINAL=app` 恰 1 次；该会话内 `ensure <角色>` 不再出现端前提失败（`exit 3`）。
+- **AC1a（`27` · 真形态敏感）**：`cases/27` 中**仅 2 条端点断言**（端点锚 / 端点快照）在 app 形态与无端点(CI)形态下 ⇒ `SKIP` + **原因行逐字**点名缺失端点；同例其余 46 条断言**继续执行**（不得整例跳过）。TUI 形态下这 2 条**真实执行**。
+- **AC1b（`32`/`41` · 夹具缺陷，禁 SKIP）**：`cases/32` 补 trust-gated 仓库夹具、`cases/41` 补 herdr-double 私有场夹具后，两例在 **app / TUI形似 / CI 三形态全部 PASS**（0 FAIL / 0 SKIP）。**任何一条改成 SKIP 即判不放行**（会把夹具缺陷洗成免检）。
+- **AC5（后端身份随进程 · 判据在 payload 层）**：app 形态 spawn 时，`$inner` 中 `NAO_TERMINAL=app` 的 export 前缀**恰出现 1 次且位于首位**，且剥离该前缀后原 `$inner` 逐字不变；子会话进程 env 中 `NAO_TERMINAL` 的**值 == `app`**（注：env 是映射，「出现次数」在 env 层恒真，故计数面只能判 payload —— 依 QA §八.1）。该会话内嵌套 `ensure <角色>`：`rc ≠ 3` ∧ 输出无「需要 herdr pane」∧ 第二跳 spawn 计数 +1。
+- **AC9（矛盾守卫 · 单点）**：`term_backend` 单点（`nao-fleet.sh:250` 调用处）对「**显式** `NAO_TERMINAL=app` ∧ `HERDR_ENV=1`」⇒ 一行 stderr + `exit 2`（命令未执行），文案点名两个键并给 `NAO_TERMINAL=herdr` 粘贴行。**不做任何形态自判**（无自判 ⇒ 无共现歧义）。负控：仅 `HC_*`（无 `HERDR_ENV`）⇒ 放行；显式 `herdr`/未设 ∧ `HERDR_ENV=1` ⇒ 放行（三态都要断言）。
 
 ### 异常
 
-- **AC2**：TUI 形态（`HERDR_ENV=1` + 合法 socket）下，上述三例仍**真实执行**；负控：故意破坏被测行为 ⇒ **必红**（不得因分层变成永不失败）。
-- **AC6**：TUI 形态下拉起的会话，其 env 中 `NAO_TERMINAL` **未被写入/改写**（负控：`grep -c` 必须为 0）。
+- **AC2（TUI 真实执行 · 取证方式见 §九 变更记录）**：TUI 形态（host 直给 `HERDR_ENV=1` + 合法 socket）下，`27` 的 2 条端点断言**真实执行**；负控：故意破坏被测行为 ⇒ **必红**（不得因分层变成永不失败）。**本机无真 TUI pane ⇒ 取证方式为「形似合成」时必须在验收结论里保留「真 TUI 未取证」残留**，不得以形似代替。
+- **AC6（TUI 零写入 · payload 层负控）**：TUI 形态 spawn 的 payload 中 `NAO_TERMINAL=` 出现 **0 次**（用 herdr-double 的 `T4_HERDR_SPAWN_LOG` 取证；不判真 TUI 子会话 env）。
 
 ### 边界
 
-- **AC3**：CI / 无图形环境（`HERDR_*` 与 `HC_*` 均空）下三例结论确定（带原因 SKIP），且 `T4_REQUIRE_FULL=1` 语义未被放宽（SKIP 计入、不当绿灯）。
-- **AC7**：（条件 AC，仅当 arch 判做落点 B 时生效）三态判定各自有断言：仅 `HERDR_ENV` ⇒ TUI；仅 `HC_*` ⇒ app；两者共存或都无 ⇒ 明确 fail loud 或明确缺省，不得静默串台。
+- **AC3（无端点形态）**：`HERDR_*` 与 `HC_*` 均空时，`cases/27` 的 2 条端点断言 ⇒ `SKIP` + 原因行；`T4_REQUIRE_FULL=1` 下 SKIP 仍不得当绿灯（复用现有 `[SKIP]`/`skip_cases` 语义，**禁**用 NOTE / `t4_degrade` / `T4_ALLOW_MISSING` 替代，**禁**动 `FAST_CASES` 归属）。
+- **AC7（落点 B 的判定原则）**：**本单不激活**（arch 判 B 不做，见 `design.md` §零）。原文案「共现 ⇒ 一律 fail loud」作废（实测共现是日常路径）；B 的正确载具 = 另立 Issue（多后端一入口 + 形态自判，前置新 ADR 取代 `2026-11-24-herdr-app-backend.md:17`）。若将来启做，共现格口径 = 「有显式 `NAO_TERMINAL` 按显式；无显式 ⇒ 一行 stderr 点名冲突 + 两个候选粘贴行 + 非零」。
 
 ### 负向闭环
 
-- **AC4**：`check` rc=0 不变；机制面零行为回归 —— `check` 首行「生效后端」与实测形态一致，受影响期望串清单随 PR 给出并由 QA 核（清单闭合率 100%）。
-- **AC8**：变异自证 —— 把任一「前提缺失 ⇒ SKIP」判定改回「无条件执行」或「无条件跳过」⇒ 对应用例**必红**（证明分层不是障眼法）。
+- **AC4**：`check` rc=0 不变；`check` 首行「生效后端」与实测形态一致；**受影响期望串清单必须给出扫描面**（建议面：`tests/t4/**`、`docs/**`、`.agents/**` 中含 `-S`、`Trust project folder`、`HERDR_SOCKET_PATH`、`NAO_TERMINAL` 的串），QA 按「命中点 → 是否需改 → 改后复核」逐条核，**闭合率分母 = 命中点总数**（无扫描面的「100%」不可核）。
+- **AC8（变异自证 · 结构前提）**：把「前提缺失 ⇒ SKIP」判定改回「无条件执行」(M1) 或「无条件跳过」(M2) ⇒ 对应用例**必红**；另需「未变异复绿」正控。**前提**：SKIP 判定必须收成**单点谓词**（否则该 AC 不可证）。
 
 ### 设计一致性
 
@@ -138,6 +136,10 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 - **AC 变更**：新增/收窄 AC 必须写进本 PRD 并在 PR 描述留痕；不得只在回执里口头扩大。
 - **台账**：本任务 IP 台账（`docs/tasks-state.md`）随本 PR 更新；`docs/README.md` 任务批次段同批加行。
 - **不做的事不在本单扩**：若验证中暴露新的形态问题（如 TUI 侧同类缺失），一律新开 Issue，不夹带。
+
+**变更记录**
+
+- **2026-11-30 · AC 修订（QA 实测推翻 PRD 前提）**：QA 三形态 9 格实测 `docs/T603-env-predicate/test-plan.md` §二 —— 只有 `27` 真形态敏感（app/CI 19 条内早退 FAIL 1），`32`/`41` **三形态逐字同数字** ⇒ 红因是夹具前提缺失、非形态。故：① AC1 拆为 AC1a（27 · 端点断言 SKIP）/ AC1b（32/41 · 修夹具，**禁 SKIP**）；② AC5 计数面改判 payload 层（env 层恒真）；③ AC2 取证方式待 PM 定（真 TUI / 形似+残留）；④ AC7 作废原文案、改为不激活 + B 另立项；⑤ 新增 AC9（矛盾守卫，单点、不做自判）；⑥ 注入点按 arch D3 订正为 `_term_app_spawn` 内改写 `$inner`（不写业务层 `ensure.sh:84`）。用户原选「三例 SKIP」的前提已不成立，需其确认新口径。
 
 **用户裁定（2026-11-30）**
 
