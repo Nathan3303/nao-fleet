@@ -37,12 +37,12 @@ updated: 2026-11-28
 
 ## 三、硬性红线
 
-- [ ] Domain 零框架；用例仅依赖端口
-- [ ] 视图无 `if (status)` 业务分支；Store 存聚合根（非裸 DTO）
-- [ ] DI 唯一入口 `useXxx`；禁组件/Store 内 `new 仓储`、禁 Context 传业务依赖
-- [ ] 定位/变更代码未走三段阶梯（@.agents/skills/codegraph.md §③）？禁 cat 全文
-- [ ] 改/新增组件未先研究项目既有 UI 风格（读同类组件/tokens/playbook）或未按 tokens/组件库落地？（默认延续既有风格；仅用户指定新风格才脱离）
-- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」）
+- [ ] Domain 零框架；用例仅依赖端口 · 载体: 清单
+- [ ] 视图无 `if (status)` 业务分支；Store 存聚合根（非裸 DTO） · 载体: 清单
+- [ ] DI 唯一入口 `useXxx`；禁组件/Store 内 `new 仓储`、禁 Context 传业务依赖 · 载体: 清单
+- [ ] 定位/变更代码未走三段阶梯（@.agents/skills/codegraph.md §③）？禁 cat 全文 · 载体: 清单
+- [ ] 改/新增组件未先研究项目既有 UI 风格（读同类组件/tokens/playbook）或未按 tokens/组件库落地？（默认延续既有风格；仅用户指定新风格才脱离） · 载体: 清单
+- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」） · 载体: 清单
 
 > 完整红线（通用/DI/Vue/React 共 19 项）+ 命名速查 + 交付检查清单（14 项）：**交付前**读取 @.agents/checklists/rd-fe.md 逐项核对。
 

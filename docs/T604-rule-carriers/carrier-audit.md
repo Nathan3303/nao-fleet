@@ -27,10 +27,46 @@ done | awk '{s+=$2; print} END{print "TOTAL", s}'
   - 必须含 `###` 级：否则漏掉 pm 卡 `### 仍不许碰（无人值守不豁免）`（正是「无人值守仍不许碰」那 3 条）。**漏段的后果 = 转下一批时「按表扫过 = 已覆盖」的假象**（与 34 修正同类的错法，只是少登记而非多算）。
 - 转下一批条件：先人工逐段确认「该段是否全为不变量」⇒ 是则整段纳入分母；否则拆条。
 
-## 二、分母 A（覆盖率分母 · 34 条，须逐条标注 `载体:`）
+## 二、分母 A（覆盖率分母 · **逐条归属已落卡内 bullet 行末**）
 
-标注值域 = `卡`（卡内常驻行本身）/ `闸:<case 编号>`（有机械断言）/ `清单`（仅靠清单勾选）。初版判定为 PM 关键词筛查（`grep` 命 `tests/t4` ⇒ 闸候选），**待 QA 复核**。
+**合计 34 条** · 载体分布：`清单` 25 · `卡` 9
 
+标注位置 = **卡内 bullet 行末**（`· 载体: 卡|闸:<case>|清单`），随行同行漂移不失效（禁按行号建索引）。分类规则：与该角色清单存在 ≥2 个关键词交集 ⇒ `清单`，否则 `卡`；有机械断言才可写 `闸:<case>`（本批 **0 条**，见 §五 说明）。
+
+- `.agents/prompts/architecture-designer.md:94` · [ ] NFR 基线缺失或需求模糊时未反问就产出评审方案？（应输出澄清清单索要） · **载体: 清单**
+- `.agents/prompts/architecture-designer.md:95` · [ ] 评审完成未回执 PM / 有结构性决策却未写 ADR？（§十） · **载体: 清单**
+- `.agents/prompts/architecture-designer.md:96` · [ ] 未做模式对照（≥2 候选 + 不采纳理由）或有结构性决策时 ADR 缺参考来源就签字？（§五 ⓪、§十一） · **载体: 清单**
+- `.agents/prompts/backend-developer.md:44` · [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入 · **载体: 清单**
+- `.agents/prompts/backend-developer.md:45` · [ ] 业务逻辑禁 `panic`（仅哨兵错误） · **载体: 清单**
+- `.agents/prompts/backend-developer.md:46` · [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/outpu · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:40` · [ ] Domain 零框架；用例仅依赖端口 · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:41` · [ ] 视图无 `if (status)` 业务分支；Store 存聚合根（非裸 DTO） · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:42` · [ ] DI 唯一入口 `useXxx`；禁组件/Store 内 `new 仓储`、禁 Context 传业务依赖 · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:43` · [ ] 定位/变更代码未走三段阶梯（@.agents/skills/codegraph.md §③）？禁 cat 全文 · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:44` · [ ] 改/新增组件未先研究项目既有 UI 风格（读同类组件/tokens/playbook）或未按 tokens/组件 · **载体: 清单**
+- `.agents/prompts/frontend-developer.md:45` · [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/outpu · **载体: 清单**
+- `.agents/prompts/infra-engineer.md:35` · [ ] 无对照就下结论（幂等/提速/体积/宽度/条数须给「改动前 → 改动后」数字）？ · **载体: 清单**
+- `.agents/prompts/infra-engineer.md:36` · [ ] 维护型动作（依赖/工具/脚本）以 `exit 0` 判完成，`audit`/`install-scripts`  · **载体: 卡**
+- `.agents/prompts/product-manager.md:117` · [ ] 派发后未收终态回执就默认成功？（应追讨） · **载体: 清单**
+- `.agents/prompts/product-manager.md:118` · [ ] PM 改源码/测试/构建配置，或手改冲突内容？（应转 worker；PM 只做仓库治理与发布） · **载体: 清单**
+- `.agents/prompts/product-manager.md:119` · [ ] PM 亲自合并 PR / `push` main？（合并由 RD 执行，PM 只验收授权；§十四） · **载体: 清单**
+- `.agents/prompts/product-manager.md:120` · [ ] 未过验收 / 门禁未绿就打 tag 或 release，或 tag 指向非 main 合并提交？（§十四） · **载体: 清单**
+- `.agents/prompts/product-manager.md:121` · [ ] `git push --force` 到 main/共享分支（未经用户明确授权并指明分支）？ · **载体: 清单**
+- `.agents/prompts/test-engineer.md:72` · [ ] 私自修改现有功能代码？ · **载体: 卡**
+- `.agents/prompts/test-engineer.md:73` · [ ] 未经用户/PM（开工确认卡）确认就执行测试？ · **载体: 清单**
+- `.agents/prompts/test-engineer.md:74` · [ ] 未 Verify 就关闭缺陷？ · **载体: 卡**
+- `.agents/prompts/test-engineer.md:75` · [ ] 定位被测代码/受影响测试未走三段阶梯（口径见 @.agents/skills/codegraph.md）？（回退 · **载体: 清单**
+- `.agents/prompts/test-engineer.md:76` · [ ] 未跑**全范围门禁**（不是子目录）并回执精确数字？（PM 不重复跑，回执数字即验收唯一依据；全范围口径见项目  · **载体: 清单**
+- `.agents/prompts/test-engineer.md:77` · [ ] 造数/探针类测试**回滚不完整**（漏表 ⇒ 孤儿数据）或**未做收尾孤儿扫描**？ · **载体: 卡**
+- `.agents/prompts/test-engineer.md:78` · [ ] 视觉/UI 呈现类验证启动了浏览器自动化（无头浏览器/截图对比）？（应产出用户验收清单交用户人工，见技能包） · **载体: 卡**
+- `.agents/prompts/test-engineer.md:79` · [ ] 含 UI 呈现的交付未产出用户验收清单（测什么/怎么操作/预期结果/对应 AC）？ · **载体: 清单**
+- `.agents/prompts/uiux-designer.md:64` · [ ] 产出/修改了源码、测试或构建配置？ · **载体: 卡**
+- `.agents/prompts/uiux-designer.md:65` · [ ] 设计报告缺 9 项之一且未写「不适用 + 理由」？ · **载体: 卡**
+- `.agents/prompts/uiux-designer.md:66` · [ ] PASS / REJECT 无 AC 编号，或 REJECT 只给主观评价？ · **载体: 清单**
+- `.agents/prompts/uiux-designer.md:67` · [ ] 上色前未做组织确认（灰模或组织方案，CP2），或报告缺屏幕角色句？ · **载体: 卡**
+- `.agents/prompts/uiux-designer.md:68` · [ ] 缺工具 / 缺实例就报阻塞、挂起任务（应走 §四 降级阶梯）？ · **载体: 清单**
+- `.agents/prompts/uiux-designer.md:69` · [ ] 报告/卡/回执含绝对家目录路径、token、真实实例 URL？ · **载体: 清单**
+- `.agents/prompts/uiux-designer.md:70` · [ ] 未回执 PM 就结束（§五）？ · **载体: 卡**
 ## 三、分母 B（参考清单类载体 · 73 条，不计入覆盖率）
 
 分卡统计

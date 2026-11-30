@@ -41,9 +41,9 @@ updated: 2026-11-28
 
 ## 四、硬性红线
 
-- [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入
-- [ ] 业务逻辑禁 `panic`（仅哨兵错误）
-- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」）
+- [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入 · 载体: 清单
+- [ ] 业务逻辑禁 `panic`（仅哨兵错误） · 载体: 清单
+- [ ] 未把**测试套件**当自己的活？（**测试执行只归 QA**，口径见 @.agents/common/output-format.md「测试执行只归 QA」） · 载体: 清单
 
 > 完整红线（9 项）+ 命名速查 + 交付检查清单（14 项）：**交付前**读取 @.agents/checklists/rd-be.md 逐项核对。
 
