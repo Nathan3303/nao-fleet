@@ -36,7 +36,7 @@
 - app 形态：**可测**（本机 fleet 终端 HC_* 齐备、`HERDR_ENV` 未设）。
 - CI 形态：**可测**（`env -u` 清六键即可合成）。
 - TUI 形态：**只可"形似"合成**（另起私有 herdr 会话 + `HERDR_ENV=1` + 真 socket）。真 TUI pane 不可得（本机无 TUI 形态）⇒ **AC2 的"真 TUI 列"本机不可取证**，见 §八.2。
-- 真 `hc`：可用（`/home/nathan/.local/bin/hc`，app core `/run/user/1000/herdr-core/default.sock`）⇒ AC5 可真 env 取证，但**必须私有 core**（`XDG_RUNTIME_DIR`/`XDG_STATE_HOME`/`HC_SESSION`），不碰用户 core。
+- 真 `hc`：可用（`command -v hc` 有解析，如 `$HOME/.local/bin/hc`；app core socket = `$XDG_RUNTIME_DIR/herdr-core/default.sock`）⇒ AC5 可真 env 取证，但**必须私有 core**（`XDG_RUNTIME_DIR`/`XDG_STATE_HOME`/`HC_SESSION`），不碰用户 core。
 
 ---
 
@@ -103,7 +103,7 @@ be_teardown; rm -rf "$EXT"
   - 命令 / 期望 / 判据：
     ```bash
     env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH HC_SCOPE=x HC_TERMINAL_ID=t0 \
-      HC_TERMINAL_SOCKET=/run/user/1000/herdr-core/default.sock \
+      HC_TERMINAL_SOCKET="$XDG_RUNTIME_DIR/herdr-core/default.sock" \
       bash tests/t4/run.sh --case 27 2>&1 | tee /tmp/m27-app.log
     grep -cE '^  \[SKIP\] 生产端点锚：.*HERDR_SOCKET_PATH.*HERDR_SESSION.*form=app' /tmp/m27-app.log   # 期望 1
     grep -c '^  \[FAIL\]' /tmp/m27-app.log                                                            # 期望 0
@@ -281,7 +281,12 @@ T4_ENVPRED_LIB=/tmp/mut1.sh bash tests/t4/run.sh --case 27 2>&1 | grep -E '\[FAI
 - **`AC6-A1`（作用域：整个 payload 字段）**
   - 期望：TUI 分支 spawn 的 payload 中 `grep -o 'NAO_TERMINAL=' | wc -l` == **0**，且 payload 仍以 `cd ` 开头、含 `export CODEGRAPH_TELEMETRY=0 && exec pi`（形态未变）。
   - **不判真 TUI 子会话 env**：真 herdr server 的 env 由宿主提供，可能自带 `NAO_TERMINAL` ⇒ env 层计数不确定；payload 层是确定面。
-- **`AC6-A2`（静态锁，补充不是主判据）**：`grep -c 'NAO_TERMINAL=app'` 在 `fleet/lib/term-app.sh` == 1、在 `fleet/lib/term-herdr.sh` == 0、**在 `fleet/lib/ensure.sh` == 0**（arch Q3：注入点必须在 `_term_app_spawn` 内改写本地 `$inner`，写进业务层 = 破门面纪律且 TUI 侧被写入 ⇒ 反例①）；全脚本 `grep -cE '^NAO_TERMINAL='` 仍 == 1（`cases/06` P2③ 已钉，不得破）。作用域：**某行**（行号须落在 `_term_app_spawn` 函数体内 —— 复用 `cases/27` 已有的"函数体起止行"取法）。
+- **`AC6-A2`（静态锁 · **写位判据**，不是字面出现次数）**
+  - **旧文案作废**：`grep -c 'NAO_TERMINAL=app' term-app.sh == 1` **不成立** —— 该文件基线（`c9ec706`）已有 **2 处**（文件头注释 + 排障指路文案），RD 落地后 **3 处**；"字面出现次数"随注释/文案漂移，不能作锁。
+  - **主判据（写位，作用域：某行）**：`grep -rn 'export NAO_TERMINAL=' .agents/scripts` **恰 1 处**（实测 `4151b1d` = `fleet/lib/term-app.sh:727`），且该行**落在 `_term_app_spawn()` 函数体起止行内**（实测函数体 `645..775`；取法与 `cases/27` 的 `_be_herdr_exec` 同源：`grep -n '^_term_app_spawn()'` + 其后首个 `^}`）。
+  - **负控（各 0 处）**：`fleet/lib/term-herdr.sh` · `fleet/lib/ensure.sh`（arch Q3：写进业务层 = 破门面纪律且 TUI 侧被写入 ⇒ 反例①）。
+  - **扫描面收口**：若扫 `.agents/` 全树（含 prompts/skills/`*.md`），必须先剥注释行与代码围栏，否则机制文档**引述**该串会假红；推荐主判据面 = `.agents/scripts/**/*.sh` 的**非注释行**。行号**只作红文案里的定位输出**，主键 = "唯一写位 + 在函数体内"（RD 一改行号就漂移，禁把 727 写成断言常量）。
+  - **保持不变**：全脚本 `grep -cE '^NAO_TERMINAL='` 仍 == 1（`cases/06` P2③ 已钉，不得破）。
 
 ### 6.4 夹具怎么做
 
@@ -340,9 +345,9 @@ env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HC_SCOPE -u HC_TERMINA
 | 8.4 | AC4 期望串清单扫描面未定义 | **已要求 RD 给「清单 + 扫描面」**；闭合率分母 = 命中点总数 | §三 判定方法不变；QA 按「命中点 → 是否需改 → 改后复核」逐条核 |
 | 8.5 | AC7 原文案与实测冲突（共现是日常路径） | **原文案作废**；落点 B 不做、另立 **Issue #303**；本单改做 **AC9**（显式 `app` ∧ `HERDR_ENV=1` ⇒ 一行 stderr + exit 2，单点、零自判） | **§十二.3**（三态 + 两向变异） |
 
-**我提的 1 条新待办（需 PM 定 PRD 文案；不影响判据落地）**
+**我提的 1 条（**已采纳**：PRD `1231233` 落了限定）**
 
-- **AC1b 的"三形态 0 SKIP"与真 CI 无 herdr 冲突**：`27` 有 3 处、`32` 有 2 处**环境前提** `t4_skip`（`环境缺少 herdr` / `--version 无法解析` / `protocol≠22`），真 CI 无 herdr 时它们**必须** SKIP（否则 CI 恒红）。
+- **AC1b 的"三形态 0 SKIP"与真 CI 无 herdr 冲突**（PM 2026-11-30 采纳，PRD AC1b 已加限定「禁 SKIP 仅限夹具前提分支」）：`27` 有 3 处、`32` 有 2 处**环境前提** `t4_skip`（`环境缺少 herdr` / `--version 无法解析` / `protocol≠22`），真 CI 无 herdr 时它们**必须** SKIP（否则 CI 恒红）。
   ⇒ 建议 AC1b 加限定："**禁 SKIP 仅限夹具前提分支**；环境前提（缺 herdr / 协议不符）仍整例 SKIP + 原因行"。判据已按此写进 §十二.2（SKIP 站点 allowlist 只放这 5 处；`41` 为 0 处）。
 
 **不可测清单（本轮结论）**：仅 **AC2 的真 TUI 列** —— 不由 QA 本机取证，改由用户按其 TUI 会话执行 §十一 单行命令后回贴。其余 AC 均已可测：AC5 改面后按 payload 层判、AC1a/AC1b/AC9 判据见 §十二、AC3/AC6/AC8 见 §五/§六/§七。
@@ -369,6 +374,7 @@ env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HC_SCOPE -u HC_TERMINA
   ⇒ 推荐：**形似夹具仅用于分支覆盖**、默认不开（AC2 已由真 TUI 回贴覆盖）；若必须开，按第二条（自带 teardown + 明确风险登记）。
 - **真 hc 私有 core 的时长/抖动**：spawn+就绪有异步收养；AC5 的 env 取证段必须带 `timeout`，失败按"无真 hc 能力"`[SKIP]`+原因行处理，不得让 rc 抖动。
 - **新增用例登记**：若加最小用例编号，必须同批进 `run.sh` 的 `CASE_IDS`/`CASE_TITLES` 与 `FAST_CASES`/`FAST_SKIP_*`（`cases/06` 断言"最大编号 = CASE_IDS 末位"、`run.sh` 对未登记例硬错）。
+- **观察项（`--case 28` 偶发；RD 报、待攒批确认）**：RD 报首轮 4 条 `identity④` FAIL、随后连跑 3 次全绿、基线 worktree 亦绿。攒批全量时留意：若复现，按「**夹具/时序偶发**」与「**真回归**」**分开计数** —— 偶发**不进 FAIL 集合**，记入「观察项」并给复现次数 + 命令 + 日志路径；复现 ≥2 次且能给出触发条件 ⇒ 转缺陷入库（严重度按影响面定）。禁把偶发并入 FAIL 数（否则 FAIL 集合失去信号价值）。
 - **本设计未覆盖**：真 desktop app 的 UI 收养/视觉（人工验收面，非本单 AC）；`logs`/`status` 等无关面。
 
 ---
@@ -380,10 +386,11 @@ env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HC_SCOPE -u HC_TERMINA
 **单行命令（整行复制粘贴）**：
 
 ```bash
-cd /home/nathan/Projects/nao-skills && { p=""; [ "${HERDR_ENV:-}" = 1 ] || p="HERDR_ENV≠1"; [ -n "${HERDR_SESSION:-}" ] || p="$p HERDR_SESSION空"; [ -n "${HERDR_SOCKET_PATH:-}" ] || p="$p HERDR_SOCKET_PATH空"; [ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] || p="$p SOCKET不存在"; printf 'form: HERDR_ENV=%s SESSION=%s SOCKET存在=%s%s\n' "${HERDR_ENV:-<unset>}" "${HERDR_SESSION:-<unset>}" "$([ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] && echo yes || echo no)" "${p:+ ← 前提缺:$p}"; if [ -n "$p" ]; then echo "NOT-IN-TUI: 当前 shell 不在 herdr TUI pane 内（前提闸门 rc=3 语义）—— 这不是被测对象红，请在该 TUI 会话的 pane 内重跑"; else bash tests/t4/run.sh --case 27 >/tmp/t603-tui.log 2>&1; rc=$?; echo "case27 rc=$rc PASS=$(grep -c '^  \[PASS\]' /tmp/t603-tui.log) FAIL=$(grep -c '^  \[FAIL\]' /tmp/t603-tui.log) SKIP=$(grep -cE '^  \[SKIP\]|^SKIP:' /tmp/t603-tui.log)"; grep -nE '^  \[(PASS|FAIL|SKIP)\] (锚点：生产端点目录|default 不可达：生产端点快照 diff 空)' /tmp/t603-tui.log; echo "log=/tmp/t603-tui.log"; fi; }
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null; { p=""; [ "${HERDR_ENV:-}" = 1 ] || p="HERDR_ENV≠1"; [ -n "${HERDR_SESSION:-}" ] || p="$p HERDR_SESSION空"; [ -n "${HERDR_SOCKET_PATH:-}" ] || p="$p HERDR_SOCKET_PATH空"; [ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] || p="$p SOCKET不存在"; printf 'form: HERDR_ENV=%s SESSION=%s SOCKET存在=%s%s\n' "${HERDR_ENV:-<unset>}" "${HERDR_SESSION:-<unset>}" "$([ -e "${HERDR_SOCKET_PATH:-/nonexistent}" ] && echo yes || echo no)" "${p:+ ← 前提缺:$p}"; if [ ! -f tests/t4/run.sh ]; then echo "NOT-IN-REPO: 先 cd 到 nao-skills 仓根（需 tests/t4/run.sh）再粘本行 —— 这不是被测对象红"; elif [ -n "$p" ]; then echo "NOT-IN-TUI: 当前 shell 不在 herdr TUI pane 内（前提闸门 rc=3 语义）—— 这不是被测对象红，请在该 TUI 会话的 pane 内重跑"; else bash tests/t4/run.sh --case 27 >/tmp/t603-tui.log 2>&1; rc=$?; echo "case27 rc=$rc PASS=$(grep -c '^  \[PASS\]' /tmp/t603-tui.log) FAIL=$(grep -c '^  \[FAIL\]' /tmp/t603-tui.log) SKIP=$(grep -cE '^  \[SKIP\]|^SKIP:' /tmp/t603-tui.log)"; grep -nE '^  \[(PASS|FAIL|SKIP)\] (锚点：生产端点目录|default 不可达：生产端点快照 diff 空)' /tmp/t603-tui.log; echo "log=/tmp/t603-tui.log"; fi; }
 ```
 
-为什么不用 `exit`：粘贴到交互式 shell 里 `exit` 会关掉用户的 pane；本命令用 `if/else` 分叉，**任何分支都不退出 shell**。
+- 为什么**不写死仓路径**：`cd "$(git rev-parse --show-toplevel …)"` 自适应（用户仓可在任意位置），且避免在仓内落**绝对家目录路径**（`AGENTS.md` 零敏感值红线）。
+- 为什么**不用 `exit`**：粘贴到交互式 shell 里 `exit` 会关掉用户的 pane；本命令用 `if/elif/else` 分叉，**任何分支都不退出 shell**。
 
 ### 11.1 合格输出（PASS 判据，三件套逐条核）
 
@@ -403,6 +410,7 @@ log=/tmp/t603-tui.log
 
 | 观察到 | 判读 | 结论 |
 | :--- | :--- | :--- |
+| `NOT-IN-REPO: …` | 粘命令时 cwd 不在 nao-skills 仓根（`tests/t4/run.sh` 不存在） | **不可判**；先 `cd` 到仓根再粘（命令自身会先跳到 git 顶层） |
 | `NOT-IN-TUI: …` / `form: HERDR_ENV=<unset>` | 当前 shell 不在 herdr TUI pane（等价前提闸门 `exit 3`） | **不可判**，不是被测对象红；`herdr session attach <名>` 后在 pane 内重跑 |
 | `form: … SOCKET存在=no` | `HERDR_SOCKET_PATH` 指向的 socket 不存在（stale env / 会话已停） | 同上，不可判 |
 | `rc=0` 但 `PASS=19`、`FAIL=1` | 仍在端点闸门**整例早退**（分层没生效） | **红**：AC1a 不达标（覆盖被截断） |
@@ -414,7 +422,15 @@ log=/tmp/t603-tui.log
 
 ### 11.3 本轮自证（形似跑通，**不代替**用户真 TUI 回贴）
 
-同一条命令在合成 TUI（私有 herdr 会话，非用户环境）实测：`rc=0 / PASS=65 / FAIL=0 / SKIP=0`，两条标签行分别在第 **21** / **68** 行以 `[PASS]` 出现。这证明**命令本身可用、判据可机判**；`HERDR_SOCKET_PATH` 由 host 直给这一层仍必须由用户的真 TUI 回贴覆盖（§八.2 已定）。
+同一条命令（本版：`cd "$(git rev-parse --show-toplevel …)"` 自适应仓根）在合成 TUI（私有 herdr 会话，非用户环境）**三分支**实测：
+
+| 场景 | 实测输出 |
+| :--- | :--- |
+| TUI 形似 + 仓内 | `form: HERDR_ENV=1 … SOCKET存在=yes` · `case27 rc=0 PASS=65 FAIL=0 SKIP=0` · 两条标签行 **21 / 68** 行 `[PASS]` |
+| 无 TUI + 仓内 | `form: … ← 前提缺:HERDR_ENV≠1 …` · `NOT-IN-TUI: …` |
+| 非仓目录 | `form: …` · `NOT-IN-REPO: …` |
+
+这证明**命令本身可用、三分支判读可机判**；`HERDR_SOCKET_PATH` 由 host 直给这一层仍必须由用户的真 TUI 回贴覆盖（§八.2 已定）。
 
 ---
 
@@ -445,7 +461,7 @@ log=/tmp/t603-tui.log
 - **`B1` 行为正向（作用域：整段 = 全例 SKIP 计数）**：`--case 32`、`--case 41` 在 app 与 CI 形态 ⇒ `[SKIP] == 0` ∧ `[FAIL] == 0` ∧ `rc == 0`；TUI 列用形似（两例自建私有场/替身，形态不敏感 —— 实测三形态同数字，见 §二）。
 - **`B2` 静态 allowlist（作用域：某行 = grep 行号；某字段 = reason 串）**
   - 允许集（**环境前提，必须保留**）：`27` 3 处（`环境缺少 herdr` / `herdr --version 无法解析` / `herdr api schema protocol=`）· `32` 2 处（`环境缺少 herdr` / `herdr protocol=`）· `41` 0 处。
-  - 判据：`grep -nE 't4_skip|t4_skip_premise' tests/t4/cases/32-*.sh` 的**每一行**都要落进 allowlist（行号 + reason 子串逐条比）；多一处即红，红文案**必须**含：`夹具缺陷不得洗成免检（AC1b）：cases/32 新增 SKIP 站点 <行>: <原文>`。
+  - 判据：`grep -nE 't4_skip|t4_skip_premise' tests/t4/cases/32-*.sh` 的**每一行**都要落进 allowlist；**主键 = reason 子串**（`环境缺少 herdr` / `--version 无法解析` / `protocol=`），**行号只作红文案里的定位输出**（RD 一改文件即漂移，行号写成常量 ⇒ 假红）。多一处即红，红文案**必须**含：`夹具缺陷不得洗成免检（AC1b）：cases/32 新增 SKIP 站点 <行>: <原文>`。
   - 变异自证：把一条断言改成 `t4_skip_premise "夹具缺 trust-gated 仓库"` 注入到 `$T4_CACHE_DIR/cases-copy/32-*.sh`，judge（形参 `CASES_DIR`）必须命中 **1** 处并给出上述文案；真件命中 **0** 处 ⇒ 双向（非空转、非恒红）。
 - **`B3` 行为负控（作用域：整段 = 新增 1 条 SKIP 是否被咬住）**：同一条 mutant 跑一次 app 形态 ⇒ `[SKIP] ≥ 1`（行为判据红）；真件 `[SKIP] == 0`（绿）。与 `B2` 合读 = 静态面与行为面互相兜底。
 - **AC1b 的边界（务必写进断言注释）**：环境前提 SKIP（缺 herdr / 协议不符）**不算违规**，否则真 CI 无 herdr 时恒红（我提的 §八 新待办）。
@@ -474,4 +490,10 @@ log=/tmp/t603-tui.log
   - **AC1b allowlist 站点实测**（作用域：某行）：`tests/t4/cases/27-*.sh` L83 / L95 / L97（3 处环境前提）· `tests/t4/cases/32-*.sh` L42 / L52（2 处）· `tests/t4/cases/41-*.sh` **0 处**。
   - 工作区：`/tmp/qa603`（detached @ `35bd67b`，按 PM 要求不在主工作区切分支）。
   - 回收：夹具 server 已 teardown；`/tmp/qa603-tui-anchor`、`/tmp/nao-t4.*`（本轮新建的 3 个）已删；孤儿扫描只余用户 app core server（PID 1062，未触）。
+- **第三轮（2026-11-30 派单 seq15）取证**（阶段 1 落地后 `4151b1d`，我自测的静态面）：
+  - `git grep -n 'export NAO_TERMINAL=' -- .agents/scripts` ⇒ **恰 1 处** = `fleet/lib/term-app.sh:727`，落在 `_term_app_spawn()` 函数体 `645..775` 内；`term-herdr.sh` / `ensure.sh` 各 **0 处**。
+  - `grep -c 'NAO_TERMINAL=app' term-app.sh`：基线 `c9ec706` = **2**（文件头注释 + 指路文案）· `4151b1d` = **3** ⇒ 该计数**不作锁**（§6.3 已改写位判据）。
+  - AC9 守卫：实现单点 `term.sh:85`（函数 `term_backend` 起于 `:77`）、调用点仍 `nao-fleet.sh:250` ⇒ 与 `§12.3 C5` 一致。
+  - 真 TUI 单行命令**三分支**复测（TUI 形似 PASS 65/0/0 标签行 21/68 · 无 TUI ⇒ `NOT-IN-TUI` · 非仓 ⇒ `NOT-IN-REPO`）。
+  - 回收：夹具 server 已 teardown，`/tmp/qa603-tui-anchor`、`/tmp/qa603-notrepo` 已删；孤儿扫描只余用户 app core server（PID 1062，未触）。
 - 位置：`docs/T603-env-predicate/test-plan.md`
