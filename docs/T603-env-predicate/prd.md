@@ -19,16 +19,14 @@
 
 ```
 $ tr '\0' '\n' < /proc/<pid>/environ | grep -E '^(HERDR|HC_|NAO)' | cut -d= -f1
-HC_SCOPE
-HC_TERMINAL_ID
-HC_TERMINAL_SOCKET
+HC_SCOPE / HC_TERMINAL_ID / HC_TERMINAL_SOCKET        # 只有这三件，无 NAO_TERMINAL
 ```
 
 于是在该会话内派发第二跳直接失败：
 
 ```
 $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
-需要 herdr pane：HERDR_ENV=1 缺失（herdr 后端只在其 pane 内运行；从外部推断会话名属猜测面，禁）—— …
+需要 herdr pane：HERDR_ENV=1 缺失（herdr 后端只在其 pane 内运行）—— …   # 派发第二跳直接失败
 ```
 
 机制内已有同款事实的旁证：`fleet/lib/check.sh:1086` 注释「T565/#175 AC4：**在 app 终端内但 `NAO_TERMINAL` 未设**（用户实机形态）⇒ 也体检 app 端前提」 —— 说明「这种形态」机制**早就承认**，只是当初只补在体检面，没补在派发面。
