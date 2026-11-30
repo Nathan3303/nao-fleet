@@ -12,6 +12,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T606 | `docs/tasks-archive.md#T606` | 已合并 | 2026-11-30 |
 | T605 | `docs/tasks-archive.md#T605` | 已合并 | 2026-11-30 |
 | T604 | `docs/tasks-archive.md#T604` | 已发布 | 2026-11-30 |
 | T603 | `docs/tasks-archive.md#T603` | 已发布 | 2026-11-30 |
