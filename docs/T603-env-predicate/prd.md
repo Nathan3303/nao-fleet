@@ -75,8 +75,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 
 - **画像 A · 本机维护者（app 形态）**：每日在 herdr desktop app 的终端里跑机制命令与 `npm test`。现状：红列表恒有 3 条噪音、派发第二跳要手工加前缀。期望：红即真问题；派发一次成功。
 - **画像 B · 舰队 PM 会话**：fleet 拉起的会话内需要再拉起 RD/QA（T583-C 实测每跳手工绕过）。期望：无需手工前缀，链式派发可递归。
-- **画像 C · TUI 用户**：在 herdr TUI pane 内工作。期望：**零感知变化**（输出、rc、env 全不变）。
-- **画像 D · CI / 无图形环境**：无 `HERDR_*`、无 `HC_*`。期望：端点类用例明确 SKIP 并计入阈值，不致 rc 随机。
+- **画像 C/D · TUI 用户 / CI 无图形**：TUI 用户期望**零感知变化**（输出、rc、env 全不变）；CI（无 `HERDR_*`、无 `HC_*`）期望端点类用例明确 SKIP 并计入阈值，不致 rc 随机。
 
 **关键路径**：app 终端 → `nao-fleet.sh ensure qa` → 子会话 env 含后端身份 → 子会话再 `ensure rd-infra` 成功。
 
@@ -126,8 +125,9 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 ## 八、上线闭环
 
 - 合并：RD 在 PR 上 `--squash`（显式 `--subject` + `--body-file`）；main 上本需求 1 条提交。
-- 发布：**不单独发版**（机制 + 测试，无用户可见行为约定变化；随下一个 feat/fix 一并发布）。若 arch 判落点 B 并改动默认判定语义，则需重评是否 MINOR。
+- 发布：**不单独发版**（机制 + 测试，无用户可见行为约定变化；随下一个 feat/fix 发布；落点 B 已另立 #303，不在本单）。
 - 回滚：纯本地机制 + 测试；`git revert` 单提交即可回退，无数据/契约迁移。
+- **运营后果（RD 阶段 2 实测，必须记）：发布前置全量要在「真 TUI 形态」跑**。`T4_REQUIRE_FULL=1` 下 app/CI 形态跑 `cases/27` 会因 2 条段内 SKIP（`SKIP>0`）⇒ **rc=1** —— 这是 AC3「SKIP 不当绿灯」的**预期**行为，不是缺陷。故发版前置若在本机 app 形态执行，必须**逐条说明这 2 个 SKIP 的来源**并接受该 rc，或在 TUI 形态复跑取证；**禁**为让 rc=0 而放宽阈值。
 - 验收载体：QA 报告（全量数字 + 三形态矩阵逐格结论）+ PM 读 diff 核 AC。
 
 ## 九、变更治理
@@ -140,6 +140,7 @@ $ bash .agents/scripts/nao-fleet.sh ensure --task T583-C qa
 **变更记录**
 
 - **2026-11-30 · AC 修订（QA 实测推翻 PRD 前提）**：QA 三形态 9 格实测 `docs/T603-env-predicate/test-plan.md` §二 —— 只有 `27` 真形态敏感（app/CI 19 条内早退 FAIL 1），`32`/`41` **三形态逐字同数字** ⇒ 红因是夹具前提缺失、非形态。故：① AC1 拆为 AC1a（27 · 端点断言 SKIP）/ AC1b（32/41 · 修夹具，**禁 SKIP**）；② AC5 计数面改判 payload 层（env 层恒真）；③ AC2 取证方式待 PM 定（真 TUI / 形似+残留）；④ AC7 作废原文案、改为不激活 + B 另立项；⑤ 新增 AC9（矛盾守卫，单点、不做自判）；⑥ 注入点按 arch D3 订正为 `_term_app_spawn` 内改写 `$inner`（不写业务层 `ensure.sh:84`）。用户原选「三例 SKIP」的前提已不成立，需其确认新口径。
+- **2026-11-30 · 阶段 2 落地后补充**：AC3 的运营后果已写入 §八（发布前置须在真 TUI 形态跑，或逐条说明 2 个 SKIP 的来源并接受 rc=1）；`cases/27` 实际实现用单行锚点 helper，`t4_premise` 谓词单点化属 AC8 范围、未夹带。
 - **2026-11-30 二轮裁定（用户）**：① `32`/`41` **改修夹具**（AC1b 维持，禁 SKIP）；② AC2 真 TUI 列 = **验收轮由用户在其 herdr TUI 会话内跑 QA 给出的单条命令并回贴**（形似仅作分支覆盖）。
 
 **用户裁定（2026-11-30）**
