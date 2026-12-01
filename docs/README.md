@@ -48,6 +48,7 @@
 | 日期 | 决策 | 任务号 | 状态 |
 | :--- | :--- | :--- | :--- |
 | 2026-11-27 | [docs 按任务分割 + 一级索引](T579-docs-per-task/adr-docs-per-task.md) | T579 | 已接受（待落地） |
+| 2026-12-01 | [后端形态自判（`NAO_TERMINAL` 未设时按身份键推断）](T612-auto-backend/adr-auto-backend-detection.md) | T612 | 已接受（待落地） |
 
 ## 四、历史（冻结）
 

@@ -6,7 +6,7 @@
 
 ## TL;DR
 
-在 herdr desktop app 的终端里，用户每次都得先 `export NAO_TERMINAL=app` 才能 `ensure`；不设就按 TUI 走，且**没有自判**（`term.sh` 明写「不做形态自判（自判另立项）」，T603/#301 当时推迟）。本单让命令自己看证据决定形态：显式值永远优先，未设时 `HERDR_ENV=1` ⇒ TUI、`HC_*` 三件套在场且 socket 在 ⇒ app、无证据 ⇒ TUI；证据冲突仍拒绝执行不猜。附带修掉入口探针的两处误报，并把开工卡「角色链」升级成带职责的二级列表。
+在 herdr desktop app 的终端里，用户每次都得先 `export NAO_TERMINAL=app` 才能 `ensure`；不设就按 TUI 走，且**没有自判**（`term.sh` 明写「不做形态自判（自判另立项）」，T603/#301 当时推迟）。本单让命令自己看证据决定形态：显式值永远优先，未设时 `HERDR_ENV=1` ⇒ TUI、否则 `HC_*` 任一在场 ⇒ app、无证据 ⇒ TUI；两族并存按优先级取值并在 `check` 显示被忽略的一族（不拒绝执行，见 ADR）。附带修掉入口探针的两处误报，并把开工卡「角色链」升级成带职责的二级列表。
 
 ## 一、问题证据
 
@@ -26,7 +26,7 @@
 
 - app 终端里**零手工设置**即可 `check` / `ensure`：`check` 的「生效后端」行显示 `NAO_TERMINAL=app（自判：<证据名>）`。
 - TUI 里行为**完全不变**（默认 TUI，无输出差异），显式 `NAO_TERMINAL=herdr|app` 永远优先。
-- 证据冲突**仍 `exit 2`**（一行 stderr，命令未执行，零副作用），语义与 T603/AC9 一致。
+- **两族并存不拒绝执行**（arch 实测两向继承都存在，`[ -S ]` 零判别力）：按 TUI 优先取值，`check` 显示被忽略的一族；`exit 2` 只保留既有语义（显式 `app` ∧ `HERDR_ENV=1`）。
 - 「`NAO_TERMINAL` 唯一赋值点」不变量**保持**（`grep -cE '^NAO_TERMINAL='` 恰 1 处，静态 lint 不改判据）。
 - T611 后：`nao-todo` 这类老仓迁移完毕即**零残留 warn**（`docs/archive/` 与迁移说明句不再计数）。
 - T610 后：所有新开工卡的「角色链」字段带二级有序列表（每角色一句职责）。
@@ -61,13 +61,15 @@
 ## 五、业务规则
 
 - **BR1 显式值优先**：`NAO_TERMINAL` 非空 ⇒ 完全按现值走（含 `herdr` / `app`），不做任何推断、不覆盖。
-- **BR2 单一判据来源**：自判只读两类证据 —— herdr 族 `HERDR_ENV=1` / `HERDR_SESSION`；app 族 `HC_SCOPE` / `HC_TERMINAL_ID` / `HC_TERMINAL_SOCKET`（且 `HC_TERMINAL_SOCKET` 须是存在的 socket）。**不读终端标题、不读进程表、不猜 socket 路径**。
-- **BR3 默认不变**：无任何证据 ⇒ TUI（与今日一致）。
-- **BR4 冲突不猜**：两族证据并存 ⇒ `exit 2` + 一行 stderr + 可粘贴修正行（命令未执行）。
+- **BR2 单一判据来源（只判「我是谁」）**：herdr 族只认 `HERDR_ENV=1`（官方文档实测 pane 注入该键；**`HERDR_SESSION` 在 default 会话不存在，不得依赖**）；app 族认 `HC_SCOPE` / `HC_TERMINAL_ID` / `HC_TERMINAL_SOCKET` **在场**（**不 stat socket**）。**不 fork、不读进程表、不读终端标题、不猜 socket 路径**；可用性（socket 活、`hc` 在 PATH、窗口在跑、protocol）一律留前提闸门 `exit 3`。
+- **BR3 默认不变且单点**：无任何证据 ⇒ TUI；默认形态字面量收进**具名常量**，检测函数只引用不重述，`NAO_TERMINAL` 赋值点仍恰 1 处。
+- **BR4 并存按优先级取值**：未设时两族并存 ⇒ **TUI 优先**（`HERDR_ENV=1` 胜），不拒绝执行；`check` 必须显示被忽略的一族证据。`exit 2` **只保留既有语义**：显式 `app` ∧ `HERDR_ENV=1`（T603/AC9 不变）。
 - **BR5 可观测**：`check` 的「生效后端」行必须能分辨「显式设置的」与「自判的」，自判时给出证据名。
 - **BR6 不变量保持**：`NAO_TERMINAL` 赋值点仍恰 1 处；默认值语义仍集中在常量区（检测函数不重述默认值字面量）。
 - **BR7 不影响 `ensure` 注入的下一跳**：app 形态拉起的会话仍带 `export NAO_TERMINAL=app` 前缀，行为不变。
 - **BR8 探针按「推荐用法」判**：T611 之后，入口残留只统计命令形态；叙述句与 `archive` 目录不计数。
+
+- **BR9 来源可见但不外泄**：`term.sh`（被 source，同进程）把判定来源记到**普通变量**（不 `export`）：`explicit` / `auto:HERDR_ENV` / `auto:HC_*` / `default`，并存时附「忽略：<族>」；`check` 的「生效后端」行据此拼装。该变量**不是对外接口**（不进 env 表、不作跨进程契约）。
 
 ## 六、NFRs（业务视角）
 
@@ -87,8 +89,8 @@
 
 ### 异常
 
-- **AC4**：Given 两族证据并存（`HERDR_ENV=1` + `HC_*`），When 任一命令，Then 单行 stderr 列出两族证据 + `exit 2`，命令未执行（零副作用：`hc ls` 前后一致、无终端被创建）。
-- **AC5**：Given `HC_TERMINAL_SOCKET` 指向不存在的文件，When 形态未设，Then 视为**无 app 证据**（回落 TUI），不得尝试连接或猜路径。
+- **AC4**：Given 未设且两族证据并存（`HERDR_ENV=1` + `HC_*`），When 任一命令，Then 按 **TUI** 执行（不 `exit 2`），且 `check` 显示「自判：HERDR_ENV（忽略：HC_*）」类信息（被忽略的一族必须可见）。
+- **AC5**：Given `HC_TERMINAL_SOCKET` 指向不存在的文件，When 形态未设且无 `HERDR_ENV`，Then 仍判 **app**（判据只认在场、不 stat），随后由前提闸门按 `exit 3` 给一行指路 —— 不得在自判阶段发难、不得尝试连接。
 
 ### 边界
 
@@ -103,7 +105,7 @@
 
 - **AC9**（T611）：Given 仓内 `docs/archive/` 有历史文件含旧路径、`AGENTS.md` 有「旧的 … 已移除」叙述句，When `check`，Then **不出现**「活文档残留旧路径」；把命令形态（`bash .agents/scripts/nao-fleet.sh …`）写进 `README.md` 时**必须**出现该 warn（双向证据）。
 - **AC10**（T610）：`deliverable-docs.md` 与 `kickoff.md.example` 均写明「角色链字段须带二级有序列表（每角色一句职责）」并给三段式示例；「角色链」定义句只在 `deliverable-docs.md` 一处（模板仅引用）。
-- **AC11**：`check` rc=0、`roles=7`、`files=` 如实；机制本体除 `term.sh` 外零改动（给 `git diff --numstat` 证据）；`grep -cE '^NAO_TERMINAL='` == 1。
+- **AC11**：`check` rc=0、`roles=7`、`files=` 如实；机制本体除 `term.sh` 外零改动（给 `git diff --numstat` 证据）；`grep -cE '^NAO_TERMINAL='` == 1；来源变量**未被 export**（`env | grep -c NAO_TERMINAL_SRC` == 0 或等价断言）。
 
 ### 判据实现约束（防作弊）
 
