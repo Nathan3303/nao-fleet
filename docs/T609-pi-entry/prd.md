@@ -84,7 +84,7 @@
 
 ### 主路径
 
-- **AC1**：Given 包已物化、pin `0.40.0`，When 开一次 pi 会话，Then `<proj>/.pi/nao-fleet.sh` 为指向 `npm/node_modules/nao-fleet/bin/shim/nao-fleet.sh` 的相对软链（`readlink` 断言）且 `./.pi/nao-fleet.sh check` rc=0。
+- **AC1**：Given 包已物化、pin `nao-fleet@0.40.0`，When 开一次 pi 会话，Then `<proj>/.pi/nao-fleet.sh` 为指向 `npm/node_modules/nao-fleet/bin/shim/nao-fleet.sh` 的相对软链（`readlink` 断言）且 `./.pi/nao-fleet.sh check` rc=0。
 - **AC2**：Given 入口就绪，When 从子目录执行 `../.pi/nao-fleet.sh check`，Then rc=0 且主要结论行与根目录一致；**上下文相关行允许差异**（实测少 2 行：codegraph / 台账段，属既有 check 行为，2026-12-01 裁定接受）。
 - **AC3**：Given 入口就绪，When 升级 pin 并 `pi update --extensions`，Then 入口未被修改（`readlink` 不变）且物化版本 == 新 pin。
 
