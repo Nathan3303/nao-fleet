@@ -12,7 +12,7 @@
 
 - **实测①（位置即身份，硬阻塞）**：shim 软链到 `.pi/` 后调用，`bash -x` 显示 `SHIM_DIR=<proj>/.pi` → **`PROJ_ROOT=/tmp`（父目录）** → `SETTINGS=/tmp/.pi/settings.json` ⇒ `DEGRADED` **rc=2**（包明明在）。根因 `bin/shim/nao-fleet.sh:31-33`：项目根由自身位置上推两级。
 - **实测②（同文件放回原位就正常）**：软链留在 `<proj>/.agents/scripts/` ⇒ `check: OK` **rc=0**。坏的只是「位置算术」，不是软链本身。
-- **实测③（复制品会漂）**：0.39.0 升级轮三个下游仓的 shim 与包内 `bin/shim` 有 18 行实变，须 `init` 刷 `shim write`；同轮 `.nao-version` 与 pin 漂移（`nao-guesthouse` pin `0.24.0` / 文件 `0.22.6`；`nue-ui` 更旧）。
+- **实测③（复制品会漂）**：截至 0.39.0 升级轮，三个下游仓的 shim 与包内 `bin/shim` 有 18 行实变，须 `init` 刷 `shim write`；同轮 `.nao-version` 与 pin 漂移（`nao-guesthouse` pin `0.24.0` / 文件 `0.22.6`；`nue-ui` 更旧）。
 - **实测④（`.nao-version` 无人读）**：唯一读者是 `bin/nao-skill.js:175` 的旧版全量安装路径（打一条「检测到旧版安装」warn）；shim-only 布局下零读点。
 - **5 Whys**：升级麻烦 ⇒ 入口是复制品要 `init` 同步 ⇒ 为何复制 ⇒ shim 靠自身位置推项目根、位置一变就崩 ⇒ 为何靠位置 ⇒ `<脚本>/../..` 最省事、没打算让它离开 `.agents/scripts/` ⇒ **根因：入口「我在哪个项目」绑在「文件位置」上，于是只能复制在项目内，无法指向包内唯一副本。**
 
