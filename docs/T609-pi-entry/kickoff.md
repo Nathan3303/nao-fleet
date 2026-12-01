@@ -4,7 +4,7 @@
 | :--- | :--- |
 | 任务号 | T609（Issue [#313](https://github.com/Nathan3303/nao-fleet/issues/313)） |
 | 目标（一句话） | 下游仓的机制入口从 `.agents/scripts/nao-fleet.sh`（123 行复制品）迁到 `.pi/nao-fleet.sh`（软链进 `.pi/npm` 包内 shim，Windows 回落 3 行包装），由 pi 扩展在工厂期幂等铺设 + `init` 兜底；迁移后下游仓与舰队相关的 tracked 文件只剩 `.pi/settings.json`，升级只需一条命令 |
-| 角色链 | `pm` → `rd-infra` → `qa`（**跳过** `arch-designer`：无新依赖/无技术选型，定位算法与包根解析序已在 PRD §七「判据实现约束」给定；**跳过** `uiux-designer`：无界面/交互/视觉变更） |
+| 角色链 | `pm` → `rd-infra` → `qa`（**跳过** `arch-designer`：无新依赖/无技术选型，定位算法与包根解析序已在 PRD §七「判据实现约束」给定；**跳过** `uiux-designer`：无界面/交互/视觉变更）<br>1. **`pm`**：把需求变成 PRD + AC + 门禁红线，写开工卡、派单并在合并前做验收<br>2. **`rd-infra`**：按 PRD 改 shim 定位 / 扩展 / CLI / check 探针 / 用例与 283 处引用，开 worktree 实现并给可复现自查命令<br>3. **`qa`**：跑目标用例与发版前全量，出「命令 → 实测数字 → 未覆盖项 → 放行/不放行」报告，含故障注入与幂等复跑 |
 | AC 指针 | `docs/T609-pi-entry/prd.md` §七（AC1–AC15，五覆盖 + 判据实现约束） |
 | 门禁 | `bash .agents/scripts/nao-fleet.sh check` rc=0 · 目标用例 `--case 01` / `05` / `08` / `10` + 新增入口形态用例全绿 · **本地 `npm pack` 安装到 `nao-todo` 金丝雀**（`pi install -l <tarball>` → 迁移 → `check` rc=0）· 发版前 QA 跑一次全量 `npm test` + `test:t4:full`（本任务动核心机制 ⇒ 不适用「验收轮不跑全量」的宽松口径） |
 | 红线 | **不动机制本体**（`.agents/scripts/nao-fleet.sh` 305 行 + `fleet/lib/*.sh` 7599 行）· **不重写归档文档**（`docs/{reports,prds,adr,research,releases,T*}`）· 不改 pi 宿主 · 不碰 `.pi/npm` 物化机制 · 不自行发版 / 不 `npm publish` / 不 push main · 不删项目自定义 `.agents/skills/` |
@@ -15,7 +15,7 @@
 
 ## 变更记录（字段改动只追加，不改原文）
 
-- 无
+- 2026-12-01 · `角色链` 字段增二级有序列表（每角色一句职责）—— 用户要求，开工卡尚未确认，故直接改本卡并留此记录。
 
 ## 开工确认（PM 2026-12-01 填 · **待用户确认**）
 

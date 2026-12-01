@@ -167,6 +167,7 @@
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 | **T607** | 待立项 | **BR5 声称的机械闸不存在**：`github-flow.md:60` 写「`check` 见 `git stash list` 非空 ⇒ 一条 warn，不改 rc」，实测 `check -v` 对该状态零输出、`nao-fleet.sh` 与 `fleet/lib/*.sh` 内 `stash` 0 命中（v0.39.0 发布后回填实测）。二选一：补 warn 探针（+ `cases` 断言）或改文档删该承诺 | PM 实测（2026-12-01 · v0.39.0 收口） |
 | **T609** | `rd-infra` | **入口迁移**：下游仓入口从 `.agents/scripts/nao-fleet.sh`（123 行复制品）迁到 `.pi/nao-fleet.sh`（软链进 `.pi/npm` 包内 shim；Windows 回落 3 行包装）——shim 项目根改由「调用路径形状 + cwd」判定（现状靠自身位置上推两级，放 `.pi/` 必崩，实测 `PROJ_ROOT=/tmp` ⇒ `DEGRADED` rc=2）· pi 扩展工厂期幂等铺入口 + `init` 兜底 · `migrate` 删 `.agents/{scripts/nao-fleet.sh,.nao-version}` 并保留项目自定义 `.agents/skills/` · 活文档/用例 78 文件 283 处替换（归档 163 文件不动）· 首发 `0.40.0` + 金丝雀单迁 `nao-todo` | PRD 已完稿，**待开工确认**（用户 2026-12-01 拍板 5 项分支） |
+| **T610** | `pm`（自办 · docs-only） | **开工卡 `角色链` 字段增二级有序列表**：每角色一句职责（如 `1. pm：把需求变成 PRD+AC+门禁；2. rd-infra：按 PRD 改机制并给自查命令；3. qa：跑用例出报告`）。改动面：`checklists/deliverable-docs.md` §十二 第 10 字段描述 + `templates/task-docs/kickoff.md.example` 骨架示例（表格单元内用 `<br>` + 数字行） | 用户 2026-12-01 要求（模板仅 2 处文本；无代码/无角色卡，免 bump） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
 
