@@ -74,13 +74,18 @@ shape_candidate() { # $1 = 脚本所在目录
 
 PROJ_ROOT=""
 SHAPE_ROOT="$(shape_candidate "$SHIM_DIR" 2>/dev/null || true)"
-GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-CWD_ROOT="$(pwd)"
-for cand in "$SHAPE_ROOT" "$GIT_ROOT" "$CWD_ROOT"; do
-  [[ -n "$cand" && -f "$cand/.pi/settings.json" ]] && { PROJ_ROOT="$cand"; break; }
-done
-# 无 settings 时退回形状/git 候选（包根解析仍可能成功；失败由 degrade 报出）
-[[ -n "$PROJ_ROOT" ]] || PROJ_ROOT="${SHAPE_ROOT:-${GIT_ROOT:-$CWD_ROOT}}"
+# 快路径：调用路径形状已能定位项目（`.pi/x` / `.agents/scripts/x` 且根有 settings）⇒ 不 fork git
+if [[ -n "$SHAPE_ROOT" && -f "$SHAPE_ROOT/.pi/settings.json" ]]; then
+  PROJ_ROOT="$SHAPE_ROOT"
+else
+  GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  CWD_ROOT="$(pwd)"
+  for cand in "$GIT_ROOT" "$CWD_ROOT"; do
+    [[ -n "$cand" && -f "$cand/.pi/settings.json" ]] && { PROJ_ROOT="$cand"; break; }
+  done
+  # 无 settings 时退回形状/git 候选（包根解析仍可能成功；失败由 degrade 报出）
+  [[ -n "$PROJ_ROOT" ]] || PROJ_ROOT="${SHAPE_ROOT:-${GIT_ROOT:-$CWD_ROOT}}"
+fi
 SETTINGS="$PROJ_ROOT/.pi/settings.json"
 
 # 在给定 node_modules 里找「含 nao 机制」的包（不硬编码包名）
