@@ -107,7 +107,7 @@
 - **AC9**（T611）：Given 仓内 `docs/archive/` 有历史文件含旧路径、`AGENTS.md` 有「旧的 … 已移除」叙述句，When `check`，Then **不出现**「活文档残留旧路径」；把命令形态（`bash .agents/scripts/nao-fleet.sh …`）写进 `README.md` 时**必须**出现该 warn（双向证据）。
 - **AC10**（T610）：`deliverable-docs.md` 与 `kickoff.md.example` 均写明「角色链字段须带二级有序列表（每角色一句职责）」并给三段式示例；「角色链」定义句只在 `deliverable-docs.md` 一处（模板仅引用）。
 - **AC11**：`check` rc=0、`roles=7`、`files=` 如实；`grep -cE '^NAO_TERMINAL='` == 1；默认字面量只在具名常量一处；来源变量**未被 export**。
-- **AC12（回归护栏）**：Given app 终端里开 herdr TUI pane（`HERDR_ENV=1` 与活 `HC_*` 并存），When 未设形态跑 `check`，Then 判 **TUI**、rc=0，且**输出与 v0.40.0 逐字一致**（不得新增行）。
+- **AC12（回归护栏，两款分开断言）**：① Given **纯 TUI**（仅 `HERDR_ENV=1`、无 `HC_*`），When 未设跑 `check`，Then 判 TUI、rc=0，且**输出与上一版逐字一致**（零新增行）；② Given app 终端里开 TUI pane（两族并存），When 未设，Then 判 **TUI**、rc=0，并按 AC4 追加**恰一行**「另有 app 证据 + 逃生行」诊断（不要求逐字一致）。
 - **AC13**：Given app 由 TUI pane 启动（app 终端同时带 `HERDR_ENV=1` 与 `HC_*`），When 未设跑 `check`，Then 判 **TUI** 并在 `check` 给一行「另有 app 证据 + 显式逃生行」诊断；显式 `app` 仍 `exit 2`（T603 不变）。
 - **AC14**：`check_backend_premise` 仍能解析到默认 `herdr`（改指具名常量后，不得退化成「端前提声明比对跳过」）。
 - **AC15**：默认值探针块（`cases/06`/`28`/`44`/`45`）在**两族 env 全清**下运行；`fleet/functions.txt` total 与 `cases/06` 三处硬编码随新增函数同步。
