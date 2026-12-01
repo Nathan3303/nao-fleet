@@ -206,11 +206,14 @@ entry_probe() {
 
   # 活文档残留旧路径（归档 docs/{reports,prds,adr,research,releases,T*} 不算）
   local hits
-  hits="$(cd "$PROJ_ROOT" 2>/dev/null && grep -rlF --include='*.md' --include='*.sh' \
+  # 只扫「活文档推荐面」（README/AGENTS/docs/项目技能），排除归档、tests、机制包自身脚本目录；
+  #   否则下游仓的 tests/ 会把历史引用当残留，造成每次 check 永久 warn（P3）。
+  hits="$(cd "$PROJ_ROOT" 2>/dev/null && grep -rlF --include='*.md' \
       --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.pi \
       --exclude-dir=reports --exclude-dir=prds --exclude-dir=adr \
-      --exclude-dir=research --exclude-dir=releases \
-      '.agents/scripts/nao-fleet.sh' . 2>/dev/null || true)"
+      --exclude-dir=research --exclude-dir=releases --exclude-dir=tests \
+      --exclude-dir='T[0-9]*' --exclude-dir=scripts \
+      '.agents/scripts/nao-fleet.sh' README.md AGENTS.md docs .agents 2>/dev/null || true)"
   local n=0
   [[ -n "$hits" ]] && n="$(printf '%s\n' "$hits" | grep -c . || true)"
   if (( n > 0 )); then

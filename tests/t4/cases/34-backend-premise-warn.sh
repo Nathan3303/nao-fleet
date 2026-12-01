@@ -289,7 +289,7 @@ t4_assert_eq "0" "$F_RC" "F9 变异 B（warn-only：把 exit 2 改成冒号）�
 t4_assert_contains "$F_ERR" "后端身份冲突" "F9b 变异 B：文案仍在（假处理 = warn-only 已被 F1 拦下）"
 # 变异 C（改错：抹掉可粘贴行）⇒ F4 必红
 cp "$BAK/term.mut.bak" "$F_MUT_TERM"
-sed -i 's/`NAO_TERMINAL=herdr bash .agents\/scripts\/nao-fleet.sh <子命令>`/\<子命令\>/' "$F_MUT_TERM"
+sed -i 's/`NAO_TERMINAL=herdr .\/.pi\/nao-fleet.sh <子命令>`/\<子命令\>/' "$F_MUT_TERM"
 run_guard "$F_MUT/.agents/scripts/nao-fleet.sh" "NAO_SKILLS=$F_MUT" NAO_TERMINAL=app HERDR_ENV=1
 t4_assert_not_contains "$F_ERR" "NAO_TERMINAL=herdr" "F10 变异 C（抹掉修正行）⇒ F4 的「可粘贴行」判据必红"
 cp "$BAK/term.mut.bak" "$F_MUT_TERM"

@@ -155,12 +155,19 @@ out_q="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/
 t4_assert_eq "0" "$rc_q" "E11: 正常仓 check rc=0"
 t4_assert_contains "$out_q" "入口形态 .pi/nao-fleet.sh：symlink→" "E11: 输出入口形态一行（AC14）"
 t4_assert_not_contains "$out_q" "活文档残留旧路径" "E11: 无残留时零输出"
-# 造残留 ⇒ warn 出现但 rc 仍 0（warn-only）
+# P3 负控：tests/ 里的旧路径**不计入**（下游仓 tests 极可能有历史引用，不得永久 warn）
+mkdir -p "$fxq/tests"
+printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/tests/history.md"
+out_qt="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qt=$?
+t4_assert_eq "0" "$rc_qt" "E11/P3: tests/ 残留时 rc=0"
+t4_assert_not_contains "$out_qt" "活文档残留旧路径" "E11/P3: tests/ 残留不计数（无噪音）"
+# 造活文档残留 ⇒ warn 出现但 rc 仍 0（warn-only）
 mkdir -p "$fxq/docs"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/README.md"
 out_q2="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q2=$?
 t4_assert_eq "0" "$rc_q2" "E11: 残留时 rc 仍 0（warn-only 不改 rc）"
-t4_assert_contains "$out_q2" "活文档残留旧路径" "E11: 残留探针命中（AC14）"
+t4_assert_contains "$out_q2" "活文档残留旧路径" "E11: 活文档残留命中（AC14）"
+t4_assert_eq "1" "$(printf '%s\n' "$out_q2" | grep -oE '活文档残留旧路径：[0-9]+' | grep -oE '[0-9]+' | head -1)" "E11/P3: 仅活文档计入（1 处，tests 未计）"
 # 逃生阀
 out_q3="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED NAO_ENTRY_PROBE=off timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q3=$?
 t4_assert_eq "0" "$rc_q3" "E11: 探针关闭 rc=0"

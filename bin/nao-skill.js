@@ -194,12 +194,15 @@ function install(target, force, verbose) {
     warn('AGENTS.md 已存在：按 PM 卡 §七 / skills/pm-operations.md §四 合并规则手动追加「nao 舰队接入」区块，勿覆盖原文。');
   }
 
+  // T609：旧版 install 也铺一份入口，避免「照抄下一步命令却找不到文件」
+  installEntry(target, {});
+
   log('');
   log('✔ 安装完成。下一步：');
-  log('  bash .agents/scripts/nao-fleet.sh check                       # 体检');
-  log('  bash .agents/scripts/nao-fleet.sh status                      # 在线状态');
-  log('  bash .agents/scripts/nao-fleet.sh ensure arch uiux rd-fe rd-be qa rd-infra  # 拉起舰队');
-  log('  角色卡：.agents/prompts/ · 技能：.agents/skills/ · 交付清单：.agents/checklists/');
+  log('  ./.pi/nao-fleet.sh check                       # 体检');
+  log('  ./.pi/nao-fleet.sh status                      # 在线状态');
+  log('  ./.pi/nao-fleet.sh ensure arch uiux rd-fe rd-be qa rd-infra  # 拉起舰队');
+  log('  角色卡：$NAO_FLEET/.agents/prompts/ · 技能：$NAO_FLEET/.agents/skills/ · 交付清单：$NAO_FLEET/.agents/checklists/');
 }
 
 function update(target, verbose) {
@@ -250,7 +253,7 @@ function installShim(target, verbose) {
   const changed = !existsSync(dst) || readFileSync(dst, 'utf8') !== content;
   if (changed) writeFileSync(dst, content);
   chmodSync(dst, 0o755);
-  if (verbose) log(`  shim ${changed ? 'write' : 'same '}  .agents/scripts/nao-fleet.sh`);
+  if (verbose) log(`  入口 ${changed ? 'write' : 'same '}  .pi/nao-fleet.sh`);
   return changed;
 }
 
@@ -359,9 +362,9 @@ function resolveShim(target, mode) {
 function applyShim(target, decision, verbose) {
   if (decision.needed) { installShim(target, verbose); return; }
   if (decision.reason === 'forced-off') {
-    warn('按 --no-shim 跳过 shim 安装（项目内将没有 .agents/scripts/nao-fleet.sh；需要时用 --shim 覆盖）。');
+    warn('按 --no-entry（旧名 --no-shim）跳过入口铺设（项目内将没有 .pi/nao-fleet.sh；需要时用 --entry 覆盖）。');
   } else {
-    warn('未发现 nao 脚本/引用 → 判定为纯文档迁移，未写 shim（可用 --shim 强制）。');
+    warn('未铺设入口（可用 --entry 强制）。');
   }
 }
 
@@ -419,6 +422,7 @@ function init(target, force, verbose, shimMode = 'entry', decision = null, dryRu
   log('');
   log('✔ 初始化完成（项目内仅 .pi/nao-fleet.sh 入口，机制在 .pi/npm 包内）。下一步：');
   log('  ./.pi/nao-fleet.sh check     # 体检');
+  log('  ./.pi/nao-fleet.sh status    # 在线状态');
   log('  ./.pi/nao-fleet.sh ensure pm arch-designer uiux-designer rd-fe rd-be qa rd-infra');
 }
 

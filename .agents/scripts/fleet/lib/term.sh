@@ -82,7 +82,7 @@ term_backend() {  # 守卫（无输出 = 放行）；非法/已移除值/矛盾�
       #   共存的串台态 —— app 终端里起的 herdr TUI pane 会把父进程的后端键带进来（pane 继承 env）。
       #   机器判不出谁对 ⇒ 只报冲突 + 给可粘贴的修正行，命令未执行（exit 2，与非法值同口径）。
       if [[ "${HERDR_ENV:-}" == "1" ]]; then
-        printf '[fleet] 后端身份冲突：NAO_TERMINAL=app 与 HERDR_ENV=1 同时在场（app 会话里起的 herdr TUI pane 会继承父进程的后端键）；该怎么办：在 herdr pane 内用 `NAO_TERMINAL=herdr bash .agents/scripts/nao-fleet.sh <子命令>` 重跑\n' >&2
+        printf '[fleet] 后端身份冲突：NAO_TERMINAL=app 与 HERDR_ENV=1 同时在场（app 会话里起的 herdr TUI pane 会继承父进程的后端键）；该怎么办：在 herdr pane 内用 `NAO_TERMINAL=herdr ./.pi/nao-fleet.sh <子命令>` 重跑\n' >&2
         exit 2
       fi
       return 0 ;;
