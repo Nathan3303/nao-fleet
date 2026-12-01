@@ -108,12 +108,13 @@
 ### 负向闭环
 
 - **AC10**：Given `.pi/npm` 被删除，When 执行 `./.pi/nao-fleet.sh check`，Then 输出**单行**含恢复命令（`pi install -l --approve npm:nao-fleet@<pin>`）且 rc=2（不得是无声的 `No such file or directory`）。
+  - **形态限定（2026-12-01 PM 裁定 R1）**：本 AC 按**包装形态**验收。软链形态下 bash 在解析链接阶段即 ENOENT（任何脚本都拦不到），属**已知局限**——恢复路径 = pi 下次启动重物化 / `npx nao-fleet init`；需要「缺失即给恢复提示」的部署用 `NAO_ENTRY_SYMLINK=off` 强制包装形态。
 - **AC11**：Given `.pi/npm` 被删除后重新打开 pi（pi 自行重新物化），When 再次执行 `check`，Then 恢复正常 rc=0（入口目标路径不含版本 ⇒ 自愈）。
 - **AC12**：Given 入口存在但 pin 与物化版本不一致（手改 pin），When 执行任一命令，Then `DEGRADED: 机制包版本不符` rc=2（校验未被绕过）。
 
 ### 设计一致性
 
-- **AC13**：机制仓活文档与用例中**不再出现** `bash .agents/scripts/nao-fleet.sh` 作为**推荐用法**（78 文件 / 283 处替换完成）；归档目录**逐字未变**（`git diff --stat` 对 `docs/{reports,prds,adr,research,releases,T*}` 为空）。
+- **AC13**：活文档中 `bash .agents/scripts/nao-fleet.sh` **作为推荐用法零残留**（`README` / `AGENTS.md` / `docs/INSTALL.md` / `.agents/{prompts,skills,checklists,common}` / `.github` / `bin` 的用户可见输出）；**保留项白名单**（不算残留）= `tests/` 内 lab 副本与 `$T4_ROOT` fixtures · 机制仓自身指向包内真脚本的引用 · `bin/` 迁移/删除逻辑中的字面量 · `$NAO_FLEET/.agents/…` 跨仓调用 · 迁移说明里描述「旧路径被删除」的句子。归档目录**逐字未变**（`git diff --stat` 对 `docs/{reports,prds,adr,research,releases,T*}` 为空）。
 - **AC14**：`check` 新增「入口形态」一行 + 「活文档残留旧路径」**warn-only** 探针（不改 rc）。
 - **AC15**：下游仓迁移后与舰队相关的 tracked 文件**仅** `.pi/settings.json`（`git status` / `git ls-files` 断言；`.agents/skills/` 按项目实际保留）。
 
@@ -141,3 +142,11 @@
 - `.agents/skills/nao-fleet/SKILL.md` 与角色卡内命令同步更新（属 78 文件范围）。
 - **到期条目**：若某下游仓在 `0.40.0` 后 2 个 MINOR 仍未迁移，由 PM 在 `docs/tasks-state.md` 记一笔遗留（接受含到期日 / 转办 / 关闭三出口）。
 - 归档不重写：本次不产生「历史文档路径统一」类任务；如将来需要，另立只读索引任务。
+
+## 附：PM 裁定记录（2026-12-01 · RD 首轮回执后）
+
+- **R1 · AC10 按包装形态验收**：软链形态缺包时 bash 层 ENOENT 无法拦截（实测：`rm -rf .pi/npm` 后 `./.pi/nao-fleet.sh` ⇒ `No such file or directory`）。保留软链为默认（用户偏好 + 路径不含版本 ⇒ AC11 自愈），包装形态承担 AC10；`NAO_ENTRY_SYMLINK=off` 供需要守卫的部署强制包装。AC10 已按此改写。
+- **R2 · check 探针落 shim 接受**：为守「机制本体零改动」红线，探针在 shim 转发前打印（仅 `check` 首参数触发，`NAO_ENTRY_PROBE=off` 可关）。**收窄要求**：扫描面限于活文档（`README.md` / `AGENTS.md` / `docs` / `.agents`），排除 `tests` · `T[0-9]*` · `scripts` · 归档目录 —— 否则下游仓有 `tests/` 即永久 warn。
+- **R3 · AC13 口径修正**：原 78 文件 / 283 处为 PRD 计数口径错误（含 tests lab 副本与机制仓自我引用），改按「推荐用法零残留 + 归档逐字不动 + 保留项白名单」验收；AC13 已按此改写。REWORK 期间补出三处**真实缺陷**：`init`/`install` 收尾的下一步命令仍指旧路径（照抄必 ENOENT）、`term.sh` 后端冲突提示指旧路径、`--no-shim`/`shim` 措辞承诺写入已不存在的文件。
+- **红线一次性例外（PM 授权）**：`.agents/scripts/fleet/lib/term.sh` **仅第 85 行** 的 printf 字符串内入口路径改为 `./.pi/nao-fleet.sh`，逻辑/变量零改动（`git diff --numstat` = `1 1`）。
+- **Windows 未真机验证** = 按 §三 非范围接受；由 `NAO_ENTRY_SYMLINK=off` 注入覆盖代码路径。
