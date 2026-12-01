@@ -31,7 +31,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
-| v0.41.0（待发布） | `docs/T612-auto-backend/release-notes-v0.41.0.md` | — |
+| v0.41.0 | `docs/T612-auto-backend/release-notes-v0.41.0.md` | 2026-12-01 |
 | v0.40.0 | `docs/T609-pi-entry/release-notes-v0.40.0.md` | 2026-12-01 |
 | v0.39.0 | `docs/T605-help-tiered/release-notes-v0.39.0.md` | 2026-12-01 |
 | v0.38.0 | `docs/T604-rule-carriers/release-notes-v0.38.0.md` | 2026-11-30 |
