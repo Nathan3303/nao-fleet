@@ -14,7 +14,7 @@
  *   - 已有 AGENTS.md      → 提示按 PM 卡 §七 / skills/pm-operations.md §四 合并规则手动追加，不自动覆盖
  *
  * 使用（安装后）
- *   bash .agents/scripts/nao-fleet.sh check / ensure arch uiux rd-fe rd-be qa rd-infra
+ *   ./.pi/nao-fleet.sh check / ensure arch uiux rd-fe rd-be qa rd-infra
  *   角色卡经 fleet 拉起时 --append-system-prompt 注入；checklists 按需读取
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -31,6 +31,7 @@ import {
 } from 'node:fs';
 import { join, resolve, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ensureEntry, planEntry, ensureExcludeLine, ENTRY_LABEL } from '../.agents/extensions/nao-entry.mjs';
 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -40,8 +41,10 @@ const SHIM_SRC = fileURLToPath(new URL('./shim/nao-fleet.sh', import.meta.url));
 
 // 已知废弃路径（相对项目根）：旧版遗留，update 时备份后移除
 const OBSOLETE = ['.agents/skills/checklists'];
-// 安装版本标记（install/update 写入，供下次检测升级）
+// 安装版本标记（仅旧版 install/update 写入；shim-only 布局不再读写）
 const VERSION_FILE = '.agents/.nao-version';
+// T609：旧布局机制文件（migrate 直接删除，不做备份 —— 0.39.0 `init` 可重新生成，见 PRD §八）
+const LEGACY_ENTRY_FILES = ['.agents/scripts/nao-fleet.sh', VERSION_FILE];
 
 // 旧版全套安装的已知 nao 资产（迁移时**精准**备份+移除；共享目录不得整目录删）
 const LEGACY_TOP_DIRS = ['prompts', 'common', 'checklists', 'templates'];
@@ -191,12 +194,15 @@ function install(target, force, verbose) {
     warn('AGENTS.md 已存在：按 PM 卡 §七 / skills/pm-operations.md §四 合并规则手动追加「nao 舰队接入」区块，勿覆盖原文。');
   }
 
+  // T609：旧版 install 也铺一份入口，避免「照抄下一步命令却找不到文件」
+  installEntry(target, {});
+
   log('');
   log('✔ 安装完成。下一步：');
-  log('  bash .agents/scripts/nao-fleet.sh check                       # 体检');
-  log('  bash .agents/scripts/nao-fleet.sh status                      # 在线状态');
-  log('  bash .agents/scripts/nao-fleet.sh ensure arch uiux rd-fe rd-be qa rd-infra  # 拉起舰队');
-  log('  角色卡：.agents/prompts/ · 技能：.agents/skills/ · 交付清单：.agents/checklists/');
+  log('  ./.pi/nao-fleet.sh check                       # 体检');
+  log('  ./.pi/nao-fleet.sh status                      # 在线状态');
+  log('  ./.pi/nao-fleet.sh ensure arch uiux rd-fe rd-be qa rd-infra  # 拉起舰队');
+  log('  角色卡：$NAO_FLEET/.agents/prompts/ · 技能：$NAO_FLEET/.agents/skills/ · 交付清单：$NAO_FLEET/.agents/checklists/');
 }
 
 function update(target, verbose) {
@@ -247,7 +253,7 @@ function installShim(target, verbose) {
   const changed = !existsSync(dst) || readFileSync(dst, 'utf8') !== content;
   if (changed) writeFileSync(dst, content);
   chmodSync(dst, 0o755);
-  if (verbose) log(`  shim ${changed ? 'write' : 'same '}  .agents/scripts/nao-fleet.sh`);
+  if (verbose) log(`  入口 ${changed ? 'write' : 'same '}  .pi/nao-fleet.sh`);
   return changed;
 }
 
@@ -278,11 +284,31 @@ function detectLegacyAssets(target) {
   for (const f of LEGACY_SCRIPT_FILES) {
     const p = join(target, '.agents', 'scripts', f);
     if (!existsSync(p)) continue;
-    if (f === 'nao-fleet.sh' && isShimFile(p)) continue;
+    // T609：旧入口（含旧 shim 复制品）一律视为旧布局，由 migrate 清除
     hits.push(`.agents/scripts/${f}`);
   }
+  // T609：`.agents/.nao-version` 纯记账（shim-only 布局零读点），迁移即删
+  if (existsSync(join(target, VERSION_FILE))) hits.push(VERSION_FILE);
   for (const e of LEGACY_SKILL_ENTRIES) if (existsSync(join(target, '.agents', 'skills', e))) hits.push(`.agents/skills/${e}`);
   return hits;
+}
+
+// T609：入口铺设（扩展与 CLI 共用同一实现，避免双源）
+function installEntry(target, { noEntry = false, dryRun = false } = {}) {
+  const env = noEntry ? { ...process.env, NAO_ENTRY: 'off' } : process.env;
+  const plan = planEntry({ proj: target, env });
+  if (dryRun) {
+    if (plan.action === 'skip') log(`  入口 .pi/nao-fleet.sh：跳过（${plan.reason}）`);
+    else if (plan.action === 'keep') log('  入口 .pi/nao-fleet.sh：已正确（零写）');
+    else log(`  入口 .pi/nao-fleet.sh：${plan.action}（${plan.form} → ${plan.targetRel}）`);
+    return plan;
+  }
+  const r = ensureEntry({ proj: target, env });
+  for (const w of r.warnings) warn(w);
+  if (r.action !== 'skip') {
+    log(`入口 ${ENTRY_LABEL}：${r.action === 'keep' ? 'same' : r.action} ${r.form}`);
+  }
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -336,33 +362,32 @@ function resolveShim(target, mode) {
 function applyShim(target, decision, verbose) {
   if (decision.needed) { installShim(target, verbose); return; }
   if (decision.reason === 'forced-off') {
-    warn('按 --no-shim 跳过 shim 安装（项目内将没有 .agents/scripts/nao-fleet.sh；需要时用 --shim 覆盖）。');
+    warn('按 --no-entry（旧名 --no-shim）跳过入口铺设（项目内将没有 .pi/nao-fleet.sh；需要时用 --entry 覆盖）。');
   } else {
-    warn('未发现 nao 脚本/引用 → 判定为纯文档迁移，未写 shim（可用 --shim 强制）。');
+    warn('未铺设入口（可用 --entry 强制）。');
   }
 }
 
 // ---------------------------------------------------------------------------
-// init：干净项目 —— 写 shim + AGENTS.md（不复制机制；机制在 .pi/npm 包内）
+// init：干净项目 —— 建入口 `.pi/nao-fleet.sh` + AGENTS.md（不复制机制；机制在 .pi/npm 包内）
 // ---------------------------------------------------------------------------
-function init(target, force, verbose, shimMode = 'shim', decision = null, dryRun = false) {
+function init(target, force, verbose, shimMode = 'entry', decision = null, dryRun = false) {
+  const noEntry = shimMode === 'no-shim';
   const legacy = detectLegacyAssets(target);
   if (dryRun) {
     if (legacy.length) {
       if (!force) {
-        warn('检测到旧版全套 .agents/ 安装（机制副本）：');
+        warn('检测到旧版 .agents/ 机制文件（入口/版本戳/机制副本）：');
         for (const p of legacy) warn(`  - ${p}`);
-        warn('请先运行 `nao-skill migrate`（备份到 .agents/.nao-obsolete/ + 就位 shim），勿直接 init。');
+        warn('请先运行 `nao-skill migrate`（删除旧入口 + 建 .pi/nao-fleet.sh），勿直接 init。');
         process.exit(1);
       }
       log('预演（--dry-run，不写盘）：init --force 会改走 migrate。');
-      return migrateDryRun(target, legacyRemovalPlan(target), decision || resolveShim(target, shimMode), verbose, newStamp(), legacy);
+      return migrateDryRun(target, legacyRemovalPlan(target), { needed: !noEntry, reason: noEntry ? 'forced-off' : 'entry' }, verbose, newStamp(), legacy);
     }
     const agentsMd = join(target, 'AGENTS.md');
-    log('预演（--dry-run，不写盘）：未发现旧版全套 .agents/ 机制副本，无可移除项；按 init 处理。');
-    const shimDecision = decision || resolveShim(target, shimMode);
-    log(`  将会：${shimDecision.needed ? '写 shim（.agents/scripts/nao-fleet.sh）' : '不写 shim'}（依据：${shimDecision.reason}）`);
-    log('  将会：写 .agents/.nao-version（本机已安装机制包版本）');
+    log('预演（--dry-run，不写盘）：未发现旧版 .agents/ 机制文件（无可移除项），按 init 处理。');
+    installEntry(target, { noEntry, dryRun: true });
     log(`  将会：${existsSync(agentsMd) ? '保留既有 AGENTS.md（不覆盖）' : '生成 AGENTS.md（模板）'}`);
     if (!hasNaoPackageDeclared(target)) warn(`（预演）未在 .pi/settings.json 发现 npm:${PKG.name} 声明；真跑时会提示先 pi install。`);
     log('预演完成：盘面未改动。');
@@ -370,20 +395,19 @@ function init(target, force, verbose, shimMode = 'shim', decision = null, dryRun
   }
   if (legacy.length) {
     if (!force) {
-      warn('检测到旧版全套 .agents/ 安装（机制副本）：');
+      warn('检测到旧版 .agents/ 机制文件（入口/版本戳/机制副本）：');
       for (const p of legacy) warn(`  - ${p}`);
-      warn('请先运行 `nao-skill migrate`（备份到 .agents/.nao-obsolete/ + 就位 shim），勿直接 init。');
+      warn('请先运行 `nao-skill migrate`（删除旧入口 + 建 .pi/nao-fleet.sh），勿直接 init。');
       process.exit(1);
     }
-    // F2：--force 不得绕过迁移守卫（否则 shim 覆盖 + 旧副本残留 = 混装，违 BR5/AC1 双注册）
-    log('init --force 检测到旧版 .agents/：改走 migrate（备份 + 精准移除 + shim），避免混装。');
-    return migrate(target, true, verbose, shimMode === 'no-shim' ? 'no-shim' : 'shim');
+    // F2：--force 不得绕过迁移守卫（否则旧副本残留 = 混装）
+    log('init --force 检测到旧版 .agents/：改走 migrate（精准移除 + 入口铺设），避免混装。');
+    return migrate(target, true, verbose, noEntry ? 'no-shim' : 'entry');
   }
-  applyShim(target, decision || resolveShim(target, shimMode), verbose);
-  writeVersion(target);
   if (!hasNaoPackageDeclared(target)) {
     warn(`未在 .pi/settings.json 发现 npm:${PKG.name} 声明；请先执行 pi install --local npm:${PKG.name}@<pin>。`);
   }
+  installEntry(target, { noEntry });
 
   const agentsMd = join(target, 'AGENTS.md');
   if (!existsSync(agentsMd)) {
@@ -396,9 +420,10 @@ function init(target, force, verbose, shimMode = 'shim', decision = null, dryRun
   }
 
   log('');
-  log('✔ 初始化完成（项目内仅 shim，机制在 .pi/npm 包内）。下一步：');
-  log('  bash .agents/scripts/nao-fleet.sh check     # 体检');
-  log('  bash .agents/scripts/nao-fleet.sh ensure pm arch-designer uiux-designer rd-fe rd-be qa rd-infra');
+  log('✔ 初始化完成（项目内仅 .pi/nao-fleet.sh 入口，机制在 .pi/npm 包内）。下一步：');
+  log('  ./.pi/nao-fleet.sh check     # 体检');
+  log('  ./.pi/nao-fleet.sh status    # 在线状态');
+  log('  ./.pi/nao-fleet.sh ensure pm arch-designer uiux-designer rd-fe rd-be qa rd-infra');
 }
 
 // ---------------------------------------------------------------------------
@@ -415,10 +440,10 @@ function legacyRemovalPlan(target) {
   for (const d of LEGACY_TOP_DIRS) rels.push(`.agents/${d}`);
   for (const f of LEGACY_TOP_FILES) rels.push(`.agents/${f}`);
   for (const f of LEGACY_SCRIPT_FILES) rels.push(`.agents/scripts/${f}`);
+  for (const f of LEGACY_ENTRY_FILES) rels.push(f);
   for (const e of LEGACY_SKILL_ENTRIES) rels.push(`.agents/skills/${e}`);
   rels.push('.agents/skills/checklists');
-  return rels.filter((rel) => existsSync(join(target, rel))
-    && !(rel === '.agents/scripts/nao-fleet.sh' && isShimFile(join(target, rel))));
+  return [...new Set(rels)].filter((rel) => existsSync(join(target, rel)));
 }
 
 function backupAndRemove(target, rel, stamp, verbose) {
@@ -434,10 +459,22 @@ function backupAndRemove(target, rel, stamp, verbose) {
 }
 
 // 共享目录精准删除：只删已知 nao 资产（保留项目其它 skill / 脚本）
+// T609：旧入口/版本戳**直接删**（不做 .nao-obsolete 备份，否则迁移后下游仍留机制文件面）
 function migrateLegacy(target, stamp, verbose) {
   const removed = [];
+  let backedUp = false;
   for (const rel of legacyRemovalPlan(target)) {
-    if (backupAndRemove(target, rel, stamp, verbose)) removed.push(rel);
+    if (LEGACY_ENTRY_FILES.includes(rel)) {
+      rmSync(join(target, rel), { recursive: statIsDir(join(target, rel)), force: true });
+      if (verbose) log(`  backup+remove ${rel} → （旧入口/版本戳，直接删除）`);
+      removed.push(rel);
+      continue;
+    }
+    if (backupAndRemove(target, rel, stamp, verbose)) { removed.push(rel); backedUp = true; }
+  }
+  // BR6/AC15：备份目录本地忽略（不改 tracked .gitignore），迁移后 git status 不因备份而脏
+  if (backedUp && existsSync(join(target, '.agents', '.nao-obsolete'))) {
+    ensureExcludeLine(target, '.agents/.nao-obsolete/');
   }
   return removed;
 }
@@ -562,9 +599,8 @@ function stripLockDuplicate(target, stamp, verbose) {
 function migrateDryRun(target, plan, decision, verbose, stamp, legacy) {
   const lockPlan = planLockStrip(target);
   if (!legacy.length) {
-    log('预演（--dry-run，不写盘）：未发现旧版全套 .agents/ 机制副本，无可移除项；按 init 处理。');
-    log(`  将会：${decision.needed ? '写 shim（.agents/scripts/nao-fleet.sh）' : '不写 shim'}（依据：${decision.reason}）`);
-    log('  将会：写 .agents/.nao-version（本机已安装机制包版本）');
+    log('预演（--dry-run，不写盘）：未发现旧版 .agents/ 机制文件（无可移除项），按 init 处理。');
+    installEntry(target, { noEntry: decision.reason === 'forced-off', dryRun: true });
     log(`  将会：${existsSync(join(target, 'AGENTS.md')) ? '保留既有 AGENTS.md（不覆盖）' : '生成 AGENTS.md（模板）'}`);
     if (!hasNaoPackageDeclared(target)) warn(`（预演）未在 .pi/settings.json 发现 npm:${PKG.name} 声明；真跑时会提示先 pi install。`);
     log('预演完成：盘面未改动。');
@@ -572,35 +608,36 @@ function migrateDryRun(target, plan, decision, verbose, stamp, legacy) {
   }
   log(`预演（--dry-run，不写盘）：发现 ${legacy.length} 处旧版 nao 资产。`);
   log(`  将备份到 .agents/.nao-obsolete/${stamp}/ 后移除：`);
-  for (const rel of plan) log(`  remove ${rel}（备份 .agents/.nao-obsolete/${stamp}/）`);
+  for (const rel of plan) {
+    if (LEGACY_ENTRY_FILES.includes(rel)) log(`  remove ${rel}（旧入口/版本戳，直接删除）`);
+    else log(`  remove ${rel}（备份 .agents/.nao-obsolete/${stamp}/）`);
+  }
   if (lockPlan.action === 'ok') {
     log(`  将移除 skills-lock.json 的重复 frontend-design 条目（文本级，其余字节不变；备份 .agents/.nao-obsolete/${stamp}/）`);
   } else if (lockPlan.action === 'failed') {
     log(`  skills-lock.json 去重会失败（${lockPlan.reason === 'dup' ? '存在重复' : '未能安全去重'}）⇒ 真跑只 warn、不改写`);
   }
-  log(`  将${decision.needed ? '安装 shim（.agents/scripts/nao-fleet.sh）' : '跳过 shim'}（依据：${decision.reason}）`);
-  log('  将写 .agents/.nao-version（本机已安装机制包版本）');
+  installEntry(target, { noEntry: decision.reason === 'forced-off', dryRun: true });
   log(`预演完成：将移除 ${plan.length} 项（盘面未改动）。`);
 }
 
 function migrate(target, force, verbose, shimMode = 'auto', dryRun = false) {
   const legacy = detectLegacyAssets(target);
   const stamp = newStamp();
-  // F4 判定式必须在备份/移除之前采样（B 需排除待移除旧资产）
-  const decision = resolveShim(target, shimMode);
+  // 入口开关：--no-shim/--no-entry ⇒ forced-off；其余一律铺入口
+  const decision = { needed: shimMode !== 'no-shim', reason: shimMode === 'no-shim' ? 'forced-off' : 'entry' };
   if (dryRun) return migrateDryRun(target, legacyRemovalPlan(target), decision, verbose, stamp, legacy);
   // B2：去重置于早退判断之前 —— 无 legacy 资产（走 init 路径）时同样生效
   stripLockDuplicate(target, stamp, verbose);
   if (!legacy.length) {
-    log('未发现旧版全套 .agents/ 机制副本；按 init 处理。');
+    log('未发现旧版 .agents/ 机制文件（无可移除项）；按 init 处理。');
     return init(target, force, verbose, shimMode, decision);
   }
-  log(`迁移：发现 ${legacy.length} 处旧版 nao 资产，备份到 .agents/.nao-obsolete/${stamp}/ 后移除。`);
+  log(`迁移：发现 ${legacy.length} 处旧版 nao 资产，移除（机制资产备份到 .agents/.nao-obsolete/${stamp}/）。`);
   const removed = migrateLegacy(target, stamp, verbose);
-  applyShim(target, decision, verbose);
-  writeVersion(target);
-  log(`✔ 迁移完成：移除 ${removed.length} 项已知 nao 资产（备份在 .agents/.nao-obsolete/${stamp}/）。`);
-  if (decision.needed) log('  旧命令照跑：bash .agents/scripts/nao-fleet.sh check / ensure ...');
+  installEntry(target, { noEntry: shimMode === 'no-shim' });
+  log(`✔ 迁移完成：移除 ${removed.length} 项旧资产（旧入口/版本戳直接删除；机制副本如存在已备份在 .agents/.nao-obsolete/${stamp}/）。`);
+  if (decision.needed) log('  新入口照跑：./.pi/nao-fleet.sh check / ensure ...');
 }
 
 // ---------------------------------------------------------------------------
@@ -623,8 +660,8 @@ function help() {
   console.log(`nao-fleet v${PKG.version} — nao 多角色 AI 开发舰队（pi 原生分发）
 
 用法（命令主名 nao-fleet；\`nao-skill\` 是兼容别名，一个版本后弃用，两者等价）:
-  nao-fleet init [dir] [-v] [--dry-run] [--shim|--no-shim]     干净项目：写 shim + AGENTS.md（默认写）
-  nao-fleet migrate [dir] [-v] [--dry-run] [--shim|--no-shim]  迁移旧版全套 .agents/：备份 .nao-obsolete/ + 移除 + shim
+  nao-fleet init [dir] [-v] [--dry-run] [--entry|--no-entry]     干净项目：建 .pi/nao-fleet.sh 入口 + AGENTS.md
+  nao-fleet migrate [dir] [-v] [--dry-run] [--entry|--no-entry]  迁移旧布局：删 .agents/scripts/nao-fleet.sh + .nao-version 并建入口
   nao-fleet exec <参数...>            转发给包内 nao-fleet.sh（CI/脚本用；NAO_FLEET=包根，NAO_SKILLS 兼容）
   nao-fleet plugins list              列出已知 pi 插件与安装状态
   nao-fleet plugins install <名...>   安装指定插件（intercom/ask-me/subagents/web-access/codegraph）
@@ -633,21 +670,20 @@ function help() {
   nao-fleet --help                    显示本帮助
 
 预演（--dry-run，仅 init/migrate）:
-  只打印将备份/移除的清单与目标（含 shim、版本标记、AGENTS.md 动作），**盘面零写入**
-  （不建 .nao-obsolete、不删、不写 settings/版本文件）。去掉 --dry-run 才真跑。
+  只打印将移除/备份的清单与入口动作，**盘面零写入**。去掉 --dry-run 才真跑。
   与 --force 互斥（exit 2）；未知/不支持的组合一律 exit 2。
 
-shim 判定式（migrate 默认；init 默认装）:
-  needsShim = A ∨ A′ ∨ B（Node 扫描，跳过 >1MiB 与二进制，排除 .git/.pi/node_modules/.nao-obsolete）
-    A  旧版真脚本存在 · A′ 已存在 shim · B 全仓有 nao-fleet|nao-skill|NAO_SKILLS 引用（排除待移除旧资产）
-  判定为纯文档迁移时不写 shim，并打印显式告知；用 --shim / --no-shim 覆盖（互斥 → exit 2）
+入口（T609）:
+  默认在 .pi/nao-fleet.sh 铺软链 → .pi/npm/node_modules/<包>/bin/shim/nao-fleet.sh
+  （软链被拒 ⇒ 回落 exec 包装；路径不含版本 ⇒ 升级后自动指新版）。
+  --no-entry（旧名 --no-shim）跳过入口；--entry（旧名 --shim）强制铺入口。
 
 兼容（旧流程，建议迁移到 init/migrate）:
   nao-fleet install [dir] [--force]   复制全套 .agents/ 到项目（--plugins 顺带装插件）
   nao-fleet update [dir]              源优先覆盖升级旧版全套安装
 
-安装后: bash .agents/scripts/nao-fleet.sh check / ensure pm arch-designer uiux-designer rd-fe rd-be qa rd-infra
-说明: 新形态项目内只有 shim；机制单一事实来源在 npm 包内（pi install --local 物化到 .pi/npm）。
+安装后: ./.pi/nao-fleet.sh check / ensure pm arch-designer uiux-designer rd-fe rd-be qa rd-infra
+说明: 新形态项目内只有 .pi/nao-fleet.sh 入口；机制单一事实来源在 npm 包内（pi install --local 物化到 .pi/npm）。
 `);
 }
 
@@ -673,8 +709,8 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--force' || rest[i] === '-f') force = true;
     else if (rest[i] === '--verbose' || rest[i] === '-v') verbose = true;
-    else if (rest[i] === '--shim') wantShim = true;
-    else if (rest[i] === '--no-shim') wantNoShim = true;
+    else if (rest[i] === '--shim' || rest[i] === '--entry') wantShim = true;
+    else if (rest[i] === '--no-shim' || rest[i] === '--no-entry') wantNoShim = true;
     else if (rest[i] === '--dry-run') dryRun = true;
     else if (rest[i] === '--target') target = resolve(rest[++i]);
     else if (!rest[i].startsWith('-')) target = resolve(rest[i]);
@@ -692,7 +728,7 @@ if (cmd === '--version' || cmd === '-v' || cmd === 'version') {
     warn(`目标目录无效: ${target}`);
     process.exit(2);
   }
-  const shimMode = wantShim ? 'shim' : wantNoShim ? 'no-shim' : (cmd === 'init' ? 'shim' : 'auto');
+  const shimMode = wantShim ? 'entry' : wantNoShim ? 'no-shim' : (cmd === 'init' ? 'entry' : 'auto');
   if (cmd === 'init') init(target, force, verbose, shimMode, null, dryRun);
   else migrate(target, force, verbose, shimMode, dryRun);
 } else if (cmd === 'exec') {

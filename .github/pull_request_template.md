@@ -17,7 +17,7 @@
 
 ## 门禁（全量精确数字）
 
-- `bash .agents/scripts/nao-fleet.sh check` → exit=<n> · roles=<n> · files=<n>
+- `bash .pi/nao-fleet.sh check` → exit=<n> · roles=<n> · files=<n>
 - <其他门禁命令> → exit=<n> · 文件数/例数/红数：<n>/<n>/<n>
 
 ## 调用点清单（G-C · 变更类任务必填）

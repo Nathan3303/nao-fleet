@@ -21,10 +21,10 @@ title: 翻会话记录
 ## 怎么看
 
 ```bash
-.agents/scripts/nao-fleet.sh logs rd-infra            # 摘要：你说了什么、它答了什么、用了哪些工具
-.agents/scripts/nao-fleet.sh logs rd-infra --raw      # 原样全文
-.agents/scripts/nao-fleet.sh logs rd-infra --list     # 只列清单：仓、日期、角色、大小、路径
-.agents/scripts/nao-fleet.sh logs rd-infra --task T12 # 只看某个任务的那一段
+.pi/nao-fleet.sh logs rd-infra            # 摘要：你说了什么、它答了什么、用了哪些工具
+.pi/nao-fleet.sh logs rd-infra --raw      # 原样全文
+.pi/nao-fleet.sh logs rd-infra --list     # 只列清单：仓、日期、角色、大小、路径
+.pi/nao-fleet.sh logs rd-infra --task T12 # 只看某个任务的那一段
 ```
 
 默认只看**当前仓**。要看别的仓，加 `--repo <仓名>`；要看全部，`--repo all`。
@@ -47,9 +47,9 @@ title: 翻会话记录
 ## 想手动清
 
 ```bash
-.agents/scripts/nao-fleet.sh logs --purge              # 清当前仓里该清的
-.agents/scripts/nao-fleet.sh logs --purge --days 1     # 只留最近一天
-.agents/scripts/nao-fleet.sh logs --purge --repo all   # 所有仓一起清
+.pi/nao-fleet.sh logs --purge              # 清当前仓里该清的
+.pi/nao-fleet.sh logs --purge --days 1     # 只留最近一天
+.pi/nao-fleet.sh logs --purge --repo all   # 所有仓一起清
 ```
 
 清完之后再跑一次，它会告诉你「删除 0 条」——同一条不会被删两遍。

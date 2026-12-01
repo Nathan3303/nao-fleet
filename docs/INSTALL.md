@@ -50,7 +50,7 @@ npx nao-fleet plugins install-all         # 装协作插件（多会话派活必
 
 **升级**：把 `.pi/settings.json` 里的 pin 改成新版本，再执行 `pi update --extensions`。机制以包为准，项目里没有需要你手动同步的副本。
 
-**卸载**：删掉 `.pi/settings.json` 里对应条目、`.agents/scripts/nao-fleet.sh` 与 `.pi/npm/` 即可；`AGENTS.md` 里若已被追加过「nao 舰队接入」区块，可整段删除。
+**卸载**：删掉 `.pi/settings.json` 里对应条目、`.pi/nao-fleet.sh` 与 `.pi/npm/` 即可；`AGENTS.md` 里若已被追加过「nao 舰队接入」区块，可整段删除。
 
 ### 装完之后项目里多了什么
 
@@ -60,10 +60,9 @@ npx nao-fleet plugins install-all         # 装协作插件（多会话派活必
 ├── .github/               # PR 模板（PM 建，GitHub Flow 用）
 ├── .pi/
 │   ├── settings.json      # 记录机制包的 pin 版本（进仓库）
-│   └── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
-└── .agents/
-    └── scripts/
-        └── nao-fleet.sh    # 转发入口（shim）：自动定位包内机制并转发
+│   ├── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
+│   └── nao-fleet.sh       # 转发入口（软链/包装）：自动定位包内机制并转发
+└── （可选）.agents/skills/ # 项目自定义技能（迁移保留，机制不铺进来）
 ```
 
 机制本体（角色卡、协作规矩、清单、按需技能、工具）都在 npm 包的 `.agents/` 里——**包里是什么就是什么**，项目里不留副本。若你项目里已有 `AGENTS.md`，`init` 是**合并追加**「nao 舰队接入」区块，不覆盖原文。
@@ -71,7 +70,7 @@ npx nao-fleet plugins install-all         # 装协作插件（多会话派活必
 ### 术语表
 
 - **机制包 / 包根**：npm 包 `nao-fleet` 的安装目录，会话里用环境变量 `NAO_SKILLS` 指向它。凡是文档里出现 `$NAO_SKILLS/.agents/...` 的路径，都相对包根解析。
-- **shim（转发入口）**：项目里那一个 `.agents/scripts/nao-fleet.sh`，不含机制，只负责找到包内的真脚本并转发。
+- **入口（旧称 shim）**：项目里那一个 `.pi/nao-fleet.sh`，不含机制，只负责找到包内的真脚本并转发（软链；Windows 回落为 exec 包装）。
 - **物化**：`pi install` 把 npm 包内容落盘到 `.pi/npm/` 的过程。这一步需要 pi 与网络，是有意为之的显式动作。
 - **派生会话**：由 `ensure` 在 herdr 里新拉起的会话（例如 `ensure --task T1 rd-be`），任务结束即可回收。
 - **回执**：worker 做完任务后必须发回的结构化结果（`[编号] done(lite|full)`），PM 按它验收。
@@ -100,9 +99,9 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 常驻的 7 个角色不用改清单，就能再加一个**按需角色**（Code Review、数据核对之类）：把卡放进你项目仓 `.agents/prompts/<名字>.md`，一条命令拉起。它和常驻角色一样被管起来——分屏托管、`status` 看得到、`close` 收得回——但**不写进 `roles.yaml`，也不算常驻**。
 
 ```bash
-.agents/scripts/nao-fleet.sh ensure --card .agents/prompts/code-reviewer.md --task T537   # 拉起一次性 Code Review 会话
-.agents/scripts/nao-fleet.sh status                                                      # 派生节里能看到 code-reviewer-T537
-.agents/scripts/nao-fleet.sh close  --task T537 code-reviewer                             # 用完直接回收
+.pi/nao-fleet.sh ensure --card .agents/prompts/code-reviewer.md --task T537   # 拉起一次性 Code Review 会话
+.pi/nao-fleet.sh status                                                      # 派生节里能看到 code-reviewer-T537
+.pi/nao-fleet.sh close  --task T537 code-reviewer                             # 用完直接回收
 ```
 
 对卡的要求：
@@ -153,11 +152,11 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
   - 近 1 小时有写入的记录一律跳过（可能仍在跑）；清理失败只 warn，不改 rc
 - **查看**：
   ```bash
-  bash .agents/scripts/nao-fleet.sh logs rd-infra            # turn 摘要（user 首行 + assistant 首行 + 工具名）
-  bash .agents/scripts/nao-fleet.sh logs rd-infra --raw      # 原样
-  bash .agents/scripts/nao-fleet.sh logs rd-infra --list     # 仓 / 日期 / 角色 / 大小 / 路径
-  bash .agents/scripts/nao-fleet.sh logs --purge             # 按分级清理（默认只清当前仓）
-  bash .agents/scripts/nao-fleet.sh logs --purge --repo all --days 3   # 跨仓 + 一次性统一保质期
+  bash .pi/nao-fleet.sh logs rd-infra            # turn 摘要（user 首行 + assistant 首行 + 工具名）
+  bash .pi/nao-fleet.sh logs rd-infra --raw      # 原样
+  bash .pi/nao-fleet.sh logs rd-infra --list     # 仓 / 日期 / 角色 / 大小 / 路径
+  bash .pi/nao-fleet.sh logs --purge             # 按分级清理（默认只清当前仓）
+  bash .pi/nao-fleet.sh logs --purge --repo all --days 3   # 跨仓 + 一次性统一保质期
   ```
   默认作用域 = **当前仓**（`git rev-parse --show-toplevel` → 仓基键）；`--repo <仓名>` 看/清指定仓，`--repo all` 看/清全部。无记录 ⇒ `rc=0` + 一行提示（不是错误）。
 - **不做长期归档**：Pi session 会被 compaction 截断、单条可达数 MB 且 90% 是 thinking/工具输出。真档案 = `docs/reports/` + intercom 回执 + `docs/tasks-state.md`（原队列工具 `nao-queue` 与 `docs/queue.jsonl` 已随编排器于 2026-11-26 下线，台账回到手写）。
@@ -198,7 +197,7 @@ repos:
 `herdr` 是**默认终端形态**（TUI）。`NAO_TERMINAL` 可显式赋 `herdr`（未设/空串也是 herdr）或 `app`（桌面版，见下节）；给**其他任何值**（包括已移除的 `tmux`）⇒ `rc=2` + 恰一行 stderr 指路。
 
 ```bash
-NAO_TERMINAL=herdr .agents/scripts/nao-fleet.sh status
+NAO_TERMINAL=herdr .pi/nao-fleet.sh status
 ```
 
 **前提链（缺一环就起不来，按顺序做）**：
@@ -262,10 +261,10 @@ v0.34 起 `close <role>` 把 `live+done` 判为**可回收**（`kill` → `rm` +
 ## 老项目迁移（曾在项目里铺开整套 `.agents/`）
 
 ```bash
-npx nao-fleet migrate   # 旧文件备份到 .agents/.nao-obsolete/，再按需写入转发入口
+npx nao-fleet migrate   # 删 .agents/scripts/nao-fleet.sh + .agents/.nao-version，建 .pi/nao-fleet.sh
 ```
 
-迁移默认按**判定式**决定是否写 shim：仓里还有旧的 `nao-fleet.sh`、或已存在 shim、或全仓有 `nao-fleet` / `nao-skill` / `NAO_SKILLS` 引用，就写；**无脚本、无引用的纯文档仓会被判定跳过**，并打印一行告知。要改变判定结果，显式加 `--shim`（强制写）或 `--no-shim`（强制不写），两者不能同时给（`exit 2`）。
+迁移会：① 把旧版机制副本（`.agents/{prompts,common,checklists,templates}`、`roles.yaml` 等）备份到 `.agents/.nao-obsolete/<时间戳>/` 后移除；② **直接删除**旧入口 `.agents/scripts/nao-fleet.sh` 与版本戳 `.agents/.nao-version`（可由旧版 `init` 重新生成，见回滚）；③ 铺设 `.pi/nao-fleet.sh` 入口；④ **保留** `.agents/skills/`（项目自定义技能）。入口默认铺；`--no-entry`（旧名 `--no-shim`）跳过，`--entry`（旧名 `--shim`）强制。操作前先预演：`npx nao-fleet migrate --dry-run`（`init --dry-run` 同口径）—— 只打印将移除/备份的清单与入口动作，**盘面零写入**；与 `--force` 互斥（`exit 2`）。
 
 **已知边界（按目录名判定）**：迁移把 `.agents/{prompts,common,checklists,templates}` 按**目录名**视为旧版 nao 资产 —— 项目自有的同名目录也会被备份后移除（备份在 `.agents/.nao-obsolete/`，可回滚）。操作前先预演：`npx nao-fleet migrate --dry-run`（`init --dry-run` 同口径）—— 只打印将备份/移除的清单与目标，**盘面零写入**；与 `--force` 互斥（`exit 2`）。去掉 `--dry-run` 才真跑，预演清单与真跑动作逐项一致。
 

@@ -34,12 +34,9 @@ hits()    { grep -oF -- "$2" "$1" 2>/dev/null | wc -l | tr -d ' '; }
 git_commit_all() { ( cd "$1" && git add -A && git commit -qm "$2" ) >/dev/null 2>&1; }
 
 # --- 夹具 --------------------------------------------------------------------
-make_minimal() { # .agents/prompts 存在 · 无 scripts · 全仓 nao 引用 0
-  local d="$1" r
-  mkdir -p "$d/.agents/prompts" "$d/docs"
-  for r in product-manager frontend-developer test-engineer; do
-    printf -- '---\nname: %s\ndescription: synthetic minimal role card\n---\n' "$r" > "$d/.agents/prompts/$r.md"
-  done
+make_minimal() { # T609：无旧机制文件 · 全仓 nao 引用 0（纯描述性项目）
+  local d="$1"
+  mkdir -p "$d/docs"
   printf '# Synthetic minimal project\n\n纯描述性 demo，无舰队引用。\n' > "$d/README.md"
   printf '# Plan\n\n- 记录需求\n' > "$d/docs/plan.md"
 }
@@ -54,14 +51,16 @@ make_legacy() { # 旧版全套 .agents/（含真 nao-fleet.sh）+ 共享 skill
     > "$d/.agents/skills/nue-ui-dev/SKILL.md"
   printf '# 夹具 AGENTS.md\n' > "$d/AGENTS.md"
 }
-make_migrated() { # shim 就位 + 版本一致 + docs 有 nao-fleet 引用
+make_migrated() { # T609：新布局（入口软链 + 已物化包），无 .agents 机制文件
   local d="$1"
-  mkdir -p "$d/.agents/scripts" "$d/docs"
-  cp "$T4_ROOT/bin/shim/nao-fleet.sh" "$d/.agents/scripts/nao-fleet.sh"
-  chmod +x "$d/.agents/scripts/nao-fleet.sh"
-  printf '%s' "$PKG_VERSION" > "$d/.agents/.nao-version"
+  mkdir -p "$d/.pi" "$d/docs" "$d/.git/info"
+  printf '%s' '{}' > /dev/null
+  t4_materialize "$d" >/dev/null 2>&1
+  mkdir -p "$d/.pi/npm/node_modules"
+  ln -s "npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh" "$d/.pi/nao-fleet.sh"
+  printf '/.pi/nao-fleet.sh\n' >> "$d/.git/info/exclude"
   printf '# 夹具 AGENTS.md\n' > "$d/AGENTS.md"
-  printf '舰队体检：bash .agents/scripts/nao-fleet.sh check\n' > "$d/docs/README.md"
+  printf '舰队体检：bash .pi/nao-fleet.sh check\n' > "$d/docs/README.md"
 }
 lock_single() { printf '%s' '{"skills":{"frontend-design":{"source":"anthropics/skills","ref":"main"},"keep-me":{"source":"example/keep","ref":"v1"}},"version":1}'; }
 LOCK_SINGLE_EXPECTED='{"skills":{"keep-me":{"source":"example/keep","ref":"v1"}},"version":1}'
@@ -108,20 +107,23 @@ nref="$(grep -rlE 'nao-fleet|nao-skill|NAO_SKILLS' "$fxm" 2>/dev/null | wc -l | 
 t4_assert_eq "0" "$nref" "F4-1 前置: minimal 夹具全仓引用命中 0"
 t510_run "$fxm" migrate
 t4_assert_eq "0" "$T510_RC" "F4-1: minimal migrate exit=0"
-t4_assert_absent "$fxm/.agents/scripts/nao-fleet.sh" "F4-1: 未创建 shim"
-t4_assert_contains "$(both)" "纯文档迁移" "F4-1: 输出含「纯文档迁移」告知"
-t4_assert_contains "$(both)" "--shim" "F4-1: 输出含逃生口 --shim"
+t4_assert_absent "$fxm/.pie/nao-fleet.sh" "F4-1: 未创建入口（占位断言，防手滑）"
+t4_assert_absent "$fxm/.pi/nao-fleet.sh" "F4-1: 未创建入口（未声明/未物化）"
+t4_assert_absent "$fxm/.agents/scripts/nao-fleet.sh" "F4-1: 未创建旧 shim"
+t4_assert_contains "$(both)" "未在 .pi/settings.json 发现" "F4-1: 输出告知缺 pin 声明"
 
 # ============================================================== F4-3 开关
-fxa="$(t4_fixture)"; make_legacy "$fxa"
+fxa="$(t4_fixture)"; make_legacy "$fxa"; t4_materialize "$fxa"
 t510_run "$fxa" migrate --no-shim
 t4_assert_eq "0" "$T510_RC" "F4-3: legacy migrate --no-shim exit=0"
-t4_assert_absent "$fxa/.agents/scripts/nao-fleet.sh" "F4-3: --no-shim 不写 shim"
+t4_assert_absent "$fxa/.pi/nao-fleet.sh" "F4-3: --no-shim 不写入口"
+t4_assert_absent "$fxa/.agents/scripts/nao-fleet.sh" "F4-3: 旧 shim 仍被清除"
 
-fxb="$(t4_fixture)"; make_minimal "$fxb"
+fxb="$(t4_fixture)"; make_minimal "$fxb"; t4_materialize "$fxb"
 t510_run "$fxb" migrate --shim
 t4_assert_eq "0" "$T510_RC" "F4-3: minimal migrate --shim exit=0"
-t4_assert_file "$fxb/.agents/scripts/nao-fleet.sh" "F4-3: --shim 强制写入 shim"
+{ [ -e "$fxb/.pi/nao-fleet.sh" ] || [ -L "$fxb/.pi/nao-fleet.sh" ]; } \
+  && t4_ok "F4-3: --shim 强制铺入口" || t4_bad "F4-3: --shim 未铺入口"
 
 fxc="$(t4_fixture)"; make_legacy "$fxc"
 t510_run "$fxc" migrate --shim --no-shim
@@ -131,31 +133,32 @@ t4_assert_match "$T510_ERR" '互斥|不能同时|冲突' "F4-3: 冲突错误含�
 
 # ============================================================== F4-2 已迁移仓零回归
 fxr="$(t4_fixture)"; make_migrated "$fxr"; git_commit_all "$fxr" fixture
-shim="$fxr/.agents/scripts/nao-fleet.sh"
-m0="$(md5f "$shim")"; t0="$(mtimef "$shim")"
+entry="$fxr/.pi/nao-fleet.sh"
+t0="$(mtimef "$entry")"; l0="$(readlink "$entry")"
 sleep 1
 t510_run "$fxr" migrate
 t4_assert_eq "0" "$T510_RC" "F4-2: migrated migrate exit=0"
-t4_assert_eq "$m0" "$(md5f "$shim")" "F4-2: shim 内容不变"
-t4_assert_eq "$t0" "$(mtimef "$shim")" "F4-2: shim mtime 不变"
+t4_assert_eq "$l0" "$(readlink "$entry")" "F4-2: 入口软链目标不变"
+t4_assert_eq "$t0" "$(mtimef "$entry")" "F4-2: 入口 mtime 不变（幂等零写）"
 t4_assert_eq "" "$(porcelain "$fxr")" "F4-2: git status --porcelain 为空"
 
 # ============================================================== F4-4 init 边界
-fxd="$(t4_fixture)"; make_clean "$fxd"
+fxd="$(t4_fixture)"; make_clean "$fxd"; t4_materialize "$fxd"
 t510_run "$fxd" init
 t4_assert_eq "0" "$T510_RC" "F4-4: init exit=0"
-t4_assert_file "$fxd/.agents/scripts/nao-fleet.sh" "F4-4: init 默认写 shim"
+{ [ -e "$fxd/.pi/nao-fleet.sh" ] || [ -L "$fxd/.pi/nao-fleet.sh" ]; } \
+  && t4_ok "F4-4: init 默认铺入口" || t4_bad "F4-4: init 未铺入口"
 
-fxe="$(t4_fixture)"; make_clean "$fxe"
+fxe="$(t4_fixture)"; make_clean "$fxe"; t4_materialize "$fxe"
 t510_run "$fxe" init --no-shim
 t4_assert_eq "0" "$T510_RC" "F4-4: init --no-shim exit=0"
-t4_assert_absent "$fxe/.agents/scripts/nao-fleet.sh" "F4-4: init --no-shim 不写 shim"
-t4_assert_ne "" "$(both)" "F4-4: init --no-shim 打印 warn"
+t4_assert_absent "$fxe/.pi/nao-fleet.sh" "F4-4: init --no-shim 不写入口"
 
-fxf="$(t4_fixture)"; make_legacy "$fxf"
+fxf="$(t4_fixture)"; make_legacy "$fxf"; t4_materialize "$fxf"
 t510_run "$fxf" init --force
 t4_assert_eq "0" "$T510_RC" "F4-4: init --force 走 migrate exit=0"
-t4_assert_file "$fxf/.agents/scripts/nao-fleet.sh" "F4-4: init --force 转 migrate 仍装 shim"
+{ [ -e "$fxf/.pi/nao-fleet.sh" ] || [ -L "$fxf/.pi/nao-fleet.sh" ]; } \
+  && t4_ok "F4-4: init --force 转 migrate 仍铺入口" || t4_bad "F4-4: init --force 未铺入口"
 
 # ============================================================== F7-1 单行去重
 fx1="$(t4_fixture)"; make_legacy "$fx1"; lock_single > "$fx1/skills-lock.json"

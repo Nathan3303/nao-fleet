@@ -13,6 +13,7 @@
 | T580 | `docs/T580-kickoff-card/` | 开工确认卡表格化 + 台账按批次分割（模板 + `check` 最小断言） | [#238](https://github.com/Nathan3303/nao-fleet/issues/238) |
 | T605 | `docs/T605-help-tiered/` | 帮助分级：顶层只列一级命令 + `&lt;命令&gt; -h` 各成篇 | [#307](https://github.com/Nathan3303/nao-fleet/issues/307) |
 | T606 | `docs/T606-assertion-witness/` | 判据类用例须带「位置/形态」正控（qa.md 第 5 项 + rd-infra 指针） | [#309](https://github.com/Nathan3303/nao-fleet/issues/309) |
+| T609 | `docs/T609-pi-entry/` | 入口迁移：`.pi/nao-fleet.sh`（链入包）+ 下游仓去机制文件 | [#313](https://github.com/Nathan3303/nao-fleet/issues/313) |
 | T604 | `docs/T604-rule-carriers/` | 规则载体三分类（常驻 / 闸 / 清单）+ 触发式指针 + 载体覆盖率机判 | [#286](https://github.com/Nathan3303/nao-fleet/issues/286) |
 | T603 | `docs/T603-env-predicate/` | 环境判据分层（前提缺失⇒SKIP）+ app 形态后端身份随进程（派发第二跳不再 exit 3） | [#301](https://github.com/Nathan3303/nao-fleet/issues/301) |
 | T587 | `docs/T587-home-banner/` | 首页 Hero 下纯装饰动画（动画 WebP + 静态降级） | [#249](https://github.com/Nathan3303/nao-fleet/issues/249) |

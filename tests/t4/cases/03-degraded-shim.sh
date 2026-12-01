@@ -24,6 +24,9 @@ assert_degraded() { # <label> 依据当前 T4_RC/T4_OUT/T4_ERR
 fx="$(t4_fixture)"
 t4_materialize "$fx"
 t4_run_init "$fx" >/dev/null 2>&1
+# T609：本用例统一用**包装形态**（BR2 合法入口之一）—— 目标缺失时包装给出单行 DEGRADED（AC10），
+#   软链形态在目标被删后由内核直接 ENOENT（无法自定义文案），故降级/防重入面用包装入口演练。
+( cd "$fx" && NAO_ENTRY_SYMLINK=off node "$(t4_pkg_bin "$fx")" init ) >/dev/null 2>&1
 t4_require_shim "$fx"
 
 # --- 3a 未物化（隔离空 HOME，排除 ~/.pi/agent/npm 兜底） ---------------------

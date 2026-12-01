@@ -242,8 +242,8 @@ home:
       body: 插件负责多会话派活；体检 exit 0 就能拉动 7 个常驻会话。
       code:
         - npx nao-fleet plugins install-all
-        - .agents/scripts/nao-fleet.sh check
-        - .agents/scripts/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux
+        - .pi/nao-fleet.sh check
+        - .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux
   faqKicker: 常见问题
   faqTitle: 装之前你大概会问这几句
   faq:

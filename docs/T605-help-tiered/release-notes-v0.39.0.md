@@ -1,6 +1,7 @@
 # v0.39.0 — 每个命令终于有一篇属于自己的帮助
 
-> 状态：**待核验**（发布后按唯一判据回填：`dist-tags.latest = 0.39.0` + `dist.integrity` 与本地 `npm pack` tarball 逐字节一致）
+> 状态：**已核验**（2026-12-01 · `dist-tags.latest = 0.39.0` · `dist.integrity` 与本地 `git archive v0.39.0` + `npm pack` **逐字节一致**：
+> `sha512-Lji+4uKN9bvi0HSxx98qdXiaSK7aVAPU5L9SrIdFvQ6NjFPhOoyh/ebwb0KOF0siYeYDxmu8tnwYkhjgYBKSTw==` · 319,976 B / 79 文件）
 
 日期：2026-12-01 · 归属任务：**T605**（本版另含 T606 文档批）· 类型：**MINOR（人读输出新增能力）**
 

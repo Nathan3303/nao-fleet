@@ -90,7 +90,7 @@ title: 常见问题
 <summary>怎么卸载？</summary>
 
 1. 打开 .pi/settings.json，把关于 nao 的那一条删掉。
-2. 删掉 .agents/scripts/nao-fleet.sh 这个转发脚本。
+2. 删掉 .pi/nao-fleet.sh 这个转发脚本。
 3. 把 AGENTS.md 里跟 nao 有关的段落清掉（不清也不影响使用）。
 
 源码一行都不会被改。

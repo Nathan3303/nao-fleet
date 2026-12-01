@@ -60,7 +60,7 @@ t4_require_shim "$fx"
 # --- 旧入口仍可用 -----------------------------------------------------------
 t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED
 t4_info "迁移后 check rc=$T4_RC · out=$(printf '%s' "$T4_OUT" | head -1)"
-t4_assert_eq "0" "$T4_RC" "迁移后 .agents/scripts/nao-fleet.sh check exit=0（旧路径可用）"
+t4_assert_eq "0" "$T4_RC" "迁移后 .pi/nao-fleet.sh check exit=0（新入口可用）"
 
 # --- 迁移提示仅一次 ---------------------------------------------------------
 t4_assert_match "$run1" '(迁移|migrat|nao-obsolete)' "第一次迁移输出含迁移提示"

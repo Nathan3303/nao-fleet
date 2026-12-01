@@ -82,8 +82,8 @@ pi --version && node -v && git --version && herdr --version
 
 ```bash
 cd 你的项目
-.agents/scripts/nao-fleet.sh check                                    # 体检：exit 0 就能开工（有提示行时加 -v 看明细）
-.agents/scripts/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
+.pi/nao-fleet.sh check                                    # 体检：exit 0 就能开工（有提示行时加 -v 看明细）
+.pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
@@ -126,7 +126,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 
 ## 常见问题
 
-**会改我的代码库吗？** 只新增三样：项目根 `AGENTS.md`、`.pi/settings.json`、转发入口 `.agents/scripts/nao-fleet.sh`。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库。原有文件不动；已有 `AGENTS.md` 时是合并追加，不覆盖。
+**会改我的代码库吗？** 只新增三样：项目根 `AGENTS.md`、`.pi/settings.json`、转发入口 `.pi/nao-fleet.sh`。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库。原有文件不动；已有 `AGENTS.md` 时是合并追加，不覆盖。
 
 **除了 pi，能配别的编程 Agent 吗？** 不能。机制文件本身是 Markdown，别的工具理论上读得懂。但派活、回执、回收全依赖 pi 和 pi-intercom，其他 Agent 不在支持范围内。
 
@@ -150,17 +150,16 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 ├── .github/               # PR 模板（PM 建，GitHub Flow 用）
 ├── .pi/
 │   ├── settings.json      # 记录机制包锁定的版本（进仓库）
-│   └── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
-└── .agents/
-    └── scripts/
-        └── nao-fleet.sh    # 转发入口：自动定位包内机制并转发
+│   ├── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
+│   └── nao-fleet.sh       # 转发入口（软链）：自动定位包内机制并转发
+└── （可选）.agents/skills/ # 项目自定义技能（舰队机制不铺进你的仓库）
 ```
 
 ## 从旧版升级
 
 **仓名和包名变了。** 2026-11-27 起，仓名从 `nao-skills` 改成 `nao-fleet`。npm 包名同样是 `nao-fleet`，旧包 `@nathan33/nao-skill` 已停用，安装时会看到迁移提示。装法随之改成 `pi install --local npm:nao-fleet`。
 
-**命令没变**。仍然是 `nao-fleet.sh`，下游项目调用的是这个文件名，改名不影响调用方式。
+**命令路径变了**：下游统一用 `.pi/nao-fleet.sh`（旧版 `.agents/scripts/nao-fleet.sh` 已废弃）；文件名仍是 `nao-fleet.sh`，调用方式不变。存量仓跑一次 `npx nao-fleet migrate` 即可。
 
 **安装器命令有两个名字。** 主名 `nao-fleet`（如 `npx nao-fleet init`），兼容别名 `nao-skill`。两者指向同一个文件，旧名一个版本后弃用。
 
@@ -176,7 +175,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 | 输出格式与回执红线 | `$NAO_SKILLS/.agents/common/output-format.md`、`$NAO_SKILLS/.agents/checklists/comm-templates.md` |
 | 角色怎么定义 | `$NAO_SKILLS/.agents/prompts/*.md` |
 | 各角色的红线与交付清单 | `$NAO_SKILLS/.agents/checklists/*.md` |
-| 工具命令 | `bash .agents/scripts/nao-fleet.sh --help` |
+| 工具命令 | `bash .pi/nao-fleet.sh --help` |
 | 项目自己的约定 | 项目根 `AGENTS.md` |
 
 `$NAO_SKILLS` 指机制包的根目录，也就是 npm 包 `nao-fleet` 的安装位置；会话里 fleet 会自动注入这个变量。

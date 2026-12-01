@@ -28,8 +28,8 @@ title: 排错
 ## 有残留会话
 
 ```bash
-.agents/scripts/nao-fleet.sh status              # 谁在线、哪些是残留
-.agents/scripts/nao-fleet.sh close --task T1 rd-be   # 回收某个派生会话
+.pi/nao-fleet.sh status              # 谁在线、哪些是残留
+.pi/nao-fleet.sh close --task T1 rd-be   # 回收某个派生会话
 ```
 
 `status` 会在残留行直接给出可执行的回收命令。目标在别的项目里也能回收——定位不到时它会非 0 退出并打印诊断，不会假装回收成功。

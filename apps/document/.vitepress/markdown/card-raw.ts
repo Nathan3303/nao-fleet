@@ -124,7 +124,7 @@ function renderCardRegion(id: string): string {
   const role = source.roles.find((entry) => entry.id === id)
   if (!role) {
     throw new Error(
-      `[card-raw] 页面里的角色 id 未在 .agents/roles.yaml 声明：${id}（跑 .agents/scripts/nao-fleet.sh check 复核）`,
+      `[card-raw] 页面里的角色 id 未在 .agents/roles.yaml 声明：${id}（跑 .pi/nao-fleet.sh check 复核）`,
     )
   }
 
