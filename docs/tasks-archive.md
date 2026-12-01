@@ -1601,3 +1601,17 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 ## T581 · mechanism-review（机制 Review · 只出报告）
 
 - ✅ **已合并 `4019430`**：机制 Review 报告 18 条发现（P1×3）· 3 批拆解 · 只出报告不动卡。
+
+<a id="T609"></a>
+- 🚀 **随 v0.40.0 发布（2026-12-01）**：下游入口迁到 `.pi/nao-fleet.sh`，本批是本版归属任务。
+## T609 · pi-entry（入口迁移：`.pi/nao-fleet.sh` 链入机制包 + 下游仓去机制文件）
+
+- ✅ **已合并（PR [#314](https://github.com/Nathan3303/nao-fleet/pull/314) · 合并提交 `709de37` · Issue [#313](https://github.com/Nathan3303/nao-fleet/issues/313) · 2026-12-01）**：
+- **问题（根因）**：入口的「我在哪个项目」绑在文件位置上 —— shim 用 `SHIM_DIR/../..` 推项目根（`bin/shim/nao-fleet.sh:31-33`），放到 `.pi/` 就算成父目录（实测 `bash -x`：`PROJ_ROOT=/tmp` ⇒ `DEGRADED` rc=2，包明明在）。于是入口只能复制在项目内，无法指向包内唯一副本 ⇒ 每次包升级都要 `init` 刷新（0.39.0 轮三仓 shim 与包内 `bin/shim` 有 18 行实变），且 `.agents/.nao-version` 与 pin 漂移（`nao-guesthouse` pin `0.24.0` / 文件 `0.22.6`）。
+- **结果**：入口 = `<proj>/.pi/nao-fleet.sh`（软链 → `npm/node_modules/nao-fleet/bin/shim/nao-fleet.sh`；Windows 回落 6 行短包装含缺失守卫）；pi 扩展 `nao-entry.mjs` 工厂期幂等铺设 + `init` 兜底；`migrate` 删旧入口与 `.nao-version` 并保留 `.agents/skills/`；`check` 增入口形态行 + 活文档残留 warn-only。下游仓与机制相关的 tracked 文件只剩 `.pi/settings.json`。
+- **定位改造**：项目根 = 形状候选（`.pi/x` ⇒ 上一级 / `.agents/scripts/x` ⇒ 上两级）+ `git rev-parse --show-toplevel` + `$PWD` 取第一个含 settings 者；包根新增真实路径上溯候选（node `fs.realpathSync`，跨平台）。pin==物化校验、`NAO_SHIM_ENTERED` 防重入、`DEGRADED` 提示全部保留。
+- **机制本体零改动**：唯一例外 = `fleet/lib/term.sh:85` 的 printf 字符串内入口路径（PM 授权单行文案例外，`numstat` = `1 1`）。
+- **PM 抽查退回 3 处真实缺陷**：`init`/`install` 收尾的下一步命令仍指旧路径（照抄必 ENOENT）· `term.sh` 后端冲突提示指旧路径 · `--no-shim`/`shim` 措辞承诺写入已不存在的文件。P3 探头扫描面收窄（排除 `tests`/`T[0-9]*`/`scripts`/归档）避免下游仓永久 warn 噪音。
+- **QA 两轮打回**：D1 PRD 152 行 > 150 上限 ⇒ `check` 多一行结构 warn 打红 `cases/06`/`36`（PM 压至 144 行）；连带两处同源耦合 —— `case 06` 完备性 loose 正则会读 `pin 0.24.0` / `pin 0.40.0`（靠「截至」豁免与包名 `@` 打断，commit `9777b5c`/`be708d2`）。D2 包装「3 行」→ 实测 6 行。D3 子目录少 2 行上下文 ⇒ 裁定 R4 接受。
+- **门禁**：`check` rc=0 · roles=7 · files=75（新增扩展）· `npm test` 52 例 **52 PASS / 0 FAIL**（SKIP=1 环境 · NOTE=18 白名单 · 断言行 3332）· `test:t4:full` 0 FAIL，rc=1 仅 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP · 金丝雀（`nao-todo` 副本）`migrate` 后 `check` rc=0、旧入口与版本戳消失、自定义 skill md5 不变。
+- **下游推进**：先只迁 `nao-todo`（用户裁定金丝雀），验收后再推其余四仓（`nao-guesthouse` · `nue-ui` · `nao-todo-server` · `nao-omarchy-plugins`）。
