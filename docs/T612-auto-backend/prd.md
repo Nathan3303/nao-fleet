@@ -38,7 +38,8 @@
 - T612：`fleet/lib/term.sh` 常驻区 + 新函数 `_term_detect_form`；`term_backend()` 的冲突分支扩为「证据冲突」（不再只认显式 app ∧ `HERDR_ENV=1`）；`check` 的「生效后端」行加自判来源；README / `docs/INSTALL.md` / `nao-fleet.sh` 顶部 env 表同步。
 - T611：`bin/shim/nao-fleet.sh` 的 `entry_probe` —— 排除 `archive`；命中判据由「裸路径」收紧为「命令形态」。
 - T610：`checklists/deliverable-docs.md` §十二 与 `templates/task-docs/kickoff.md.example` 两处文本。
-- 用例：四组合（无证据 / 仅 `HERDR_ENV` / 仅 `HC_*` / 两者并存）+ 显式值负控 + 探针两条负控。
+- **连带同步清单（arch-review §二.5 的 7 项必做，同一 PR 内落）**：`check.sh:85` 默认后端解析改指具名常量 + 「赋值行引用常量」断言 · `cases/06:788` 精确断言 · `cases/28:441` 变异锚点改到常量 · 默认值探针块**两族全清**（`cases/06`/`28`/`44`/`45`）· `fleet/functions.txt` total 与 `cases/06` 三处 260 断言 · 「生效后端」行由 `term.sh` 门面**单点渲染**（`nao-fleet.sh` 摘要 + `check.sh` 详报两处都调它）· `term-app.sh` / `status.sh` 里「unset 即逃逸」的指路文案改「显式 `NAO_TERMINAL=herdr`」+ 继承泄漏逃生行。
+- 用例：四组合（无证据 / 仅 `HERDR_ENV` / 仅 `HC_*` / 两者并存）+ 显式值负控 + 探针两条负控 + 下文 AC12–AC16。
 
 **非范围**
 
@@ -99,13 +100,18 @@
 
 ### 负向闭环
 
-- **AC8**：Given 自判所需证据读取异常（如 `HC_TERMINAL_SOCKET` 指向不可 stat 的路径、env 值怪异），When 任一命令，Then **不阻断**：按「无证据」回落 TUI 继续执行，且不产生额外 stderr（自判不得成为新的失败点）。
+- **AC8**：Given 自判区间内 env 值怪异或证据不可读，When 任一命令，Then 检测函数**恒 `rc=0`、零 stderr、零 fork**（静态闸：函数体无 `command`/`hc`/`herdr` 调用），按「无证据」取值继续执行；失败面一律归前提闸门的既有 `rc=3`（自判不得成为新的失败点）。
 
 ### 设计一致性
 
 - **AC9**（T611）：Given 仓内 `docs/archive/` 有历史文件含旧路径、`AGENTS.md` 有「旧的 … 已移除」叙述句，When `check`，Then **不出现**「活文档残留旧路径」；把命令形态（`bash .agents/scripts/nao-fleet.sh …`）写进 `README.md` 时**必须**出现该 warn（双向证据）。
 - **AC10**（T610）：`deliverable-docs.md` 与 `kickoff.md.example` 均写明「角色链字段须带二级有序列表（每角色一句职责）」并给三段式示例；「角色链」定义句只在 `deliverable-docs.md` 一处（模板仅引用）。
-- **AC11**：`check` rc=0、`roles=7`、`files=` 如实；机制本体除 `term.sh` 外零改动（给 `git diff --numstat` 证据）；`grep -cE '^NAO_TERMINAL='` == 1；来源变量**未被 export**（`env | grep -c NAO_TERMINAL_SRC` == 0 或等价断言）。
+- **AC11**：`check` rc=0、`roles=7`、`files=` 如实；`grep -cE '^NAO_TERMINAL='` == 1；默认字面量只在具名常量一处；来源变量**未被 export**。
+- **AC12（回归护栏）**：Given app 终端里开 herdr TUI pane（`HERDR_ENV=1` 与活 `HC_*` 并存），When 未设形态跑 `check`，Then 判 **TUI**、rc=0，且**输出与 v0.40.0 逐字一致**（不得新增行）。
+- **AC13**：Given app 由 TUI pane 启动（app 终端同时带 `HERDR_ENV=1` 与 `HC_*`），When 未设跑 `check`，Then 判 **TUI** 并在 `check` 给一行「另有 app 证据 + 显式逃生行」诊断；显式 `app` 仍 `exit 2`（T603 不变）。
+- **AC14**：`check_backend_premise` 仍能解析到默认 `herdr`（改指具名常量后，不得退化成「端前提声明比对跳过」）。
+- **AC15**：默认值探针块（`cases/06`/`28`/`44`/`45`）在**两族 env 全清**下运行；`fleet/functions.txt` total 与 `cases/06` 三处硬编码随新增函数同步。
+- **AC16**：`term_app.sh` / `status.sh` 中「不想用 app 就 unset `NAO_TERMINAL`」类文案全部改为「显式 `NAO_TERMINAL=herdr`」，并补「app 由 TUI 启动」的逃生行；不得留任何「unset 即逃逸」的错误指路。
 
 ### 判据实现约束（防作弊）
 
@@ -127,3 +133,5 @@
 - 合并后 `docs/INSTALL.md`「desktop app 后端」一节改写为「通常不需要手工设置」+ 自判表 + 冲突处置。
 - `term.sh` 契约注释里「不做形态自判（自判另立项）」改为已兑现并注明判据来源（避免注释变成谎话）。
 - 若后续发现第三种证据族，须另立 Issue（本单只锁 herdr / app 两族）。
+- **观察项（本批不做）**：`status --json` 增 `backend_source` 字段会动 `schema:1` 契约（orch 消费面）⇒ 记入观察，不动。
+- **D4 归属**：`.agents/common/intercom-protocol.md` 与 `AGENTS.md` 运行前提行由 **rd-infra 按 PM 给定文案**同批改写（PM 不自行改机制文本），文案须保持声明值仍为 `herdr`（`check_backend_premise` 比对源）。
