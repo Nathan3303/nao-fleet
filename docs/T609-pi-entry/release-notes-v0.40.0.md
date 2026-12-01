@@ -1,6 +1,6 @@
 # v0.40.0 — 入口变短了，仓库也变干净了
 
-> 状态：**待核验**（发布后回填：`dist-tags.latest` 与 `dist.integrity` 对账）
+> 状态：**已核验**（2026-12-01 · `dist-tags.latest = 0.40.0` · `dist.integrity` 与本地 `git archive v0.40.0` + `npm pack` **逐字节一致**：`sha512-u4R6/8QgUM7y92lDbllFyV5ebV20rTRR87vvevbbWwdY3O8bkDNL1J+sy9e58k41WnjV5LjenLBEtS50kAW3tA==` · 326,291 B · `dist.shasum e069c61e…`）
 
 日期：2026-12-01 · 归属任务：**T609** · 类型：**MINOR（入口路径变更 + 一次性迁移）**
 
