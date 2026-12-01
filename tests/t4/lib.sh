@@ -966,7 +966,12 @@ t4_materialize() {
 
 t4_pkg_dir()  { printf '%s/.pi/npm/node_modules/%s' "$1" "$PKG_NAME"; }
 t4_pkg_bin()  { printf '%s/bin/nao-skill.js' "$(t4_pkg_dir "$1")"; }
-t4_shim()     { printf '%s/.agents/scripts/nao-fleet.sh' "$1"; }
+t4_shim()     {
+  # T609：新入口优先（.pi/nao-fleet.sh）；旧布局（.agents/scripts/nao-fleet.sh）仅作兼容回落
+  local d="$1"
+  if [ -e "$d/.pi/nao-fleet.sh" ] || [ -L "$d/.pi/nao-fleet.sh" ]; then printf '%s' "$d/.pi/nao-fleet.sh"; return; fi
+  printf '%s/.agents/scripts/nao-fleet.sh' "$d"
+}
 
 # T2 CLI 子命令是否已交付（读仓库 bin 的 --help；不修改任何文件）
 # T536/BR4：here-string 而非「printf 经**管道**送给 grep -q」（与 T535 修掉的三处断言同口径：大输入 + grep 早退会
@@ -982,8 +987,13 @@ t4_require_cli() { t4_cli_supports "$1" || t4_blocked "CLI 子命令未交付: n
 t4_require_shim() {
   local dir="$1" p
   p="$(t4_shim "$dir")"
-  [ -f "$p" ] || t4_blocked "shim 未生成: $p（T2 init/migrate）"
-  grep -q 'NAO_SHIM_ENTERED' "$p" || t4_blocked "shim 缺少 D7 marker 守卫 NAO_SHIM_ENTERED: $p"
+  { [ -e "$p" ] || [ -L "$p" ]; } || t4_blocked "入口未生成: $p（T2 init/migrate）"
+  # T609：软链 → 目标是包内 shim（含 D7 marker）；包装 → 合法入口形态（exec 转发，不含机制逻辑）
+  if [ -L "$p" ]; then
+    grep -q 'NAO_SHIM_ENTERED' "$p" 2>/dev/null || t4_blocked "入口目标缺少 D7 marker 守卫 NAO_SHIM_ENTERED: $p"
+  else
+    grep -q 'exec bash' "$p" 2>/dev/null || t4_blocked "包装入口缺少 exec 转发: $p"
+  fi
 }
 
 # ---------------------------------------------------------------- 执行封装
@@ -1001,11 +1011,12 @@ t4_run_in_dir() {
 # 在目录中执行 shim；可传 env 覆盖（如 -u NAO_SKILLS 或 NAO_SHIM_ENTERED=1）
 t4_run_shim() {
   local dir="$1"; shift
-  local of ef
+  local of ef rel
   of="$(mktemp)"; ef="$(mktemp)"
+  rel="$(t4_shim "$dir")"; rel="${rel#"$dir"/}"
   # #126 P3④：统一摘掉宿主导出的 NAO_STASH_ROOT —— check 的 stash 闸在夹具里不适用；
   #   不摘则宿主 `export NAO_STASH_ROOT=<有 stash 的仓>` 会让夹具 check 平白多一条 warn（假红）。
-  ( cd "$dir" && env -u NAO_STASH_ROOT "$@" timeout 60 bash .agents/scripts/nao-fleet.sh check ) >"$of" 2>"$ef"
+  ( cd "$dir" && env -u NAO_STASH_ROOT "$@" timeout 60 bash "$rel" check ) >"$of" 2>"$ef"
   T4_RC=$?
   T4_OUT="$(cat "$of")"; T4_ERR="$(cat "$ef")"
   rm -f "$of" "$ef"

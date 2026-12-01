@@ -26,7 +26,7 @@ npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 ├── AGENTS.md                      # 项目级约定（PM 维护，AI 每次会话都会读）
 ├── .pi/settings.json               # 机制包的 pin 版本（进仓库）
 ├── .pi/npm/                        # pi 自己物化的包（pi 自建 gitignore，不提交）
-└── .agents/scripts/nao-fleet.sh    # 转发入口：自动定位包内机制并转发
+└── .pi/nao-fleet.sh    # 转发入口：自动定位包内机制并转发
 ```
 
 三个入口，没有第四个。角色卡、清单、技能、协议正文全在依赖包里——升级机制不会在你仓库里留下改动记录。
@@ -40,7 +40,7 @@ npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 ## 升级与卸载
 
 - 升级：改 `.pi/settings.json` 里的版本号，再跑 `pi update --extensions`。
-- 卸载：从 `.pi/settings.json` 去掉这一条，删掉 `.agents/scripts/nao-fleet.sh`，再把 `AGENTS.md` 里的机制段落自行删掉（不清也无害，只是没人用）。
+- 卸载：从 `.pi/settings.json` 去掉这一条，删掉 `.pi/nao-fleet.sh`，再把 `AGENTS.md` 里的机制段落自行删掉（不清也无害，只是没人用）。
 - 两者都不需要碰你的源码。
 
 下一步：[拉队开工](/quickstart/fleet)。

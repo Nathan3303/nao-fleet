@@ -12,7 +12,7 @@
 
 - **实测①（入口位置即身份，硬阻塞）**：把 shim 软链到 `.pi/`（目标 = 包内 `bin/shim/nao-fleet.sh`）后调用，`bash -x` 显示 `SHIM_DIR=<proj>/.pi` → `AGENTS_DIR=<proj>` → **`PROJ_ROOT=/tmp`（父目录）** → `SETTINGS=/tmp/.pi/settings.json` ⇒ `DEGRADED: 机制包未物化…` **rc=2**（包明明在）。根因在 `bin/shim/nao-fleet.sh:31-33`：项目根由**自身位置**上推两级得到。
 - **实测②（同文件放回原位就正常）**：同一份 shim 软链在 `<proj>/.agents/scripts/` 指向包内 `bin/shim` ⇒ `check: OK · roles=7 · files=74` **rc=0**。证明坏的只是「位置算术」，不是软链本身。
-- **实测③（复制品漂移面）**：0.39.0 升级轮，三个下游仓的 `.agents/scripts/nao-fleet.sh` 与包内 `bin/shim` 有 18 行实变（`NAO_FLEET` 优先 / 降级提示包名），必须靠 `init` 刷 `shim write` 才能对齐；同轮还发现 `.agents/.nao-version` 与 pin 漂移（`nao-guesthouse` pin `0.24.0` / 文件 `0.22.6`；`nue-ui` pin `0.28.0` / 文件更旧）。
+- **实测③（复制品漂移面）**：截至 0.39.0 升级轮（历史实测），三个下游仓的 `.agents/scripts/nao-fleet.sh` 与包内 `bin/shim` 有 18 行实变（`NAO_FLEET` 优先 / 降级提示包名），必须靠 `init` 刷 `shim write` 才能对齐；同轮还发现 `.agents/.nao-version` 与 pin 漂移（`nao-guesthouse` pin `0.24.0` / 文件 `0.22.6`；`nue-ui` pin `0.28.0` / 文件更旧）。
 - **实测④（`.nao-version` 无人读）**：全仓唯一读者是 `bin/nao-skill.js:175` 的**旧版全量安装**路径（用于「检测到旧版安装」warn）；shim-only 布局下**零读点**，纯记账。
 - **实测⑤（引用面可切分）**：`.agents/scripts/nao-fleet.sh` 全仓共 **605 处 / 241 文件**；其中**归档类 163 文件（reports/prds/adr/research/releases/T\*）不得改写**，需改的活文档 + 用例 + bin 共 **78 文件 / 283 处**（tests 46 · apps document 源码 17 · `.agents` 7 · bin 2 · docs 2 · README/AGENTS/package.json/`.github` 各 1）。
 - **5 Whys**：为什么升级麻烦？⇒ 入口是复制品，必须 `init` 同步 ⇒ 为什么复制？⇒ shim 靠自身位置推项目根，位置一变就崩（实测①）⇒ 为什么靠位置？⇒ `PROJ_ROOT=<脚本>/../..` 是最省事的写法，当初没打算让它离开 `.agents/scripts/` ⇒ **根因：入口的「身份（我在哪个项目）」绑在「文件位置」上，于是入口只能复制在项目内，无法指向包内唯一副本。**

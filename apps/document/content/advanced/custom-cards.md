@@ -40,7 +40,7 @@ updated: 2026-01-01
 二、一次性会话（临时角色，推荐先这样试）
 
 ```bash
-.agents/scripts/nao-fleet.sh ensure --card .agents/prompts/code-reviewer.md --task T7
+.pi/nao-fleet.sh ensure --card .agents/prompts/code-reviewer.md --task T7
 ```
 
 - 卡必须放在你仓库的 `.agents/prompts/` 下，文件名以 `.md` 结尾，大小不超过 256 KiB。

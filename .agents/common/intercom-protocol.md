@@ -25,7 +25,7 @@ description: pi-intercom 多会话协作协议（常驻引用）
 | `infra` / `rd-infra`（同义） | infra-engineer | 当前项目目录 |
 | `qa` | test-engineer | 当前项目目录 |
 
-拉起：`bash .agents/scripts/nao-fleet.sh ensure <别名>[@<repo>]`（`@<repo>` 只选目标仓，不进名字；显式槽位写成 `<role>2`…`<role>9`）
+拉起：`bash .pi/nao-fleet.sh ensure <别名>[@<repo>]`（`@<repo>` 只选目标仓，不进名字；显式槽位写成 `<role>2`…`<role>9`）
 
 - **任务派生**：`ensure --task <编号> <别名>[@<repo>]` 创建 `<role>[<N>]` 独立会话（task 只进元数据；同 `(role,task)` 已在 ⇒ 复用该名，否则取空闲槽位 `role` → `role2`…），并行隔离、互不排队/打断；任务闭环即**回收**：`nao-fleet.sh close --task <编号> <别名>`（按元数据匹配；内置在跑 turn / tasks-state 闸门）。
 - **按需角色会话（`ensure --card`，T537）不入上表**：卡来自**下游项目仓** `.agents/prompts/<role>.md`，会话名 `<role>` / `<role><N>`（task 只进元数据；`--as <名字>` 可自定义 core，须保留卡 role 前缀、禁括号），属**派生/一次性**语义 —— `status` 在派生节标注「一次性会话 · 下游卡」，`close` 回收时**不弹常驻警告**、且跳过 `tasks-state` active 闸门（在跑 turn 闸门不放宽）。它们不登记 `roles.yaml`，故**不在本表内**；卡即系统提示（完全可信输入），命名与目录约束见 `nao-fleet.sh --help` 与 `README.md`「按需角色会话」一节。
@@ -50,7 +50,7 @@ description: pi-intercom 多会话协作协议（常驻引用）
 派发前跑一次：
 
 ```bash
-bash .agents/scripts/nao-fleet.sh check
+bash .pi/nao-fleet.sh check
 ```
 
 - 目录/角色卡/common/skills 齐备、roles.yaml 可解析且与卡片 frontmatter（role/version）一致、卡片交叉引用文件齐备、布局合法 → 继续

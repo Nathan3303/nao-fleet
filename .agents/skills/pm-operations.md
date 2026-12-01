@@ -11,8 +11,8 @@ description: 按需技能——PM 运行手册（调度细则 / 开工确认卡 
 
 - **准入判定**：先 `intercom status` + `list`；不可用立即降级不重试。
 - **会话登记**：用户提供名称**及角色标注**（`fe-dev`/`be-dev`/`qa`/`infra`）；**未标注禁止猜测**，必须补问。
-- **舰队启动**：不在线先拉起再 `list` 验证（`ask` 仅对在线会话）：`bash .agents/scripts/nao-fleet.sh ensure <别名>[@<repo目录>]`；项目独立于 nao-fleet 仓库时用 `bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" ...`。**端前提**：唯一后端 = **herdr**（须在其 pane 内、`HERDR_SESSION` 有效、protocol 22），需 `pi ≥1.4.0`；旧值（含 tmux 回退）⇒ `exit 2` 用法守卫，前提不满足 ⇒ `exit 3`（不自动回落）。细节见 `README.md`「前置环境」与 `docs/INSTALL.md`「herdr 后端」。
-- **环境自检（开工确认后、派发前）**：`bash .agents/scripts/nao-fleet.sh check`——默认 2–3 行摘要（摘要行 + codegraph 状态行；herdr 后端另加「生效后端」行；完整报告不进 PM 上下文），`warn>0` 或失败加 `-v`；**exit code 非 0（硬错误）→ 停止派发**（白名单 / CodeGraph 处置见 intercom-protocol「开工前自检」）。
+- **舰队启动**：不在线先拉起再 `list` 验证（`ask` 仅对在线会话）：`bash .pi/nao-fleet.sh ensure <别名>[@<repo目录>]`；项目独立于 nao-fleet 仓库时用 `bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" ...`。**端前提**：唯一后端 = **herdr**（须在其 pane 内、`HERDR_SESSION` 有效、protocol 22），需 `pi ≥1.4.0`；旧值（含 tmux 回退）⇒ `exit 2` 用法守卫，前提不满足 ⇒ `exit 3`（不自动回落）。细节见 `README.md`「前置环境」与 `docs/INSTALL.md`「herdr 后端」。
+- **环境自检（开工确认后、派发前）**：`bash .pi/nao-fleet.sh check`——默认 2–3 行摘要（摘要行 + codegraph 状态行；herdr 后端另加「生效后端」行；完整报告不进 PM 上下文），`warn>0` 或失败加 `-v`；**exit code 非 0（硬错误）→ 停止派发**（白名单 / CodeGraph 处置见 intercom-protocol「开工前自检」）。
 - **架构评审闸门**：PRD 涉及架构/NFR/选型时，开工确认后、派发前 `send` arch-designer 评审。纯 CRUD 跳过。
 - **派发协议（省 token）**：一条消息给 `编号 + 范围 + 引用路径（docs/...md#section）+ AC 编号 + 回执级别 + 需求分支（feat/<issue-id>-<slug>）`；**设计类任务的开工卡另须写明「设计稿验收模型」**（未出图同样必问；不答 = 用户本人确认，形状见 §二）；**不贴 PRD/方案全文、不用 `attachments` 传全文**（worker 自己读文件，PM 上下文不留副本）；worker `ask` → PM `reply`。
 - **派单末句（固定 · 逐字照抄，T585）**：每条派单消息**末行**写 —— `回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。` 交付时刻由 PM `ask` 拉一次（`ask` 语义 / 单 pending / 10 分钟上限 / 答复须自足见 @.agents/common/intercom-protocol.md §终态回执）；拉不到即按**未交付**追讨，不等 worker 主动 `send`。
@@ -106,7 +106,7 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 ## 六、机制包版本自检（`ensure pm` 注入，仅提示不自动升级）
 
 > 契约来源：`docs/prds/2026-11-03-ensure-pm-update-check.md`（R1–R6）；关闭开关 `NAO_UPDATE_ON_ENSURE=0`。
-> 机制侧实现：`.agents/scripts/nao-fleet.sh` 的 `NAO_UPDATE_MSG` 常量（字符串常量，`grep -n '^NAO_UPDATE_MSG='` 可定位）。
+> 机制侧实现：`.pi/nao-fleet.sh` 的 `NAO_UPDATE_MSG` 常量（字符串常量，`grep -n '^NAO_UPDATE_MSG='` 可定位）。
 
 **触发**：目标解析为 `pm` 时，fleet 在 `--append-system-prompt <卡>` **之后**以 `--` 分隔追加一条固定首条用户消息；fleet 进程内**不执行任何** `npm`/`gh`/`curl`（零网络），检查由本会话自己做。非 `pm` 目标与开关关闭时命令行逐字不变。
 

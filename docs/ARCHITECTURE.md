@@ -87,6 +87,6 @@
 | 新需求落地流水线（Issue / 分支 / PR / squash 合并 / 发布 / 离线降级） | `.agents/skills/github-flow.md`、`.agents/skills/pm-operations.md` §一、PM 卡 §十三 |
 | 角色红线与交付清单 | `.agents/checklists/*.md` |
 | 外部调研（产品形态 / 架构模式对照） | `.agents/skills/research.md`、`.agents/skills/arch-patterns.md` |
-| 工具命令与闸门（体检 / 拉起 / 回收） | `bash .agents/scripts/nao-fleet.sh --help`（项目内为转发 shim，机制在 `$NAO_SKILLS/.agents/scripts/`） |
+| 工具命令与闸门（体检 / 拉起 / 回收） | `./.pi/nao-fleet.sh --help`（项目内为入口软链/包装，机制在 `$NAO_FLEET/.agents/scripts/`） |
 | 机制包化与项目侧 shim / 物化 / 版本 pin | `docs/adr/2026-10-08-nao-fleet-single-skill-pi-package.md`（D1–D8）· README「发布形态与完整性判据」 |
 | CLI（`init` / `exec` / `migrate`） | `bin/nao-skill.js`（包内，非项目收缩面） |
