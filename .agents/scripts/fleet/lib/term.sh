@@ -11,11 +11,79 @@
 #   故要读回自己的源码。禁在别处重述默认值字面量（tests/t4 的跨模块 `grep -cE '^NAO_TERMINAL='`
 #   总和 = 1 静态 lint 亦依赖唯一性；SELF_SH 由 tests/t4/lib.sh 断言指向本文件）。
 SELF_SH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+
+# =============================================================================
+# T612：后端形态自判（ADR 2026-12-01-auto-backend-detection）
+#
+#   判据（只判「我是谁」，ADR §决策 2/3）：
+#     HERDR_ENV=1 ⇒ herdr（TUI）；否则 HC_SCOPE / HC_TERMINAL_ID / HC_TERMINAL_SOCKET
+#     任一**在场** ⇒ app；否则落具名常量默认 herdr。
+#   纪律：**不 stat socket、不用 HERDR_SESSION、不 fork、不读进程表**；
+#     函数恒 rc=0、只吐一个词、零 stderr（AC8：自判不得成为新的失败点）。
+#   顺序（硬条件）：本函数必须定义在下方 `NAO_TERMINAL=` 赋值行**之前**，
+#     否则 source 期 `${...:-$(_term_detect_form)}` 会报「命令未找到」。
+# =============================================================================
+_TERM_DEFAULT_FORM="herdr"
+
+_term_detect_form() {
+  if [[ "${HERDR_ENV:-}" == 1 ]]; then printf 'herdr\n'; return 0; fi
+  if [[ -n "${HC_SCOPE:-}${HC_TERMINAL_ID:-}${HC_TERMINAL_SOCKET:-}" ]]; then printf 'app\n'; return 0; fi
+  printf '%s\n' "$_TERM_DEFAULT_FORM"
+  return 0
+}
+
+# 纯重算「证据名」（仅 check 用；与 _term_detect_form 同源，四组合用例交叉断言）：
+#   default / HERDR_ENV / HC_* / HERDR_ENV+HC_*（后者 = 两族并存，TUI 优先、app 族被忽略）
+_term_detect_origin() {
+  local hc=""
+  if [[ -n "${HC_TERMINAL_SOCKET:-}" ]]; then hc="HC_TERMINAL_SOCKET"
+  elif [[ -n "${HC_TERMINAL_ID:-}" ]]; then hc="HC_TERMINAL_ID"
+  elif [[ -n "${HC_SCOPE:-}" ]]; then hc="HC_SCOPE"
+  fi
+  if [[ "${HERDR_ENV:-}" == 1 ]]; then
+    if [[ -n "$hc" ]]; then printf 'HERDR_ENV+%s\n' "$hc"; else printf 'HERDR_ENV\n'; fi
+  elif [[ -n "$hc" ]]; then
+    printf '%s\n' "$hc"
+  else
+    printf 'default\n'
+  fi
+  return 0
+}
+
+# 「生效后端」行**单点渲染**（T567 门面契约）：check 摘要（nao-fleet.sh）与 -v 详报（check.sh）
+#   都只调本函数。纯 TUI（显式 herdr / 仅 HERDR_ENV / 无证据）逐字不变；app 自判加「自判：<证据>」；
+#   两族并存且未显式时，追加一行「另有 app 证据 + 逃生行」（被忽略的一族必须可见，AC4/AC13）。
+term_backend_line() {
+  local given="${_NAO_TERMINAL_GIVEN:-}" origin form
+  form="${NAO_TERMINAL:-$_TERM_DEFAULT_FORM}"
+  origin="$(_term_detect_origin)"
+  case "$form" in
+    app)
+      if [[ -n "$given" ]]; then
+        printf '  · 生效后端 NAO_TERMINAL=app（第二后端；status/ensure/close/cleanup 走门面；core 由 desktop app 管理；session-start 不适用）\n'
+      else
+        printf '  · 生效后端 NAO_TERMINAL=app（自判：%s；第二后端；status/ensure/close/cleanup 走门面；core 由 desktop app 管理；session-start 不适用）\n' "$origin"
+      fi
+      ;;
+    *)
+      printf '  · 生效后端 NAO_TERMINAL=herdr（形态 TUI；desktop app 走 NAO_TERMINAL=app；#96 二期 B4：status/ensure/close/cleanup 走门面；session-start 起 server；台账 0 条）\n'
+      ;;
+  esac
+  if [[ -z "$given" && "$origin" == HERDR_ENV+* ]]; then
+    printf '  · 另有 app 证据（%s，已忽略：TUI 优先）；如确需 app：env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH NAO_TERMINAL=app …\n' "${origin#HERDR_ENV+}"
+  fi
+  return 0
+}
+
+# 赋值前快照（区分显式/自判；不 export，BR9）——必须在赋值行之前取，否则拿到自判结果。
+_NAO_TERMINAL_GIVEN="${NAO_TERMINAL:-}"
+
 # ---- 终端后端（#96 二期 B1 · PRD 附二「门面 + 双实现并存」）----
 # 默认值**唯一赋值点**：全脚本 `grep -cE '^NAO_TERMINAL='` 必须恰 1 处（tests/t4 静态 lint 断言）。
 # 三期 P2（2026-11-11）：**herdr 转默认**只改这一行（B1 立的 lint 就是为这一步准备的）。
-#   `:-` 语义 ⇒ 未设与空串都落 herdr；本版起**唯一后端程序 = herdr**（形态 TUI / app；旧回退面已删，其他值 ⇒ 守卫 exit 2）。
-NAO_TERMINAL="${NAO_TERMINAL:-herdr}"
+#   T612：未设/空串 ⇒ `_term_detect_form` 按身份键自判（HERDR_ENV ⇒ herdr；HC_* ⇒ app；无证据 ⇒ 常量默认）。
+#   本版起**唯一后端程序 = herdr**（形态 TUI / app；旧回退面已删，其他值 ⇒ 守卫 exit 2）。
+NAO_TERMINAL="${NAO_TERMINAL:-$(_term_detect_form)}"
 # herdr 破坏性变更的唯一硬判据（version 只打印不比较：版本串比较脆）
 TERM_HERDR_PROTOCOL="22"
 # BR6：起 herdr server 前必须清掉的**宿主终端句柄**。名字表放通用区（herdr 实现区禁出现该字面量：
@@ -63,7 +131,7 @@ trap 'rm -f "${_TERM_SNAP_PATH:-}" "${_TERM_FACT_PATH:-}" 2>/dev/null || true' E
 #   后端身份 = **常量而非分支**：herdr 是唯一后端程序。`NAO_TERMINAL` 只接受 herdr/app（其他值 fail loud，不静默降级）：
 #   未设/空串/herdr ⇒ 放行；其余（含旧回退值）⇒ stderr 恰 1 行 + exit 2（命令未执行，零副作用）。
 #   T603/AC9（Issue #301）：**显式** app ∧ `HERDR_ENV=1` 是两族互斥证据共存的串台态 ⇒ 同样 stderr 恰 1 行
-#     + exit 2（命令未执行）。这是**单点矛盾守卫**，不做任何形态自判（自判另立项）。
+#     + exit 2（命令未执行）。这是**单点矛盾守卫**；形态自判由上方 `_term_detect_form` 在「未设」时完成（T612）。
 #   契约：**业务区只调** term_require / term_snapshot / term_liveness / term_argv /
 #         term_spawn / term_deliver / term_session_start / term_reclaim / term_cleanup（+ 纯谓词 term_deliverable）。
 #   默认值唯一：**常量区的 `NAO_TERMINAL` 赋值就是全脚本唯一的赋值点**（此处不重述默认值字面量 ——
@@ -87,10 +155,10 @@ term_backend() {  # 守卫（无输出 = 放行）；非法/已移除值/矛盾�
       fi
       return 0 ;;
     tmux)
-      printf '[fleet] 已移除 tmux 后端：本版后端 = herdr（默认，TUI）/ app（herdr desktop app）—— 删掉 NAO_TERMINAL 或置空后重试（迁移见 v0.28.0 发布说明）\n' >&2
+      printf '[fleet] 已移除 tmux 后端：本版后端 = herdr（TUI）/ app（herdr desktop app）—— 显式 NAO_TERMINAL=herdr 后重试（迁移见 v0.28.0 发布说明）\n' >&2
       exit 2 ;;
     *)
-      printf '[fleet] NAO_TERMINAL=%s 非法：允许值 = herdr（默认，TUI）/ app（herdr desktop app）；未设/空串 = herdr\n' "$NAO_TERMINAL" >&2
+      printf '[fleet] NAO_TERMINAL=%s 非法：允许值 = herdr（TUI）/ app（herdr desktop app）；未设/空串 = 按身份键自判（HERDR_ENV ⇒ herdr；HC_* ⇒ app；无证据 ⇒ herdr）\n' "$NAO_TERMINAL" >&2
       exit 2 ;;
   esac
 }

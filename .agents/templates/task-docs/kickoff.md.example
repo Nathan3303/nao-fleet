@@ -7,7 +7,7 @@
 | :--- | :--- |
 | 任务号 | T<编号>（Issue [#<id>](<issue-url>)） |
 | 目标（一句话） | <做什么 · 给谁 · 成功标准一句话> |
-| 角色链 | `pm` → `<rd-*>` → `qa`（按需 `arch-designer` / `uiux-designer`；跳过须写理由） |
+| 角色链 | `pm` → `<rd-*>` → `qa`（按需 `arch-designer` / `uiux-designer`；跳过须写理由；写法见 @.agents/checklists/deliverable-docs.md §十一）<br>1. **`pm`**：<把需求变成 PRD/AC/门禁，派单与验收><br>2. **`<rd-*>`**：<按 PRD 实现，给可复现自查命令><br>3. **`qa`**：<独立验收：目标用例 + 全量 + 放行结论> |
 | AC 指针 | `docs/<任务号>-<slug>/prd.md` §七（AC 编号范围） |
 | 门禁 | `check` rc=0 · 目标用例（`tests/t4/cases/<编号>`）· 全量 `npm test` 归 QA · <本批特有判据> |
 | 红线 | <本批不得碰的文件/面；历史文件只读；其它> |

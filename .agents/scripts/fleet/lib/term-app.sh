@@ -121,7 +121,7 @@ _term_app_fg_cwd() {  # <json> → 前台 cwd（真 hc 无该字段 ⇒ 回落�
 # ---- 前提闸门（M2 / AC3）----
 _term_app_require() {
   command -v hc >/dev/null 2>&1 || {
-    printf '需要 hc：NAO_TERMINAL=app 要求 herdr desktop app 的 CLI（hc）在 PATH（装好后重试；不想用 app 后端请 unset NAO_TERMINAL）\n' >&2
+    printf '需要 hc：NAO_TERMINAL=app 要求 herdr desktop app 的 CLI（hc）在 PATH（装好后重试；不想用 app 后端请显式 NAO_TERMINAL=herdr（继承泄漏时加 env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH））\n' >&2
     exit 3
   }
   local missing=""
@@ -129,7 +129,7 @@ _term_app_require() {
   [[ -n "${HC_TERMINAL_ID:-}" ]] || missing="${missing:+$missing、}HC_TERMINAL_ID"
   [[ -n "${HC_TERMINAL_SOCKET:-}" ]] || missing="${missing:+$missing、}HC_TERMINAL_SOCKET"
   if [[ -n "$missing" ]]; then
-    printf '需要 desktop app 终端身份：%s 缺失（app 后端只在其终端内运行；缺参不猜）—— 在 herdr desktop app 的终端里重试（不想用 app 后端请 unset NAO_TERMINAL）\n' "$missing" >&2
+    printf '需要 desktop app 终端身份：%s 缺失（app 后端只在其终端内运行；缺参不猜）—— 在 herdr desktop app 的终端里重试（不想用 app 后端请显式 NAO_TERMINAL=herdr（继承泄漏时加 env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH））\n' "$missing" >&2
     exit 3
   fi
   # socket 必须落在 app core 目录下（与 TUI 的 HERDR_SOCKET_PATH 同形守卫）
@@ -155,11 +155,11 @@ _term_app_require() {
 # ensure 前的 app 专属前提（AC3b）：窗口不在跑 ⇒ 收养永不成 ⇒ exit 3，**不许先起终端再回滚**
 _term_app_spawn_preflight() {
   if ! command -v herdr-app >/dev/null 2>&1; then
-    printf '需要 herdr-app：desktop app 的 CLI 不在 PATH（无法判断窗口是否在跑；装好后重试；不想用 app 后端请 unset NAO_TERMINAL）\n' >&2
+    printf '需要 herdr-app：desktop app 的 CLI 不在 PATH（无法判断窗口是否在跑；装好后重试；不想用 app 后端请显式 NAO_TERMINAL=herdr（继承泄漏时加 env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH））\n' >&2
     exit 3
   fi
   if ! herdr-app status >/dev/null 2>&1; then
-    printf 'desktop app 未在运行：ensure 需要先打开 herdr desktop app 窗口（窗口关闭时新终端永不被收养 ⇒ 本命令不执行）—— 打开后重试（不想用 app 后端请 unset NAO_TERMINAL）\n' >&2
+    printf 'desktop app 未在运行：ensure 需要先打开 herdr desktop app 窗口（窗口关闭时新终端永不被收养 ⇒ 本命令不执行）—— 打开后重试（不想用 app 后端请显式 NAO_TERMINAL=herdr（继承泄漏时加 env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH））\n' >&2
     exit 3
   fi
 }
@@ -953,7 +953,7 @@ _term_app_cleanup() {  # <session> [force]
 _term_app_check_premise() {  # → 0 齐备 / 1 有问题（打印 `  ! ` 行 + 一行“不计入 rc”）
   local bad=0 rows ver hc_ok=0
   if ! command -v hc >/dev/null 2>&1; then
-    printf '  ! app 后端：hc 不在 PATH（装 herdr desktop app CLI；不想用 app 后端请 unset NAO_TERMINAL）\n'
+    printf '  ! app 后端：hc 不在 PATH（装 herdr desktop app CLI；不想用 app 后端请显式 NAO_TERMINAL=herdr（继承泄漏时加 env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH））\n'
     bad=1
   else
     hc_ok=1

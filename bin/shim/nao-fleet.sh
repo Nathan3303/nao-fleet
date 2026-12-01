@@ -208,12 +208,15 @@ entry_probe() {
   local hits
   # 只扫「活文档推荐面」（README/AGENTS/docs/项目技能），排除归档、tests、机制包自身脚本目录；
   #   否则下游仓的 tests/ 会把历史引用当残留，造成每次 check 永久 warn（P3）。
-  hits="$(cd "$PROJ_ROOT" 2>/dev/null && grep -rlF --include='*.md' \
+  # T611：① 排除 `archive`（历史归档）；② 命中判据收紧为**命令形态**——
+  #   「bash .agents/scripts/nao-fleet.sh …」或「行首路径」；迁移说明句（旧的 … 已移除）与叙述不算残留。
+  hits="$(cd "$PROJ_ROOT" 2>/dev/null && grep -rlE --include='*.md' \
       --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.pi \
       --exclude-dir=reports --exclude-dir=prds --exclude-dir=adr \
-      --exclude-dir=research --exclude-dir=releases --exclude-dir=tests \
-      --exclude-dir='T[0-9]*' --exclude-dir=scripts \
-      '.agents/scripts/nao-fleet.sh' README.md AGENTS.md docs .agents 2>/dev/null || true)"
+      --exclude-dir=research --exclude-dir=releases --exclude-dir=archive \
+      --exclude-dir=tests --exclude-dir='T[0-9]*' --exclude-dir=scripts \
+      '(^|[^A-Za-z0-9_])bash[[:space:]]+\.agents/scripts/nao-fleet\.sh|^[[:space:]]*\.agents/scripts/nao-fleet\.sh' \
+      README.md AGENTS.md docs .agents 2>/dev/null || true)"
   local n=0
   [[ -n "$hits" ]] && n="$(printf '%s\n' "$hits" | grep -c . || true)"
   if (( n > 0 )); then

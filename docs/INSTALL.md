@@ -194,7 +194,7 @@ repos:
 
 ## herdr 后端（TUI · 默认形态）
 
-`herdr` 是**默认终端形态**（TUI）。`NAO_TERMINAL` 可显式赋 `herdr`（未设/空串也是 herdr）或 `app`（桌面版，见下节）；给**其他任何值**（包括已移除的 `tmux`）⇒ `rc=2` + 恰一行 stderr 指路。
+`herdr` 是**默认终端形态**（TUI）。`NAO_TERMINAL` 可显式赋 `herdr` 或 `app`（桌面版，见下节）；**未设/空串 ⇒ 按身份键自判**：`HERDR_ENV=1` ⇒ herdr；否则 `HC_SCOPE`/`HC_TERMINAL_ID`/`HC_TERMINAL_SOCKET` 任一在场 ⇒ app；否则 herdr（只判身份，不 stat socket、零 fork）。给**其他任何值**（包括已移除的 `tmux`）⇒ `rc=2` + 恰一行 stderr 指路。
 
 ```bash
 NAO_TERMINAL=herdr .pi/nao-fleet.sh status
@@ -223,7 +223,7 @@ NAO_TERMINAL=herdr .pi/nao-fleet.sh status
 除 herdr TUI 之外，舰队也能跑在 **herdr desktop app** 里。两者是**并列的两种形态**，默认仍是 TUI：
 
 ```bash
-export NAO_TERMINAL=app     # 切到桌面版后端；不设 = TUI
+export NAO_TERMINAL=app     # 强制 app；通常**不必设**（未设按身份键自判，app 终端里即 app）
 ```
 
 三件套前提（缺任一项 ⇒ `exit 3` + 一行指路，不会瞎猜）：
@@ -232,7 +232,7 @@ export NAO_TERMINAL=app     # 切到桌面版后端；不设 = TUI
 2. 在一个 **`hc` 起的终端里**（环境里有 `HC_SCOPE` / `HC_TERMINAL_ID` / `HC_TERMINAL_SOCKET`）。
 3. `hc` 在 PATH（`hc --help` 可用）。
 
-**后端身份随进程**：app 形态下 `ensure` 拉起的 pi 会话，其启动命令带 `export NAO_TERMINAL=app` 前缀 ⇒ 该会话内再 `ensure`（派发下一跳）**无需手工 export**。对应一条**矛盾守卫**：显式 `NAO_TERMINAL=app` 与 `HERDR_ENV=1` 同时在场（app 会话里起的 herdr TUI pane 会继承父进程后端键）⇒ 一行 stderr + `exit 2`（命令未执行），并在提示里给 `NAO_TERMINAL=herdr` 的粘贴行 —— 机器判不出哪个形态对时**拒绝执行、不猜**。
+**后端身份随进程**：app 形态下 `ensure` 拉起的 pi 会话，其启动命令带 `export NAO_TERMINAL=app` 前缀 ⇒ 该会话内再 `ensure`（派发下一跳）**无需手工 export**。对应一条**矛盾守卫**：显式 `NAO_TERMINAL=app` 与 `HERDR_ENV=1` 同时在场（app 会话里起的 herdr TUI pane 会继承父进程后端键）⇒ 一行 stderr + `exit 2`（命令未执行），并在提示里给 `NAO_TERMINAL=herdr` 的粘贴行 —— 机器判不出哪个形态对时**拒绝执行、不猜**。**未设**时两族并存不拒绝执行：按 TUI 优先取值，`check` 的「生效后端」行会显示「另有 app 证据（已忽略）」，并给 `env -u HERDR_ENV -u HERDR_SESSION -u HERDR_SOCKET_PATH NAO_TERMINAL=app …` 逃生行。
 
 **放置**：space = 仓、tab = 角色/任务。舰队通过给新建终端打 `herdr.space` / `herdr.tab` 两个标签把会话「收养」进目标 space/tab（未知 id 会让桌面版自动新建）。写完之后**读回 `doc.get herdr-app` 结构**确认终端真的在目标 tab 里；对不上就**回滚（关掉刚建的终端）+ 报错**，不会留孤儿。
 

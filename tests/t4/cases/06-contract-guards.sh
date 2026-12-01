@@ -601,11 +601,11 @@ t4_assert_eq "1" "$(t4_fleet_count "$MINPI" "$T4_ROOT/.agents/scripts")" "全段
 #        声明，或该行带 **「截至」**（历史时点标注，如 codegraph.md 的「截至 pi 1.4.0 /
 #        pi-codegraph 0.1.0」），否则红（防有人换一种写法写漂移，而 ① 抓不到）。
 #   扫描面（fail-closed，不是白名单文件清单）：`git ls-files` 的 `*.md` 减去**历史时点类**
-#     `docs/{adr,prds,releases,reports,notes,designs,research}/` · `docs/tasks-*.md`（台账/归档视图）
+#     `docs/{adr,prds,releases,reports,notes,designs,research}/` · `docs/tasks-*.md`（台账/归档视图）· `docs/T<编号>-*/`（任务级 PRD/评审/QA 证据，非现行用户文档）
 #     · `tests/`（夹具与负控样本，故意构造漂移）。历史类只按**目录类**豁免（不逐个列文件名）；
 #     现行面里唯一的 as-of 行按**行内「截至」标注**豁免（机制，不是硬编码文件名）。
 #   口径：包版本 pin（`pi install npm:@x.y.z`）不是 pi 自身的门槛 ⇒ 完备性正则排除前导 `@`。
-E2_DOC_PRUNE_RE='^(docs/(adr|prds|releases|reports|notes|designs|research)/|docs/tasks-[^/]*$|tests/)'
+E2_DOC_PRUNE_RE='^(docs/(adr|prds|releases|reports|notes|designs|research|T[0-9][^/]*)/|docs/tasks-[^/]*$|tests/)'
 E2_DOC_FILES="$(git -C "$T4_ROOT" ls-files -- '*.md' 2>/dev/null | grep -vE "$E2_DOC_PRUNE_RE" | sort || true)"
 e2_min_of() { local f; f="$(t4_fleet_file_with "$1/.agents/scripts" 'MIN_PI_VERSION="')"; [ -n "$f" ] && sed -n 's/^MIN_PI_VERSION="\([^"]*\)"$/\1/p' "$f" 2>/dev/null | head -1; }
 e2_scan() { # <根> decl|loose → "<相对路径>:<行>\t<版本或行文>…"（只读，不改任何文件）
@@ -621,7 +621,7 @@ e2_scan() { # <根> decl|loose → "<相对路径>:<行>\t<版本或行文>…"�
                 printf "%s:%d\t%s\t%s\n", F, NR, m, substr(line, 1, 100)
                 rest=substr(rest, RSTART + RLENGTH)
               } }' "$root/$rel" ;;
-      loose) awk -v F="$rel" '/pi[^0-9@]*[0-9]+\.[0-9]+\.[0-9]+/ { printf "%s:%d\t%s\n", F, NR, substr($0, 1, 100) }' "$root/$rel" ;;
+      loose) awk -v F="$rel" '/pi[[:space:]（(][^0-9@]*[0-9]+\.[0-9]+\.[0-9]+/ { printf "%s:%d\t%s\n", F, NR, substr($0, 1, 100) }' "$root/$rel" ;;
     esac
   done
 }
@@ -717,15 +717,15 @@ t4_assert_file "$LEDGER_B1" "B1: 门面台账存在（tests/t4/fixtures/term-leg
 
 # ---- T567-A：函数锚三向断言（ADR D3「174 函数锚怎么迁」；T567-B 起 176 = 174 + status --json 两函数；Step 2 门面中性化 200 = 185 + 15；T573 起 231 = 200 + sessions.sh 30 + _need_logs；T574 起 232；T579 起 233 = 232 + check_docs_index；T580 起 234 = 233 + check_ledger_structure；T594 起 235 = 234 + check_env_alias；T584 起 236 = 235 + _term_herdr_trust_hint；T595-A 修② 起 239 = 238 + _term_app_label_state；T595-B 起 241 = 239 + term_repo_label_rows + _status_repo_verdict；T595-F 起 243 = 241 + term_tab_label + _term_app_tab_rename；T601 起 246 = 243 + _ensure_dedupe_name + _term_app_tab_converge_name + term_tab_converge）----
 #   判据：① 各模块顶层函数并集 == 清单（无漏登记 / 无重名 / 无孤儿）② 归属模块一致
-#         ③ 总数守恒（清单行数 == 头 total == 实际并集 = 260；T604 +9 探针/helper · T605 +2 帮助渲染）
+#         ③ 总数守恒（清单行数 == 头 total == 实际并集 = 263；T604 +9 · T605 +2 · T612 +3 自判/渲染）
 #   锚在**清单**（functions.txt 一处 diff）：新增函数必须同行加一行 + 改头 total，否则本组必红。
 FN_MANIFEST="$T4_ROOT/.agents/scripts/fleet/functions.txt"
 t4_assert_file "$FN_MANIFEST" "T567-A: functions.txt 存在（函数锚的唯一清单）"
 t4_assert_eq "" "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MANIFEST")" \
-  "T567-A: 260 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
-t4_assert_eq "260" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 260（249 + T604 的九个探针/helper + T605 两个帮助渲染）"
-t4_assert_eq "260" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
-  "T567-A: 各模块顶层函数并集 == 260（数量守恒）"
+  "T567-A: 263 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
+t4_assert_eq "263" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 263（249 + T604 九个 + T605 两个 + T612 三个）"
+t4_assert_eq "263" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
+  "T567-A: 各模块顶层函数并集 == 263（数量守恒）"
 # 失败演练（判据必须承重，不能空转）：三种变异各自必红
 FN_MUT="$T4_CACHE_DIR/fn-manifest-$$.mut"
 grep -v $'\tcmd_check$' "$FN_MANIFEST" > "$FN_MUT"
@@ -734,10 +734,10 @@ t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" | grep 
 sed 's#^fleet/lib/check.sh\tcmd_check$#fleet/lib/core.sh\tcmd_check#' "$FN_MANIFEST" > "$FN_MUT"
 t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)" "归属不符" \
   "T567-A 负控②：模块归属写错 ⇒ 必红"
-sed 's/^# total: 260.*$/# total: 259/' "$FN_MANIFEST" > "$FN_MUT"
+sed 's/^# total: 263.*$/# total: 262/' "$FN_MANIFEST" > "$FN_MUT"
 out="$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)"
 t4_assert_contains "$out" "总数不符" "T567-A 负控③：头 total 与并集不符 ⇒ 必红"
-t4_assert_contains "$out" "清单行数 260 ≠ 头 total 259" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
+t4_assert_contains "$out" "清单行数 263 ≠ 头 total 262" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
 
 # ---- T572：业务层后端词静态闸（双向负控 + 判据存在 + 演练）----
 t4_assert_eq "1" "$(type t4_scan_business_backend_words >/dev/null 2>&1 && echo 1 || echo 0)" \
@@ -785,7 +785,7 @@ t4_assert_ge "1" "$(grep -cF 'term_api_schema' "$(t4_fleet_file_for "$FLEET_B1" 
 # ---- ① 默认值唯一（#96 三期 P2：默认已翻 herdr；B1 立的 lint 就是为这一步准备的）----
 t4_assert_eq "1" "$(t4_fleet_count '^NAO_TERMINAL=' "$FLEET_B1")" \
   "B1① NAO_TERMINAL 赋值点跨模块总和恰 1 处（默认值唯一；T567-A 起不再限制在单文件）"
-t4_assert_eq 'NAO_TERMINAL="${NAO_TERMINAL:-herdr}"' "$(grep -E '^NAO_TERMINAL=' "$FLEET_B1_BUNDLE" || true)" \
+t4_assert_eq 'NAO_TERMINAL="${NAO_TERMINAL:-$(_term_detect_form)}"' "$(grep -E '^NAO_TERMINAL=' "$FLEET_B1_BUNDLE" || true)" \
   "P2① 唯一赋值点 = 默认 **herdr**（未设/空串两种拼写走同一处）"
 t4_assert_eq "0" "$(t4_fleet_count '^NAO_TERMINAL="\$\{NAO_TERMINAL:-tmux\}"' "$FLEET_B1")" \
   "P2① 反向断言：默认不再是 tmux（flip 真生效，不是两处赋值共存）"
@@ -983,7 +983,7 @@ t4_assert_not_contains "$OUT_POPPED" "warn=" "P2-1④ pop 掉 ⇒ warn 消失（
 
 # >>> default-value-probe BEGIN（#96 P2：验「默认值」的探针段 —— 全仓唯一允许 unset 的位置）
 : > "$B1_LOG"
-out="$(cd "$T4_ROOT" && env -u NAO_TERMINAL -u NAO_SKILLS PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
+out="$(cd "$T4_ROOT" && env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u NAO_SKILLS PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
 t4_assert_eq "0" "$rc" "P2① 未设 NAO_TERMINAL（默认）check rc=0"
 t4_assert_contains "$out" "生效后端 NAO_TERMINAL=herdr" \
   "P2① 未设 ⇒ herdr（默认已翻；B1 的「仅 herdr 模式加行」靠本行反向验）"
@@ -1067,7 +1067,7 @@ t4_assert_contains "$err" "NAO_TERMINAL=bogus 非法" "B1④ 非法后端回显�
 # P3-2（PM 拍板）：`NAO_TERMINAL=`（空串）= 未设（`:-` 是 shell 标准语义）⇒ **herdr** 默认（三期 P2 改写：
 #   空串仍不是错配，但默认已不是 tmux）；大小写敏感：`=TMUX` 仍 rc=2。两条一起钉住「空串放过、拼错不放」。
 # >>> default-value-probe BEGIN（#96 P2：空串探针 —— 全仓唯一允许空串的位置）
-out="$(cd "$T4_ROOT" && env -u NAO_SKILLS NAO_TERMINAL= PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
+out="$(cd "$T4_ROOT" && env -u NAO_SKILLS -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET NAO_TERMINAL= PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
 t4_assert_eq "0" "$rc" "P2① NAO_TERMINAL=（空串）= 未设 ⇒ 按 **herdr** 默认跑（rc=0）"
 t4_assert_contains "$out" "生效后端 NAO_TERMINAL=herdr" \
   "P2① 空串 ⇒ herdr（:- 语义；不是 tmux、也不是非法）"
@@ -1193,7 +1193,7 @@ t4_assert_eq "$(sed -n '/^CASE_IDS=(/,/)/p' "$T4_ROOT/tests/t4/run.sh" | grep -o
 t4_assert_eq "$(sed -n '/^CASE_IDS=(/,/)/p' "$T4_ROOT/tests/t4/run.sh" | grep -oE '"[0-9]+"' | tail -1 | tr -d '"')" \
   "$(ls -1 "$CASES_DIR"/*.sh | tail -1 | sed -E 's#.*/([0-9]+)-.*#\1#')" \
   "P2③ 最大用例编号 = run.sh CASE_IDS 末位（退役编号不复用）"
-t4_assert_eq "06-contract-guards.sh 28-naming-contract.sh 44-app-backend.sh 45-app-placement.sh" \
+t4_assert_eq "06-contract-guards.sh 28-naming-contract.sh 44-app-backend.sh 45-app-placement.sh 64-auto-backend.sh" \
   "$(grep -l 'default-value-probe BEGIN' "$CASES_DIR"/*.sh | while IFS= read -r f; do basename "$f"; done | sort | paste -sd' ' -)" \
   "P2③ 默认值探针块白名单 = 显式文件清单（06 默认值段 · 28 P2① herdr golden/默认值反向断言 · 44 AC1「默认=herdr」反向断言 · 45 #175 AC4「app 终端内未设 NAO_TERMINAL」；新增须显式改本断言，不靠计数漂移）"
 # 负控：块外注入 unset ⇒ 必被扫到（并点名行号与形态）

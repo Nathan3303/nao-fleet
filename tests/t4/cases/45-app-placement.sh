@@ -364,7 +364,9 @@ __run_check_bare() { # [fleet 参数…]：既不在 app 终端、也没 NAO_TER
 printf '1' > "$BE_APP_STATE/app_status_rc"
 __run_check_no_term -v
 t4_assert_contains "$APP_OUT" "desktop app 窗口未在运行" "⑥ AC4：app 终端内（NAO_TERMINAL 未设）也体检 app 端前提（-v 展开）"
-t4_assert_contains "$APP_OUT" "检测到 herdr desktop app 终端" "⑥ AC4：点名「在 app 终端里但 NAO_TERMINAL 未设」"
+# T612：未设 + HC_* 在场 ⇒ 自判 app（不再是「未设仅供参考」告警）；断言自判来源可见
+t4_assert_contains "$APP_OUT" "生效后端 NAO_TERMINAL=app（自判：HC_" "⑥ AC4/T612：app 终端内未设 ⇒ 自判 app 且证据名可见"
+t4_assert_not_contains "$APP_ERR" "NAO_TERMINAL 未设为 app" "⑥ AC4/T612：不再产出「未设仅供参考」旧告警"
 t4_assert_eq "0" "$APP_RC" "⑥ AC4：该形态下同样不计入 rc"
 rm -f "$BE_APP_STATE/app_status_rc"
 # 负控：既不在 app 终端、也没有 NAO_TERMINAL=app ⇒ 零新增输出（既有 golden 不受影响）

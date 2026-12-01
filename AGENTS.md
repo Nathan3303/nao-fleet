@@ -39,6 +39,6 @@
 - 角色清单与别名：`.agents/roles.yaml`（唯一事实；卡片 frontmatter 与其一致，`check` 校验）。
 - 「一支舰队能派到哪些仓」的事实源 = 各仓 `.agents/fleet.yaml`（本文件/角色卡只给指针，不复制清单）；写法与边界见 `docs/INSTALL.md`「联动仓 manifest」。
 - 本文档构建与机制：本仓不复制任一机制条款到本文件——需要时引用 `.agents/` 内文件，勿双写。
-- 布局/宿主/句柄语义：`.agents/scripts/nao-fleet.sh` + `.agents/common/intercom-protocol.md`（运行前提 = 终端后端**默认后端 = herdr（唯一，≥0.9.1）**，须在 herdr pane 内 + pi ≥1.4.0；布局：1 workspace/仓 + 1 tab/角色，无几何布局与窄列回退）。
+- 布局/宿主/句柄语义：`.agents/scripts/nao-fleet.sh` + `.agents/common/intercom-protocol.md`（运行前提 = 终端后端**默认后端 = herdr（唯一，≥0.9.1）**；`NAO_TERMINAL` 未设/空串按身份键自判（`HERDR_ENV` ⇒ herdr；`HC_*` ⇒ app；无证据 ⇒ herdr），herdr 形态须在 herdr pane 内 + pi ≥1.4.0；布局：1 workspace/仓 + 1 tab/角色，无几何布局与窄列回退）。
 - 文档规范：`.agents/checklists/deliverable-docs.md`（PRD/ADR/报告/调研统一骨架；默认不用表格）。
 - 面向用户的两份文档分工（防双源）：`README.md` = 一句话定位 / 前置环境（仅 pi）/ 三步安装 / 首个需求 / 角色 / 常见问题；`docs/INSTALL.md` = 进阶与维护者口径（CodeGraph、`--card`、herdr 后端与从 tmux 迁移、迁移、CI 离线、完整性判据）。细节只写一处，另一处给指针。

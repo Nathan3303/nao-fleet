@@ -413,6 +413,17 @@ gold_run() { # <explicit|unset> <script> [extra env...] → GOLD_RC / GOLD_OUT /
   GOLD_OUT="$(printf '%s' "$T4_OUT" | sed -e 's/\x1b\[[0-9;]*m//g')"
   GOLD_ERR="$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')"
 }
+# T612：无证据场（两族全清）—— 专门观测「默认值」；有 HERDR_ENV 时走自判首分支，默认常量不参与。
+gold_run_clean() { # <script> [args...]
+  local script="$1"; shift
+  local -a clean=()
+  mapfile -t clean < <(be_clean_env)
+  t4_run_in_dir "$HLAB" env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
+    "${clean[@]}" "NAO_SKILLS=$HLAB" timeout 180 bash "$script" status "$@"
+  GOLD_RC=$T4_RC
+  GOLD_OUT="$(printf '%s' "$T4_OUT" | sed -e 's/\x1b\[[0-9;]*m//g')"
+  GOLD_ERR="$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')"
+}
 gold_run explicit "$HLAB/.agents/scripts/nao-fleet.sh"
 GOLD_HERDR_MD5="$(gold_md5 "$GOLD_OUT")"
 t4_assert_eq "0" "$GOLD_RC" "P2① 显式 =herdr ⇒ status rc=0"
@@ -429,7 +440,7 @@ t4_assert_eq "$GOLD_HERDR_MD5" "$(gold_md5 "$GOLD_OUT")" \
 t4_assert_ne "$GOLD_TMUX_MD5" "$(gold_md5 "$GOLD_OUT")" "P2① 未设 ≠ 旧 tmux golden（旧口径已失效）"
 # 反向负控 A：未设 + HERDR_* 全缺 ⇒ exit 3（点名 HERDR_ENV；不静默回落）
 mapfile -t GOLD_CLEAN < <(be_clean_env)
-t4_run_in_dir "$HLAB" env -u NAO_TERMINAL "${GOLD_CLEAN[@]}" "NAO_SKILLS=$HLAB" \
+t4_run_in_dir "$HLAB" env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET "${GOLD_CLEAN[@]}" "NAO_SKILLS=$HLAB" \
   timeout 180 bash "$HLAB/.agents/scripts/nao-fleet.sh" status
 t4_assert_eq "3" "$T4_RC" "P2① 反向负控A：未设 NAO_TERMINAL 且 herdr 前提全缺 ⇒ exit 3"
 t4_assert_contains "$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')" "HERDR_ENV=1 缺失" \
@@ -438,16 +449,17 @@ t4_assert_contains "$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')" "HE
 GOLD_MUT_ROOT="$HLAB/mut-default-$$"
 GOLD_MUT="$(t4_fleet_clone "$HLAB/.agents/scripts" "$GOLD_MUT_ROOT")"
 GOLD_MUT_MOD="$(t4_fleet_file_for "$GOLD_MUT_ROOT" term_backend)"
-sed 's/^NAO_TERMINAL="${NAO_TERMINAL:-herdr}"$/NAO_TERMINAL="${NAO_TERMINAL:-tmux}"/' \
+# T612：默认值改为具名常量 ⇒ 变异锚点改到 `_TERM_DEFAULT_FORM`；且必须在**无证据**场（HERDR_ENV/HC_* 全清）
+#   才能观测到默认值（有 HERDR_ENV 时走自判首分支，默认常量不参与 ⇒ 旧锚点会假绿）。
+sed 's/^_TERM_DEFAULT_FORM="herdr"$/_TERM_DEFAULT_FORM="tmux"/' \
   "$GOLD_MUT_MOD" > "$GOLD_MUT_MOD.mut" && mv "$GOLD_MUT_MOD.mut" "$GOLD_MUT_MOD"
-t4_assert_eq "1" "$(grep -cE '^NAO_TERMINAL="\$\{NAO_TERMINAL:-tmux\}"$' "$GOLD_MUT_MOD" || true)" \
-  "P2① 变异锚点有效：副本默认已改回 tmux"
-gold_run unset "$GOLD_MUT"
-t4_assert_ne "0" "$GOLD_RC" "P2① 变异自证：默认改回 tmux ⇒ 未设 rc≠0"
-t4_assert_ne "$GOLD_HERDR_MD5" "$(gold_md5 "$GOLD_OUT")" \
-  "P2① 变异自证：默认改回 tmux ⇒ 未设不再等于 herdr golden（必红，不是空转）"
-gold_run unset "$HLAB/.agents/scripts/nao-fleet.sh"
-t4_assert_eq "$GOLD_HERDR_MD5" "$(gold_md5 "$GOLD_OUT")" "P2① 复原后复绿：未设 == herdr golden"
+t4_assert_eq "1" "$(grep -cE '^_TERM_DEFAULT_FORM="tmux"$' "$GOLD_MUT_MOD" || true)" \
+  "P2① 变异锚点有效：副本默认常量已改 tmux"
+gold_run_clean "$GOLD_MUT"
+t4_assert_eq "2" "$GOLD_RC" "P2① 变异自证：默认改 tmux ⇒ 无证据场 rc=2（非法值守卫必红）"
+t4_assert_contains "$GOLD_ERR" "已移除 tmux 后端" "P2① 变异自证：点名 tmux（已移除，判据非空转）"
+gold_run_clean "$HLAB/.agents/scripts/nao-fleet.sh"
+t4_assert_eq "3" "$GOLD_RC" "P2① 复原后复绿：无证据场回到 herdr 前提闸门 rc=3"
 rm -rf "$GOLD_MUT_ROOT"
 # >>> default-value-probe END
 
