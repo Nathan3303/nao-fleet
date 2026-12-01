@@ -20,7 +20,7 @@
 
 - **战略筛子 · 日常可用性**：这是每用户每天第一条命令的摩擦；且排障面（`check` 显示自判来源）决定「猜错时能否自证」。
 - **RICE**：Reach 4（app 形态用户 + 首次使用者）· Impact 3（去掉一步手工 + 消除静默错形态）· Confidence 0.85（证据实测，但 TUI 侧是否也带 `HC_*` 需 arch 复核）· Effort 2 ⇒ **≈ 5.1**。
-- **MoSCoW**：自判 + 显式优先 + 证据冲突 fail loud + `check` 显示来源 = Must；T611 / T610 = Should（顺手，不阻塞）。
+- **MoSCoW**：自判 + 显式优先 + 共存不罢工（TUI 优先）+ `check` 显示来源 = Must；T611 / T610 = Should（顺手，不阻塞）。
 
 ## 二、目标指标
 
@@ -35,7 +35,7 @@
 
 **范围内**
 
-- T612：`fleet/lib/term.sh` 常驻区 + 新函数 `_term_detect_form`；`term_backend()` 的冲突分支扩为「证据冲突」（不再只认显式 app ∧ `HERDR_ENV=1`）；`check` 的「生效后端」行加自判来源；README / `docs/INSTALL.md` / `nao-fleet.sh` 顶部 env 表同步。
+- T612：`fleet/lib/term.sh` 常驻区 + 新函数 `_term_detect_form`；`term_backend()` 冲突分支**保持只拦「显式值 vs 强证据」**（不扩到共存态）；`check` 的「生效后端」行加自判来源；README / `docs/INSTALL.md` / `nao-fleet.sh` 顶部 env 表同步。
 - T611：`bin/shim/nao-fleet.sh` 的 `entry_probe` —— 排除 `archive`；命中判据由「裸路径」收紧为「命令形态」。
 - T610：`checklists/deliverable-docs.md` §十二 与 `templates/task-docs/kickoff.md.example` 两处文本。
 - **连带同步清单（arch-review §二.5 的 7 项必做，同一 PR 内落）**：`check.sh:85` 默认后端解析改指具名常量 + 「赋值行引用常量」断言 · `cases/06:788` 精确断言 · `cases/28:441` 变异锚点改到常量 · 默认值探针块**两族全清**（`cases/06`/`28`/`44`/`45`）· `fleet/functions.txt` total 与 `cases/06` 三处 260 断言 · 「生效后端」行由 `term.sh` 门面**单点渲染**（`nao-fleet.sh` 摘要 + `check.sh` 详报两处都调它）· `term-app.sh` / `status.sh` 里「unset 即逃逸」的指路文案改「显式 `NAO_TERMINAL=herdr`」+ 继承泄漏逃生行。
@@ -54,7 +54,7 @@
 - **A · app 日常**：开 app 终端 → `./.pi/nao-fleet.sh ensure qa` → 自动 app 形态，无需 export。
 - **B · TUI 日常**：herdr TUI pane 里同样的命令 → 仍 TUI，行为与今天逐字一致。
 - **C · 排障者**：形态看着不对 → `check` 显示「自判：HC_TERMINAL_SOCKET」，能一眼看出是谁判的、依据哪条证据。
-- **D · 串台现场**：app 终端里又开了 TUI pane → 证据冲突 → 一行提示 + `exit 2`，给出可粘贴的修正行。
+- **D · 串台现场**：app 终端里又开了 TUI pane（两族证据并存）→ 未设时判 **TUI**（今日结果）、`check` 显示「另有 app 证据」与逃生行；只有**显式** `app` ∧ `HERDR_ENV=1` 才一行提示 + `exit 2`。
 
 **关键路径**：开终端 → 跑命令 → `check` 看后端行 → `ensure` 拉角色。
 **页面状态清单**：不适用（CLI，无 UI 呈现面）—— 显式声明。
@@ -74,10 +74,10 @@
 
 ## 六、NFRs（业务视角）
 
-- **零额外开销**：自判为纯 env 判断（+ 一次 `[ -S ]`），不 fork 子进程、不联网。
+- **零额外开销**：自判为纯 env 在场判断（**不 stat、不 fork**），不联网、不落盘。
 - **零噪音**：TUI 与 app 的常规路径都不新增输出（自判来源只在 `check` 的后端行体现）。
 - **确定性**：同一组 env 反复执行结果一致；自判不依赖 cwd / git。
-- **可诊断**：冲突时一行说清「两族证据分别是什么」。
+- **可诊断**：共存时显示**被忽略的一族**证据；显式冲突时一行说清两族证据分别是什么。
 - **幂等**：判据无副作用，连跑两次无差异。
 
 ## 七、AC（五覆盖）
@@ -100,7 +100,7 @@
 
 ### 负向闭环
 
-- **AC8**：Given 自判区间内 env 值怪异或证据不可读，When 任一命令，Then 检测函数**恒 `rc=0`、零 stderr、零 fork**（静态闸：函数体无 `command`/`hc`/`herdr` 调用），按「无证据」取值继续执行；失败面一律归前提闸门的既有 `rc=3`（自判不得成为新的失败点）。
+- **AC8**：Given env 值怪异（如 `HC_TERMINAL_SOCKET` 为空串但 `HC_SCOPE` 在场、或 socket 路径不可用），When 形态未设跑任一命令，Then 检测函数**恒 `rc=0`、零 stderr、零 fork**（静态闸：函数体无 `command`/`hc`/`herdr` 调用），**按在场判定**取值（不因 socket 不可用而回落或报错）；可用性失败面一律归前提闸门的既有 `rc=3`。
 
 ### 设计一致性
 
@@ -117,7 +117,7 @@
 
 - AC1/AC2/AC3 必须用 env 组合**实测四种形态**，不得只跑「app 生效」一例。
 - 「唯一赋值点」不变量必须实跑静态 lint（`grep -cE '^NAO_TERMINAL='`），不得以注释声明代替。
-- AC4 必须断言 **stderr 行数 = 1 + rc=2 + 无终端被创建**（可查 `hc ls` 前后一致）。
+- 冲突态（**显式** `app` ∧ `HERDR_ENV=1`）必须断言 stderr 恰 1 行 + `rc=2` + `hc ls` 前后一致；共存态（未设 + 两族并存）必须断言 **`rc=0` + 一行证据诊断**（两者不得混为一谈）。
 - AC7 必须给**双向**（误报消除 + 真残留仍报）两组证据。
 - 由 QA 自造 env 组合，不得复用 RD 的夹具。
 
