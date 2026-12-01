@@ -1441,6 +1441,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - ✅ **已合并 `ee58d41`**（PR #284 · Issue #281）：`_term_app_liveness` 在**已通过 repo 过滤的行**上判「缺 `herdr.space`」⇒ 一律 `unknown`（三态在数据源分开，不在输出层拼）· `--json` 加 `liveness`/`state`（`online`/`unknown`/`absent`，schema 仍 1）· 信号收敛（原三处打架 → 行内 `? 不可判定` + 一行指路）· `integration-missing` 族保留。**首版只修了「repo 过滤后为空」路径，QA 两轮 NO-GO 逼出「本仓内才是真实场景」+「夹具必须用真实 cwd」**。
 
 <a id="T606"></a>
+- 🚀 **随 v0.39.0 发布（2026-12-01）**：`qa.md` 第 5 项「判据类用例须带位置/形态正控」随本版进 npm（发版说明「技术细节」一段）。
 ## T606 · assertion-witness（判据类用例须带「位置/形态」正控）
 
 - ✅ **已合并（PR #310 · 合并提交 `dd4b218` · Issue [#309](https://github.com/Nathan3303/nao-fleet/issues/309) · 2026-11-30）**：
@@ -1459,6 +1460,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **不单独发版**（docs-only），随下一个 feat/fix notes 提一句。
 
 <a id="T605"></a>
+- 🚀 **随 v0.39.0 发布（2026-12-01）**：本批是本版归属任务 —— `-h` 两级化与八篇帮助随本版进 npm。
 ## T605 · help-tiered（帮助分级：顶层只列一级命令 + 子命令 `-h` 各成篇）
 
 - ✅ **已合并（PR #308 · 合并提交 `9c4c505` · Issue [#307](https://github.com/Nathan3303/nao-fleet/issues/307) · 2026-11-30）**：
