@@ -161,6 +161,12 @@ printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/tests/history.md"
 out_qt="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qt=$?
 t4_assert_eq "0" "$rc_qt" "E11/P3: tests/ 残留时 rc=0"
 t4_assert_not_contains "$out_qt" "活文档残留旧路径" "E11/P3: tests/ 残留不计数（无噪音）"
+# 归档任务目录 docs/T* 同样排除
+mkdir -p "$fxq/docs/T999-synthetic"
+printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/T999-synthetic/README.md"
+out_qa="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qa=$?
+t4_assert_eq "0" "$rc_qa" "E11/P3: docs/T* 残留时 rc=0"
+t4_assert_not_contains "$out_qa" "活文档残留旧路径" "E11/P3: docs/T* 归档残留不计数"
 # 造活文档残留 ⇒ warn 出现但 rc 仍 0（warn-only）
 mkdir -p "$fxq/docs"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/README.md"
