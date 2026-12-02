@@ -1640,3 +1640,38 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **结果**：改为四要素口径 —— **只对最老一条** age > `NAO_STASH_WARN_HOURS`（默认 **6 小时**）打一条 warn；**阈值内（默认 6 小时内）回填静默**；`0` = 立即（关闭豁免）、非法值按 `0` 处理并点名；`NAO_STASH_ROOT` 可注入、根上无 `.git` ⇒ 零输出；只读不改 rc；判据载体 `tests/t4/cases/35`（110 处 stash 断言）。
 - **QA 两轮**：首轮不放行 —— ① AC1「当天回填静默」比实现强（实现是 `age <= 阈值` 才静默，当天但 >6h 仍 warn）⇒ 改「阈值内（默认 6 小时内）回填静默」；② AC4 要求归档侧留痕，而本单未发版无归档段 ⇒ PM 更正 AC 口径「归档侧随批次归档写」，归档文件**故意不占位**。二轮放行。
 - **门禁**：`check` rc=0 · `files=75` · `--case 35` PASS（SKIP=0/DEGRADE=0/NOTE=0，36 行断言）；改动面恰 3 文件（技能正文 1 行 + kickoff 变更记录 + 台账留痕）。
+
+<a id="T616"></a>
+- 🚀 **随 v0.42.0 发布（2026-12-02）**：工程默认口径与 PM 沟通规则改版，本版三件之一。
+## T616 · engineering-defaults（工程默认口径 + rd-infra 守卫原则 + PM 卡 v47）
+
+- ✅ **已合并（PR [#327](https://github.com/Nathan3303/nao-fleet/pull/327) · 合并提交 `81802f0` · Issue [#326](https://github.com/Nathan3303/nao-fleet/issues/326) · 2026-12-02）**：
+- **来源**：用户给出一套 LLM 沟通偏好（朋友的规则），逐条评估后吸收 4 条（默认只答被问的 · 备选一句话点到 · 长输出白名单 · 副作用前置），不适用 3 条（交付物不落盘与仓库纪律冲突 · UI 文案英文无对应面 · ssh purpose 无该工具），工程侧 3 条转给开发角色。
+- **工程侧落法**：共用口径单独成文（`.agents/common/engineering-defaults.md`：**先有预算再谈性能**、**同一判据 ≥3 处重复即抽表**），`rd-fe`/`rd-be` 卡头各一行常驻指针（避免三张卡重复写导致漂移）；两条守卫口径只进 `rd-infra`（**fail-closed**、**告警只写口径/范围/盲区/先做什么，基线值进注释**）。
+- **PM 侧**：卡 v47 把「汇报骨架」升级为**两种模式** —— 回答问题（默认只答被问的；风险/不可逆/与预期不符的事实即使没被问也必须说；备选一句话点到）vs 汇报进展（结论 / 对你意味着什么 / 要你定的 / 技术细节四块）。附长输出白名单与副作用前置。
+- **门禁**：`check` rc=0 · `files=75→76`（新增共用口径文件，golden 同步）· `--case 06`/`54`/`53`/`17`/`61` PASS；golden 改回 75 ⇒ 用例必红（断言承重）。
+
+<a id="T615"></a>
+- 🚀 **随 v0.42.0 发布（2026-12-02）**：herdr TUI 默认会话修复，本版三件之一。
+## T615 · tui-default-session（herdr TUI 默认会话下 ensure 必失败）
+
+- ✅ **已合并（PR [#328](https://github.com/Nathan3303/nao-fleet/pull/328) · 合并提交 `e325c2a` · Issue [#324](https://github.com/Nathan3303/nao-fleet/issues/324) · 2026-12-02）**：
+- **现象**（用户实测报障）：herdr TUI **默认会话**的 pane 里 `ensure pm` ⇒ `需要 herdr 会话：HERDR_SESSION=<空> 不可用` exit 3。实测该 pane 只导出 `HERDR_ENV`/`HERDR_PANE_ID`/`HERDR_SOCKET_PATH=/home/nathan/.config/herdr/herdr.sock` 等，**无 `HERDR_SESSION`**；`herdr 0.9.5` 的 default 会话 socket 就在配置根。
+- **根因**：两处判据按旧行为写 —— ① 要求会话名非空；② 要求 socket 落在 `<root>/sessions/<名>/`。代码注释声称「default 全放行」，但因变量缺失走不到该分支。此前所有会话跑在 app 形态，TUI 默认会话无覆盖用例 ⇒ 长期潜伏。
+- **修复**：`HERDR_SESSION` 缺省归一化为 `default`（PM 实测 `herdr --session default …` 正常，故命令行拼装不变）；socket 判据分两态（默认会话认 `<root>/herdr.sock`、兼容 `sessions/default/*`；命名会话不变）；`check` 体检文案两态→三态（命名 / 默认 / 不在 pane 内）。三条负控**未放松**：`HERDR_ENV`≠1、非法会话名、socket 越界均仍 exit 3。
+- **用例**：新增 `tests/t4/cases/66-herdr-default-session.sh`（A–F 六态），**先红后绿**留证。
+- **QA**：五项证据（用户现场等价 / 两条负控 / 防串台 / 命名回归 / 变异承重）全过，报告 `docs/T615-tui-default-session/qa-report.md`。
+- **过程**：PM 曾因用户仅报障就自行立项派单被叫停（零改动撤回），用户批准后重派 —— 教训已写进 PM 卡「分诊≠授权」。
+
+<a id="T613"></a>
+- 🚀 **随 v0.42.0 发布（2026-12-02）**：入口忽略文件接管（升级不产生提交），本版归属任务。
+## T613 · pi-gitignore（机制接管 `.pi/.gitignore`：pin 与入口不进项目历史）
+
+- ✅ **已合并（PR [#320](https://github.com/Nathan3303/nao-fleet/pull/320) + 返工 PR [#325](https://github.com/Nathan3303/nao-fleet/pull/325) · 合并提交 `a876c45`/`65fae6a` · Issue [#321](https://github.com/Nathan3303/nao-fleet/issues/321) · 2026-12-02）**：
+- **动机**：pin 入库 ⇒ 每次舰队升级都产生一次「改一行版本号」的提交。用户要求升级零提交，并裁定「`.pi/.gitignore` 已存在就直接跳过」。
+- **结果**：`init`/`migrate` 在 `.pi/.gitignore` **不存在时创建**（标记块 + `settings.json` + `nao-fleet.sh` 两行、无通配），**已存在零写入**（内容与 mtime 都不动）；`check` 三条 warn-only 探针（缺失 / 未覆盖 / 配置仍被 Git 跟踪并给可复制命令）；机制**不代替**执行 `git rm --cached`。
+- **返工一轮（QA 打回）**：① 覆盖判定 `git check-ignore` 对已跟踪文件恒不命中 ⇒ 误报「未覆盖」；改 `--no-index`，与 tracked 那条解耦。② 用例只断言「包含某行」，咬不住条数 ⇒ 补四态**精确条数**（1/1/0/1）。③ README 写死版本号改占位符。
+- **门禁**：`check` rc=0 · `files=75`（新增 `cases/65`）· `--case 65`/`06`/`10`/`01`/`05`/`08`/`63` PASS · 端到端在 `nao-todo` 副本验证「迁移 → 移除索引 → 升级 ⇒ `git status` 干净」。
+- **过程留痕**：PM 开分支时 base 选错，导致本单代码随另一号的文档 PR 提前进 main（未验收即入库）；补救 = 就地补验收，不 revert，并新增「开分支前确认 base、提 PR 前核对改动面」防呆规矩。
+- **下游**：五仓迁移（`init` + `git rm --cached .pi/settings.json`）在 v0.42.0 发版后执行。
+
