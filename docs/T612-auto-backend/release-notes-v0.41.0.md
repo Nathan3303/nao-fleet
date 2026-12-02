@@ -2,7 +2,7 @@
 
 > 状态：**待核验**（发布后回填 `dist-tags.latest` 与 `dist.integrity` 对账）
 
-日期：2026-12-01 · 归属任务：**T612**（本版另含 T611 / T610）· 类型：**MINOR（新增自判能力，TUI 默认行为不变）**
+日期：2026-12-02 · 归属任务：**T612**（本版另含 T611 / T610）· 类型：**MINOR（新增自判能力，TUI 默认行为不变）**
 
 ## 一句话
 
@@ -31,4 +31,5 @@
 - 连带同步：`check.sh` 默认后端解析改指具名常量（保持文档一致性守卫有效）· 默认值探针块改为**两族 env 全清** · `fleet/functions.txt` 与计数断言随新增函数同步 · `term-app.sh`/`status.sh` 里「unset 即逃逸」的指路文案改为「显式 `NAO_TERMINAL=herdr`」。
 - 附带：入口残留探针（排除 `archive`、只计命令形态）· 开工卡模板「角色链」二级列表。
 - 决策：`docs/T612-auto-backend/adr-auto-backend-detection.md`（收窄既有桌面版 ADR 的「禁止按 env 自动探测」条款，保留「不可盲信 env」教训）；评审 `docs/T612-auto-backend/arch-review.md`。
-- 门禁：`check` rc=0 · `roles=7` · 全量与形态用例数字见 QA 报告（`docs/T612-auto-backend/qa-report.md`）。
+- 门禁：`check` rc=0 · `roles=7` · `files=75` · 默认档 `npm test` **53 例 · PASS 53 / FAIL 0** · SKIP=1（环境）· NOTE=18（白名单）· 断言行 3372（0 FAIL）；`test:t4:full` **0 FAIL**，rc=1 仅因 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP（本机无 TUI 生产端点）。
+- 回归护栏：纯 TUI 形态的 `check` 输出与上一版（tag `v0.40.0`）worktree **逐字 diff 为空**；QA 自造 4 条变异（默认值改错 / 分支顺序反转 / 去 archive 排除 / 正则放宽）均按预期翻红。

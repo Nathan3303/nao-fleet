@@ -1615,3 +1615,17 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **QA 两轮打回**：D1 PRD 152 行 > 150 上限 ⇒ `check` 多一行结构 warn 打红 `cases/06`/`36`（PM 压至 144 行）；连带两处同源耦合 —— `case 06` 完备性 loose 正则会读 `pin 0.24.0` / `pin 0.40.0`（靠「截至」豁免与包名 `@` 打断，commit `9777b5c`/`be708d2`）。D2 包装「3 行」→ 实测 6 行。D3 子目录少 2 行上下文 ⇒ 裁定 R4 接受。
 - **门禁**：`check` rc=0 · roles=7 · files=75（新增扩展）· `npm test` 52 例 **52 PASS / 0 FAIL**（SKIP=1 环境 · NOTE=18 白名单 · 断言行 3332）· `test:t4:full` 0 FAIL，rc=1 仅 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP · 金丝雀（`nao-todo` 副本）`migrate` 后 `check` rc=0、旧入口与版本戳消失、自定义 skill md5 不变。
 - **下游推进**：先只迁 `nao-todo`（用户裁定金丝雀），验收后再推其余四仓（`nao-guesthouse` · `nue-ui` · `nao-todo-server` · `nao-omarchy-plugins`）。
+
+<a id="T612"></a>
+- 🚀 **随 v0.41.0 发布（2026-12-02）**：后端形态自判（免手设 `NAO_TERMINAL`）+ 入口探针误报修正 + 开工卡角色链，本批是本版归属任务。
+## T612 · auto-backend（批次：后端形态自判 + T611 探针误报 + T610 开工卡角色链）
+
+- ✅ **已合并（PR [#317](https://github.com/Nathan3303/nao-fleet/pull/317) · 合并提交 `0f49d68` · Issue [#316](https://github.com/Nathan3303/nao-fleet/issues/316) · 2026-12-02）**：
+- **问题**：在 herdr desktop app 终端里每条命令都要先 `export NAO_TERMINAL=app`，不设即按 TUI 走（`term.sh` 明写「不做形态自判（自判另立项）」，T603/#301 当时推迟）。用户要求命令自行判断介质，明确拒绝 `.bashrc` 方案。
+- **架构结论（arch 推翻 PM 原案两处）**：① `[ -S ]`（socket 存在）**零判别力** —— 泄漏时它指向活 socket，恒过；`HERDR_SESSION` 在 default 会话不导出，不得作证据。② 「两族并存 ⇒ `exit 2`」是错的 —— 两向继承实测都成立（app 从 TUI pane 启动带 `HERDR_*`；TUI server 从 app 终端启动使其 pane 全带 `HC_*`），按原案会把今天**可用**的「app 终端里开 TUI pane」变回归。裁定 **D1**：并存按 **TUI 优先**取值（= 今日结果），`check` 显示被忽略的一族；`exit 2` 只留「显式值 vs 强证据」（T603 语义不变）。**D2**：socket 存活不进判据，归前提闸门 `exit 3`。**D3**：`status --json` 不动（`schema:1` 契约）。**D4**：两行机制文本由 RD 按 PM 口径改，声明值仍为 `herdr`。
+- **结果**：判据 = `HERDR_ENV=1` ⇒ TUI；否则 `HC_SCOPE`/`HC_TERMINAL_ID`/`HC_TERMINAL_SOCKET` 任一**在场** ⇒ app；无证据 ⇒ herdr。`term.sh` 用具名常量 `_TERM_DEFAULT_FORM` + `_term_detect_form`（零 fork、恒 rc0）+ `_term_detect_origin`（证据名）+ `term_backend_line`（**单点渲染**，摘要/详报同源）；`NAO_TERMINAL` 赋值点仍**恰 1 处**（静态 lint 未改判据）。`check.sh` 默认解析改指常量并新增「单点破坏即 rc=1」机械断言，保住 `#124` 文档一致性守卫。
+- **连带清单（arch §二.5 七项必做，同 PR 落）**：`check.sh:85` 解析点 · `cases/06:788` 精确断言 · `cases/28:441` 变异锚点改常量 · 默认值探针**两族全清**（`06`/`28`/`44`/`45`）· `functions.txt` 260→263 与计数断言 · 双渲染点单点化 · `term-app.sh` 5 处「unset 即逃逸」文案改「显式 `NAO_TERMINAL=herdr`」+ 继承泄漏逃生行。
+- **附带项**：**T611** 入口残留探针排除 `archive`、命中收紧为命令形态（叙述句不计数）· **T610** 开工卡「角色链」字段改二级有序列表（每角色一句职责），定义句唯一在 `deliverable-docs.md`。
+- **门禁**：`check` rc=0 · roles=7 · files=75 · 默认档 `npm test` **53 例 · 53 PASS / 0 FAIL** · SKIP=1（环境）· NOTE=18（白名单）· 断言行 3372（0 FAIL）；`test:t4:full` **0 FAIL**，rc=1 仅 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP。**AC12 强判据**：纯 TUI 输出与 v0.40.0 worktree `diff` 为空。机制改动面 5 文件（`term.sh`/`check.sh`/`term-app.sh`/`nao-fleet.sh`/`functions.txt`），归档 diff 空。
+- **QA 自造 4 条变异**：默认值改错 / 分支顺序反转 / 去 `archive` 排除 / 正则放宽为裸路径 —— 均按预期翻红。
+- **未覆盖**：真实 app 窗口放置与继承泄漏真机（PRD 非范围）；`status --json` 来源字段（观察项）。
