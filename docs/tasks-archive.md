@@ -1629,3 +1629,14 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **门禁**：`check` rc=0 · roles=7 · files=75 · 默认档 `npm test` **53 例 · 53 PASS / 0 FAIL** · SKIP=1（环境）· NOTE=18（白名单）· 断言行 3372（0 FAIL）；`test:t4:full` **0 FAIL**，rc=1 仅 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP。**AC12 强判据**：纯 TUI 输出与 v0.40.0 worktree `diff` 为空。机制改动面 5 文件（`term.sh`/`check.sh`/`term-app.sh`/`nao-fleet.sh`/`functions.txt`），归档 diff 空。
 - **QA 自造 4 条变异**：默认值改错 / 分支顺序反转 / 去 `archive` 排除 / 正则放宽为裸路径 —— 均按预期翻红。
 - **未覆盖**：真实 app 窗口放置与继承泄漏真机（PRD 非范围）；`status --json` 来源字段（观察项）。
+
+<a id="T607"></a>
+- ✅ **已合并（2026-12-02）**：docs-only，随批次归档留痕；不单独发版。
+## T607 · stash-gate-doc（BR5 机械闸文档口径对齐）
+
+- ✅ **已合并（PR [#320](https://github.com/Nathan3303/nao-fleet/pull/320) · Issue [#319](https://github.com/Nathan3303/nao-fleet/issues/319) · 2026-12-02）**：
+- **PM 误判更正（重要留痕）**：原登记（2026-12-01）称「BR5 声称的机械闸不存在 —— `check -v` 对该状态零输出、`stash` 0 命中」。实测：闸**存在且完整**（`fleet/lib/check.sh:114` 的 `check_stash_residue`），当次零输出是**新鲜 stash 按设计静默**（#130 D1 的年龄阈值）；而「0 命中」是 PM 把 grep 的命中输出误读成空（echo 标签写死为「空=确实没有实现」）。教训：**判「缺实现」前必须验证 grep 的真实退出与输出，不以自设标签当结论**。
+- **真实问题**：`skills/github-flow.md:60`（BR5）括注写「`check` 见 `git stash list` **非空** ⇒ 一条 warn」，比实现**强**。
+- **结果**：改为四要素口径 —— **只对最老一条** age > `NAO_STASH_WARN_HOURS`（默认 **6 小时**）打一条 warn；**阈值内（默认 6 小时内）回填静默**；`0` = 立即（关闭豁免）、非法值按 `0` 处理并点名；`NAO_STASH_ROOT` 可注入、根上无 `.git` ⇒ 零输出；只读不改 rc；判据载体 `tests/t4/cases/35`（110 处 stash 断言）。
+- **QA 两轮**：首轮不放行 —— ① AC1「当天回填静默」比实现强（实现是 `age <= 阈值` 才静默，当天但 >6h 仍 warn）⇒ 改「阈值内（默认 6 小时内）回填静默」；② AC4 要求归档侧留痕，而本单未发版无归档段 ⇒ PM 更正 AC 口径「归档侧随批次归档写」，归档文件**故意不占位**。二轮放行。
+- **门禁**：`check` rc=0 · `files=75` · `--case 35` PASS（SKIP=0/DEGRADE=0/NOTE=0，36 行断言）；改动面恰 3 文件（技能正文 1 行 + kickoff 变更记录 + 台账留痕）。
