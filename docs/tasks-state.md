@@ -186,7 +186,7 @@
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
-| **T607** | `rd-infra` | **BR5 机械闸文档口径对齐**（docs-only · Issue [#319](https://github.com/Nathan3303/nao-fleet/issues/319)）：`github-flow.md:60` 写「`git stash list` **非空** ⇒ 一条 warn」，实现（`check.sh:114` `check_stash_residue`）实为**年龄阈值** —— 只对最老一条 > `NAO_STASH_WARN_HOURS`（默认 6h）才 warn、当天回填静默、`0`=立即、非法值按 `0` 并点名、非仓零输出；`tests/t4/cases/35` 有 110 处断言。改一句话使之与实现一致 | PM 更正误判（2026-12-02：原登记「闸不存在」系把『新鲜 stash 静默』当成『零实现』，且 grep 漏读 `check.sh` 命中） |
+| **T607** | `rd-infra` | **BR5 机械闸文档口径对齐**（docs-only · Issue [#319](https://github.com/Nathan3303/nao-fleet/issues/319)）：`github-flow.md:60` 写「`git stash list` **非空** ⇒ 一条 warn」，实现（`check.sh:114` `check_stash_residue`）实为**年龄阈值** —— 只对最老一条 > `NAO_STASH_WARN_HOURS`（默认 6h）才 warn、当天回填静默、`0`=立即、非法值按 `0` 并点名、非仓零输出；`tests/t4/cases/35` 有 110 处断言。改一句话使之与实现一致 | PM 更正误判（2026-12-02：原登记「闸不存在」系把『新鲜 stash 静默』当成『零实现』，且 grep 漏读 `check.sh` 命中；归档侧留痕随批次归档写） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
 
