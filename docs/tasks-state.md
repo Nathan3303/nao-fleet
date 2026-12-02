@@ -155,7 +155,7 @@
 
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| T612 | 后端形态自判（未设 NAO_TERMINAL 时按证据推断）+ 探针误报修正 + 开工卡角色链 | `pm` → `arch-designer` → `rd-infra` → `qa` | 进行中 | — | `docs/T612-auto-backend/kickoff.md` |
+| T612 | 后端形态自判（未设 NAO_TERMINAL 时按证据推断）+ 探针误报修正 + 开工卡角色链 | `pm` → `arch-designer` → `rd-infra` → `qa` | 待验收 | — | `docs/T612-auto-backend/kickoff.md` |
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
