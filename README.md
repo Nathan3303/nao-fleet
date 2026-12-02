@@ -64,11 +64,11 @@ pi --version && node -v && git --version && herdr --version
 
    ```bash
    cd 你的项目
-   pi install --local npm:nao-fleet@0.37.0   # 声明 pin，并把机制包物化到项目内 .pi/npm（版本随发版更新）
+   pi install --local npm:nao-fleet@<版本>   # 声明 pin，并把机制包物化到项目内 .pi/npm（版本随发版更新）
    npx nao-fleet init                        # 写入转发入口 + 生成 AGENTS.md
    ```
 
-   只想跟最新版就省略 `@0.37.0`：`pi install --local npm:nao-fleet`。
+   只想跟最新版就省略版本号：`pi install --local npm:nao-fleet`。
 
 3. **装协作插件**（多会话派活必需）：
 

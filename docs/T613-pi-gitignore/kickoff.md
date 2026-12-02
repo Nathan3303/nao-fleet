@@ -3,10 +3,10 @@
 | 字段 | 内容 |
 | :--- | :--- |
 | 任务号 | T613（Issue [#321](https://github.com/Nathan3303/nao-fleet/issues/321)） |
-| 目标（一句话） | 让 `nao-fleet` 升级**不再产生下游仓提交**：`init`/`migrate` 幂等**追加** `.pi/.gitignore`（忽略 `settings.json` 与 `nao-fleet.sh`，**只追加永不替换**），`check` 报告「pin 仍被 Git 跟踪 / ignore 未覆盖」并给可复制命令；机制不自行改 Git 索引 |
-| 角色链 | `pm` → `rd-infra` → `qa`（跳过 `arch-designer`：判据已由 PM 与用户在需求侧定死，无技术选型；跳过 `uiux-designer`：无界面）<br>1. **`pm`**：把「只追加」写成硬 AC（AC1–AC5）+ 真实仓验证（AC8），合并前验收<br>2. **`rd-infra`**：实现 `.pi/.gitignore` 追加写入（含 EOL 保真/幂等/已忽略检测）+ `check` 两条 warn-only 探针 + 文档口径，并给「追加字节」的 dry-run 证据<br>3. **`qa`**：追加语义的字节级验证（既有内容 `git diff` 只有新增行）+ CRLF/LF 两态 + 幂等 + 失败不致命 + `nao-todo` 副本端到端（含升级后 `git status` 干净） |
+| 目标（一句话） | 让 `nao-fleet` 升级**不再产生下游仓提交**：`init`/`migrate` 在 `.pi/.gitignore` **不存在才创建**（忽略 `settings.json` 与 `nao-fleet.sh`），**已存在零写入（内容与 mtime 都不动）**；`check` 报告「pin 仍被 Git 跟踪 / ignore 未覆盖」并给可复制命令；机制不自行改 Git 索引 |
+| 角色链 | `pm` → `rd-infra` → `qa`（跳过 `arch-designer`：判据已由 PM 与用户在需求侧定死，无技术选型；跳过 `uiux-designer`：无界面）<br>1. **`pm`**：把「**不存在才创建 / 已存在零写入**」写成硬 AC（AC1–AC5）+ 真实仓验证（AC8），合并前验收<br>2. **`rd-infra`**：实现 `.pi/.gitignore` 不存在才创建（内容单点构造、dry-run 与真跑同源）+ `check` 三条 warn-only 探针 + 文档口径<br>3. **`qa`**：零写入验证（内容 md5 + mtime 双比）+ 覆盖检测双向 + 只读失败不致命 + `nao-todo` 副本端到端（含升级后 `git status` 干净） |
 | AC 指针 | Issue [#321](https://github.com/Nathan3303/nao-fleet/issues/321) 正文「## AC」（AC1–AC8：**不存在时创建 / 已存在即零写入** / check 覆盖检测 / pin 仍 tracked / 失败不致命 / 文档口径 / 真实仓端到端 / 只忽略两个名字） |
-| 门禁 | `check` rc=0 · 目标用例（新增 `65`：追加语义/幂等/EOL/已忽略/失败不致命）+ `--case 06`（files 计数随新增函数同步）· `nao-todo` 副本端到端（AC8）· 发版前 QA 跑全量 |
+| 门禁 | `check` rc=0 · 目标用例（新增 `65`：创建 / 已存在零写入 / 覆盖双向 / 只读不致命 / 非 git 零输出）+ `--case 06`（函数计数随新增同步）· `nao-todo` 副本端到端（AC7）· 发版前 QA 跑全量 |
 | 红线 | **既有 `.pi/.gitignore` 一律零写入**（已存在即跳过，内容与 mtime 都不得变，违者 AC2 直接不通过）· 不执行 `git rm --cached` / 不动 Git 索引 · 不改 `.git/info/exclude` 现有行为 · 不改 shim 定位逻辑 · 不为「好写」放宽忽略范围（只忽略 `settings.json` 与 `nao-fleet.sh` 两个名字，不用通配吞掉用户文件） |
 | 待澄清 / 待拍 | **已拍（用户 2026-12-02）**：① 要「升级零提交」；② `.pi/.gitignore` **已存在就直接跳过**（用户原话：「或者已经存在的话就直接跳过」—— 连追加也不做，覆盖不齐只由 `check` 报告）；③ 机制不自动动 Git 索引 · **待拍**：无 |
 | 设计类 | 不适用（CLI/机制文本，无界面/交互/视觉） |
