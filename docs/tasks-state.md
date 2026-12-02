@@ -189,7 +189,6 @@
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
-| **T607** | `rd-infra` | **BR5 机械闸文档口径对齐**（docs-only · Issue [#319](https://github.com/Nathan3303/nao-fleet/issues/319)）：`github-flow.md:60` 写「`git stash list` **非空** ⇒ 一条 warn」，实现（`check.sh:114` `check_stash_residue`）实为**年龄阈值** —— 只对最老一条 > `NAO_STASH_WARN_HOURS`（默认 6h）才 warn、当天回填静默、`0`=立即、非法值按 `0` 并点名、非仓零输出；`tests/t4/cases/35` 有 110 处断言。改一句话使之与实现一致 | PM 更正误判（2026-12-02：原登记「闸不存在」系把『新鲜 stash 静默』当成『零实现』，且 grep 漏读 `check.sh` 命中；归档侧留痕随批次归档写） |
 | **T613** | `rd-infra` | **机制接管 `.pi/.gitignore`**（Issue [#321](https://github.com/Nathan3303/nao-fleet/issues/321)）：pin 与入口不进项目历史 —— `init`/`migrate` 幂等**追加** `.pi/.gitignore`（硬规则：已有内容**逐字节不动**，只追加；CRLF/LF 保真；已自行忽略则不重复），`check` 增两条 warn-only 探针（pin 仍被 Git 跟踪 ⇒ 给 `git rm --cached` 命令；ignore 缺失/不覆盖）；机制**不执行** `git rm --cached`。首发 0.42.0 | 用户 2026-12-02 需求（每次 fleet 升级都会产生一次 bump 提交） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
