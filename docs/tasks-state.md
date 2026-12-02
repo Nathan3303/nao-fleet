@@ -190,6 +190,7 @@
 | :--- | :--- | :--- | :--- |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 | **T613** | `rd-infra` | **机制接管 `.pi/.gitignore`**（Issue [#321](https://github.com/Nathan3303/nao-fleet/issues/321)）：pin 与入口不进项目历史 —— `init`/`migrate` 幂等**追加** `.pi/.gitignore`（硬规则：已有内容**逐字节不动**，只追加；CRLF/LF 保真；已自行忽略则不重复），`check` 增两条 warn-only 探针（pin 仍被 Git 跟踪 ⇒ 给 `git rm --cached` 命令；ignore 缺失/不覆盖）；机制**不执行** `git rm --cached`。首发 0.42.0 | 用户 2026-12-02 需求（每次 fleet 升级都会产生一次 bump 提交） |
+| **T615** | `rd-infra` | **herdr TUI 默认会话修复**（Issue [#324](https://github.com/Nathan3303/nao-fleet/issues/324) · fix 通道）：`HERDR_SESSION` 缺失 ⇒ 视为 default · default 的 socket 接受 `<root>/herdr.sock` · 拼 `herdr --session` 时 default 省略该参数 · 新用例先红后绿 | 用户 2026-12-02 实测报障（默认会话无 `HERDR_SESSION` ⇒ ensure exit 3） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
 
