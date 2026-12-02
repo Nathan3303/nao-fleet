@@ -1,6 +1,6 @@
 # v0.41.0 — 在桌面版里不用再手动声明后端了
 
-> 状态：**待核验**（发布后回填 `dist-tags.latest` 与 `dist.integrity` 对账）
+> 状态：**已核验**（2026-12-02 · `dist-tags.latest = 0.41.0` · `dist.integrity` 与本地 `git archive v0.41.0` + `npm pack` **逐字节一致**：`sha512-8hs99fZhZ090rR+3S54LuuOFswI6TAJGiCZhHl3qAiR9qp+4s8FpXl9ZkZIhvao4ekQHCcyhuadlAQWHbz7UnA==` · 328,573 B · `dist.shasum ba33c23c…`）
 
 日期：2026-12-02 · 归属任务：**T612**（本版另含 T611 / T610）· 类型：**MINOR（新增自判能力，TUI 默认行为不变）**
 
