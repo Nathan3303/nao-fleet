@@ -31,7 +31,7 @@ nao **只支持 pi**。它不为其他编程 Agent（Claude Code / Codex / Curso
 
 - **pi ≥ 1.4.0**。舰队依赖它的多会话能力，版本低了体检直接报红。
 - **herdr ≥ 0.9.1**，两种形态任选：
-  - **herdr TUI（默认）**：在专用会话里跑。另需装 pi 集成：`herdr integration install pi`。
+  - **herdr TUI（默认）**：在专用会话里跑。另需装 pi 集成：`herdr integration install pi`。**默认会话无需命名**（pane 不导出 `HERDR_SESSION`，socket 在配置根）；命名会话才导出该变量。
   - **herdr desktop app**：在桌面版窗口里跑。通常**无需手工设置**（未设 `NAO_TERMINAL` 时按身份键自判：`HC_*` 在场 ⇒ app）；需要强制时 `export NAO_TERMINAL=app`，并确保桌面版开着、`hc` 命令可用。
   - 两种形态**不共享会话**：TUI 里起的舰队，桌面版里看不到，反之亦然。
   - 更多细节：前提链、空间判据、把版本锁回旧版。见 [docs/INSTALL.md](docs/INSTALL.md) 的「herdr 后端」与「desktop app 后端」两节。

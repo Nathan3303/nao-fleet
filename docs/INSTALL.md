@@ -33,6 +33,7 @@ gh --version                          # 可选
 
 - 没装 herdr ⇒ `check` 打红 `rc=1`（给「装 herdr」一条命令）；`ensure` / `status` / `close` ⇒ `exit 3`。
 - **不在 herdr pane 内**（例如你在 tmux 里跑，且 `HERDR_ENV` 未被继承时）⇒ `exit 3` + 一行提示（去 herdr 会话的 pane 内重试）。
+- **默认会话无需命名**（herdr 0.9.5 实测）：pane 只导出 `HERDR_ENV=1` / `HERDR_PANE_ID` / `HERDR_SOCKET_PATH` 等，**不导出 `HERDR_SESSION`**，socket 在配置根 `~/.config/herdr/herdr.sock`；机制把它归一化为 `default`（`ensure`/`status` 直接可用）。**命名会话才导出 `HERDR_SESSION`**，socket 在 `.../herdr/sessions/<名>/`。
 - **给了已移除的旧后端**（`NAO_TERMINAL=tmux` 或其他值）⇒ `check` / `ensure` / `status` / `close` / `cleanup` 均 **`rc=2`** + 恰一行 stderr（点名「已移除 tmux 后端」+ 迁移指路），PATH 为 `herdr` 桩时 0 命中（零副作用）。
 - `cleanup -S <socket>` ⇒ **`rc=2`** + 指路 `cleanup --session <名>`（`-S` 随 tmux 后端一起移除）。
 - pi 版本低于 1.4.0 ⇒ `check` 该项打红并 `rc=1`。

@@ -17,6 +17,7 @@
 | T612 | `docs/T612-auto-backend/` | 批次：后端形态自判（`NAO_TERMINAL` 未设时按证据推断）+ 入口探针误报修正 + 开工卡角色链 | [#316](https://github.com/Nathan3303/nao-fleet/issues/316) |
 | T607 | `docs/T607-stash-gate-doc/` | BR5 机械闸文档口径对齐（stash 滞留 warn 是按年龄阈值，不是「非空即报」） | [#319](https://github.com/Nathan3303/nao-fleet/issues/319) |
 | T613 | `docs/T613-pi-gitignore/` | 机制接管 `.pi/.gitignore`：pin 与入口不进项目历史（只追加，永不替换）+ check 探针 | [#321](https://github.com/Nathan3303/nao-fleet/issues/321) |
+| T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
 | T604 | `docs/T604-rule-carriers/` | 规则载体三分类（常驻 / 闸 / 清单）+ 触发式指针 + 载体覆盖率机判 | [#286](https://github.com/Nathan3303/nao-fleet/issues/286) |
 | T603 | `docs/T603-env-predicate/` | 环境判据分层（前提缺失⇒SKIP）+ app 形态后端身份随进程（派发第二跳不再 exit 3） | [#301](https://github.com/Nathan3303/nao-fleet/issues/301) |
 | T587 | `docs/T587-home-banner/` | 首页 Hero 下纯装饰动画（动画 WebP + 静态降级） | [#249](https://github.com/Nathan3303/nao-fleet/issues/249) |
