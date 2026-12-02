@@ -82,11 +82,15 @@ premise_declared_backend() {
 # warn-only 单点一致性检查（调用点必须 `|| true`）：逐**声明行**一条 `  ! `（进摘要 warn=N，不合并吞行号）
 check_backend_premise() {
   local actual f decl n rel
-  actual="$(sed -n 's/^NAO_TERMINAL="\${NAO_TERMINAL:-\([A-Za-z][A-Za-z]*\)}"$/\1/p' "$SELF_SH" 2>/dev/null | head -1)"
+  # T612：默认后端改由**具名常量** `_TERM_DEFAULT_FORM` 单点定义（赋值行走自判函数）。
+  #   解析点必须跟着改，否则 `actual` 恒空 ⇒ 退化成「端前提声明比对跳过」，等于把 #124 的守卫静默关掉。
+  actual="$(sed -n 's/^_TERM_DEFAULT_FORM="\([A-Za-z][A-Za-z]*\)"$/\1/p' "$SELF_SH" 2>/dev/null | head -1)"
   if [[ -z "$actual" ]]; then
-    printf '  ! 端前提声明比对跳过：无法从 %s 的 NAO_TERMINAL 唯一赋值点解析默认后端\n' "${SELF_SH#"$SKILLS_DIR"/}"
+    printf '  ! 端前提声明比对跳过：无法从 %s 的 _TERM_DEFAULT_FORM 常量解析默认后端\n' "${SELF_SH#"$SKILLS_DIR"/}"
     return 0
   fi
+  # 附加断言（同函数内，warn-only 之外另由 cmd_check 置红）：赋值行必须引用自判函数，
+  #   否则默认值常量与赋值点脱钩（自判被静默绕过）。
   for f in "$COMMON_DIR/intercom-protocol.md" "$SKILLS_DIR/AGENTS.md"; do
     rel="${f#"$SKILLS_DIR"/}"
     while IFS=$'\t' read -r n decl; do
@@ -1048,6 +1052,15 @@ cmd_check() {
   fi
   check_eol || rc=1
   check_env_alias || rc=1
+  # T612（AC14 前置）：默认后端单点 —— 具名常量 + 赋值行引用自判函数。
+  #   这条是「#124 文档一致性守卫不静默关掉」的机械证据（解析点已改指常量；赋值行漏挂函数 ⇒ 常量成摆设）。
+  if grep -qx 'NAO_TERMINAL="\${NAO_TERMINAL:-$(_term_detect_form)}"' "$SELF_SH" 2>/dev/null \
+     && grep -Eqx '_TERM_DEFAULT_FORM="[A-Za-z][A-Za-z]*"' "$SELF_SH" 2>/dev/null; then
+    printf '  ✓ 默认后端单点（_TERM_DEFAULT_FORM 常量 + 赋值行引用 _term_detect_form）\n'
+  else
+    printf '  ✗ 默认后端单点破坏：NAO_TERMINAL 赋值行须引用 _term_detect_form，且 _TERM_DEFAULT_FORM 常量存在\n'
+    rc=1
+  fi
 
   echo "== 角色清单 roles.yaml =="
   load_manifest
@@ -1253,7 +1266,7 @@ cmd_check() {
 
   if [[ "$(term_label)" == "app" ]]; then
     echo "== 运行前提（端前提 = herdr desktop app 终端 + pi ≥$MIN_PI_VERSION；app 后端）=="
-    echo '  · 生效后端 NAO_TERMINAL=app（第二后端；status/ensure/close/cleanup 走门面；core 由 desktop app 管理；session-start 不适用）'
+    term_backend_line   # T612：单点渲染（摘要/详报同源；自判来源 + 共存诊断都在这里）
     # T565/#175 AC4：app 端前提是 **warn-only**（`|| true`）—— 用户实机报阻碍时，这些提示是证据，
     #   但不该把一个静态体检变成 rc 阻塞（需要阻塞的地方 ensure 自己 exit 3）。
     term_check_premise || true
@@ -1262,7 +1275,7 @@ cmd_check() {
   # rc 口径（P3-4 订正）：**缺 herdr 可执行文件** ⇒ rc=1（明确错配，不能装没看见）；
   #   缺 `HERDR_SESSION`（未在 herdr pane 内，CI 常见）⇒ 只提示不置红（静态体检照跑）；
   #   `protocol≠22` ⇒ rc=1（唯一可置红的机械项）。
-  echo '  · 生效后端 NAO_TERMINAL=herdr（形态 TUI；desktop app 走 NAO_TERMINAL=app；#96 二期 B4：status/ensure/close/cleanup 走门面；session-start 起 server；台账 0 条）'
+  term_backend_line   # T612：单点渲染（摘要/详报同源；自判来源 + 共存诊断都在这里）
   if command -v herdr >/dev/null 2>&1; then
     printf '  ✓ herdr 可用\n'
     if [[ -n "${HERDR_SESSION:-}" && "${HERDR_SESSION}" != "default" ]]; then

@@ -167,6 +167,13 @@ printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/T999-synthetic/R
 out_qa="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qa=$?
 t4_assert_eq "0" "$rc_qa" "E11/P3: docs/T* 残留时 rc=0"
 t4_assert_not_contains "$out_qa" "活文档残留旧路径" "E11/P3: docs/T* 归档残留不计数"
+# T611：docs/archive/ 与「迁移说明句」均不计数（命令形态才计数）
+mkdir -p "$fxq/docs/archive"
+printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/archive/old.md"
+printf '旧的 `.agents/scripts/nao-fleet.sh` 已移除，入口改 `.pi/nao-fleet.sh`。\n' > "$fxq/AGENTS.md"
+out_q611="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q611=$?
+t4_assert_eq "0" "$rc_q611" "E11/T611: archive + 叙述句时 rc=0"
+t4_assert_not_contains "$out_q611" "活文档残留旧路径" "E11/T611: archive 与叙述句不计数（只认命令形态）"
 # 造活文档残留 ⇒ warn 出现但 rc 仍 0（warn-only）
 mkdir -p "$fxq/docs"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/README.md"

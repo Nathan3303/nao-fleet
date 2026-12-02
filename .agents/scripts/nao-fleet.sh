@@ -284,11 +284,8 @@ case "$CMD" in
       grep -m1 -E '^  ! 指针触发' "$REPFILE" || true
       grep -m1 -E '^  ! 判据字段' "$REPFILE" || true
       # B1（BR1 六条机械保证之「check 打印生效后端」）：herdr 形态（默认）⇒ 恒打印（与 -v 报告同文案）
-      if [[ "$NAO_TERMINAL" == "app" ]]; then
-        echo '  · 生效后端 NAO_TERMINAL=app（第二后端；status/ensure/close/cleanup 走门面；core 由 desktop app 管理；session-start 不适用）'
-      else
-        echo '  · 生效后端 NAO_TERMINAL=herdr（形态 TUI；desktop app 走 NAO_TERMINAL=app；#96 二期 B4：status/ensure/close/cleanup 走门面；session-start 起 server；台账 0 条）'
-      fi
+      # T612：文案由 term.sh 的 term_backend_line **单点渲染**（摘要与详报同源，禁双写）
+      term_backend_line
     else
       cat "$REPFILE"
     fi

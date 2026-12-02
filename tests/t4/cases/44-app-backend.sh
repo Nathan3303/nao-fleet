@@ -872,16 +872,17 @@ t4_assert_not_contains "$T4_ERR" "需要 herdr pane" "⑱⑥ stderr 无「需要
 t4_assert_not_contains "$T4_ERR" "HERDR_ENV=1 缺失" "⑱⑥ stderr 无「HERDR_ENV=1 缺失」"
 t4_assert_eq "$((_n18_before + 1))" "$(app_log | grep -c '^run ' || true)" \
   "⑱⑥ 第二跳真的发出：hc run 计数 +1（只判 stderr 不含某串是弱形态）"
-# ⑦ 负控：同一环境**去掉注入前缀** ⇒ 回落到 herdr 分支被前提闸门挡住（证明前缀承重）
+# ⑦ 负控：同一环境**去掉注入前缀、且两族证据全清** ⇒ 回落到 herdr 分支被前提闸门挡住（证明注入承重）
+#   T612：不清 HC_* 时未设会自判 app（不再回 herdr）⇒ 负控必须显式清 HC_*，否则判据随自判漂移。
 app_reset
 _n18_before2="$(app_log | grep -c '^run ' || true)"
-# >>> default-value-probe BEGIN（同上：未设 NAO_TERMINAL 的真实形态）
-t4_run_in_dir "$LAB" env -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
-  "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
+# >>> default-value-probe BEGIN（同上：未设 NAO_TERMINAL 的真实形态；本负控需两族全清）
+t4_run_in_dir "$LAB" env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
+  "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
   "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
   timeout 120 bash -lc "export PATH=$(printf '%q' "$FIXT:$PATH") && $NEST_CMD18"
 # >>> default-value-probe END
-t4_assert_eq "3" "$T4_RC" "⑱⑦ 负控：无前缀（未设 NAO_TERMINAL）⇒ rc=3（前提闸门；注入承载整个第二跳）"
+t4_assert_eq "3" "$T4_RC" "⑱⑦ 负控：无前缀且两族全清（未设 NAO_TERMINAL）⇒ rc=3（前提闸门；注入承载整个第二跳）"
 t4_assert_contains "$T4_ERR" "需要 herdr pane" "⑱⑦ 负控：点名缺 HERDR_ENV（与 ⑱⑥ 的 stderr 判据同面）"
 t4_assert_eq "$_n18_before2" "$(app_log | grep -c '^run ' || true)" "⑱⑦ 负控：没有发出第二跳（run 计数不变）"
 
