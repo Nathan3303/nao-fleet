@@ -27,6 +27,10 @@ c65_check() { # <dir> → T4_RC/T4_OUT/T4_ERR（跑仓库机制 check，cwd=夹�
   t4_run_in_dir "$d" env -u NAO_STASH_ROOT -u NAO_SKILLS bash "$T4_ROOT/.agents/scripts/nao-fleet.sh" check -v "$@"
 }
 both() { printf '%s\n%s' "$T4_OUT" "$T4_ERR"; }
+pi_warn_n() { printf '%s\n' "$(both)" | grep -cE '^  ! \.pi/' || true; }
+pi_warn_missing() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 缺失' || true; }
+pi_warn_uncovered() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 未覆盖' || true; }
+pi_warn_tracked() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/settings\.json 仍被 Git 跟踪' || true; }
 md5f() { md5sum "$1" 2>/dev/null | awk '{print $1}'; }
 mtimef() { stat -c %Y "$1" 2>/dev/null; }
 
@@ -73,14 +77,24 @@ t4_assert_eq "$m0" "$(md5f "$fx2/.pi/.gitignore")" "A3 dry-run 后内容仍不�
 c65_check "$fx2"
 t4_assert_eq "0" "$T4_RC" "A4 未覆盖时 check rc=0（warn-only）"
 t4_assert_contains "$(both)" ".pi/.gitignore 未覆盖 settings.json nao-fleet.sh" "A4/AC3 未覆盖 ⇒ 一条 warn 点名两名字"
+t4_assert_eq "1" "$(pi_warn_uncovered)" "A4/AC3 未覆盖 ⇒ 未覆盖 warn 恰 1 条"
+t4_assert_eq "1" "$(pi_warn_n)" "A4/AC3 未覆盖态 .pi warn 总数 = 1（无其它噪音）"
 # 覆盖齐（只两行，**无机制标记块** ⇒ 覆盖检测不得按整段匹配）
 printf 'settings.json\nnao-fleet.sh\n' > "$fx2/.pi/.gitignore"
 c65_check "$fx2"
 t4_assert_not_contains "$(both)" "未覆盖" "A4/AC3 覆盖齐 ⇒ 零 warn（双向）"
+t4_assert_eq "0" "$(pi_warn_n)" "A4/AC3 覆盖齐且 pin 未跟踪 ⇒ .pi warn 总数 = 0"
+# 只覆盖一个（settings.json）⇒ 恰 1 条未覆盖；不得因「已覆盖那个」再报
+printf 'settings.json\n' > "$fx2/.pi/.gitignore"
+c65_check "$fx2"
+t4_assert_eq "1" "$(pi_warn_uncovered)" "A4/AC3 只覆盖一个 ⇒ 未覆盖 warn 恰 1 条"
+t4_assert_contains "$(both)" "未覆盖 nao-fleet.sh" "A4/AC3 只覆盖一个 ⇒ 点名缺的那个"
 # 缺失
 rm -f "$fx2/.pi/.gitignore"
 c65_check "$fx2"
 t4_assert_contains "$(both)" ".pi/.gitignore 缺失" "A4/AC3 缺失 ⇒ 一条 warn（提示 init）"
+t4_assert_eq "1" "$(pi_warn_missing)" "A4/AC3 缺失态 缺失 warn 恰 1 条"
+t4_assert_eq "1" "$(pi_warn_n)" "A4/AC3 缺失态 .pi warn 总数 = 1"
 
 # ---------------------------------------------------------------- A5 pin 仍 tracked（AC4）
 fx3="$(t4_fixture)"; t4_materialize "$fx3"; c65_run "$fx3" init >/dev/null 2>&1
@@ -88,9 +102,15 @@ fx3="$(t4_fixture)"; t4_materialize "$fx3"; c65_run "$fx3" init >/dev/null 2>&1
 c65_check "$fx3"
 t4_assert_contains "$(both)" ".pi/settings.json 仍被 Git 跟踪" "A5/AC4 tracked ⇒ warn"
 t4_assert_contains "$(both)" "git rm --cached .pi/settings.json" "A5/AC4 给可复制命令"
+# 主缺口（QA AC4）：覆盖齐 + pin 仍 tracked ⇒ **恰 1 条**，且必须是 tracked 那条；
+#   若探针用 `git check-ignore -q`（不带 --no-index），tracked 文件恒判「未忽略」⇒ 2 条（红）。
+t4_assert_eq "1" "$(pi_warn_tracked)" "A5/AC4 tracked warn 恰 1 条"
+t4_assert_eq "1" "$(pi_warn_n)" "A5/AC4 覆盖齐+tracked ⇒ .pi warn 总数 = 1（不得掺未覆盖误报）"
+t4_assert_eq "0" "$(pi_warn_uncovered)" "A5/AC4 覆盖齐时不得出现「未覆盖」（探针须 --no-index）"
 ( cd "$fx3" && git rm --cached -q .pi/settings.json ) >/dev/null 2>&1
 c65_check "$fx3"
 t4_assert_not_contains "$(both)" "仍被 Git 跟踪" "A5/AC4 移出索引 ⇒ 零 warn（双向）"
+t4_assert_eq "0" "$(pi_warn_n)" "A5/AC4 覆盖齐+未 tracked ⇒ .pi warn 总数 = 0"
 
 # ---------------------------------------------------------------- A6 .pi 只读失败不致命（AC5）
 fx4="$(t4_fixture)"; t4_materialize "$fx4"; rm -f "$fx4/.pi/.gitignore"

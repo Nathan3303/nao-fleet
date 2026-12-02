@@ -1028,7 +1028,9 @@ check_pi_gitignore() {
     return 0
   fi
   for n in settings.json nao-fleet.sh; do
-    git -C "$root" check-ignore -q -- ".pi/$n" 2>/dev/null || miss+=("$n")
+    # QA AC4：必须带 `--no-index` —— 不带时，**已被 Git 跟踪**的文件恒判「未被忽略」，
+    #   会把「规则明明有那一行」误报成「未覆盖」；覆盖判断只看规则在不在，tracked 由下一条 warn 独立表达。
+    git -C "$root" check-ignore --no-index -q -- ".pi/$n" 2>/dev/null || miss+=("$n")
   done
   if (( ${#miss[@]} > 0 )); then
     printf '  ! %s 未覆盖 %s：手工加两行（settings.json / nao-fleet.sh），或删该文件后重跑 `npx nao-fleet init`（机制不代改）\n' "$gi" "${miss[*]}"
