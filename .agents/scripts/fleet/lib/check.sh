@@ -1306,8 +1306,8 @@ cmd_check() {
   else
   echo "== 运行前提（端前提 = herdr pane + pi ≥$MIN_PI_VERSION；AC1/AC3）=="
   # rc 口径（P3-4 订正）：**缺 herdr 可执行文件** ⇒ rc=1（明确错配，不能装没看见）；
-  #   缺 `HERDR_SESSION`（未在 herdr pane 内，CI 常见）⇒ 只提示不置红（静态体检照跑）；
-  #   `protocol≠22` ⇒ rc=1（唯一可置红的机械项）。
+  #   T615 三态：命名会话（显示名 + protocol）· **默认会话（HERDR_ENV=1 但无 HERDR_SESSION）** ⇒ 只提示可照跑；
+  #   不在 herdr pane（HERDR_ENV≠1）⇒ 只提示不置红（静态体检照跑）；`protocol≠22` ⇒ rc=1（唯一可置红的机械项）。
   term_backend_line   # T612：单点渲染（摘要/详报同源；自判来源 + 共存诊断都在这里）
   if command -v herdr >/dev/null 2>&1; then
     printf '  ✓ herdr 可用\n'
@@ -1325,8 +1325,11 @@ cmd_check() {
       else
         printf '  · herdr api schema 不可用（status 将 exit 3）—— 核对 herdr ≥0.9.1 / server 状态后重试\n'
       fi
+    elif [[ "${HERDR_ENV:-}" == "1" ]]; then
+      # T615：默认会话的 pane 不导出 HERDR_SESSION（≠「不在 pane 内」）
+      echo '  · 在 herdr 默认会话（未导出 HERDR_SESSION）：status/ensure 可用；命名会话才导出 HERDR_SESSION'
     else
-      echo '  · 未在 herdr pane 内（HERDR_SESSION 空）：status 将 exit 3；default 已放行（仅破坏性动作需 --force）；纯静态体检可照跑'
+      echo '  · 未在 herdr pane 内（HERDR_ENV≠1）：status 将 exit 3；纯静态体检可照跑'
     fi
   else
     printf '  ✗ herdr 缺失（status 将 exit 3）—— 装 herdr ≥0.9.1 后重试\n'; rc=1

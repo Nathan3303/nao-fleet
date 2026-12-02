@@ -12,18 +12,16 @@
 # herdr 后端实现（本区间**禁出现** tmux 句柄/标题字段名：静态 lint t4_scan_term_herdr_forbidden）
 #   会话名来源 = 环境变量 HERDR_SESSION（herdr pane 内天然存在）；所有调用经唯一入口注入 --session。
 _term_herdr_exec() {  # [--server-start] <herdr 子命令…> —— 唯一入口：--session 由此注入（调用方无法绕过）
-  local s="${HERDR_SESSION:-}" v ss=0
+  # T615：herdr 默认会话的 pane **不导出 HERDR_SESSION**；缺省归一化为 `default`
+  #   （PM 实测 `herdr --session default …` 正常）。命令行拼装不变，仍统一注入 --session。
+  local s="${HERDR_SESSION:-default}" v ss=0
   # T544（Issue #116）：起 server 的身份由**显式首参数**传，禁再用环境变量 ——
   #   旧写法 `_TERM_HERDR_SERVER_START=1 _term_herdr_exec server` 会被 bash 连环境一起交给子进程
   #   ⇒ herdr server 继承该旗标 ⇒ 它 spawn 的每个 pane 都带它 ⇒ pane 内**每次**调用都误走 server-start
   #   分支（多一层 env -u + setsid，并清掉子进程的 HERDR_*，含 HERDR_SOCKET_PATH）。
   #   参数不进 env：pane 环境里即使人为注入同名变量也不会触发本分支（负控见报告 T544 判据 3）。
   if [[ "${1-}" == "--server-start" ]]; then ss=1; shift; fi
-  # T554/AC5：`default` 与专用 session 等价（不再拒）——只有「空会话名」无法注入 --session，属实现/前提缺陷。
-  if [[ -z "$s" ]]; then
-    warn "herdr 调用缺会话（HERDR_SESSION 为空）—— 拒绝执行（无 --session 会静默读到用户 default）"
-    return 1
-  fi
+  # T615：空会话名在入口已归一化为 `default`（上方），这里不再有「缺会话」拒绝分支（死代码已删）。
   # BR6（B2）：起 server 的**唯一**实现点 —— 清宿主终端句柄（三项，名表在通用区声明）+ **枚举**清 HERDR_*
   #   （只 -u 已知变量会漏）；setsid 脱离进程组（无 setsid 的平台降级为普通后台）。
   if (( ss )); then
@@ -52,22 +50,36 @@ _term_herdr_require() {
     printf '需要 herdr pane：HERDR_ENV=1 缺失（herdr 后端只在其 pane 内运行；从外部推断会话名属猜测面，禁）—— 在该 herdr 会话的 pane 内重试（旧版 tmux 后端已移除）\n' >&2
     exit 3
   fi
-  local s="${HERDR_SESSION:-}" sp="${HERDR_SOCKET_PATH:-}" root rootp spp
-  # T554/AC5：default 全放行（ensure/status/close 直接可用）；仅空名/非法字符仍是前提不满足。
-  if [[ -z "$s" || ! "$s" =~ ^[A-Za-z0-9._-]+$ ]]; then
-    printf '需要 herdr 会话：HERDR_SESSION=%s 不可用（须非空、^[A-Za-z0-9._-]+$）—— 在有效 herdr 会话的 pane 内重试（旧版 tmux 后端已移除）\n' "${s:-<空>}" >&2
+  local s="${HERDR_SESSION:-default}" sp="${HERDR_SOCKET_PATH:-}" root rootp spp
+  # T615：默认会话的 pane **不导出 HERDR_SESSION** ⇒ 空值归一化为 `default`（不再 exit 3）。
+  #   非空但含非法字符仍 fail loud（负控不放松）。
+  if [[ "$s" != "default" && ! "$s" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    printf '需要 herdr 会话：HERDR_SESSION=%s 不可用（须非空、^[A-Za-z0-9._-]+$）—— 在有效 herdr 会话的 pane 内重试（旧版 tmux 后端已移除）\n' "$s" >&2
     exit 3
   fi
   # BR6：socket 必须落在**目标根**下（不是「任意 */sessions/<名>/*」——后者对 stale/外贸 env 等于死守卫）。
   #   根 = `${XDG_CONFIG_HOME:-$HOME/.config}/herdr`（与 herdr CLI 的会话目录推导同源）。
+  #   T615 两态：default ⇒ `<root>/herdr.sock`（兼容 `<root>/sessions/default/*` 旧形态）；
+  #             命名会话 ⇒ `<root>/sessions/<名>/*` 不变。
   root="${XDG_CONFIG_HOME:-$HOME/.config}/herdr"
-  rootp="$(_term_path_norm "$root/sessions/$s")"
   spp="$(_term_path_norm "$sp")"
-  if [[ -z "$sp" || "$spp" != "$rootp"/* ]]; then
-    printf '需要 herdr 会话目录：HERDR_SOCKET_PATH=%s 不在目标根 %s/ 下（stale/外贸 env ⇒ 拒绝，防串台）—— 在目标会话 pane 内重试（旧版 tmux 后端已移除）\n' \
-      "${sp:-<空>}" "$rootp" >&2
-    exit 3
+  if [[ "$s" == "default" ]]; then
+    rootp="$(_term_path_norm "$root")"
+    if [[ -z "$sp" || ( "$spp" != "$rootp/herdr.sock" && "$spp" != "$rootp"/sessions/default/* ) ]]; then
+      printf '需要 herdr 会话目录：HERDR_SOCKET_PATH=%s 不在目标根 %s/（默认会话接受 %s/herdr.sock 或 %s/sessions/default/*）—— 在目标会话 pane 内重试（旧版 tmux 后端已移除）\n' \
+        "${sp:-<空>}" "$rootp" "$rootp" "$rootp" >&2
+      exit 3
+    fi
+  else
+    rootp="$(_term_path_norm "$root/sessions/$s")"
+    if [[ -z "$sp" || "$spp" != "$rootp"/* ]]; then
+      printf '需要 herdr 会话目录：HERDR_SOCKET_PATH=%s 不在目标根 %s/ 下（stale/外贸 env ⇒ 拒绝，防串台）—— 在目标会话 pane 内重试（旧版 tmux 后端已移除）\n' \
+        "${sp:-<空>}" "$rootp" >&2
+      exit 3
+    fi
   fi
+  # 归一化回环境（下游统一看到 `default`；命令行仍注入 --session default）
+  export HERDR_SESSION="$s"
   local schema proto
   if ! schema="$(_term_herdr_exec api schema 2>/dev/null)"; then
     printf 'herdr api schema 不可用（server/CLI 异常）：无法校验 protocol ⇒ 拒绝执行（核对 herdr ≥0.9.1 / server 状态后重试；旧版 tmux 后端已移除）\n' >&2

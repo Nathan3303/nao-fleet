@@ -157,6 +157,12 @@
 
 
 
+## T615 · herdr-default-session
+
+| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| T615 | herdr TUI 默认会话：`HERDR_SESSION` 缺失 ⇒ default + 根 socket；命名会话/非 pane/非法名/越界仍 fail loud | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T615-tui-default-session/kickoff.md` |
+
 ## T613 · pi-gitignore
 
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |

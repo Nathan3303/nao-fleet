@@ -1086,7 +1086,7 @@ t4_assert_eq "2" "$rc" "B1④ NAO_TERMINAL=TMUX（大小写不符）⇒ rc=2（�
 #   而计数断言照样绿 ⇒ 判据对未来写法脆。这里两轴并存：
 #     axis-1 独占行数（历史形态，也用于「8 站点」的稳定叙述）
 #     axis-2 token 级站点数（命令位：行首 / ; | & ( { / then|else|do 之后），排除整行注释
-#   两者当前相等（= 8，说明没有非独占形态）；若将来有人写成 `|| exit 3`，axis-2 会变而 axis-1 不变 ⇒ 断言咬。
+#   两者当前相等（= 9，说明没有非独占形态；T615 新增默认会话 socket 分支 +1）；若将来有人写成 `|| exit 3`，axis-2 会变而 axis-1 不变 ⇒ 断言咬。
 exit3_token_sites() { # <script> → 每行 "<行号>\t<该行原文>"（仅命令位站点）
   awk '
     /^[[:space:]]*#/ { next }
@@ -1130,7 +1130,7 @@ _exit3_in() { # <script> <ranges> → 该区间内的 exit 3 token 位行号
 EXIT3_APP="$(_exit3_in "$FLEET_B1_BUNDLE" "$_app_r" | grep -c . || true)"
 EXIT3_LEGACY=$((EXIT3_STANDALONE - EXIT3_APP))
 # T567-B：8 = T555 原 7 处 + `status --json` 的 rc=3 前提闸门（环境级失败，orch 据此「不写 blocked」）
-t4_assert_eq "8" "$EXIT3_LEGACY" "P2② app 区间**外**（旧面）token 位 exit 3 = 8（T555 原 7 + status --json 闸门）"
+t4_assert_eq "9" "$EXIT3_LEGACY" "P2② app 区间**外**（旧面）token 位 exit 3 = 9（T555 原 7 + status --json 闸门 + T615 默认会话 socket 分支）"
 t4_assert_ge "1" "$EXIT3_APP" "P2② app 区间内 exit 3 闸门存在（三件套/窗口/socket/文档前置）"
 t4_assert_eq "$EXIT3_TOKEN" "$((EXIT3_LEGACY + EXIT3_APP))" \
   "P2② token 位站点总数 = 旧面(7) + app($EXIT3_APP)（无区间外游离站点）"
