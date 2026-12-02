@@ -249,20 +249,20 @@ else t4_bad "C3④ 负控2 锚点未命中"; fi
 lint5() { grep -nE '\$\{?_TERM_HERDR_SERVER_START|^[[:space:]]*(\([[:space:]]*)?_TERM_HERDR_SERVER_START=' "$1" || true; }
 t4_assert_eq "" "$(lint5 "$SUBJECT_BUNDLE")" "C3⑤ 真脚本：不读 _TERM_HERDR_SERVER_START（唯一形态 = -u 迁移带）"
 NEG_E="$T4_CACHE_DIR/c28-c3-neg-e.sh"
-if mutate_file "$SUBJECT_BUNDLE" "$NEG_E" '  local s="${HERDR_SESSION:-}" v ss=0' \
-     '  local s="${HERDR_SESSION:-}" v ss=0
+if mutate_file "$SUBJECT_BUNDLE" "$NEG_E" '  local s="${HERDR_SESSION:-default}" v ss=0' \
+     '  local s="${HERDR_SESSION:-default}" v ss=0
   if [[ "${_TERM_HERDR_SERVER_START:-0}" == "1" ]]; then :; fi'; then
   t4_assert_match "$(lint5 "$NEG_E")" '^[0-9]+:.*_TERM_HERDR_SERVER_START' "C3⑤ 负控1：历史读取形 ⇒ 必红并点名行号"
 else t4_bad "C3⑤ 负控1 锚点未命中"; fi
 NEG_F="$T4_CACHE_DIR/c28-c3-neg-f.sh"
-if mutate_file "$SUBJECT_BUNDLE" "$NEG_F" '  local s="${HERDR_SESSION:-}" v ss=0' \
-     '  local s="${HERDR_SESSION:-}" v ss=0
+if mutate_file "$SUBJECT_BUNDLE" "$NEG_F" '  local s="${HERDR_SESSION:-default}" v ss=0' \
+     '  local s="${HERDR_SESSION:-default}" v ss=0
   : "$_TERM_HERDR_SERVER_START"'; then
   t4_assert_match "$(lint5 "$NEG_F")" '^[0-9]+:.*_TERM_HERDR_SERVER_START' "C3⑤ 负控2：裸变量读取形 ⇒ 必红"
 else t4_bad "C3⑤ 负控2 锚点未命中"; fi
 NEG_G="$T4_CACHE_DIR/c28-c3-neg-g.sh"
-if mutate_file "$SUBJECT_BUNDLE" "$NEG_G" '  local s="${HERDR_SESSION:-}" v ss=0' \
-     '  local s="${HERDR_SESSION:-}" v ss=0
+if mutate_file "$SUBJECT_BUNDLE" "$NEG_G" '  local s="${HERDR_SESSION:-default}" v ss=0' \
+     '  local s="${HERDR_SESSION:-default}" v ss=0
   _TERM_HERDR_SERVER_START=1 :'; then
   t4_assert_match "$(lint5 "$NEG_G")" '^[0-9]+:.*_TERM_HERDR_SERVER_START=1' "C3⑤ 负控3：命令行位前置赋值形 ⇒ 必红"
 else t4_bad "C3⑤ 负控3 锚点未命中"; fi
