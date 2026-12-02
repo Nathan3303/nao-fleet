@@ -222,6 +222,8 @@ NAO_TERMINAL=herdr .pi/nao-fleet.sh status
 3. 起专用会话：`nao-fleet.sh session-start --session <名>`（清宿主终端句柄 + 起 server + 轮询就绪）。
 4. **在该会话的 pane 内**跑 `ensure`：herdr 后端只在其 pane 内运行（外部调用会 `exit 3`，这是有意的隔离）。
 
+> **默认会话无需命名**（0.42.0 起）：herdr 的默认会话不导出 `HERDR_SESSION`，命令会按默认会话处理（`herdr --session default …` 亦合法）。`session-start --session <名>` 只在你想用命名会话（同时开多个独立 server）时才需要；命名会话的 pane 才带会话名。
+
 **空间判据**：herdr 不报「空间不足」，所以舰队放置后会量测每个 pane 的 `rect`；小于 `60×10` 会 **warn + 给可执行指路**（调 herdr 的 `[server] headless_cols/headless_rows`、attach 后重排、或换更大窗口后 attach），**不中断拉起**；但出现 **0 行/0 列 pane**（实际读不了）会**计入失败**而不是报成功。
 
 **从 tmux 迁过来（v0.28.0 破坏性变更）**：

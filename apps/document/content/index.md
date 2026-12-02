@@ -232,7 +232,7 @@ home:
         - pi --version && node -v && git --version && herdr --version
     - num: '02'
       title: 把机制装进你的项目
-      body: 项目级安装：pin 写进 `.pi/settings.json` 进仓库，团队 clone 即得同款。
+      body: 项目级安装：版本声明写在本机 `.pi/settings.json`，不提交进仓库；团队每人装同一版即可。
       code:
         - cd 你的项目
         - pi install --local npm:nao-fleet
