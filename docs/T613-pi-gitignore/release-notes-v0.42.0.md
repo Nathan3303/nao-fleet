@@ -36,6 +36,6 @@ git rm --cached .pi/settings.json        # 只移出 Git 索引，文件仍在�
 - 入口：`init`/`migrate` 在 `<proj>/.pi/.gitignore` 不存在时创建（标记块 + `settings.json` + `nao-fleet.sh` 两行，无通配）；**已存在则零写入**（内容与 mtime 都不动）；`--dry-run` 打印两种情形的确切动作。
 - 体检：`check` 增三条 warn-only 探针 —— 忽略文件缺失 / 未覆盖两个名字 / 配置仍被 Git 跟踪（后者正文给可复制命令）；覆盖判定改用 `git check-ignore --no-index`，因此「已跟踪」不再被误判为「未覆盖」，两条提示互不污染。
 - herdr：`HERDR_SESSION` 缺省归一化为 `default`（实测 `herdr --session default …` 正常）；socket 判据分两态（默认会话认 `<root>/herdr.sock`，命名会话认 `<root>/sessions/<名>/*`）；`HERDR_ENV`≠1、非法会话名、socket 越界三条负控**未放松**；体检文案三态化。
-- 门禁：`check` rc=0 · roles=7 · files=76 · 默认档全量 54 例 0 FAIL（SKIP=1 为 app 形态环境面、NOTE=18 白名单）；`test:t4:full` 0 FAIL，rc=1 仅因 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP（与前几版同）。新增 `cases/66`（herdr 六态）与 `cases/65`（忽略文件四态精确条数）。
+- 门禁（发布前实测 @ 发布分支 HEAD）：`check` rc=0 · roles=7 · files=76 · 零 warn · 默认档全量 **55 例 55 PASS / 0 FAIL**（SKIP=1 为 app 形态环境面、NOTE=18 白名单、断言行 3434）；`test:t4:full` **0 FAIL**，rc=1 仅因 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的 `form=app` 环境 SKIP（与前几版同口径）。新增 `cases/66`（herdr 六态）与 `cases/65`（忽略文件四态精确条数）。
 - 决策与评审记录：`docs/T613-pi-gitignore/`（忽略文件）、`docs/T615-tui-default-session/`（TUI 修复，含 QA 报告）、`docs/T324-*` 见台账；工程口径落 `common/engineering-defaults.md`。
 - 角色卡版本：`pm` v47（新增"回答 / 汇报"两种模式）· `rd-fe` v18 · `rd-be` v17 · `rd-infra` v11。
