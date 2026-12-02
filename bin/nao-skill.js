@@ -28,6 +28,7 @@ import {
   writeFileSync,
   rmSync,
   statSync,
+  lstatSync,
 } from 'node:fs';
 import { join, resolve, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -293,6 +294,49 @@ function detectLegacyAssets(target) {
   return hits;
 }
 
+// T613：`.pi/.gitignore` —— pin（settings.json）与入口（nao-fleet.sh）都属本机声明，升级不应产生提交。
+//   硬规则：**已存在即跳过（零写入）**；只有不存在才创建（含机制标记块，便于识别）。只忽略两个名字，禁通配。
+const PI_GITIGNORE_REL = '.pi/.gitignore';
+function piGitignoreContent() {
+  return [
+    '# >>> nao-fleet（工具层：机制包声明与入口，升级不产生提交）>>>',
+    'settings.json',
+    'nao-fleet.sh',
+    '# <<< nao-fleet <<<',
+    '',
+  ].join('\n');
+}
+function piGitignorePlan(target) {
+  const path = join(target, PI_GITIGNORE_REL);
+  let exists = false;
+  try { lstatSync(path); exists = true; } catch { /* 不存在 */ }
+  return { path, exists, content: piGitignoreContent() };
+}
+function ensurePiGitignore(target, { dryRun = false, verbose = false } = {}) {
+  const plan = piGitignorePlan(target);
+  if (plan.exists) {
+    // AC2 硬规则：无论覆盖是否齐全都**不改写**（覆盖不齐由 check 报告，机制不代改）
+    if (dryRun) log(`  ${PI_GITIGNORE_REL}: skip（已存在，零写入）`);
+    else if (verbose) log(`  ${PI_GITIGNORE_REL}: 已存在，跳过（未改动）`);
+    return 'skip';
+  }
+  if (dryRun) {
+    log(`  ${PI_GITIGNORE_REL}: create（将写入：）`);
+    for (const line of plan.content.replace(/\n$/, '').split('\n')) log(`    ${line}`);
+    return 'create';
+  }
+  try {
+    mkdirSync(join(target, '.pi'), { recursive: true });
+    writeFileSync(plan.path, plan.content);
+    if (verbose) log(`  ${PI_GITIGNORE_REL}: create`);
+    return 'create';
+  } catch (e) {
+    // AC5：失败一行 warn，其余步骤继续（rc 不受影响）
+    warn(`写 ${PI_GITIGNORE_REL} 失败（仅 warn，其余步骤继续）：${e instanceof Error ? e.message : String(e)}`);
+    return 'failed';
+  }
+}
+
 // T609：入口铺设（扩展与 CLI 共用同一实现，避免双源）
 function installEntry(target, { noEntry = false, dryRun = false } = {}) {
   const env = noEntry ? { ...process.env, NAO_ENTRY: 'off' } : process.env;
@@ -388,6 +432,7 @@ function init(target, force, verbose, shimMode = 'entry', decision = null, dryRu
     const agentsMd = join(target, 'AGENTS.md');
     log('预演（--dry-run，不写盘）：未发现旧版 .agents/ 机制文件（无可移除项），按 init 处理。');
     installEntry(target, { noEntry, dryRun: true });
+    ensurePiGitignore(target, { dryRun: true });
     log(`  将会：${existsSync(agentsMd) ? '保留既有 AGENTS.md（不覆盖）' : '生成 AGENTS.md（模板）'}`);
     if (!hasNaoPackageDeclared(target)) warn(`（预演）未在 .pi/settings.json 发现 npm:${PKG.name} 声明；真跑时会提示先 pi install。`);
     log('预演完成：盘面未改动。');
@@ -408,6 +453,7 @@ function init(target, force, verbose, shimMode = 'entry', decision = null, dryRu
     warn(`未在 .pi/settings.json 发现 npm:${PKG.name} 声明；请先执行 pi install --local npm:${PKG.name}@<pin>。`);
   }
   installEntry(target, { noEntry });
+  ensurePiGitignore(target, { verbose });
 
   const agentsMd = join(target, 'AGENTS.md');
   if (!existsSync(agentsMd)) {
@@ -618,6 +664,7 @@ function migrateDryRun(target, plan, decision, verbose, stamp, legacy) {
     log(`  skills-lock.json 去重会失败（${lockPlan.reason === 'dup' ? '存在重复' : '未能安全去重'}）⇒ 真跑只 warn、不改写`);
   }
   installEntry(target, { noEntry: decision.reason === 'forced-off', dryRun: true });
+  ensurePiGitignore(target, { dryRun: true });
   log(`预演完成：将移除 ${plan.length} 项（盘面未改动）。`);
 }
 
@@ -636,6 +683,7 @@ function migrate(target, force, verbose, shimMode = 'auto', dryRun = false) {
   log(`迁移：发现 ${legacy.length} 处旧版 nao 资产，移除（机制资产备份到 .agents/.nao-obsolete/${stamp}/）。`);
   const removed = migrateLegacy(target, stamp, verbose);
   installEntry(target, { noEntry: shimMode === 'no-shim' });
+  ensurePiGitignore(target, { verbose });
   log(`✔ 迁移完成：移除 ${removed.length} 项旧资产（旧入口/版本戳直接删除；机制副本如存在已备份在 .agents/.nao-obsolete/${stamp}/）。`);
   if (decision.needed) log('  新入口照跑：./.pi/nao-fleet.sh check / ensure ...');
 }

@@ -57,6 +57,7 @@ make_migrated() { # T609：新布局（入口软链 + 已物化包），无 .age
   printf '%s' '{}' > /dev/null
   t4_materialize "$d" >/dev/null 2>&1
   mkdir -p "$d/.pi/npm/node_modules"
+  printf '# >>> nao-fleet（工具层：机制包声明与入口，升级不产生提交）>>>\nsettings.json\nnao-fleet.sh\n# <<< nao-fleet <<<\n' > "$d/.pi/.gitignore"
   ln -s "npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh" "$d/.pi/nao-fleet.sh"
   printf '/.pi/nao-fleet.sh\n' >> "$d/.git/info/exclude"
   printf '# 夹具 AGENTS.md\n' > "$d/AGENTS.md"
