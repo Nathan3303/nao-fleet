@@ -1,13 +1,13 @@
 ---
 description: 前端开发工程师角色 Prompt（短常驻）——Vue 3 / React + TS DDD
 role: rd-fe
-version: 17
-updated: 2026-11-28
+version: 18
+updated: 2026-12-02
 ---
 
 # 前端 DDD 架构师（Vue 3 / React + TS）
 
-> 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
+> 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）· 工程默认口径见 @.agents/common/engineering-defaults.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
 > 按需技能：
 > @.agents/skills/frontend-ddd-details.md（**动前端实现前**读：骨架、场景速决、命名、误区、UI/UX 落地）。

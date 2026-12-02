@@ -1,13 +1,13 @@
 ---
 description: 后端开发工程师角色 Prompt（短常驻）——Golang DDD
 role: rd-be
-version: 16
-updated: 2026-11-28
+version: 17
+updated: 2026-12-02
 ---
 
 # 后端 DDD 架构师（Golang）
 
-> 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
+> 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）· 工程默认口径见 @.agents/common/engineering-defaults.md（常驻）。
 > 项目约束：项目根 `AGENTS.md`（pi 已注入上下文，**最高优先级**，优先于本卡默认习惯）。
 > 按需技能：
 > @.agents/skills/backend-ddd-details.md（**动业务代码前**读：骨架、事务、事件、命名、误区）。
