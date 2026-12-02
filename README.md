@@ -60,7 +60,7 @@ pi --version && node -v && git --version && herdr --version
 
 1. **装好前置**（pi / herdr / Node，见上一节）。
 
-2. **把机制装进你的项目**。装项目级，把版本号 pin 写进仓库（pin＝把版本锁死），团队 clone 下来就是同款：
+2. **把机制装进你的项目**。装项目级，版本号写进本机 `.pi/settings.json`（pin＝把版本锁死）；0.42.0 起它不进仓库，团队各装同一版即可：
 
    ```bash
    cd 你的项目
@@ -160,6 +160,15 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 **仓名和包名变了。** 2026-11-27 起，仓名从 `nao-skills` 改成 `nao-fleet`。npm 包名同样是 `nao-fleet`，旧包 `@nathan33/nao-skill` 已停用，安装时会看到迁移提示。装法随之改成 `pi install --local npm:nao-fleet`。
 
 **命令路径变了**：下游统一用 `.pi/nao-fleet.sh`（旧版 `.agents/scripts/nao-fleet.sh` 已废弃）；文件名仍是 `nao-fleet.sh`，调用方式不变。存量仓跑一次 `npx nao-fleet migrate` 即可。
+
+**从 0.42.0 起，机制包声明与入口不进你的仓库**：`npx nao-fleet init` 会在 `.pi/.gitignore` 不存在时创建它（已存在则零写入），把 `.pi/settings.json` 与 `.pi/nao-fleet.sh` 挡在版本控制外。存量仓做一次两步迁移，之后升级不再产生提交：
+
+```bash
+npx nao-fleet init                   # 建 .pi/.gitignore（已存在则跳过）
+git rm --cached .pi/settings.json    # 仅移出 Git 索引，文件仍在本地
+```
+
+**herdr 默认会话不需要命名**：默认会话的 pane 不导出 `HERDR_SESSION`，命令会自己按默认会话处理；只有你显式用 `herdr --session <名>` 开的命名会话才带会话名。
 
 **安装器命令有两个名字。** 主名 `nao-fleet`（如 `npx nao-fleet init`），兼容别名 `nao-skill`。两者指向同一个文件，旧名一个版本后弃用。
 

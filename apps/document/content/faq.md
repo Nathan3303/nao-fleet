@@ -9,7 +9,7 @@ title: 常见问题
 <details>
 <summary>会改我的代码库吗？</summary>
 
-只会新增三样东西：项目根的 AGENTS.md、.pi/settings.json，以及一个转发入口脚本。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库，也不碰你原有文件；仓库里已有 AGENTS.md 时是合并追加，不会覆盖。
+只会新增三样东西：项目根的 AGENTS.md、`.pi/.gitignore`（把它自己和下面的声明挡在版本控制外），以及 `.pi/nao-fleet.sh` 这个入口软链。版本声明 `.pi/settings.json` 只在你本机、不进仓库。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库，也不碰你原有文件；仓库里已有 AGENTS.md 时是合并追加，不会覆盖。
 </details>
 
 <details>
@@ -89,8 +89,8 @@ title: 常见问题
 <details>
 <summary>怎么卸载？</summary>
 
-1. 打开 .pi/settings.json，把关于 nao 的那一条删掉。
-2. 删掉 .pi/nao-fleet.sh 这个转发脚本。
+1. 打开 `.pi/settings.json`，把关于 nao 的那一条删掉。
+2. 删掉 `.pi/nao-fleet.sh` 入口与 `.pi/.gitignore` 里的机制块（整个文件删掉也可以，若你没往里写过别的东西）。
 3. 把 AGENTS.md 里跟 nao 有关的段落清掉（不清也不影响使用）。
 
 源码一行都不会被改。
