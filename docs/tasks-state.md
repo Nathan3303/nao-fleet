@@ -22,6 +22,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T612 | `docs/tasks-archive.md#T612` | 已发布 | 2026-12-02 |
 | T609 | `docs/tasks-archive.md#T609` | 已发布 | 2026-12-01 |
 | T606 | `docs/tasks-archive.md#T606` | 已发布 | 2026-12-01 |
 | T605 | `docs/tasks-archive.md#T605` | 已发布 | 2026-12-01 |
@@ -151,11 +152,6 @@
 | I123 | `docs/tasks-archive.md#I123` | 已关闭 | 2026-11-14 |
 
 
-## T612 · auto-backend
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T612 | 后端形态自判（未设 NAO_TERMINAL 时按证据推断）+ 探针误报修正 + 开工卡角色链 | `pm` → `arch-designer` → `rd-infra` → `qa` | 待验收 | — | `docs/T612-auto-backend/kickoff.md` |
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
@@ -184,9 +180,6 @@
 | :--- | :--- | :--- | :--- |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 | **T607** | 待立项 | **BR5 声称的机械闸不存在**：`github-flow.md:60` 写「`check` 见 `git stash list` 非空 ⇒ 一条 warn，不改 rc」，实测 `check -v` 对该状态零输出、`nao-fleet.sh` 与 `fleet/lib/*.sh` 内 `stash` 0 命中（v0.39.0 发布后回填实测）。二选一：补 warn 探针（+ `cases` 断言）或改文档删该承诺 | PM 实测（2026-12-01 · v0.39.0 收口） |
-| **T610** | `pm`（自办 · docs-only） | **开工卡 `角色链` 字段增二级有序列表**：每角色一句职责（如 `1. pm：把需求变成 PRD+AC+门禁；2. rd-infra：按 PRD 改机制并给自查命令；3. qa：跑用例出报告`）。改动面：`checklists/deliverable-docs.md` §十二 第 10 字段描述 + `templates/task-docs/kickoff.md.example` 骨架示例（表格单元内用 `<br>` + 数字行） | 用户 2026-12-01 要求（模板仅 2 处文本；无代码/无角色卡，免 bump） |
-| **T611** | `rd-infra` | **入口残留探针误报修正**：① `entry_probe` 排除名单漏 `archive`（`nao-todo` 的 `docs/archive/tasks-state-history-*.md` 被算作活文档残留）② 探针按**文件**命中，把「旧的 `.agents/scripts/nao-fleet.sh` 已移除」这类**迁移说明句**也算残留 ⇒ 改为「只统计命令形态（`bash .agents/scripts/nao-fleet.sh` / 行首路径）」，否则每个老仓迁移后永久带一条 warn（金丝雀 v0.40.0 实测） | 金丝雀实测（2026-12-01 · `nao-todo`） |
-| **T612** | `rd-infra`（+ arch 评审） | **后端形态自判（命令自己判断介质，不依赖 shell / 入口）**：`NAO_TERMINAL` 未设/空时按证据推断 —— ① `HERDR_ENV=1`（或 `HERDR_SESSION` 在场）⇒ **herdr TUI**；② 否则 `HC_SCOPE`/`HC_TERMINAL_ID`/`HC_TERMINAL_SOCKET` 任一在场且 `[ -S "$HC_TERMINAL_SOCKET" ]` ⇒ **app**；③ 无证据 ⇒ herdr。**显式值永远优先**；证据冲突（显式 app ∧ `HERDR_ENV=1`，或 TUI 证据 ∧ app 证据并存）沿用 T603/AC9 语义 fail loud `exit 2` 不猜。**落地要点**：把 `term.sh:18` 的 `NAO_TERMINAL="${NAO_TERMINAL:-herdr}"` 改为 `NAO_TERMINAL="${NAO_TERMINAL:-$(_term_detect_form)}"` + 新函数 `_term_detect_form`（无证据时返回空 ⇒ 外层 `:-` 兜底；`herdr` 字面量仍只在常量区出现一次，`grep -cE '^NAO_TERMINAL='` 恰 1 处的静态 lint **不必改判据**）；`check` 的「生效后端」行显示**自判来源**（如 `NAO_TERMINAL=app（自判：HC_TERMINAL_SOCKET）`）便于排障；用例补四组合（无证据 / 仅 HERDR_ENV / 仅 HC_* / 两者并存 fail loud）+ 显式值优先负控；文档 README/INSTALL/env 表 + 可能 ADR（T603 曾显式推迟「形态自判」为另立项）。**用户 2026-12-01 明确：不要 `.bashrc` 介入，要命令自行判断；不急，按需排期** | 用户 2026-12-01 需求（不急） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
 
