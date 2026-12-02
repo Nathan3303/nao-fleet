@@ -76,7 +76,7 @@ pi --version && node -v && git --version && herdr --version
    npx nao-fleet plugins install-all
    ```
 
-升级同理：改 `.pi/settings.json` 里的 pin（锁定的版本号），再跑 `pi update --extensions`。机制以 npm 包为准，项目里只有转发入口，你不用手动同步文件。
+升级同理：改 `.pi/settings.json` 里的 pin（锁定的版本号），再跑 `pi update --extensions`。机制以 npm 包为准，项目里只有转发入口，你不用手动同步文件。`.pi/settings.json` 与 `.pi/nao-fleet.sh` 默认由 `.pi/.gitignore` 挡住（本机声明，升级不产生提交）。
 
 ## 第一次跑起来
 

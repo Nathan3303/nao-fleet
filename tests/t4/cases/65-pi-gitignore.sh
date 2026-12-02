@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# 用例 65 —— T613 机制接管 `.pi/.gitignore`（Issue #321 · AC1–AC8）
+#
+# 硬规则（AC2）：`.pi/.gitignore` **已存在 ⇒ 零写入**（内容 md5 + mtime 双比）；
+#   不存在才创建（机制标记块 + settings.json + nao-fleet.sh；只这两个名字，禁通配）。
+# check 三态 warn-only（不改 rc；非 git 仓零输出）：
+#   ① 缺失提示 init ② 未覆盖两名字提示手工/删后重跑 ③ pin 仍 tracked ⇒ 给 `git rm --cached` 命令。
+# 失败不致命（AC5）：`.pi` 只读 ⇒ 一行 warn，init 其余步骤照常。
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
+
+t4_require_cmd node
+t4_require_cmd git
+
+CLI="$T4_ROOT/bin/nao-skill.js"
+[ -f "$CLI" ] || t4_blocked "bin/nao-skill.js 缺失"
+C65_EXPECT_BLOCK='# >>> nao-fleet（工具层：机制包声明与入口，升级不产生提交）>>>
+settings.json
+nao-fleet.sh
+# <<< nao-fleet <<<'
+
+c65_run() { # <dir> <args...> → T4_RC/T4_OUT/T4_ERR
+  local d="$1"; shift
+  t4_run_in_dir "$d" node "$CLI" "$@" 
+}
+c65_check() { # <dir> → T4_RC/T4_OUT/T4_ERR（跑仓库机制 check，cwd=夹具）
+  local d="$1"; shift
+  t4_run_in_dir "$d" env -u NAO_STASH_ROOT -u NAO_SKILLS bash "$T4_ROOT/.agents/scripts/nao-fleet.sh" check -v "$@"
+}
+both() { printf '%s\n%s' "$T4_OUT" "$T4_ERR"; }
+md5f() { md5sum "$1" 2>/dev/null | awk '{print $1}'; }
+mtimef() { stat -c %Y "$1" 2>/dev/null; }
+
+# ---------------------------------------------------------------- A1 dry-run create
+fx="$(t4_fixture)"; t4_materialize "$fx"
+rm -f "$fx/.pi/.gitignore"
+c65_run "$fx" init --dry-run
+t4_assert_eq "0" "$T4_RC" "A1 --dry-run exit=0"
+t4_assert_contains "$T4_OUT" ".pi/.gitignore: create（将写入：）" "A1/AC1 dry-run 明示 create"
+t4_assert_contains "$T4_OUT" "# >>> nao-fleet（工具层：机制包声明与入口，升级不产生提交）>>>" "A1/AC1 dry-run 打印机制标记块（与真跑同源）"
+t4_assert_contains "$T4_OUT" "    nao-fleet.sh" "A1/AC1 dry-run 含 nao-fleet.sh 行"
+t4_assert_contains "$T4_OUT" "    # <<< nao-fleet <<<" "A1/AC1 dry-run 含结束标记"
+t4_assert_absent "$fx/.pi/.gitignore" "A1 --dry-run 盘面零写入（文件不存在）"
+
+# ---------------------------------------------------------------- A2 创建成功 + 只忽略两个名字
+c65_run "$fx" init
+t4_assert_eq "0" "$T4_RC" "A2 init exit=0"
+t4_assert_file "$fx/.pi/.gitignore" "A2/AC1 创建 .pi/.gitignore"
+t4_assert_eq "$C65_EXPECT_BLOCK" "$(cat "$fx/.pi/.gitignore")" "A2/AC1 内容 == 预期机制标记块（逐字）"
+t4_assert_eq "0" "$(grep -c '\*' "$fx/.pi/.gitignore" || true)" "A2/AC8 内容不含通配（*）"
+t4_assert_eq "1" "$(cd "$fx" && git check-ignore -q .pi/settings.json && echo 1 || echo 0)" "A2/AC8 settings.json 被忽略"
+t4_assert_eq "1" "$(cd "$fx" && git check-ignore -q .pi/nao-fleet.sh && echo 1 || echo 0)" "A2/AC8 nao-fleet.sh 被忽略"
+mkdir -p "$fx/.pi/other"; printf 'x\n' > "$fx/.pi/other/keep.txt"
+t4_assert_eq "0" "$(cd "$fx" && git check-ignore -q .pi/other/keep.txt && echo 1 || echo 0)" "A2/AC8 其它 .pi 文件不被吞"
+
+# ---------------------------------------------------------------- A3 已存在零写入（AC2 硬规则）
+fx2="$(t4_fixture)"; t4_materialize "$fx2"
+printf '*.log\n' > "$fx2/.pi/.gitignore"      # 不覆盖两个名字，也不得被改
+m0="$(md5f "$fx2/.pi/.gitignore")"; t0="$(mtimef "$fx2/.pi/.gitignore")"; sleep 1
+c65_run "$fx2" init
+c65_run "$fx2" init -v
+t4_assert_eq "0" "$T4_RC" "A3 已存在时 init -v exit=0"
+t4_assert_eq "$m0" "$(md5f "$fx2/.pi/.gitignore")" "A3/AC2 已存在 ⇒ 内容 md5 不变（零写入）"
+t4_assert_eq "$t0" "$(mtimef "$fx2/.pi/.gitignore")" "A3/AC2 已存在 ⇒ mtime 不变"
+t4_assert_contains "$T4_OUT" "已存在，跳过（未改动）" "A3/AC2 -v 打一行「已存在，跳过（未改动）」"
+# dry-run 也必须 skip
+c65_run "$fx2" init --dry-run
+t4_assert_contains "$T4_OUT" ".pi/.gitignore: skip（已存在，零写入）" "A3 --dry-run 对已存在报 skip"
+t4_assert_eq "$m0" "$(md5f "$fx2/.pi/.gitignore")" "A3 dry-run 后内容仍不变"
+
+# ---------------------------------------------------------------- A4 check 覆盖检测（双向）
+# 先清空 info/exclude（init 会把入口加进去 ⇒ 否则「nao-fleet.sh 未覆盖」被它兜住，测不到双向）
+: > "$fx2/.git/info/exclude"
+c65_check "$fx2"
+t4_assert_eq "0" "$T4_RC" "A4 未覆盖时 check rc=0（warn-only）"
+t4_assert_contains "$(both)" ".pi/.gitignore 未覆盖 settings.json nao-fleet.sh" "A4/AC3 未覆盖 ⇒ 一条 warn 点名两名字"
+# 覆盖齐（只两行，**无机制标记块** ⇒ 覆盖检测不得按整段匹配）
+printf 'settings.json\nnao-fleet.sh\n' > "$fx2/.pi/.gitignore"
+c65_check "$fx2"
+t4_assert_not_contains "$(both)" "未覆盖" "A4/AC3 覆盖齐 ⇒ 零 warn（双向）"
+# 缺失
+rm -f "$fx2/.pi/.gitignore"
+c65_check "$fx2"
+t4_assert_contains "$(both)" ".pi/.gitignore 缺失" "A4/AC3 缺失 ⇒ 一条 warn（提示 init）"
+
+# ---------------------------------------------------------------- A5 pin 仍 tracked（AC4）
+fx3="$(t4_fixture)"; t4_materialize "$fx3"; c65_run "$fx3" init >/dev/null 2>&1
+( cd "$fx3" && git add -f .pi/settings.json ) >/dev/null 2>&1
+c65_check "$fx3"
+t4_assert_contains "$(both)" ".pi/settings.json 仍被 Git 跟踪" "A5/AC4 tracked ⇒ warn"
+t4_assert_contains "$(both)" "git rm --cached .pi/settings.json" "A5/AC4 给可复制命令"
+( cd "$fx3" && git rm --cached -q .pi/settings.json ) >/dev/null 2>&1
+c65_check "$fx3"
+t4_assert_not_contains "$(both)" "仍被 Git 跟踪" "A5/AC4 移出索引 ⇒ 零 warn（双向）"
+
+# ---------------------------------------------------------------- A6 .pi 只读失败不致命（AC5）
+fx4="$(t4_fixture)"; t4_materialize "$fx4"; rm -f "$fx4/.pi/.gitignore"
+chmod 0555 "$fx4/.pi"
+c65_run "$fx4" init -v
+rc4=$T4_RC; out4="$(both)"
+chmod 0755 "$fx4/.pi"
+t4_assert_eq "0" "$rc4" "A6/AC5 .pi 只读 ⇒ init rc=0（不致命）"
+t4_assert_eq "1" "$(printf '%s\n' "$out4" | grep -c '写 .pi/.gitignore 失败' || true)" "A6/AC5 只给一行 warn"
+t4_assert_file "$fx4/AGENTS.md" "A6/AC5 其余步骤照常完成（AGENTS.md 已生成）"
+
+# ---------------------------------------------------------------- A7 非 git 仓探针零输出（AC3）
+fx5="$(mktemp -d "$T4_CACHE_DIR/nogit65.XXXXXX")"
+mkdir -p "$fx5/.pi"; printf '{"packages":["npm:nao-fleet@0.0.0"]}\n' > "$fx5/.pi/settings.json"
+[ -e "$fx5/.git" ] || true
+c65_check "$fx5"
+t4_assert_not_contains "$(both)" ".pi/.gitignore" "A7/AC3 非 git 仓 ⇒ 探针零输出"
+
+# ---------------------------------------------------------------- A8 缺 .pi 目录自动建 + A9 dry-run skip
+fx6="$(t4_fixture)"
+c65_run "$fx6" init
+t4_assert_eq "0" "$T4_RC" "A8 无 .pi 目录 init exit=0"
+t4_assert_dir "$fx6/.pi" "A8 .pi 目录自动创建"
+t4_assert_file "$fx6/.pi/.gitignore" "A8 .gitignore 一并创建"
+c65_run "$fx6" init --dry-run
+t4_assert_contains "$T4_OUT" ".pi/.gitignore: skip（已存在，零写入）" "A9 dry-run 已存在 ⇒ skip"
+
+t4_exit

@@ -1011,6 +1011,34 @@ codegraph_state() {
 
 # pi 运行前提（BR4/AC3）：版本源 = `pi --version` 首个 semver token；预发布（含 `-`）视为不满足。
 # 输出当前版本（缺失/不可解析也给占位），rc 0 = 满足 ≥ MIN_PI_VERSION；失败只置 rc，由 check 聚合后继续跑完其余体检。
+# T613：`.pi/.gitignore` 三态探针（**warn-only**：不改 rc；非 git 仓 / 非舰队项目 ⇒ 零输出）。
+#   适用谓词 = git 仓 ∧（`.pi/settings.json` 或 `.pi/.gitignore` 存在）—— 机制仓自身没有 `.pi`，保持既有 golden。
+#   ① 缺失 ⇒ 提示跑 init；② 存在但未覆盖 settings.json / nao-fleet.sh ⇒ 提示手工加两行或删文件重跑 init（不代改）；
+#   ③ pin 仍被 Git 跟踪 ⇒ 给可复制命令 `git rm --cached .pi/settings.json`。机制**绝不**自行改 Git 索引。
+check_pi_gitignore() {
+  local root="$PWD" gi=".pi/.gitignore" miss=() n declared=0
+  git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  # 只对**接入本包的下游仓**生效（机制仓自己的 .pi/settings.json 只有编辑器配置，不得被误报）
+  [[ -f "$root/.pi/settings.json" ]] && grep -q 'npm:nao-fleet' "$root/.pi/settings.json" 2>/dev/null && declared=1
+  [[ -e "$root/$gi" || -e "$root/.pi/nao-fleet.sh" ]] && declared=1
+  (( declared )) || return 0
+  [[ -e "$root/.pi/settings.json" || -e "$root/$gi" ]] || return 0
+  if [[ ! -e "$root/$gi" ]]; then
+    printf '  ! %s 缺失：跑 `npx nao-fleet init` 创建（pin 与入口不进项目历史）\n' "$gi"
+    return 0
+  fi
+  for n in settings.json nao-fleet.sh; do
+    git -C "$root" check-ignore -q -- ".pi/$n" 2>/dev/null || miss+=("$n")
+  done
+  if (( ${#miss[@]} > 0 )); then
+    printf '  ! %s 未覆盖 %s：手工加两行（settings.json / nao-fleet.sh），或删该文件后重跑 `npx nao-fleet init`（机制不代改）\n' "$gi" "${miss[*]}"
+  fi
+  if git -C "$root" ls-files --error-unmatch .pi/settings.json >/dev/null 2>&1; then
+    printf '  ! .pi/settings.json 仍被 Git 跟踪（pin 属本机声明）：git rm --cached .pi/settings.json\n'
+  fi
+  return 0
+}
+
 pi_version_check() {
   if ! command -v pi >/dev/null 2>&1; then printf '%s' '<缺失>'; return 1; fi
   local raw cur base c1 c2
@@ -1182,6 +1210,9 @@ cmd_check() {
       fi
     fi
   fi
+
+  # T613：`.pi/.gitignore` 三态探针（warn-only ⇒ 不改 rc；非 git / 非舰队项目 ⇒ 零输出）
+  check_pi_gitignore || true
 
   # #126 B2-2：stash 滞留机械闸（单点 · warn-only ⇒ 不改 rc；无 stash / 不适用 ⇒ 零输出）
   check_stash_residue || true

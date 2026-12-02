@@ -50,6 +50,20 @@ npx nao-fleet plugins install-all         # 装协作插件（多会话派活必
 
 **升级**：把 `.pi/settings.json` 里的 pin 改成新版本，再执行 `pi update --extensions`。机制以包为准，项目里没有需要你手动同步的副本。
 
+### pin 是本机声明（不进项目历史）
+
+`.pi/settings.json`（pin）与 `.pi/nao-fleet.sh`（入口）都是**本机声明**：`npx nao-fleet init` 会在 `.pi/.gitignore` 不存在时创建它（只忽略 `settings.json` 与 `nao-fleet.sh` 两个名字，禁通配）；**文件已存在则一律零写入**（不追加、不替换），覆盖不齐由 `check` 报告，机制不代改。
+
+首次使用（版本用占位符，按需替换）：
+
+```bash
+pi install --local npm:nao-fleet@<版本>   # 声明 pin 并把机制包物化到 .pi/npm
+npx nao-fleet init                        # 建 .pi/.gitignore（若不存在）+ 入口 + AGENTS.md
+git rm --cached .pi/settings.json         # 仅当它此前已被跟踪（check 会提示）
+```
+
+之后升级（改 pin + `pi update --extensions`）**不再产生提交**。
+
 **卸载**：删掉 `.pi/settings.json` 里对应条目、`.pi/nao-fleet.sh` 与 `.pi/npm/` 即可；`AGENTS.md` 里若已被追加过「nao 舰队接入」区块，可整段删除。
 
 ### 装完之后项目里多了什么
