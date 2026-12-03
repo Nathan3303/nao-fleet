@@ -1735,3 +1735,21 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **结果**：`pi.skills` 2 → 8（T619 后 9）；`files=76 → 99`；`grill-me` 取上游真正内容（`grilling`），`architecture` 改 1 行 CONNECTORS 死链（PM 授权 + `modified` 声明）。
 - **QA**：七技能正文与上游逐字一致（除授权 1 行）、许可齐、下游副本 `pi skills list` 可见、删许可文件 ⇒ `files=` 计数变红。
 
+<a id="T627"></a>
+- ✅ **已合并（2026-12-03）**：`cases/06` 去宿主 stash 依赖，test-only。
+## T627 · case06-hermetic（全量不再因宿主 stash 随机作废）
+
+- ✅ **已合并（PR [#352](https://github.com/Nathan3303/nao-fleet/pull/352) · Issue [#351](https://github.com/Nathan3303/nao-fleet/issues/351) · 合并 `91cf5bc` · 2026-12-03）**：
+- **缺陷**：E2-2④ 让 stash 探针回落真实仓 ⇒ 宿主有 stash 时 baseline warn=1、变异仍 1 ⇒ 必红。**与 BR5 冲突**（BR5 要求发布后事实压 stash），已致一次 27.7 min 全量白跑。
+- **修法**：改在 hermetic 副本（`.agents` + 新 `git init`，不带 stash refs）跑，三组全部显式 `NAO_STASH_ROOT`；判据仍为「变异 ⇒ warn 恰 +1」的精确差分。
+- **QA**：宿主有 stash PASS（`0⇒1`）· 无 stash PASS（非恒真）· 清空副本 stash ⇒ 4 项 FAIL（`0⇒0`）· `.agents/` 零改动 · `--case 06/35` PASS。
+
+<a id="T626"></a>
+- ✅ **已关闭（2026-12-03）**：评估结论「维持现状」，不改测试结构。
+## T626 · test-duration（全量 27.7 min 能否优化 → 结论：不改）
+
+- ✅ **已关闭（Issue [#350](https://github.com/Nathan3303/nao-fleet/issues/350) · 2026-12-03）**：
+- **量化**：55 例 1663s ≈ 27.7 min；Top10 占 49.5%；单例 >60s 的 8 例占 43.8%；验收轮 2.5–5.4 min（全量的 1/5–1/10）。
+- **四类候选否掉**：并行（~35% 上限、真 herdr/真 app core 串行、假红风险、3–5 天）· 慢例移出 full（减覆盖，禁止）· 夹具复用（`cases/27` 118s = 60 次真 server 起停，即被测语义）· 结构侧（初始化 <1s）。
+- **判定**：用户「不行就算了」口径下，维持现状是合格结论；报告 `docs/reports/350-test-duration.md`。
+

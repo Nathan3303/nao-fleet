@@ -26,6 +26,8 @@
 | T621 | `docs/T621-agents-slim/` | AGENTS.md 瘦身（机制条款移入 `.agents/`） | [#340](https://github.com/Nathan3303/nao-fleet/issues/340) |
 | T622 | `docs/T622-templates-reorg/` | 模板去重与重分类（project/task/ui） | [#342](https://github.com/Nathan3303/nao-fleet/issues/342) |
 | T619 | `docs/T619-ref-audit/` | 引用结构优化：技能两形态说明 / 悬空引用注释 / PM 卡阶段导航 / 模板索引 | [#334](https://github.com/Nathan3303/nao-fleet/issues/334) |
+| T627 | `docs/T627-case06-hermetic/` | `cases/06` 去宿主 stash 依赖（hermetic 副本） | [#351](https://github.com/Nathan3303/nao-fleet/issues/351) |
+| T626 | `docs/T626-test-duration/` | 测试时长评估（结论：维持现状，不改测试结构） | [#350](https://github.com/Nathan3303/nao-fleet/issues/350) |
 | T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
 | T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |
 | T604 | `docs/T604-rule-carriers/` | 规则载体三分类（常驻 / 闸 / 清单）+ 触发式指针 + 载体覆盖率机判 | [#286](https://github.com/Nathan3303/nao-fleet/issues/286) |
