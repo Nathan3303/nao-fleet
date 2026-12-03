@@ -3,8 +3,8 @@
 #
 # PRD：docs/prds/2026-10-14-intercom-bridge-instructions.md（§三 范围 1–6 · §五 BR1–BR8 · §七 AC2–AC7）
 # 被测对象（nao 自身契约，非 pi-subagents 文案）：
-#   · .agents/templates/pi-subagents/intercom-bridge.md（G1 回执归属 / G2 身份禁令 / G3 证据格式 · 无 {orchestratorTarget}）
-#   · .agents/templates/pi-subagents/README.md（安装说明 · 相对 instructionFile · 无绝对家目录路径）
+#   · .agents/templates/project/pi-subagents/intercom-bridge.md（G1 回执归属 / G2 身份禁令 / G3 证据格式 · 无 {orchestratorTarget}）
+#   · .agents/templates/project/pi-subagents/README.md（安装说明 · 相对 instructionFile · 无绝对家目录路径）
 #   · .agents/common/intercom-protocol.md 新小节「会话内子代理（授权与回执归属）」四条齐备
 #   · pi-subagents 的 validateIntercomBridgeConfig / resolveIntercomBridge（动态 import，桩配置）
 #
@@ -26,7 +26,7 @@ REAL_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 SUBAGENT_PKG="$REAL_AGENT_DIR/npm/node_modules/pi-subagents"
 BRIDGE_JS="$SUBAGENT_PKG/src/intercom/intercom-bridge.js"
 
-TPL_DIR="$T4_ROOT/.agents/templates/pi-subagents"
+TPL_DIR="$T4_ROOT/.agents/templates/project/pi-subagents"
 TEMPLATE="$TPL_DIR/intercom-bridge.md"
 README="$TPL_DIR/README.md"
 PROTOCOL="$T4_ROOT/.agents/common/intercom-protocol.md"
@@ -38,7 +38,7 @@ command -v node >/dev/null 2>&1 \
   || t4_skip "环境缺少 pi-subagents（$BRIDGE_JS）⇒ 用例 16 SKIP（不 FAIL、不计 DEGRADE）"
 
 # ============================================================ A 模板文件
-t4_assert_file "$TEMPLATE" "A 模板文件存在（.agents/templates/pi-subagents/intercom-bridge.md）"
+t4_assert_file "$TEMPLATE" "A 模板文件存在（.agents/templates/project/pi-subagents/intercom-bridge.md）"
 [ -r "$TEMPLATE" ] && t4_ok "A 模板文件可读" || t4_bad "A 模板文件不可读: $TEMPLATE"
 TPL="$(cat "$TEMPLATE" 2>/dev/null || true)"
 

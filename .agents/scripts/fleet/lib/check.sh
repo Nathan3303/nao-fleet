@@ -1235,7 +1235,7 @@ cmd_check() {
       if [[ -n "$prtpl" ]]; then
         printf '  ✓ PR 模板已就位：%s\n' "$prtpl"
       else
-        echo '  ! 未找到 PR 模板（GitHub 远端）：PM 立项时从 .agents/templates/github/pull_request_template.md.example 复制为 .github/pull_request_template.md（见 skills/github-flow.md）'
+        echo '  ! 未找到 PR 模板（GitHub 远端）：PM 立项时从 .agents/templates/project/github/pull_request_template.md.example 复制为 .github/pull_request_template.md（见 skills/github-flow.md）'
       fi
     fi
   fi

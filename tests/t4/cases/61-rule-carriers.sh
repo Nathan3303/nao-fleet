@@ -183,7 +183,7 @@ p = sys.argv[1]
 s = open(p, encoding='utf-8').read().replace('· 载体: 闸:abc', '· 载体: 清单', 1)
 open(p, 'w', encoding='utf-8').write(s)
 PY
-t61_insert_in_red "$PM_CARD" '- [ ] 骨架唯一载体（单源）：@.agents/templates/adr.md.example · 载体: 卡'
+t61_insert_in_red "$PM_CARD" '- [ ] 骨架唯一载体（单源）：@.agents/templates/task/adr.md.example · 载体: 卡'
 OUT="$(t61_check "$GA2")"
 t4_assert_eq "0" "$(t61_ga "$OUT")" "G-A⑦ 行末锚定正控（作用域：某行）：正文含「载体」不算标注、行末标注有效 ⇒ 零输出"
 # ⑧ 行末锚定负控（PM 四条：正文含「载体」/ 行中标注 / 非法值 / 尾随空格）
