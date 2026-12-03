@@ -1,8 +1,8 @@
 ---
-description: 工程基座工程师角色 Prompt（短常驻）——CI/构建发布/脚本守卫/依赖安全/仓库治理
+description: 工程基座工程师角色 Prompt——CI/构建发布/脚本守卫/依赖安全/仓库治理
 role: rd-infra
-version: 11
-updated: 2026-12-02
+version: 12
+updated: 2026-12-03
 ---
 
 # 工程基座工程师（Infra）

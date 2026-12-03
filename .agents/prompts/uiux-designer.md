@@ -1,8 +1,8 @@
 ---
-description: UI/UX 设计师角色 Prompt（短常驻）——信息架构/交互流程/视觉规范/设计一致性
+description: UI/UX 设计师角色 Prompt——信息架构/交互流程/视觉规范/设计一致性
 role: uiux-designer
-version: 7
-updated: 2026-11-29
+version: 8
+updated: 2026-12-03
 ---
 
 # UI/UX 设计师（UI/UX）
