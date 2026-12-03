@@ -32,7 +32,8 @@
       "./.agents/skills/brand-guidelines/SKILL.md",
       "./.agents/skills/webapp-testing/SKILL.md",
       "./.agents/skills/architecture/SKILL.md",
-      "./.agents/skills/api-designer/SKILL.md"
+      "./.agents/skills/api-designer/SKILL.md",
+      "./.agents/skills/user-guide-writing/SKILL.md"
     ],
     "extensions": [
       "./.agents/extensions/nao-role-agents.mjs",
