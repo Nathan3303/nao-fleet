@@ -188,9 +188,9 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T629 | 进行中 | rd-infra2 | 等 QA 验收（AC1–AC9 + 变异自证） | feat/354-ledger-redesign |
+| T629 | 进行中 | rd-infra2 | 返工 D1+D2+D3+D4，再交 QA 重跑全量 | feat/354-ledger-redesign |
 
-交付记录：2026-12-03 用户拍「开工」⇒ 已建 Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · 派 `rd-infra`（解析器 + 用例）；`pm` 侧台账与规范同批改
+交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 已打回 `rd-infra2` 返工
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
@@ -233,6 +233,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261203-ledger-live-count | 观察 · 2027-03-03 | **`check` 摘要里的「活批次 N 个」实际是开工卡目录数**（真活批次段 = `## T### · slug` 段数；2026-12-03 实测 2 而报 14）⇒ 读数误导，非缺陷。判定：到期回看两数是否已分列或标签已改；`bash .agents/scripts/nao-fleet.sh check -v \| grep 台账` 与 `grep -c "^## T[0-9]\{3\} · " docs/tasks-state.md` 两数不等即仍成立 | T629 QA 回执后 PM 实测（2026-12-03） |
 | M20261130-case27-runtime | 观察 · 2027-02-28 | **`cases/27` 单价 34.4s → 104.4s（≈3.0×，全量 +70s/+5.7%）**：成因 = AC8 的 M1/M2 各跑一遍**完整用例**。QA 判「可接受」（该例在 `FAST_SKIP_REAL`、`FAST_CASES` 未变 ⇒ 快档零影响）。优化方向（本轮不实现）：① M1/M2 拆独立最小用例（预计回 ~40s）② M2 换只 source 谓词块的最小探针（~1s）③ 不推荐给子进程跳过 labs/sweep（削弱行为面语义）。判定要点：到期回看单例调试频次是否已成痛点，是则按方向①立项 | T603 QA 报告 §六（`c0c1281`） |
 | M20261130-abs-paths | 接受 · 2027-05-31 | **历史文档含绝对家目录路径 21 处**（`git grep -c '/home/nathan' -- docs .agents tests bin` 实测、14 个文件，全在 `docs/adr`/`docs/prds`/`docs/reports`/`docs/tasks-archive.md`；RD 口径曾报「5 处」，**以命令为准**）。口径 = 「历史归档文档不改」⇒ 接受；**新产物必须合规**（T603 的 `docs/T603-env-predicate/test-plan.md` 已清零，含 `cd` 改 `git rev-parse --show-toplevel`）。判定要点：到期重跑该 grep，**命中数 > 21 即新增违规**（不是看是否存在） | T603 敏感面（QA 脱敏 `test-plan.md:38` 时发现） |
 | M20261116-pkgver-classified | 观察 · 2027-05-09 | **`#132` 完备性判据会把包版本判「未归类」**（`pi-subagents 0.x` 这类；现仓 0 命中）。处置口径已定（写 `≥` 或加「截至」），到期回看是否需要开特例。判定命令：`grep -rnE "pi-[a-z]+[[:space:]]+[0-9]+\.[0-9]+" $(git ls-files "*.md" \| grep -vE "^docs/(adr\|prds\|releases\|reports)/")` | 批次 E QA P3-3(c) |
