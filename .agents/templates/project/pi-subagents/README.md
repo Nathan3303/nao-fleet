@@ -11,7 +11,7 @@
 
    ```bash
    mkdir -p ~/.pi/agent/extensions/subagent
-   cp <本仓>/.agents/templates/pi-subagents/intercom-bridge.md \
+   cp <本仓>/.agents/templates/project/pi-subagents/intercom-bridge.md \
       ~/.pi/agent/extensions/subagent/nao-intercom-bridge.md
    ```
 

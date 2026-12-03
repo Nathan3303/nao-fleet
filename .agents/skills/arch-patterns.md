@@ -41,7 +41,7 @@ graph TD
 
 ## ADR 模板
 
-- **骨架唯一载体（单源）**：@.agents/templates/adr.md.example —— 复制后按「必写 5 节 + 可选 3 节」填空（标题逐字、顺序固定，`参考来源` 恒为末节）。
+- **骨架唯一载体（单源）**：@.agents/templates/task/adr.md.example —— 复制后按「必写 5 节 + 可选 3 节」填空（标题逐字、顺序固定，`参考来源` 恒为末节）。
 - **模式对照法**：写入前先做上面对照四步法，把 ≥2 个候选的「不采纳理由」写进 `## 对照过的备选模式`（含「维持现状」基线）。
 - **字段口径与边界**：状态值域 4 值 / 头部 4 字段 / ≤60 行 / 禁写下沉清单，见 @.agents/checklists/deliverable-docs.md §四。
 - **索引登记**：新 ADR 进**任务目录**（`adr-<topic>.md`）并在 `docs/README.md`「决策时间线」段恰 1 行（日期 + 决策 ≤20 字 + 任务号 + 状态），约定见 @.agents/checklists/deliverable-docs.md §十；`docs/adr/README.md` 为历史索引，冻结不追加。

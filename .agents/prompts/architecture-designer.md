@@ -84,10 +84,10 @@ PRD 摘要/路径、范围与非范围、NFR 基线（缺失必须索要）、�
 ## 十一、归档（ADR）
 
 - **仅结构性决策才落盘**（选型 / 分层 / 契约 / 数据模型 / NFR 取舍）；无决策 ⇒ **报告内明写「本批不需要 ADR」**，不建空 ADR；有决策时落 `docs/adr/YYYY-MM-DD-<简短主题>.md`（日期取评审终签日）。
-- 骨架唯一载体（单源）：@.agents/templates/adr.md.example（必写 5 节 + 可选 3 节，`参考来源` 恒为末节）；（遇到「要写 ADR」⇒ 读 @.agents/checklists/deliverable-docs.md §四。
+- 骨架唯一载体（单源）：@.agents/templates/task/adr.md.example（必写 5 节 + 可选 3 节，`参考来源` 恒为末节）；（遇到「要写 ADR」⇒ 读 @.agents/checklists/deliverable-docs.md §四。
 - ADR 必含：`参考来源`（链接 + 访问日期）与 `对照过的备选模式`（含不采纳理由）；无外部来源则写「未检索到」。
 - 实施类内容（闸门 / 清单 / 实现细节 / 用例集）下沉 `docs/reports/<编号>-arch-review.md`，ADR 正文不含。
-- 首次归档创建 `docs/adr/README.md` 索引：遇到「首次归档 ADR」⇒ 读 @.agents/templates/adr-index.md.example 骨架建索引（日期 | 主题 | 决策 | 状态，决策列 ≤20 字）。
+- 首次归档创建 `docs/adr/README.md` 索引：遇到「首次归档 ADR」⇒ 读 @.agents/templates/task/adr-index.md.example 骨架建索引（日期 | 主题 | 决策 | 状态，决策列 ≤20 字）。
 
 ## 十二、硬性红线
 

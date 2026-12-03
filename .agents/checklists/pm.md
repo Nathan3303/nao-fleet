@@ -73,7 +73,7 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 【仅 feat】AC 可测 + NFRs 验收方式与研发/测试/架构对齐
 - [ ] 【仅 feat】数据口径/埋点/指标清晰
 - [ ] 【仅 feat】模糊需求已走 `pm-to-spec.md` §八 五层追问
-- [ ] 【仅 feat】开工确认卡已获用户确认并落盘 `docs/<任务号>-<slug>/kickoff.md`（10 字段齐，模板 `@.agents/templates/task-docs/kickoff.md.example`；台账批次段 6 列卡摘要行见 @.agents/checklists/deliverable-docs.md §十一）；**开工自检**：本地 `main` 无领先提交（`git rev-list --count origin/main..main` = 0，≠0 先处置：发布收尾类由 RD 按显式 sha 推、任务期文档一律落分支；来源：arch `O1` / `docs/reports/2026-11-01-T537-arch.md` §Q5）
+- [ ] 【仅 feat】开工确认卡已获用户确认并落盘 `docs/<任务号>-<slug>/kickoff.md`（10 字段齐，模板 `@.agents/templates/task/kickoff.md.example`；台账批次段 6 列卡摘要行见 @.agents/checklists/deliverable-docs.md §十一）；**开工自检**：本地 `main` 无领先提交（`git rev-list --count origin/main..main` = 0，≠0 先处置：发布收尾类由 RD 按显式 sha 推、任务期文档一律落分支；来源：arch `O1` / `docs/reports/2026-11-01-T537-arch.md` §Q5）
 - [ ] 【仅 feat】worker 离线已检测并处理（`ensure --force` 重拉 + 恢复/重派）
 - [ ] 【仅 feat】降级交付已回流登记（tasks-state + 归档，标注「降级回流」）
 - [ ] 【仅 feat】派发/重开前目标已核对：在线且 `idle`（忙则排队/紧急抢占注明）；需新开的会话已 `ensure` 并经 `list` 验证
