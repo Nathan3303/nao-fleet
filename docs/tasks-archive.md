@@ -1675,3 +1675,63 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **过程留痕**：PM 开分支时 base 选错，导致本单代码随另一号的文档 PR 提前进 main（未验收即入库）；补救 = 就地补验收，不 revert，并新增「开分支前确认 base、提 PR 前核对改动面」防呆规矩。
 - **下游**：五仓迁移（`init` + `git rm --cached .pi/settings.json`）在 v0.42.0 发版后执行。
 
+<a id="T623"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：收尾流程补「文档同步」闸门。
+## T623 · doc-sync-gate（发布前置：README/站点与本版一致；无站点显式跳过）
+
+- ✅ **已合并（PR [#345](https://github.com/Nathan3303/nao-fleet/pull/345) · Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) · 2026-12-03）**：
+- **动机**：0.42.0 改了口径（声明不入库、默认会话免命名），README 与文档站仍写旧值，属事后补 —— 说明收尾流程里「文档同步」没有时点。
+- **结果**：`skills/github-flow.md` 阶段 7 增两条（发布前置闸门 + 发布准备 PR 必含「文档同步」一节）；`checklists/pm.md` 增对应复选框。**下游仓无站点 ⇒ 跳过，但须在发布准备 PR 写明「无站点，跳过 + 理由」**（静默跳过 = 没这道闸，用户 2026-12-03 明确）。
+- **门禁**：`check` rc=0 · files=101 · `--case 53` PASS。
+
+<a id="T622"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：模板目录去重与三分类。
+## T622 · templates-reorg（删两代重复模板 + project/task/ui 分类）
+
+- ✅ **已合并（PR [#343](https://github.com/Nathan3303/nao-fleet/pull/343) · Issue [#342](https://github.com/Nathan3303/nao-fleet/issues/342) · 合并 `366ba0d` · 2026-12-03）**：
+- **检测结论**：`prd.md.example` 与 `task-docs/prd.md.example` 不是逐字重复，而是**两代并存**（旧代面向已停产的 `docs/prds/`、`docs/releases/`；`docs/prds/` 最后新增 2026-11-24）。
+- **结果**：删旧代根模板 2 个；`templates/` 重组为 `project/`（AGENTS、tasks-state、github、pi-subagents）· `task/`（prd、kickoff、report、release-notes、adr、adr-index、user-acceptance）· `ui/`（tokens、ux-playbook）；同步 `bin/nao-skill.js` 模板路径、`check.sh` 提示、`cases/16`/`61`，`files=101→99`。
+- **QA**：目录结构 / 引用零残留 / `init` 端到端生成 AGENTS.md / 索引 16 条路径一致 / 变异（模板路径指回旧值 ⇒ init rc=1 且不产文件）全 PASS。
+
+<a id="T621"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：AGENTS.md 瘦身，机制条款回归 `.agents/`。
+## T621 · agents-slim（43→30 行；新建 `.agents/README.md`）
+
+- ✅ **已合并（PR [#341](https://github.com/Nathan3303/nao-fleet/pull/341) · Issue [#340](https://github.com/Nathan3303/nao-fleet/issues/340) · 合并 `264675e` · 2026-12-03）**：
+- **用户裁定**：机制条款不写进 AGENTS.md（本仓是机制源仓）；源仓提出「改舰队约束」= 改机制本体。
+- **结果**：AGENTS.md 43 行 8.6 KB → **30 行 3.7 KB**（只留项目属性 + 每条红线一句结论 + 指针）；三条唯一内容迁入 `.agents/`（角色卡版本纪律 → 新建 `.agents/README.md`；npm 发布判据 → `common/release-notes.md`；全量时机 → `common/output-format.md`），QA 逐条 grep 验证零丢失。
+
+<a id="T620"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：角色卡行数预算 200 → 300。
+## T620 · card-budget（不为压缩丢信息）
+
+- ✅ **已合并（PR [#339](https://github.com/Nathan3303/nao-fleet/pull/339) · Issue [#336](https://github.com/Nathan3303/nao-fleet/issues/336) · 合并 `30ef5d3` · 2026-12-03）**：
+- **动机**：`pm` 卡 198 行（99% 预算），为加内容被迫压缩；用户 2026-12-03「改到 300，不要因为压缩丢信息」。
+- **结果**：`CARD_MAX_LINES` 单点 200 → 300；`cases/06` E1 断言同步；`INSTALL` 与 `ARCHITECTURE` 口径对齐（7 张卡 63–188 行）。承重变异（改回 200 ⇒ E1 必红）已证。
+
+<a id="T619"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：引用结构优化四项。
+## T619 · ref-audit（技能两形态说明 / 悬空引用注释 / 阶段导航 / 模板索引）
+
+- ✅ **已合并（PR [#338](https://github.com/Nathan3303/nao-fleet/pull/338) · Issue [#334](https://github.com/Nathan3303/nao-fleet/issues/334) · 合并 `366597b` · 2026-12-03）**：
+- **审计结论**：文件散不是问题，**三类约定并存 + 指针导航差**才是；重复口径（「终态回执」15 文件等）经抽检均是指针而非复制，单源健康。
+- **结果**：`skills/README.md` 增「两种形态」（目录式=pi 技能需登记 / 扁平=参考文档靠卡引用）；`pi.skills` 补登 `user-guide-writing`（此前写了却永不加载）；两处 `.agents/fleet.yaml` 引用加「项目侧文件」注释；PM 卡增「阶段导航」索引（不复制规则正文）。
+
+<a id="T618"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：体检补「机制包声明缺失 / 未物化」探针。
+## T618 · pin-probe（声明不进 Git 后的静默降级可发现）
+
+- ✅ **已合并（PR [#337](https://github.com/Nathan3303/nao-fleet/pull/337) · Issue [#333](https://github.com/Nathan3303/nao-fleet/issues/333) · 合并 `8516eb7` · 2026-12-03）**：
+- **现象**（用户实测）：`nao-todo` 的 `.pi/settings.json` 被 Git 操作清掉后，入口仍能跑、`check` 报 OK，但 `pi` 不再加载该包的技能与扩展。
+- **结果**：两条 warn-only 探针（声明缺失 / 未物化或版本不符，各含可复制恢复命令）；谓词只认「声明 ∨ 机制块 ∨ 入口 ∨ `.pi/npm` 物化」，普通仓零输出。
+- **QA 两轮**：首轮打回 —— 非舰队仓只放编辑器 `.pi/.gitignore`（`*.log`）会误报 2 条；修法 = `declared` 不再因「`.pi/.gitignore` 存在」置 1，并补 `A10f` 用例 + 变异承重。
+
+<a id="T617"></a>
+- 🚀 **随 v0.43.0 发布（2026-12-03）**：7 个外部技能进场，本版归属任务。
+## T617 · import-skills（grill-me / doc-coauthoring / architecture / brand-guidelines / webapp-testing / api-designer + frontend-design 更新）
+
+- ✅ **已合并（PR [#335](https://github.com/Nathan3303/nao-fleet/pull/335) · Issue [#332](https://github.com/Nathan3303/nao-fleet/issues/332) · 合并 `2e64b7a` · 2026-12-03）**：
+- **来源与许可**：`mattpocock/skills`（MIT）· `anthropics/skills`（Apache-2.0）· `anthropics/knowledge-work-plugins`（Apache-2.0）· `Jeffallan/claude-skills`（MIT）；正文逐字保留，仅加 `license`/`source`/`updated`/`modified` 四字段；许可全文随目录，来源 + 上游 commit 登记 `.agents/skills/README.md`。
+- **结果**：`pi.skills` 2 → 8（T619 后 9）；`files=76 → 99`；`grill-me` 取上游真正内容（`grilling`），`architecture` 改 1 行 CONNECTORS 死链（PM 授权 + `modified` 声明）。
+- **QA**：七技能正文与上游逐字一致（除授权 1 行）、许可齐、下游副本 `pi skills list` 可见、删许可文件 ⇒ `files=` 计数变红。
+

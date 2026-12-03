@@ -24,6 +24,13 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T623 | `docs/tasks-archive.md#T623` | 已发布 | 2026-12-03 |
+| T622 | `docs/tasks-archive.md#T622` | 已发布 | 2026-12-03 |
+| T621 | `docs/tasks-archive.md#T621` | 已发布 | 2026-12-03 |
+| T620 | `docs/tasks-archive.md#T620` | 已发布 | 2026-12-03 |
+| T619 | `docs/tasks-archive.md#T619` | 已发布 | 2026-12-03 |
+| T618 | `docs/tasks-archive.md#T618` | 已发布 | 2026-12-03 |
+| T617 | `docs/tasks-archive.md#T617` | 已发布 | 2026-12-03 |
 | T616 | `docs/tasks-archive.md#T616` | 已发布 | 2026-12-02 |
 | T615 | `docs/tasks-archive.md#T615` | 已发布 | 2026-12-02 |
 | T613 | `docs/tasks-archive.md#T613` | 已发布 | 2026-12-02 |
@@ -162,39 +169,9 @@
 
 
 
-## T617 · import-skills
 
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T617 | 引入 7 个外部技能（6 新 + `frontend-design` 更新），含许可与来源登记 | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T617-import-skills/kickoff.md` |
-## T618 · pin-probe
 
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T618 | `check` 补「声明缺失 / 未物化」探针 + 文档写明代价 | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T618-pin-probe/kickoff.md` |
 
-## T619 · ref-audit
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T619 | 引用结构优化四项（技能两形态 / 悬空引用 / 阶段导航 / 模板索引） | `pm` → `rd-infra` → `qa` | 进行中 | — | Issue [#334](https://github.com/Nathan3303/nao-fleet/issues/334) |
-
-## T621 · agents-slim
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T621 | AGENTS.md 瘦身 + 机制条款移入 `.agents/` | `pm` → `rd-infra` → `qa` | 进行中 | — | Issue [#340](https://github.com/Nathan3303/nao-fleet/issues/340) |
-
-## T622 · templates-reorg
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T622 | 模板去重（删旧根 prd/release-notes）+ 目录三分类（project/task/ui） | `pm` → `rd-infra` → `qa` | 进行中 | — | Issue [#342](https://github.com/Nathan3303/nao-fleet/issues/342) |
-## T623 · doc-sync-gate
-
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T623 | 收尾补「文档同步」闸门（无站点则跳过并写明） | `pm` → `qa` | 进行中 | — | Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) |
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
@@ -221,12 +198,6 @@
 
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
-| **T622** | `rd-infra` | **模板去重与重分类**（Issue [#342](https://github.com/Nathan3303/nao-fleet/issues/342)）：删旧根 `prd`/`release-notes` 模板（`docs/prds` 已停产）+ `templates/` 重组为 `project/ task/ ui/` 三类；更新 13 文档 + 代码/用例路径 | 用户 2026-12-03（模板散乱） |
-| **T623** | `pm` | **收尾补「文档同步」**（Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) · docs-only）：发布前置闸门（README/站点与本版一致；**无站点则跳过并写明**）+ 发布准备 PR 必含「文档同步」一节 + PM 清单一项 | 用户 2026-12-03（文档滞后无时点） |
-| **T621** | `rd-infra` | **AGENTS.md 瘦身**（Issue [#340](https://github.com/Nathan3303/nao-fleet/issues/340)）：43→30 行 / 8.6→3.7 KB，机制条款移入新建 `.agents/README.md`；npm 判据→`common/release-notes.md`；全量时机→`common/output-format.md` | 用户 2026-12-03（源仓条款不写 AGENTS.md） |
-| **T617** | `rd-infra` | **引入 7 个外部技能**（Issue [#332](https://github.com/Nathan3303/nao-fleet/issues/332)）：`grill-me`(MIT) · `doc-coauthoring`/`brand-guidelines`/`webapp-testing`/`architecture`(Apache-2.0) · `api-designer`(MIT) · `frontend-design` 更新；正文逐字保留 + frontmatter 三字段与 `modified` 声明 + `LICENSE.txt` + `pi.skills` 登记 | 用户 2026-12-02 指定 |
-| **T624** | `pm` | **worker 三身份**（Issue [#347](https://github.com/Nathan3303/nao-fleet/issues/347) · docs-only）：派单/回执模板各加 `可否：` / `范围外（未做）：` / `发现：` 三字段；缺即打回；观察项 `M20261203-worker-hats` 两批后回看 | 用户 2026-12-03 |
-| **T625** | `pm` | **角色卡去「短常驻」标记**（Issue [#348](https://github.com/Nathan3303/nao-fleet/issues/348) · docs-only）：7 张卡 description 去「（短常驻）」+ 逐张 bump + 广播；`.agents/README.md` 补「一律常驻」口径 | 用户 2026-12-03 |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。

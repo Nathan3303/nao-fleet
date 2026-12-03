@@ -10,8 +10,9 @@
 #   A 一致（基座原样）⇒ 摘要无 `warn=` 字段、`-v` 零端前提 warn；显式 `=tmux` 下默认摘要仍 2 行（golden 不破）
 #   B 负控①（AC6）：协议改回旧口径「唯一路径 … tmux」⇒ 恰 1 条 warn，点名协议 + 实现来源，rc 仍 0，
 #     且摘要 `warn=1`（计入 warn=N）；还原 ⇒ warn 消失（双向）
-#   C 负控②（AC2）：`AGENTS.md` 声明改成「默认 tmux」⇒ 恰 1 条 warn，点名 `AGENTS.md`（且不误点名协议），
-#     rc 仍 0；还原 ⇒ warn 消失（双向）
+#   C 负控②（AC2 · T621 后）：默认后端声明单源 = `.agents/common/intercom-protocol.md`；
+#     协议行 nodecl / 改成 tmux ⇒ 恰 1 条 warn 点名协议，**不误点名 AGENTS.md**；rc 仍 0；还原复绿。
+#     C4 正控：AGENTS.md 写「运行前提」但无声明 ⇒ 仍受管（nodecl warn）；不写则零输出（E2）。
 #   D 静态面：单点实现 + 单点调用且 warn-only（`|| true`）· 默认后端仍只有唯一赋值点（warn 不重述字面量）
 #     · 仓库口径已对齐（`.agents` 有 herdr、无「唯一路径 … tmux」旧口径）
 #
@@ -122,59 +123,50 @@ run_check -v
 t4_assert_eq "0" "$(premise_warns)" "B8 还原一致：warn 消失（双向）"
 t4_assert_eq "0" "$C34_RC" "B9 还原一致：rc=0"
 
-# ============================================================ C 负控②（AC2 + P2-1）：AGENTS.md 单行 / 双行回退
-# P2-1 背景（QA 复核）：旧实现只取「第一条能解析出后端的前提行」⇒ 只回退 `:18`（#124 的原始症状行）
-#   而 `:33` 仍是 herdr 时判「一致」⇒ 守护静默失效。本组三种形态都断言：
-#   ① 仅 `:18` 回退旧文（不可比对 ⇒ nodecl）② 仅 `:33` 声明改成 tmux ③ 两行都改（条数 = 声明行数，不刷屏）
-L18="$(grep -n '仅 pi 宿主' "$AGENTS" | head -1 | cut -d: -f1)"
-L33="$(grep -n '布局/宿主/句柄语义' "$AGENTS" | head -1 | cut -d: -f1)"
-t4_assert_ne "" "$L18" "C0a 夹具定位：AGENTS.md「仅 pi 宿主」行 = :$L18"
-t4_assert_ne "" "$L33" "C0b 夹具定位：AGENTS.md「布局/宿主/句柄语义」行 = :$L33"
+# ============================================================ C 负控②（AC2）：协议单源（T621 起 AGENTS.md 不再声明后端）
+# T621 用户裁决：机制条款只落 `.agents/`，`AGENTS.md` 只放项目属性与指针 ⇒ 默认后端声明单源 =
+#   `.agents/common/intercom-protocol.md`。本节原 AGENTS.md 单行/双行断言（C1e/C2a/C2c/C2d/C2e/C3b）
+#   **退役** —— 再断言 AGENTS.md 承载后端声明，等于把 T621 去掉的旧模式装回去。
+L_PROTO="$(grep -nE '运行前提|机制只支持|端前提' "$PROTO" | head -1 | cut -d: -f1)"
+t4_assert_ne "" "$L_PROTO" "C0 夹具定位：协议端前提行 = :$L_PROTO"
+t4_assert_eq "1" "$(grep -c '默认后端 = herdr' "$PROTO" || true)" "C0b 协议含默认后端声明（单源）"
 
-# C1 仅 :18 回退成 v0.23.0 前的原文（#124 的原始症状行；解析不出后端 ⇒ nodecl）
-sed -i "${L18}s/.*/- **仅 pi 宿主（唯一，无第二宿主）**：机制只支持 **pi ≥1.4.0 + tmux**。/" "$AGENTS"
-t4_assert_eq "0" "$(sed -n "${L18}p" "$AGENTS" | grep -c '默认' || true)" \
-  "C1a 变异自证：:${L18} 已无「默认 …」声明（回退到旧文形态）"
+# C1 协议该行回退成「无默认后端」的旧口径 ⇒ nodecl warn（且不得误点名 AGENTS.md）
+sed -i "${L_PROTO}s/.*/- **运行前提**：机制只支持 pi ≥1.4.0 + tmux（历史口径，未写后端声明）。/" "$PROTO"
+t4_assert_eq "0" "$(sed -n "${L_PROTO}p" "$PROTO" | grep -c '默认' || true)" \
+  "C1a 变异自证：协议行已无「默认 …」声明（回退到旧文形态）"
 run_check -v
-t4_assert_eq "0" "$C34_RC" "C1b 仅 :${L18} 回退：warn 不改 rc（仍 0）"
-t4_assert_eq "1" "$(premise_warns)" "C1c 仅 :${L18} 回退：恰 1 条端前提 warn（**P2-1 盲区：旧实现此处为 0**）"
-t4_assert_contains "$C34_OUT" "AGENTS.md:${L18}" "C1d warn 点名 :${L18}（行号级定位）"
-t4_assert_contains "$C34_OUT" "端前提行未给出可比对的后端声明" \
-  "C1d2 nodecl 分支文案 = 「端前提行未给出可比对的后端声明」（P3-8：不再把下游项目的『运行前提』称作端前提声明）"
-t4_assert_eq "0" "$(printf '%s\n' "$C34_OUT" | grep -c "AGENTS\.md:${L33}" || true)" \
-  "C1e 不误点名未改动的 :${L33}"
+t4_assert_eq "0" "$C34_RC" "C1b 协议 nodecl：warn 不改 rc（仍 0）"
+t4_assert_eq "1" "$(premise_warns)" "C1c 协议 nodecl：恰 1 条端前提 warn"
+t4_assert_contains "$C34_OUT" "intercom-protocol.md:${L_PROTO}" "C1d warn 点名协议行号（行号级定位）"
+t4_assert_contains "$C34_OUT" "端前提行未给出可比对的后端声明" "C1d2 nodecl 分支文案"
+t4_assert_eq "0" "$(printf '%s\n' "$C34_OUT" | grep -c 'AGENTS\.md:' || true)" \
+  "C1e 不误点名 AGENTS.md（T621 起它不再声明后端）"
 restore
 
-# C2 仅 :33 声明改成 tmux（:18 仍 herdr）
-mut_decl_tmux "$AGENTS" "$L33"
-t4_assert_eq "1" "$(decl_is_tmux "$(sed -n "${L33}p" "$AGENTS")" && echo 1 || echo 0)" \
-  "C2a 变异自证：仅 :${L33} 改成 tmux（锚按「默认后端」定位，不绑等号写法）"
+# C2 仅协议声明改成 tmux ⇒ 恰 1 条，点名协议 + 实现来源（不误伤 AGENTS.md）
+mut_decl_tmux "$PROTO" "$L_PROTO"
+t4_assert_eq "1" "$(decl_is_tmux "$(sed -n "${L_PROTO}p" "$PROTO")" && echo 1 || echo 0)" \
+  "C2a 变异自证：仅协议行改成 tmux"
 run_check -v
-t4_assert_eq "0" "$C34_RC" "C2b 仅 :${L33} 改 tmux：warn 不改 rc（仍 0）"
-t4_assert_eq "1" "$(premise_warns)" "C2c 仅 :${L33} 改 tmux：恰 1 条端前提 warn"
-t4_assert_contains "$C34_OUT" "AGENTS.md:${L33}" "C2d warn 点名 :${L33}（check 认这处，不只认协议文件）"
+t4_assert_eq "0" "$C34_RC" "C2b 仅协议改 tmux：warn 不改 rc（仍 0）"
+t4_assert_eq "1" "$(premise_warns)" "C2c 仅协议改 tmux：恰 1 条端前提 warn"
+t4_assert_contains "$C34_OUT" "intercom-protocol.md:${L_PROTO}" "C2d warn 点名协议行号"
 t4_assert_contains "$C34_OUT" "nao-fleet.sh" "C2e warn 点名实现来源"
-t4_assert_eq "0" "$(printf '%s\n' "$C34_OUT" | grep -c 'intercom-protocol\.md:' || true)" \
-  "C2f 不误伤协议文件（协议本就一致）"
+t4_assert_eq "0" "$(printf '%s\n' "$C34_OUT" | grep -c 'AGENTS\.md:' || true)" \
+  "C2f 不误伤 AGENTS.md（协议单源）"
 restore
 
-# C3 两行都改 ⇒ 条数 = 声明行数（各 1 条，不重复刷屏、不合并吞行号）
-sed -i "${L18}s/.*/- **仅 pi 宿主（唯一，无第二宿主）**：机制只支持 **pi ≥1.4.0 + tmux**。/" "$AGENTS"
-mut_decl_tmux "$AGENTS" "$L33"
-run_check -v
-t4_assert_eq "0" "$C34_RC" "C3a 两行都改：warn 不改 rc（仍 0）"
-t4_assert_eq "2" "$(premise_warns)" "C3b 两行都改：恰 2 条（= 声明行数；不重复刷屏）"
-t4_assert_eq "1" "$(printf '%s\n' "$C34_OUT" | grep -c "AGENTS\.md:${L18}" || true)" \
-  "C3c :${L18} 恰 1 条（无重复）"
-t4_assert_eq "1" "$(printf '%s\n' "$C34_OUT" | grep -c "AGENTS\.md:${L33}" || true)" \
-  "C3d :${L33} 恰 1 条（无重复）"
-t4_assert_eq "0" "$(printf '%s\n' "$C34_OUT" | grep -c 'AGENTS\.md（AGENTS\.md）' || true)" \
-  "C3e warn 文案无 label 重复（P3-3：不再出现「AGENTS.md（AGENTS.md）」）"
+# C3（退役）：原「AGENTS.md 两行都改 ⇒ 条数 = 2」随 T621 失效（AGENTS.md 不再声明后端）；
+#   协议单源只有一行声明，多条计数由 B 组覆盖。保留本注记防读者误以为漏测。
 
-restore
+# C4 正控：AGENTS.md 写「运行前提」但无默认后端声明 ⇒ check 仍应给 nodecl warn（选择加入即受管）
+printf '# 夹具 AGENTS.md\n\n- 运行前提：仅测试夹具，未声明默认后端。\n' > "$AGENTS"
 run_check -v
-t4_assert_eq "0" "$(premise_warns)" "C4 还原一致：warn 消失（双向）"
-t4_assert_eq "0" "$C34_RC" "C5 还原一致：rc=0"
+t4_assert_eq "0" "$C34_RC" "C4a AGENTS 有标记但无声明：rc 仍 0"
+t4_assert_eq "1" "$(premise_warns)" "C4b AGENTS 有标记但无声明：恰 1 条 nodecl warn（选择加入即受管）"
+t4_assert_contains "$C34_OUT" "AGENTS.md:3" "C4c warn 点名 AGENTS 行号（不是静默）"
+restore
 
 # ============================================================ E 不适用面（P1-1）：absent ⇒ 零输出、零 warn
 # P1-1（QA 二轮）：`absent` 曾是**单 token**输出，调用方读成 `n=absent, decl=""` ⇒ 落进「不一致」分支 ⇒

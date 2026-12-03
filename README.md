@@ -126,7 +126,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 
 ## 常见问题
 
-**会改我的代码库吗？** 只新增三样：项目根 `AGENTS.md`、`.pi/settings.json`、转发入口 `.pi/nao-fleet.sh`。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库。原有文件不动；已有 `AGENTS.md` 时是合并追加，不覆盖。
+**会改我的代码库吗？** 只新增三样：项目根 `AGENTS.md`、`.pi/.gitignore`（把本机声明挡在版本控制外）、入口 `.pi/nao-fleet.sh`。版本声明 `.pi/settings.json` 只在你本机、不进仓库。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库。原有文件不动；已有 `AGENTS.md` 时是合并追加，不覆盖。
 
 **除了 pi，能配别的编程 Agent 吗？** 不能。机制文件本身是 Markdown，别的工具理论上读得懂。但派活、回执、回收全依赖 pi 和 pi-intercom，其他 Agent 不在支持范围内。
 
@@ -149,7 +149,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 ├── AGENTS.md              # 项目级约定（PM 维护，AI 每次都会读）
 ├── .github/               # PR 模板（PM 建，GitHub Flow 用）
 ├── .pi/
-│   ├── settings.json      # 记录机制包锁定的版本（进仓库）
+│   ├── settings.json      # 记录机制包锁定的版本（本机声明，不进仓库）
 │   ├── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
 │   └── nao-fleet.sh       # 转发入口（软链）：自动定位包内机制并转发
 └── （可选）.agents/skills/ # 项目自定义技能（舰队机制不铺进你的仓库）
@@ -173,6 +173,20 @@ git rm --cached .pi/settings.json    # 仅移出 Git 索引，文件仍在本地
 **安装器命令有两个名字。** 主名 `nao-fleet`（如 `npx nao-fleet init`），兼容别名 `nao-skill`。两者指向同一个文件，旧名一个版本后弃用。
 
 **包根变量也有两个名字**：`NAO_FLEET`（新，优先）和 `NAO_SKILLS`（兼容别名，一个版本后弃用）。两者同时存在时以 `NAO_FLEET` 为准。
+
+## 随包技能
+
+装上机制包后，除了 7 个角色，还随包带这批技能（`pi` 按需自动加载，不用手动放文件）：
+
+- **`nao-fleet`** / **`user-guide-writing`**：舰队自身的用法与面向普通用户的文案规范
+- **`frontend-design`** / **`brand-guidelines`**：前端视觉方向与品牌规范
+- **`grill-me`**：开工前把需求拷问到边界清楚（一次一个问题）
+- **`doc-coauthoring`**：文档协作（先对齐结论再落笔）
+- **`architecture`**：ADR 写作与系统设计评审
+- **`api-designer`**：REST / GraphQL 资源建模与 OpenAPI
+- **`webapp-testing`**：浏览器端测试编排
+
+来源与许可见 `.agents/skills/README.md`（外部技能逐条登记上游仓与 commit）。
 
 ## 想深入
 
