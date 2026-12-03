@@ -1223,10 +1223,10 @@ rm -rf "$PROBE_NEG_DIR"
 #     ① `check -v` 能报「各卡行数 + 最大占比」；数字与实测一致（不是抄死值）。
 #     ② 超阈值仍有逐卡 `!` + 基线 >100%，但 rc 仍 0（不设硬限、不改闸门语义）。
 #     ③ 移除基线实现 ⇒ 同一判据取值为 0（非空转，先红后绿的机检面）。
-#   CARD_MAX_LINES 保持 200；本段从脚本抽常量，不在用例里复制第二份阈值。
+#   CARD_MAX_LINES 保持 300（T620）；本段从脚本抽常量，不在用例里复制第二份阈值。
 E1_FLEET="$(t4_fleet_bundle "$T4_ROOT/.agents/scripts")"   # T567-A：常量在 core.sh
 E1_CARD_MAX="$(sed -n 's/^CARD_MAX_LINES=\([0-9][0-9]*\)$/\1/p' "$E1_FLEET" | head -1)"
-t4_assert_eq "200" "$E1_CARD_MAX" "E1: CARD_MAX_LINES 保持 200（不设硬限；阈值仍由脚本单点给）"
+t4_assert_eq "300" "$E1_CARD_MAX" "E1: CARD_MAX_LINES 保持 300（T620；不设硬限；阈值仍由脚本单点给）"
 
 E1_REAL_MAX=0; E1_REAL_NAME=""
 for f in "$T4_ROOT"/.agents/prompts/*.md; do
