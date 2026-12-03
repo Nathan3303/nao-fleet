@@ -5,8 +5,9 @@
 > 归档动作 = 从「进行中」**删除** + 归档墙**新增**（同一 id 同时出现在两处会因 `arch` 优先被判 **`closed`**，`close` 闸门保护静默消失）。
 
 
-> **结构（T580 起）**：`## 批次索引` 一行对应一条归档批次；**活批次**各自一个 `## <任务号> · <slug>` 段，内含 6 列卡摘要表；任务进入 `已合并`/`已发布`/`已关闭` ⇒ **完成即收**：删摘要行，只留索引一行（`kickoff.md` 本体保留）。
-> 正文（字段集 / 表头 / 状态值域 / 完成即收 / 归档规则）单源：`.agents/checklists/deliverable-docs.md` §十一；`check` 的台账探针 warn-only，「删一行必须红」由 `tests/t4/cases/54` 承载。
+> **结构（T629 起）**：`## 批次索引` 一行对应一条归档批次；**活批次**各自一个 `## <任务号> · <slug>` 段，内含 5 列看板表（`| 任务号 | 状态 | 持有者 | 卡点 | 分支 |`）；任务进入 `已合并`/`已发布`/`已关闭` ⇒ **完成即收**：删看板行，只留索引一行（`kickoff.md` 本体保留）。
+> **台账不存可派生事实**：sha / ahead 数 / 最后提交时间一律现算（`nao-fleet.sh tasks status`），不写进表格。
+> 正文（字段集 / 表头 / 状态值域 / 完成即收 / 归档规则）单源：`.agents/checklists/deliverable-docs.md` §十一；`check` 台账探针 warn-only，「删一行必须红」由 `tests/t4/cases/54` 承载，`tasks` 三子命令由 `tests/t4/cases/67` 承载。
 
 ## PM 接续快照（会话重开后**先读本区**）
 
@@ -175,6 +176,22 @@
 
 
 
+## T628 · mechanism-feedback
+
+| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
+| :--- | :--- | :--- | :--- | :--- |
+| T628 | 待开工 | pm | 等用户开工（worker 开单权冲突待裁） | — |
+
+交付记录：**用户 2026-12-03 明确「先不开工，暂定」**；恢复前须先裁 `pm-operations.md` §一「worker 发现者开单权」与本任务「仅 PM 提 + 须用户确认」的冲突（见挂起表）
+
+## T629 · ledger-redesign
+
+| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
+| :--- | :--- | :--- | :--- | :--- |
+| T629 | 待验收 | qa | 等 QA 在最终 HEAD 4415630 重跑全量 | feat/354-ledger-redesign |
+
+交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 打回 `rd-infra2` 返工 · 2026-12-03 返工已 push `4415630`（D1 函数登记 264→280 / golden files=100 / 块外 `env -u` 清零；D2 分隔符改 US `\x1f` + 补 remote-only / local-only / stale 三组断言；D3 文案；D4 表头字面量 4 条断言）· RD 自跑全量 rc=0（3561 PASS / 0 FAIL）⇒ 已派 `qa` 终验
+
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
 - 待用户裁量的后续项（均不阻塞、**未开单**）：① **O1** nao-todo `AGENTS.md:131` 仍把 `.nao-migrated` 列为「0.12.0 起入库面」→ 收敛 ② ✅ **B8 接受（2026-11-25 · 不改）** —— `close` 同名跨仓不可定向：现状已是 fail-closed + 指路，T551/T552 已明确裁定「同名多仓不猜」是**设计**；加定向会推翻既定决策，收益仅「少复制一条命令」⇒ 维持现状，靠使用纪律（仓级唯一任务号）覆盖③ **D6** `failWarn` 文案措辞（PRD §8.1）④ ✅ **B1 已做（2026-11-25）** —— 迁移/初始化新增 `--dry-run` 预演（清单逐条 + 盘面零写入 + 与 `--force` 互斥 + 清单==真跑动作）；仍按目录名判定，`docs/INSTALL.md` 已写已知边界⑤ 三仓 `.agents/.nao-version` 仍 `0.12.0`（0.13.0 无读取方，版本权威 = pin）⑥ ✅ **已收口（T525 / v0.18.3）** —— `subagent-*` 已显式排除：`status` 只汇总计数（不列名）· `close subagent-*` 显式拒绝且不触 pane（父 pane 存活）· E2 孤儿 pane 告警回归 · `check` 保留前缀校验 · 新增用例 15（T1–T10）。⑦ ✅ **已收口（T526 / v0.18.4）** —— nao 版桥指令模板 + 协议「会话内子代理（授权与回执归属）」小节 + 只读探针 `cases/16`。**关键更正**：T512「自动桥整条死」的前提**在 pi-subagents 0.78.0 已过期**（零配置下 `bridge: active` · `mode: always` · target = 父会话名；`subagent_supervisor`/`contact_supervisor` 均不依赖 pi-intercom）⇒ 本批实际补的是 **G1 回执归属 / G2 身份禁令 / G3 证据契约** 三个语义差距。⑧ ✅ **T512-③ 已收口（0.18.5）** —— `.agents/extensions/nao-role-agents.mjs` 在 `session_start` 注册 6 张角色卡为 `nao-<role-id>` agent（nao-todo AGENTS.md 同记）⑨ **T512 附录** pi-subagents 引入目标流程 A/B —— **无动作**（报告附录已标「候选 · 未立项 · 未落地」）⑩ **宿主检测 ⇒ 已交付（T513 / 0.14.0，见上）**；原问题：`detect_host` 不识别 foot / Hyprland；用户 2026-10-12 拍 **D1–D5**（D1 默认开可见窗口 · D2 非 tmux 宿主 close 支持 / status turn 判定明确降级 · D3 tmux 内仍优先 · D4 无图形会话必须显式 `--background` 否则 exit 2 · **D5 tmux 可用但当前不在 tmux 时可用 tmux，但必须前台可见、禁静默后台会话**）。**D5 使阶梯③保留完整 tmux 句柄 ⇒ 回归面大幅缩小**。P3/P4 已实测（127 裸中断 / rc0 假成功）。PRD：`docs/prds/2026-10-12-non-tmux-host-spawn.md`。⑪ ✅ **npm 发布已执行（2026-10-13）**：只发 `0.16.0`（`latest → 0.16.0`，不补发 0.12.1–0.15.0）· 用户执行 · 已验 tarball sha512 与 dist.integrity 一致。 ⑫ **`nao-fleet.sh` 体量与职责混装**（**`4326` 行 / `136` 函数 / `cmd_check` 281 行**（as-of 2026-11-15 · 本批 HEAD 实测；⚠️ **数字必漂 ⇒ 一律以命令为准**：`wc -l < .agents/scripts/nao-fleet.sh` · `grep -cE '^[a-zA-Z_][A-Za-z0-9_]*\(\) *\{' .agents/scripts/nao-fleet.sh` · `awk '/^cmd_check\(\)/{s=NR} s&&/^}$/{print NR-s+1; exit}' .agents/scripts/nao-fleet.sh`（现 281）；历史：1874/72/228（2026-10）· 4298/135/277（`705fd69`），均过期） · 占机制文本 58.6%）—— **「`tests/t4` 未接入 `npm test`」半条已收口（T522 / v0.18.0）**：t4 已串入 `npm test` + 默认严格 + `test:t4:full` 发布前置（见 `docs/releases/v0.18.0.md`）；**脚本拆分/减重半条保留**（仍未立项，待 arch 评审后再议）。**新增待裁量项**：⑭ ✅ **已收口（T523 / v0.18.1）** —— `close` 末段「无法确认在线状态」静默语义已有回归护栏（新增用例 13 · 6 组 15 条双侧断言 · 三变异均被拦）；⑮ ✅ **已收口（T524 / v0.18.2）** —— `/tmp/nao-t4.*` 存量 129 → **0**，且新增自洽生命周期（成功即清 / 失败保留 / 用户目录永不删 / 只读命令不建目录 / `mktemp` 失败非 0）。· ⑯ ✅ **已收口（T524 / v0.18.2）** —— `nao-fleet.sh:1676` 已删净「或用 `--force` 跳过闸门」（用例 13 双向断言钉住）。· ⑰ ✅ **npm 0.18.2 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.18.2` + `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**（`sha512-pXgAgzq…` · 129,985 B）—— 发布→元数据可见约 2 分钟延迟、tarball 再延约 2–3 分钟（本次实测），**早于此刻的 404 属预期**。⑲ ✅ **npm 0.18.3 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.3` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-UjGFdSG…` · 131,465 B）—— 节奏同前（元数据约 2 分钟、tarball 随后）。⑳ ✅ **npm 0.18.4 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.4` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-rzP9tuEu…` · 134,484 B）—— 本次实测**落地很快**（元数据与 tarball 首次查询即得，无延迟）。**观察项 O-1（非缺陷）**：连续跑批可能出现**负载性 SKIP**（用例 02 真 `pi` 启动 rc=124 超时 · 用例 07 registry 不可达；该次 rc=0 · 用例 13 仍 PASS，空载单独复跑均 PASS）⇒ **发布判据须空载跑 `npm run test:t4:full``。**观察项 O-2（T526 发布期实测 · 非缺陷）**：v0.18.4 发布前置闸门首跑出现 **case 11（T513 冻结实体）AC12 F1- 两条断言 FAIL**（`rc=1（期望 0；正常路径被 F1 闸门误伤）` + `未命中 %42`），**同环境立即单跑 `--case 11` rc=0**、**空载重跑全量 rc=0**（1m34s）⇒ 属**负载/时序偶发**（夹具会话/ pane 定位竞态），非回归；失败证据保留于 `/tmp/nao-t4.KFffxp`（已引用入台账，可清理）。**口径**：发布前置闸门遇 FAIL 必须**先复现单例再重跑全量**，不得直接放行。 ⑬ ✅ **npm 0.17.3 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.17.3` + `dist.integrity` 与本地 `npm pack` tarball 逐字节一致（`sha512-xKitNAZbPhphS+…`）。
@@ -216,6 +233,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261203-ledger-live-count | 观察 · 2027-03-03 | **`check` 摘要里的「活批次 N 个」实际是开工卡目录数**（真活批次段 = `## T### · slug` 段数；2026-12-03 实测 2 而报 14）⇒ 读数误导，非缺陷。判定：到期回看两数是否已分列或标签已改；`bash .agents/scripts/nao-fleet.sh check -v \| grep 台账` 与 `grep -c "^## T[0-9]\{3\} · " docs/tasks-state.md` 两数不等即仍成立 | T629 QA 回执后 PM 实测（2026-12-03） |
 | M20261130-case27-runtime | 观察 · 2027-02-28 | **`cases/27` 单价 34.4s → 104.4s（≈3.0×，全量 +70s/+5.7%）**：成因 = AC8 的 M1/M2 各跑一遍**完整用例**。QA 判「可接受」（该例在 `FAST_SKIP_REAL`、`FAST_CASES` 未变 ⇒ 快档零影响）。优化方向（本轮不实现）：① M1/M2 拆独立最小用例（预计回 ~40s）② M2 换只 source 谓词块的最小探针（~1s）③ 不推荐给子进程跳过 labs/sweep（削弱行为面语义）。判定要点：到期回看单例调试频次是否已成痛点，是则按方向①立项 | T603 QA 报告 §六（`c0c1281`） |
 | M20261130-abs-paths | 接受 · 2027-05-31 | **历史文档含绝对家目录路径 21 处**（`git grep -c '/home/nathan' -- docs .agents tests bin` 实测、14 个文件，全在 `docs/adr`/`docs/prds`/`docs/reports`/`docs/tasks-archive.md`；RD 口径曾报「5 处」，**以命令为准**）。口径 = 「历史归档文档不改」⇒ 接受；**新产物必须合规**（T603 的 `docs/T603-env-predicate/test-plan.md` 已清零，含 `cd` 改 `git rev-parse --show-toplevel`）。判定要点：到期重跑该 grep，**命中数 > 21 即新增违规**（不是看是否存在） | T603 敏感面（QA 脱敏 `test-plan.md:38` 时发现） |
 | M20261116-pkgver-classified | 观察 · 2027-05-09 | **`#132` 完备性判据会把包版本判「未归类」**（`pi-subagents 0.x` 这类；现仓 0 命中）。处置口径已定（写 `≥` 或加「截至」），到期回看是否需要开特例。判定命令：`grep -rnE "pi-[a-z]+[[:space:]]+[0-9]+\.[0-9]+" $(git ls-files "*.md" \| grep -vE "^docs/(adr\|prds\|releases\|reports)/")` | 批次 E QA P3-3(c) |
@@ -250,3 +268,4 @@
 
 | 任务编号 | 挂起原因 | 恢复方式 |
 | :--- | :--- | :--- |
+| T628 | 用户 2026-12-03「先不开工，暂定」；且待裁：`pm-operations.md` §一「worker 发现者开单权」（直接开 Issue、无确认、未限仓）与「仅 PM 提 + 须用户确认」冲突 | 用户说继续 ⇒ 先裁该冲突再开工；PRD 与开工卡已就绪 |

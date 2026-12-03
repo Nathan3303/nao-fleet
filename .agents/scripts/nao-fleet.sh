@@ -72,6 +72,7 @@ source "$FLEET_DIR/lib/sessions.sh"
 source "$FLEET_DIR/lib/session.sh"
 source "$FLEET_DIR/lib/check.sh"
 source "$FLEET_DIR/lib/status.sh"
+source "$FLEET_DIR/lib/tasks.sh"
 source "$FLEET_DIR/lib/close.sh"
 source "$FLEET_DIR/lib/cleanup.sh"
 source "$FLEET_DIR/lib/ensure.sh"
@@ -184,7 +185,8 @@ while [[ $# -gt 0 ]]; do
     *)
       # 一级命令：成员判定读 FLEET_COMMANDS（help.sh 单一事实）—— 新增命令**不必**再改本循环。
       #   命令名与旗标名不相交（无 '-'/'-h' 等）；命中即落 CMD 并继续解析其余参数。
-      if [[ " ${FLEET_COMMANDS[*]} " == *" $1 "* ]]; then CMD="$1"; shift; continue; fi
+      # 首个命令 token 即 CMD（其后的同名 token 属该命令的位置参数 —— 如 `tasks status`）
+      if [[ -z "$CMD" && " ${FLEET_COMMANDS[*]} " == *" $1 "* ]]; then CMD="$1"; shift; continue; fi
       if $PEND_CARD; then
         TARGETS+=("$1"); TARGET_CARD+=("$1"); TARGET_AS+=("$PEND_AS")
         LAST_CARD_IDX=$(( ${#TARGETS[@]} - 1 )); PEND_CARD=false; PEND_AS=""
@@ -217,6 +219,7 @@ fi
 case "$CMD" in
   check)  : ;;   # cmd_check 自行先做文本契约体检，再 load_manifest（缩进违例时也能先出报告）
   session-start) : ;;
+  tasks)  : ;;   # 只读台账 + 本地 git ref：不探测端点、不读角色清单
   ensure|status)
     term_require; load_manifest ;;
   close)
@@ -293,6 +296,7 @@ case "$CMD" in
     exit $CHECK_RC
     ;;
   status) if $JSON_OUT; then cmd_status_json; else cmd_status; fi ;;
+  tasks)  cmd_tasks "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" ;;
   close)  cmd_close "$FORCE" "$TASK" "${TARGETS[0]:-}" ;;
   cleanup) cmd_cleanup ;;
   session-start) term_session_start "$SESSION_ARG" ;;

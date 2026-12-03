@@ -445,9 +445,9 @@ check_docs_index() {
 #   判据（违反项聚合**恰一条** `  ! 台账…`，`-v` 逐项展开）：
 #     ① 主台账 ≤300 行（PRD T580 目标；超了先搬历史批次）
 #     ② 「批次索引」段 + 表头 `| 任务号 | 归档锚点 | 状态 | 完成日期 |` 逐字；每行锚点须在归档文件里存在
-#     ③ 卡摘要表头逐字 `| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |`；列数 6
-#     ④ 状态值域 = 6 值（待开工/进行中/待验收/已合并/已发布/已关闭）；完成日期 = ISO 或 `—`
-#     ⑤ 完成即收：状态进完成态后**不得**再占卡摘要行（只留批次索引一行）
+#     ③ 看板表头逐字 `| 任务号 | 状态 | 持有者 | 卡点 | 分支 |`；列数 5；旧 6 列表头 ⇒ 点名迁移
+#     ④ 状态值域 = 6 值（待开工/进行中/待验收/已合并/已发布/已关闭）；看板行须含持有者与卡点（空/`—` 均报）
+#     ⑤ 完成即收：状态进完成态后**不得**再占看板行（只留批次索引一行）
 #     ⑥ 有卡无台账行：`docs/<任务号>-*/kickoff.md` ⇒ 台账须有同名 `##` 段（或被索引行点名）
 #     ⑦ 卡缺字段：kickoff.md 表头逐字 + 10 字段齐（缺哪项点名哪项）
 #   局限（可接受）：只认逐字表头与固定段名；markdown 变体判「结构非法」，不给容错。
@@ -487,13 +487,12 @@ check_ledger_structure() {
   local s_k="" s_a="" out summary body cnt
   (( ${#kdirs[@]} )) && s_k="$(printf '%s\n' "${kdirs[@]}" | paste -sd $'\t' -)"
   (( ${#anchors[@]} )) && s_a="$(printf '%s\n' "${anchors[@]}" | paste -sd $'\t' -)"
-  out="$(awk -v kdirs="$s_k" -v anchors="$s_a" -v nlines="$(wc -l <"$ledger" | tr -d ' ')" '
+  out="$(awk -v kdirs="$s_k" -v anchors="$s_a" -v nlines="$(wc -l <"$ledger" | tr -d ' ')" -v hdrbrd="$TASKS_HDR_BOARD" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function report(m) { np++; P[np] = m }
     function inlist(v, A, n,   k) { for (k = 1; k <= n; k++) if (A[k] == v) return 1; return 0 }
     BEGIN {
       HDRIDX = "| 任务号 | 归档锚点 | 状态 | 完成日期 |"
-      HDRSUM = "| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |"
       nD = (kdirs == "" ? 0 : split(kdirs, KD, "\t"))
       nA = (anchors == "" ? 0 : split(anchors, AN, "\t"))
       split("待开工 进行中 待验收 已合并 已发布 已关闭", ST, " ")
@@ -511,8 +510,12 @@ check_ledger_structure() {
         hdrseen["idx"] = 1; mode = "idx"; next
       }
       if (line ~ /^\| 任务号 \| 目标/) {
-        if (line != HDRSUM) report("卡摘要表头非逐字（应为 `" HDRSUM "`）")
-        mode = "sum"; next
+        report("旧 6 列卡摘要表头：需按 5 列看板迁移（表头 `" hdrbrd "`）")
+        mode = ""; next
+      }
+      if (line ~ /^\| 任务号 \| 状态/) {
+        if (line != hdrbrd) report("看板表头非逐字（应为 `" hdrbrd "`）")
+        mode = "brd"; next
       }
       if (mode == "") next
       row = line; sub(/^\|/, "", row); sub(/\|$/, "", row)
@@ -528,23 +531,18 @@ check_ledger_structure() {
         ids[++nI] = C[1]
         next
       }
-      # 卡摘要行
-      if (nc != 6) { report("卡摘要行 " C[1] " 列数 " nc " ≠ 6") ; next }
+      # 看板行（5 列：任务号 / 状态 / 持有者 / 卡点 / 分支）
+      if (nc != 5) { report("看板行 " C[1] " 列数 " nc " ≠ 5") ; next }
       ids[++nI] = C[1]
-      if (C[4] !~ /^(待开工|进行中|待验收|已合并|已发布|已关闭)$/) {
-        report("卡摘要行 " C[1] " 状态值域外：" C[4] "（应为 6 值之一：待开工 / 进行中 / 待验收 / 已合并 / 已发布 / 已关闭）")
+      if (C[2] !~ /^(待开工|进行中|待验收|已合并|已发布|已关闭)$/) {
+        report("看板行 " C[1] " 状态值域外：" C[2] "（应为 6 值之一：待开工 / 进行中 / 待验收 / 已合并 / 已发布 / 已关闭）")
         next
       }
-      if (C[5] != "—" && C[5] !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) report("卡摘要行 " C[1] " 完成日期非法：" C[5] "（应为 YYYY-MM-DD 或 —）")
-      if (C[4] == "已合并" || C[4] == "已发布" || C[4] == "已关闭")
-        report("已完成批次 " C[1] " 仍占卡摘要（状态 " C[4] " ⇒ 完成即收：删摘要行，只留批次索引一行）")
-      if (C[6] != "—" && C[6] != "") {
-        ptr = C[6]; gsub(/`/, "", ptr)
-        if (index(ptr, "docs/") == 1) {
-          split(ptr, PP, "/"); kd = PP[2]
-          if (!inlist(kd, KD, nD)) report("卡摘要行 " C[1] " 卡指针指向不存在的文件：" ptr)
-        }
-      }
+      if (C[3] == "" || C[3] == "—") report("看板行 " C[1] " 缺持有者（列 3；持有者不得为 —）")
+      if (C[4] == "") report("看板行 " C[1] " 缺卡点（列 4；无卡点写 —）")
+      if (C[5] == "") report("看板行 " C[1] " 缺分支（列 5；无分支写 —）")
+      if (C[2] == "已合并" || C[2] == "已发布" || C[2] == "已关闭")
+        report("已完成批次 " C[1] " 仍占看板（状态 " C[2] " ⇒ 完成即收：删看板行，只留批次索引一行）")
     }
     END {
       if (nlines + 0 > 300) report("主台账 " nlines " 行 > 300（已完成批次搬 docs/tasks-archive.md，主台账只留活批次 + 批次索引）")

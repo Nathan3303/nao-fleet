@@ -1,0 +1,342 @@
+#!/usr/bin/env bash
+# =============================================================================
+# fleet/lib/tasks.sh — T629 · 台账只读读取器（`tasks status` / `tasks status <号>` / `tasks stale`）
+#
+# 契约正文：`docs/T629-ledger-redesign/prd.md` §五；台账结构正文：`checklists/deliverable-docs.md` §十一。
+#
+# 硬约束（逐条可判）：
+#   · **只读**：不写任何文件；只 stdout + 退出码。
+#   · **不联网**：只读本地 ref（`git for-each-ref refs/remotes/origin/feat/`），**不 fetch / 不 ls-remote**。
+#   · **证据层只从 git 读**：rev-parse / rev-list --count / log -1 / status --porcelain / for-each-ref；
+#     不读环境变量、不靠全局变量在函数间传证据（一律 `$(...)` 取 stdout）。
+#   · **严格解析**：不可解析行 ⇒ 点名 `文件:行` + exit 非 0；stdout **不输出**该行的任何字段（不吐半截看板）。
+#   · 台账不存可派生事实：sha / ahead / 最后提交时间一律**现算**，不读表格里的缓存值。
+#
+# 退出码：0 正常（`stale` = 账实相符）· 1 解析失败 / 账实不符 · 2 用法错
+# =============================================================================
+
+# 状态值域（与 check.sh 探针、deliverable-docs §十一 同源语义；值域文本在仓内只此一处 + 文档正文）
+TASKS_STATUS_DOMAIN='待开工|进行中|待验收|已合并|已发布|已关闭'
+# ---------------------------------------------------------------- 台账解析（严格）
+# 输出 TSV 记录（stdout）：
+#   B\t<行号>\t<任务号>\t<状态>\t<持有者>\t<卡点>\t<分支>
+#   I\t<行号>\t<任务号>
+# stderr：`file:line: <原因>`（逐条）；任一错误 ⇒ rc=1（调用方据此**不输出**看板）。
+tasks_parse_ledger() { # <file>
+  local file="$1" out errs ln msg
+  out="$(awk -v fn="$file" -v HDRBRD="$TASKS_HDR_BOARD" '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function e(n, m) { printf "E\t%d\t%s\n", n, m }
+    function bad(s) { return (s == "" || s == "—") }
+    BEGIN {
+      HDRIDX = "| 任务号 | 归档锚点 | 状态 | 完成日期 |"
+      split("待开工 进行中 待验收 已合并 已发布 已关闭", ST, " ")
+    }
+    { if ($0 ~ /^[ \t]*```/) { fence = !fence; next } }
+    fence { next }
+    /^##[ \t]/ { mode = ""; next }
+    {
+      if ($0 !~ /^\|/) { mode = ""; next }
+      line = trim($0)
+      if (line ~ /^[|: -]+$/) next          # 分隔行
+      if (line == HDRIDX) { mode = "idx"; next }
+      if (line == HDRBRD) { mode = "brd"; next }
+      if (line ~ /^\| 任务号 \| 目标/) {
+        e(NR, "旧 6 列卡摘要表头：需按 5 列看板迁移（表头 `" HDRBRD "`；规范 §十一）"); mode = ""; next
+      }
+      if (line ~ /^\| 任务号 \| 归档锚点/) {
+        e(NR, "批次索引表头非逐字（应为 `" HDRIDX "`）"); mode = ""; next
+      }
+      if (line ~ /^\| 任务号 \|/) {
+        e(NR, "未知表头（看板应为 `" HDRBRD "`；批次索引应为 `" HDRIDX "`）"); mode = ""; next
+      }
+      if (mode == "") next
+      row = line; sub(/^\|/, "", row); sub(/\|$/, "", row)
+      nc = split(row, C, "|")
+      for (k = 1; k <= nc; k++) C[k] = trim(C[k])
+      if (mode == "idx") {
+        if (nc != 4) { e(NR, "批次索引行列数 " nc " ≠ 4"); next }
+        if (C[1] == "") { e(NR, "批次索引行任务号为空"); next }
+        ids[++nI] = C[1]; seen[C[1]]++; lastseen[C[1]] = NR
+        printf "I\t%d\t%s\n", NR, C[1]
+        next
+      }
+      # 看板行
+      if (nc != 5) { e(NR, "看板行列数 " nc " ≠ 5（表头 `" HDRBRD "`）"); next }
+      if (C[1] == "") { e(NR, "看板行任务号为空"); next }
+      if (C[2] !~ /^(待开工|进行中|待验收|已合并|已发布|已关闭)$/)
+        e(NR, "看板行 " C[1] " 状态值域外：" C[2] "（应为 6 值之一）")
+      if (bad(C[3])) e(NR, "看板行 " C[1] " 缺持有者（列 3）")
+      if (C[4] == "") e(NR, "看板行 " C[1] " 缺卡点（列 4；无卡点写 —）")
+      if (C[5] == "") e(NR, "看板行 " C[1] " 缺分支（列 5；无分支写 —）")
+      ids[++nI] = C[1]; seen[C[1]]++; lastseen[C[1]] = NR
+      printf "B\t%d\t%s\t%s\t%s\t%s\t%s\n", NR, C[1], C[2], C[3], C[4], C[5]
+    }
+    END {
+      for (id in seen) if (seen[id] > 1) e(lastseen[id], "任务号重复：" id "（出现 " seen[id] " 次）")
+    }
+  ' "$file")"
+  errs="$(printf '%s\n' "$out" | awk -F'\t' -v OFS='\t' '$1 == "E" { print $2, $3 }')"
+  if [[ -n "$errs" ]]; then
+    while IFS=$'\t' read -r ln msg; do
+      [[ -n "$ln" ]] || continue
+      printf 'tasks: %s:%s: %s\n' "$file" "$ln" "$msg" >&2
+    done <<< "$errs"
+    return 1
+  fi
+  printf '%s\n' "$out" | awk -F'\t' -v OFS='\t' '$1 == "B" || $1 == "I"'
+}
+
+# ---------------------------------------------------------------- git 证据层（只读本地 ref）
+tasks_git_available() { git rev-parse --git-dir >/dev/null 2>&1; }
+tasks_origin_configured() { git remote get-url origin >/dev/null 2>&1; }
+tasks_origin_ref_count() {
+  local n
+  n="$(git for-each-ref --format='%(refname)' refs/remotes/origin/ 2>/dev/null | grep -c . || true)"
+  printf '%s\n' "${n:-0}"
+}
+# 基线：origin/main 优先，其次本地 main（都没有 ⇒ 空，ahead 退化为「分支全部提交数」）
+tasks_base_ref() {
+  if git show-ref --verify --quiet refs/remotes/origin/main; then
+    printf 'refs/remotes/origin/main\n'
+  elif git show-ref --verify --quiet refs/heads/main; then
+    printf 'refs/heads/main\n'
+  fi
+}
+# 证据层总体态（wired 五态之 1–3）：nogit / noorigin / unfetched / ok
+tasks_evidence_state() {
+  tasks_git_available || { printf 'nogit\n'; return; }
+  tasks_origin_configured || { printf 'noorigin\n'; return; }
+  (( $(tasks_origin_ref_count) > 0 )) || { printf 'unfetched\n'; return; }
+  printf 'ok\n'
+}
+# 单分支证据（US 分隔，**不用 TAB**）：kind · tip · ahead · unpushed · last
+#   kind = remote | local | missing（remote 优先；missing ⇒ 后四列空）
+#   ⚠️ 分隔符必须是**非 IFS 空白**字符（US = \x1f）：TAB 属 IFS 空白，空字段（如 remote-only 的
+#   unpushed）会被 read 折叠 ⇒ 字段左移、last 被挤进 unpushed（断电新 PM 主场景丢「最后提交」）。
+#   与 term 放置快照同口径（#160 教训：非空白分隔符 + 空字段保持位置）。
+tasks_ref_evidence() { # <branch> <base-ref>
+  local br="$1" base="$2" rr="refs/remotes/origin/$1" lr="refs/heads/$1"
+  local has_r=0 has_l=0 tip="" ahead="" unpushed="" last="" kind=""
+  git show-ref --verify --quiet "$rr" && has_r=1
+  git show-ref --verify --quiet "$lr" && has_l=1
+  if (( has_r )); then tip="$rr"; kind="remote"; elif (( has_l )); then tip="$lr"; kind="local"; fi
+  if [[ -z "$tip" ]]; then
+    printf 'missing\x1f\x1f\x1f\x1f\n'
+    return 0
+  fi
+  if [[ -n "$base" ]]; then
+    ahead="$(git rev-list --count "$base..$tip" 2>/dev/null || true)"
+  else
+    ahead="$(git rev-list --count "$tip" 2>/dev/null || true)"
+  fi
+  if (( has_r && has_l )); then
+    unpushed="$(git rev-list --count "$rr..$lr" 2>/dev/null || true)"
+  fi
+  last="$(git log -1 --format='%h %ci %s' "$tip" 2>/dev/null || true)"
+  printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\n' "$kind" "$tip" "$ahead" "$unpushed" "$last"
+}
+tasks_current_branch() { git symbolic-ref --short -q HEAD 2>/dev/null || true; }
+# 工作区态：只对**当前分支**成立（他分支不 checkout 就不可知 ⇒ na，不猜）
+tasks_worktree_state() { # <branch>
+  local cur
+  cur="$(tasks_current_branch)"
+  if [[ -z "$cur" || "$cur" != "$1" ]]; then printf 'na\n'; return; fi
+  if [[ -z "$(git status --porcelain 2>/dev/null)" ]]; then printf 'clean\n'; else printf 'dirty\n'; fi
+}
+
+_tasks_is_live_status() { [[ "$1" == "进行中" || "$1" == "待验收" ]]; }
+
+# ---------------------------------------------------------------- 输出面
+tasks_print_evidence_banner() { # <state>
+  case "$1" in
+    nogit)     printf '证据层：不可用（非 git 仓）\n' ;;
+    noorigin)  printf '证据层：git 可用 · 无 origin（无法计算 ahead / 反向发现）\n' ;;
+    unfetched) printf '证据层：git 可用 · origin 已配置但未 fetch（本地无远端 ref；ahead 用本地 ref 计算，可能过期）\n' ;;
+    ok)        printf '证据层：git 可用 · 已 fetch（只用本地 ref，不联网）\n' ;;
+  esac
+}
+
+tasks_print_branch_evidence() { # <status> <branch>
+  local status="$1" branch="$2" state base ev kind tip ahead unpushed last ws
+  state="$(tasks_evidence_state)"
+  if [[ "$branch" == "—" || -z "$branch" ]]; then
+    printf '  git：无分支'
+    if _tasks_is_live_status "$status"; then
+      printf ' ← 账实不符（分支列为 —）⇒ 以 git 为准改台账，并在变更记录写一行原因（PRD §五 仲裁）'
+    fi
+    printf '\n'
+    return 0
+  fi
+  if [[ "$state" == "nogit" ]]; then
+    printf '  git：不可用（非 git 仓）· 分支 %s\n' "$branch"
+    return 0
+  fi
+  base="$(tasks_base_ref)"
+  ev="$(tasks_ref_evidence "$branch" "$base")"
+  IFS=$'\x1f' read -r kind tip ahead unpushed last <<< "$ev"
+  case "$kind" in
+    missing)
+      printf '  git：分支缺失（本地与 origin 均无 %s）\n' "$branch" ;;
+    remote)
+      printf '  git：origin/%s · ahead %s' "$branch" "${ahead:-—}"
+      if [[ -n "$unpushed" && "$unpushed" != "0" ]]; then
+        printf ' · 未 push %s 个提交' "$unpushed"
+      else
+        printf ' · 已全部 push'
+      fi
+      printf '\n' ;;
+    local)
+      printf '  git：%s（仅本地；远端无同名分支，可能未 push / 未 fetch）· ahead %s\n' "$branch" "${ahead:-—}" ;;
+  esac
+  [[ -n "$last" ]] && printf '  最后：%s\n' "$last"
+  [[ "$state" == "unfetched" ]] && printf '  提示：未 fetch，证据取自本地 ref，可能过期（本命令不联网）\n'
+  if [[ -n "$ahead" && "$ahead" == "0" ]]; then
+    printf '  ! 分支存在但 0 提交（等于未开工；若尚未动手 ⇒ 退回 待开工）\n'
+  fi
+  if _tasks_is_live_status "$status" && [[ "$kind" == "missing" ]]; then
+    printf '  ! 账实不符（分支缺失）：台账 %s 但分支 %s 不存在且无提交 ⇒ 以 git 为准改台账，并在变更记录写一行原因（PRD §五 仲裁）\n' \
+      "$status" "$branch"
+  fi
+  ws="$(tasks_worktree_state "$branch")"
+  case "$ws" in
+    clean) printf '  工作区：干净\n' ;;
+    dirty) printf '  工作区：有未提交改动\n' ;;
+    na)    printf '  工作区：—（非当前分支）\n' ;;
+  esac
+}
+
+tasks_status_rows() { # <recs> <filter:空=全部> → rc（0/1）
+  local recs="$1" filter="$2" total=0 matched=0
+  local _k _ln id status owner blocker branch
+  _k=""; _ln=""; id=""; status=""; owner=""; blocker=""; branch=""
+  while IFS=$'\t' read -r _k _ln id status owner blocker branch; do
+    [[ "$_k" == "B" ]] || continue
+    total=$((total + 1))
+    [[ -z "$filter" || "$filter" == "$id" ]] || continue
+    matched=1
+    printf '\n%s · %s · %s · %s · %s\n' "$id" "$status" "$owner" "$blocker" "$branch"
+    tasks_print_branch_evidence "$status" "$branch"
+  done <<< "$(printf '%s\n' "$recs" | awk -F'\t' -v OFS='\t' '$1 == "B"')"
+  if [[ -n "$filter" && "$matched" == "0" ]]; then
+    printf 'tasks: 台账无 %s 行（看板共 %s 个任务）\n' "$filter" "$total" >&2
+    return 1
+  fi
+  return 0
+}
+
+tasks_status() { # [<任务号>]
+  local ledger="$TASKS_STATE" recs state
+  if [[ ! -r "$ledger" ]]; then
+    printf '台账：%s（不存在；下游仓可无台账）\n' "$ledger"
+    if [[ -n "${1:-}" ]]; then
+      printf 'tasks: 台账不存在，无法查询 %s\n' "$1" >&2
+      return 1
+    fi
+    return 0
+  fi
+  recs="$(tasks_parse_ledger "$ledger")" || return 1
+  state="$(tasks_evidence_state)"
+  printf '台账：%s\n' "$ledger"
+  tasks_print_evidence_banner "$state"
+  tasks_status_rows "$recs" "${1:-}"
+}
+
+# ---------------------------------------------------------------- 反向发现（stale）
+tasks_stale() {
+  local ledger="$TASKS_STATE" recs state findings=0
+  if [[ ! -r "$ledger" ]]; then
+    printf '台账：%s（不存在；下游仓可无台账）\n' "$ledger"
+    printf '结论：证据层不可用（无台账），不能判定账实相符（rc=1）\n'
+    return 1
+  fi
+  recs="$(tasks_parse_ledger "$ledger")" || return 1
+  state="$(tasks_evidence_state)"
+  printf '台账：%s\n' "$ledger"
+  tasks_print_evidence_banner "$state"
+  if [[ "$state" != "ok" ]]; then
+    # 空集不得当通过：无 git / 无 origin / 未 fetch ⇒ 反向发现不可判定
+    printf '结论：证据层不可用（%s），不能判定账实相符（rc=1）\n' \
+      "$(case "$state" in nogit) printf '非 git 仓' ;; noorigin) printf '无 origin' ;; unfetched) printf '未 fetch' ;; esac)"
+    return 1
+  fi
+
+  # known = 看板/索引里点名的任务号 + 分支列里写过的分支名（台账行本身可把 issue 号分支绑定到任务号）
+  local known_ids known_branches
+  known_ids="$(printf '%s\n' "$recs" | awk -F'\t' '$1 == "B" || $1 == "I" { print $3 }' | sort -u)"
+  known_branches="$(printf '%s\n' "$recs" | awk -F'\t' -v OFS='\n' '$1 == "B" && $7 != "—" && $7 != "" { print $7 }' | sort -u)"
+
+  # ① 反向发现：origin/feat/* 有分支、台账无对应行
+  local ref br id hit
+  printf '反向发现（origin/feat/* 有分支、台账无对应行）：\n'
+  while IFS= read -r ref; do
+    [[ -n "$ref" ]] || continue
+    br="${ref#origin/}"
+    hit=0
+    grep -qxF -- "$br" <<< "$known_branches" && hit=1
+    if (( ! hit )) && [[ "$br" =~ (^|/)[tT]([0-9]+)(-|$) ]]; then
+      id="T${BASH_REMATCH[2]}"
+      grep -qxF -- "$id" <<< "$known_ids" && hit=1
+    fi
+    (( hit )) && continue
+    findings=$((findings + 1))
+    local _kind _tip _ahead _unpushed _last
+    IFS=$'\x1f' read -r _kind _tip _ahead _unpushed _last <<< "$(tasks_ref_evidence "$br" "$(tasks_base_ref)")"
+    printf '  %s · ahead %s · 最后 %s\n' "$ref" "${_ahead:-—}" "${_last:-—}"
+  done <<< "$(git for-each-ref --format='%(refname:short)' refs/remotes/origin/feat/ 2>/dev/null | sort)"
+  (( findings == 0 )) && printf '  0 项\n'
+
+  # ② 账实不符：台账「进行中 / 待验收」但分支缺失 / 无提交
+  local before="$findings" _k _ln tstatus owner blocker branch kind tip ahead unpushed last
+  printf '账实不符（台账进行中/待验收，但分支缺失 / 0 提交）：\n'
+  while IFS=$'\t' read -r _k _ln id tstatus owner blocker branch; do
+    [[ "$_k" == "B" ]] || continue
+    _tasks_is_live_status "$tstatus" || continue
+    if [[ "$branch" == "—" || -z "$branch" ]]; then
+      findings=$((findings + 1))
+      printf '  %s · %s · 分支列为 —（分支缺失）\n' "$id" "$tstatus"
+      continue
+    fi
+    IFS=$'\x1f' read -r kind tip ahead unpushed last <<< "$(tasks_ref_evidence "$branch" "$(tasks_base_ref)")"
+    if [[ "$kind" == "missing" ]]; then
+      findings=$((findings + 1))
+      printf '  %s · %s · %s · 分支缺失\n' "$id" "$tstatus" "$branch"
+    elif [[ -n "$ahead" && "$ahead" == "0" ]]; then
+      findings=$((findings + 1))
+      printf '  %s · %s · %s · 0 提交（等于未开工）\n' "$id" "$tstatus" "$branch"
+    fi
+  done <<< "$(printf '%s\n' "$recs" | awk -F'\t' -v OFS='\t' '$1 == "B"')"
+  (( findings == before )) && printf '  0 项\n'
+
+  if (( findings > 0 )); then
+    printf '结论：账实不符 %d 项（rc=1）⇒ 以 git 为准改台账，并在变更记录写一行原因\n' "$findings"
+    return 1
+  fi
+  printf '结论：账实相符（0 项）\n'
+  return 0
+}
+
+# ---------------------------------------------------------------- 入口
+cmd_tasks() { # <子命令> [<任务号>]
+  local sub="${1:-}" arg="${2:-}" extra="${3:-}"
+  case "$sub" in
+    status)
+      if [[ -n "$extra" ]]; then
+        printf '[fleet] tasks status 最多接受一个任务号：nao-fleet.sh tasks status [<任务号>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      tasks_status "$arg" ;;
+    stale)
+      if [[ -n "$arg" ]]; then
+        printf '[fleet] tasks stale 不接受参数：nao-fleet.sh tasks stale（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      tasks_stale ;;
+    "")
+      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      return 2 ;;
+    *)
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      return 2 ;;
+  esac
+}

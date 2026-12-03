@@ -21,12 +21,13 @@
 # =============================================================================
 
 # 一级命令唯一清单（顺序 = 顶层展示顺序）。新增命令 = 这里 + FLEET_CMD_DESC + fleet_help_cmd 三处。
-FLEET_COMMANDS=(check status ensure close logs cleanup session-start)
+FLEET_COMMANDS=(check status tasks ensure close logs cleanup session-start)
 
 # 各命令「一句话作用」= 顶层表那一行 = 该命令自篇首行的破折号后文字（同源渲染）
 declare -A FLEET_CMD_DESC=(
   [check]='静态体检：配置、角色卡、交叉引用、端前提（不改任何东西）'
   [status]='角色的会话是否在线 / 忙闲 / 归属哪个仓（可机读）'
+  [tasks]='台账 + git 证据：每个进行中任务断在哪（只读，不联网）'
   [ensure]='拉起角色会话（可指定目标仓、模型、任务、自定义卡）'
   [close]='回收已完成的会话（含忙闲与台账闸门）'
   [logs]='查看与清理会话记录（不建会话、不调后端）'
@@ -103,6 +104,25 @@ EOF
 注意
   在线判定只取结构化事实（pane 标签 + agent 状态），不读终端标题。
   证据异常（残留 / 归属不可判定）会单列，不会当成「未运行」。
+EOF
+    ;;
+  tasks) cat <<'EOF'
+
+用法
+  nao-fleet.sh tasks status [<任务号>]
+  nao-fleet.sh tasks stale
+
+  status           看板 + 每个进行中任务的 git 证据（ahead / 最后提交 / 工作区）
+  status <任务号>   只看一个任务
+  stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
+
+示例
+  nao-fleet.sh tasks status
+  nao-fleet.sh tasks stale
+
+注意
+  只读：不写文件、不联网、不自动 fetch；本地 ref 过期时明示。
+  不可解析行 ⇒ 点名 文件:行 并非 0，不输出半截看板。
 EOF
     ;;
   ensure) cat <<'EOF'
