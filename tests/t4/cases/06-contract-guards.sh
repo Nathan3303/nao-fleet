@@ -1474,6 +1474,16 @@ t4_assert_eq "1" "$(git -C "$C6_GIT" stash list 2>/dev/null | grep -c . || true)
 E2_ENV=(PI_CODING_AGENT_DIR="$T4_CACHE_DIR/b1-pi-empty" \
   PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_WARN_HOURS=0)
 E2_NONE="$T4_CACHE_DIR/e2-2-none-$$"; mkdir -p "$E2_NONE"   # 闸门「不适用」根 = 基线（无 stash 注入）
+# #351/AC1-AC2：helper 的「真实仓」基线必须**无 stash**（BR5 允许发布后事实压 stash ⇒ 宿主仓可能有）。
+#   用 hermetic 副本（`.agents` + 新 git init；不复制 stash refs），基线与变异都在它上面跑。
+E2_HERM="$T4_CACHE_DIR/e2-2-repo-$$"; mkdir -p "$E2_HERM"; cp -r "$T4_ROOT/.agents" "$E2_HERM/.agents"
+( cd "$E2_HERM" && git init -q ) || t4_bad "E2-2 夹具：hermetic 副本 git init 失败"
+t4_assert_eq "0" "$(git -C "$E2_HERM" stash list 2>/dev/null | grep -c . || true)" \
+  "E2-2/AC2 夹具自证：hermetic 副本无 stash（基线不依赖宿主仓状态）"
+E2_HERM_DIRECT="$( cd "$E2_HERM" && env -u NAO_SKILLS -u NAO_STASH_ROOT "${E2_ENV[@]}" \
+  bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
+t4_assert_eq "0" "$(printf '%s\n' "$E2_HERM_DIRECT" | grep -c '^  ! git stash' || true)" \
+  "E2-2/AC2 副本直连（无 stash）：恰 0 条 stash warn（宿主无 stash 时也成立）"
 e2_stash_n()  { printf '%s\n' "$1" | grep -c '^  ! git stash' || true; }   # 仅 `-v` 可见（直连旁证用）
 e2_warn_n()   { local w; w="$(printf '%s\n' "$1" | grep -oE 'warn=[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"; printf '%s' "${w:-0}"; }
 
@@ -1492,8 +1502,8 @@ e2_shim_via() { # <lib.sh 路径> <包根> <stash 根> → "RC=…" + 输出（N
     t4_run_shim "$@"
     printf "RC=%s\n" "$T4_RC"; printf "%s\n" "$T4_OUT"' _ "$1" "$2"
 }
-E2_SHIM_BASE="$(e2_shim_via "$T4_ROOT/tests/t4/lib.sh" "$T4_ROOT" "$E2_NONE")"
-E2_SHIM_INJ="$(e2_shim_via "$T4_ROOT/tests/t4/lib.sh" "$T4_ROOT" "$C6_GIT")"
+E2_SHIM_BASE="$(e2_shim_via "$T4_ROOT/tests/t4/lib.sh" "$E2_HERM" "$E2_NONE")"
+E2_SHIM_INJ="$(e2_shim_via "$T4_ROOT/tests/t4/lib.sh" "$E2_HERM" "$C6_GIT")"
 t4_assert_contains "$E2_SHIM_BASE" "check: OK" "E2-2① t4_run_shim 基线（非仓根）：正锚在场（空输出不会空转通过）"
 t4_assert_eq "$(e2_warn_n "$E2_SHIM_BASE")" "$(e2_warn_n "$E2_SHIM_INJ")" \
   "E2-2① t4_run_shim：注入根与外层基线 **warn 数相同**（宿主注入根已被清掉；无关 warn 不参与）"
@@ -1507,8 +1517,8 @@ e2_be_via() { # <lib-backend.sh 路径> <包根> <stash 根> → "BE_RC=…" + �
     be_run_fleet "$2" check
     printf "BE_RC=%s\n" "$BE_RC"; printf "%s\n" "$BE_OUT"' _ "$T4_ROOT" "$2" "$1"
 }
-E2_BE_BASE="$(e2_be_via "$T4_ROOT/tests/t4/lib-backend.sh" "$T4_ROOT" "$E2_NONE")"
-E2_BE_INJ="$(e2_be_via "$T4_ROOT/tests/t4/lib-backend.sh" "$T4_ROOT" "$C6_GIT")"
+E2_BE_BASE="$(e2_be_via "$T4_ROOT/tests/t4/lib-backend.sh" "$E2_HERM" "$E2_NONE")"
+E2_BE_INJ="$(e2_be_via "$T4_ROOT/tests/t4/lib-backend.sh" "$E2_HERM" "$C6_GIT")"
 t4_assert_contains "$E2_BE_BASE" "check: OK" "E2-2① be_run_fleet 基线（非仓根）：正锚在场（非空转）"
 t4_assert_eq "$(e2_warn_n "$E2_BE_BASE")" "$(e2_warn_n "$E2_BE_INJ")" \
   "E2-2① be_run_fleet：注入根与外层基线 **warn 数相同**（宿主注入根已被清掉）"
@@ -1554,10 +1564,10 @@ t4_assert_eq "0" "$(grep -c '< <(be_env_ambient_names)' "$E2_MUT/lib-backend.sh"
   "E2-2④ 变异锚点：副本已中和动态兜底（NAO_STASH_ROOT 不再被清）"
 t4_assert_eq "0" "$(bash -n "$E2_MUT/lib.sh" 2>&1; echo $?)" "E2-2④ 变异副本 lib.sh 语法仍合法（红点只能来自判据）"
 t4_assert_eq "0" "$(bash -n "$E2_MUT/lib-backend.sh" 2>&1; echo $?)" "E2-2④ 变异副本 lib-backend.sh 语法仍合法"
-E2_SHIM_BAD="$(e2_shim_via "$E2_MUT/lib.sh" "$T4_ROOT" "$C6_GIT")"
+E2_SHIM_BAD="$(e2_shim_via "$E2_MUT/lib.sh" "$E2_HERM" "$C6_GIT")"
 t4_assert_eq "$(( $(e2_warn_n "$E2_SHIM_BASE") + 1 ))" "$(e2_warn_n "$E2_SHIM_BAD")" \
   "E2-2④ 反空转（t4_run_shim）：删掉 \`-u\` ⇒ 注入根复活 ⇒ warn 恰 +1（基线 $(e2_warn_n "$E2_SHIM_BASE") ⇒ $(e2_warn_n "$E2_SHIM_BAD")）"
-E2_BE_BAD="$(e2_be_via "$E2_MUT/lib-backend.sh" "$T4_ROOT" "$C6_GIT")"
+E2_BE_BAD="$(e2_be_via "$E2_MUT/lib-backend.sh" "$E2_HERM" "$C6_GIT")"
 t4_assert_eq "$(( $(e2_warn_n "$E2_BE_BASE") + 1 ))" "$(e2_warn_n "$E2_BE_BAD")" \
   "E2-2④ 反空转（be_run_fleet）：删掉 \`-u\` ⇒ 注入根复活 ⇒ warn 恰 +1（基线 $(e2_warn_n "$E2_BE_BASE") ⇒ $(e2_warn_n "$E2_BE_BAD")）"
 
@@ -1573,7 +1583,7 @@ E2_BE_ARGS="$( T4_CACHE_DIR="$T4_CACHE_DIR" NAO_STASH_ROOT=/x NAO_SKILLS=/x \
   _ "$T4_ROOT" 2>/dev/null || true )"
 t4_assert_eq "1" "$(printf '%s\n' "$E2_BE_ARGS" | grep -cx 'NAO_STASH_ROOT' || true)" \
   "E2-2⑤ 行为面：宿主导出 NAO_STASH_ROOT ⇒ 门面净化参数含它（清空面非空转）"
-rm -rf "$E2_LAB2" "$E2_NONE"
+rm -rf "$E2_LAB2" "$E2_NONE" "$E2_HERM"
 
 # ============================================================================
 # E2-3（#132 · QA P3-1）：夹具不得读**宿主**的 `NAO_SKILLS`
