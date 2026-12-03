@@ -35,5 +35,7 @@
 - 外部技能正文**逐字保留**上游（仅 frontmatter 增 `license`/`source`/`updated`/`modified`；`architecture` 另改 1 行 CONNECTORS 死链），许可全文随目录分发，来源与上游 commit 登记在 `.agents/skills/README.md`。
 - 探针：`check_pi_gitignore` 扩展两条 warn-only（声明缺失 / 未物化或版本不符），谓词只认「声明 ∨ 机制块 ∨ 入口 ∨ `.pi/npm` 物化」，普通仓（哪怕有编辑器 `.pi/.gitignore`）零输出；判据载体 `tests/t4/cases/65` A10a–f。
 - 模板重分类：`templates/{project,task,ui}/`；旧根 `prd.md.example` / `release-notes.md.example` 已删（面向停产的 `docs/prds/`、`docs/releases/`）；`bin/nao-skill.js` 的模板路径与两条用例同步。
-- 门禁：`check` rc=0 · roles=7 · files=99；`npm test` 与 `test:t4:full` 数字见下（发版前实测回填）。
+- 门禁（发布前实测 @ 发布分支 HEAD `37c12d6`）：`check` rc=0 · roles=7 · files=99 · 零 warn。
+  默认档 `npm test`：**55 例 55 PASS / 0 FAIL** · SKIP=1（`cases/32` 的 `form=app` 环境面）· NOTE=18（白名单）· 断言行 **3448**（0 FAIL）。
+  `npm run test:t4:full`：**55/55 PASS、0 FAIL**，rc=1 仅因 `T4_REQUIRE_FULL=1` 撞 `cases/32` 的环境 SKIP（与 0.39–0.42 同口径）。
 - 决策留痕：`docs/T617-import-skills/`（技能引入）· `docs/T618-pin-probe/` · `docs/T619-ref-audit/` · `docs/T620-card-budget/` · `docs/T621-agents-slim/` · `docs/T622-templates-reorg/` · `docs/T623-doc-sync-gate/`。
