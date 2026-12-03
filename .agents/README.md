@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `prompts/` 角色卡（一角色一张，frontmatter `role`/`version`/`updated` 是权威）。**角色卡一律常驻，不分「常驻 / 短常驻」，也不需要标记**（用户 2026-12-03 口径）
+- `prompts/` 角色卡（一角色一张，frontmatter `role`/`version`/`updated` 是权威）。**角色卡一律常驻，不需要额外标记**（用户 2026-12-03 口径）
 - `checklists/` 各角色交付清单与通用清单（`deliverable-docs.md` 是文档骨架单源）
 - `skills/` 技能与参考文档（两种形态语义见 `skills/README.md`）
 - `common/` 跨角色协议（`intercom-protocol.md` 通信 · `output-format.md` 输出与测试口径 · `release-notes.md` 发布说明）
