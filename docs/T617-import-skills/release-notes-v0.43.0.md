@@ -1,6 +1,6 @@
 # v0.43.0 — 随包技能进场，体检能发现「声明丢了」
 
-> 状态：**待核验**（发布后回填 `dist-tags.latest` 与 `dist.integrity` 对账）
+> 状态：**已核验**（2026-12-03 · `dist-tags.latest = 0.43.0` · `dist.integrity` 与本地 `git archive v0.43.0` + `npm pack` **逐字节一致**：`sha512-R6aXtHUOoHnyVsUualYpds8nlgGDOiVUGqGquUMP3RY20n0vNDCozv3v8ytOOZpTUNg91Tjx32p83Lfoq3vpyQ==` · 379,978 B · `dist.shasum ba63c6b4…`）
 
 日期：2026-12-03 · 归属任务：**T617**（本版另含 T618–T623 六单）· 类型：**MINOR**
 
