@@ -110,8 +110,11 @@ tasks_evidence_state() {
   (( $(tasks_origin_ref_count) > 0 )) || { printf 'unfetched\n'; return; }
   printf 'ok\n'
 }
-# 单分支证据（TSV）：kind · tip · ahead · unpushed · last
+# 单分支证据（US 分隔，**不用 TAB**）：kind · tip · ahead · unpushed · last
 #   kind = remote | local | missing（remote 优先；missing ⇒ 后四列空）
+#   ⚠️ 分隔符必须是**非 IFS 空白**字符（US = \x1f）：TAB 属 IFS 空白，空字段（如 remote-only 的
+#   unpushed）会被 read 折叠 ⇒ 字段左移、last 被挤进 unpushed（断电新 PM 主场景丢「最后提交」）。
+#   与 term 放置快照同口径（#160 教训：非空白分隔符 + 空字段保持位置）。
 tasks_ref_evidence() { # <branch> <base-ref>
   local br="$1" base="$2" rr="refs/remotes/origin/$1" lr="refs/heads/$1"
   local has_r=0 has_l=0 tip="" ahead="" unpushed="" last="" kind=""
@@ -119,7 +122,7 @@ tasks_ref_evidence() { # <branch> <base-ref>
   git show-ref --verify --quiet "$lr" && has_l=1
   if (( has_r )); then tip="$rr"; kind="remote"; elif (( has_l )); then tip="$lr"; kind="local"; fi
   if [[ -z "$tip" ]]; then
-    printf 'missing\t\t\t\t\n'
+    printf 'missing\x1f\x1f\x1f\x1f\n'
     return 0
   fi
   if [[ -n "$base" ]]; then
@@ -131,7 +134,7 @@ tasks_ref_evidence() { # <branch> <base-ref>
     unpushed="$(git rev-list --count "$rr..$lr" 2>/dev/null || true)"
   fi
   last="$(git log -1 --format='%h %ci %s' "$tip" 2>/dev/null || true)"
-  printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$tip" "$ahead" "$unpushed" "$last"
+  printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\n' "$kind" "$tip" "$ahead" "$unpushed" "$last"
 }
 tasks_current_branch() { git symbolic-ref --short -q HEAD 2>/dev/null || true; }
 # 工作区态：只对**当前分支**成立（他分支不 checkout 就不可知 ⇒ na，不猜）
@@ -171,13 +174,17 @@ tasks_print_branch_evidence() { # <status> <branch>
   fi
   base="$(tasks_base_ref)"
   ev="$(tasks_ref_evidence "$branch" "$base")"
-  IFS=$'\t' read -r kind tip ahead unpushed last <<< "$ev"
+  IFS=$'\x1f' read -r kind tip ahead unpushed last <<< "$ev"
   case "$kind" in
     missing)
       printf '  git：分支缺失（本地与 origin 均无 %s）\n' "$branch" ;;
     remote)
       printf '  git：origin/%s · ahead %s' "$branch" "${ahead:-—}"
-      [[ -n "$unpushed" && "$unpushed" != "0" ]] && printf ' · 未 push %s 个提交' "$unpushed"
+      if [[ -n "$unpushed" && "$unpushed" != "0" ]]; then
+        printf ' · 未 push %s 个提交' "$unpushed"
+      else
+        printf ' · 已全部 push'
+      fi
       printf '\n' ;;
     local)
       printf '  git：%s（仅本地；远端无同名分支，可能未 push / 未 fetch）· ahead %s\n' "$branch" "${ahead:-—}" ;;
@@ -200,19 +207,19 @@ tasks_print_branch_evidence() { # <status> <branch>
 }
 
 tasks_status_rows() { # <recs> <filter:空=全部> → rc（0/1）
-  local recs="$1" filter="$2" any=0 matched=0
+  local recs="$1" filter="$2" total=0 matched=0
   local _k _ln id status owner blocker branch
   _k=""; _ln=""; id=""; status=""; owner=""; blocker=""; branch=""
   while IFS=$'\t' read -r _k _ln id status owner blocker branch; do
     [[ "$_k" == "B" ]] || continue
-    any=1
+    total=$((total + 1))
     [[ -z "$filter" || "$filter" == "$id" ]] || continue
     matched=1
     printf '\n%s · %s · %s · %s · %s\n' "$id" "$status" "$owner" "$blocker" "$branch"
     tasks_print_branch_evidence "$status" "$branch"
   done <<< "$(printf '%s\n' "$recs" | awk -F'\t' -v OFS='\t' '$1 == "B"')"
   if [[ -n "$filter" && "$matched" == "0" ]]; then
-    printf 'tasks: 台账无 %s 行（看板 %s 行）\n' "$filter" "$( [[ "$any" == "1" ]] && printf '有' || printf '无' )" >&2
+    printf 'tasks: 台账无 %s 行（看板共 %s 个任务）\n' "$filter" "$total" >&2
     return 1
   fi
   return 0
@@ -274,7 +281,7 @@ tasks_stale() {
     (( hit )) && continue
     findings=$((findings + 1))
     local _kind _tip _ahead _unpushed _last
-    IFS=$'\t' read -r _kind _tip _ahead _unpushed _last <<< "$(tasks_ref_evidence "$br" "$(tasks_base_ref)")"
+    IFS=$'\x1f' read -r _kind _tip _ahead _unpushed _last <<< "$(tasks_ref_evidence "$br" "$(tasks_base_ref)")"
     printf '  %s · ahead %s · 最后 %s\n' "$ref" "${_ahead:-—}" "${_last:-—}"
   done <<< "$(git for-each-ref --format='%(refname:short)' refs/remotes/origin/feat/ 2>/dev/null | sort)"
   (( findings == 0 )) && printf '  0 项\n'
@@ -290,7 +297,7 @@ tasks_stale() {
       printf '  %s · %s · 分支列为 —（分支缺失）\n' "$id" "$tstatus"
       continue
     fi
-    IFS=$'\t' read -r kind tip ahead unpushed last <<< "$(tasks_ref_evidence "$branch" "$(tasks_base_ref)")"
+    IFS=$'\x1f' read -r kind tip ahead unpushed last <<< "$(tasks_ref_evidence "$branch" "$(tasks_base_ref)")"
     if [[ "$kind" == "missing" ]]; then
       findings=$((findings + 1))
       printf '  %s · %s · %s · 分支缺失\n' "$id" "$tstatus" "$branch"

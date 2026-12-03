@@ -47,7 +47,7 @@ c67_run() { # <cwd> [tasks 参数...] —— 结果写 C67_RC/C67_OUT/C67_ERR
   local d="$1"; shift
   local of ef
   of="$(mktemp)"; ef="$(mktemp)"
-  ( cd "$d" && env -u NAO_TERMINAL -u NAO_TASKS_STATE -u NAO_FLEET timeout 20 \
+  ( cd "$d" && env -u NAO_TASKS_STATE -u NAO_FLEET timeout 20 \
       bash "$FLEET" tasks "$@" ) >"$of" 2>"$ef"
   C67_RC=$?
   C67_OUT="$(cat "$of")"; C67_ERR="$(cat "$ef")"
@@ -126,10 +126,35 @@ t4_assert_contains "$C67_OUT" "T629 · 进行中" "AC1 status <号> 输出该任
 t4_assert_not_contains "$C67_OUT" "T628 ·" "AC1 status <号> 不输出其它任务"
 c67_run "$A" status T000
 t4_assert_ne "0" "$C67_RC" "AC1 status <号> 未知任务 ⇒ rc!=0（不静默空）"
+t4_assert_contains "$C67_ERR" "台账无 T000 行（看板共 2 个任务）" "D3 未知任务文案成句（点名看板任务数）"
 
 # AC8 前置：A 里 stale 应账实相符（T629 有分支、无孤儿分支）
 c67_run "$A" stale
 t4_assert_eq "0" "$C67_RC" "AC8 前置：主路径 stale rc=0（账实相符）"
+
+# ============================================================ D2 / AC1 remote-only 拓扑（断电新 PM：只 fetch 不 checkout）
+RO="$LAB/remote-only"; RO_ORIGIN="$LAB/ro-origin.git"; RO_SRC="$LAB/ro-src"
+git init -q --bare "$RO_ORIGIN"
+c67_init_repo "$RO_SRC" "$RO_ORIGIN"
+c67_ledger "$RO_SRC" T629 进行中 rd-infra2 "等 QA" "feat/354-x"
+c67_git "$RO_SRC" add docs/tasks-state.md docs/tasks-archive.md
+c67_git "$RO_SRC" commit -qm "docs: ledger"
+c67_git "$RO_SRC" push -q -u origin main
+c67_branch "$RO_SRC" feat/354-x 4 --push
+c67_git "$RO_ORIGIN" symbolic-ref HEAD refs/heads/main   # bare 的 HEAD 指 main ⇒ clone 默认检出、远端 ref 齐全
+git clone -q "$RO_ORIGIN" "$RO"
+t4_assert_eq "" "$(git -C "$RO" for-each-ref --format='%(refname)' refs/heads/feat/)" \
+  "D2 夹具自证：clone 只剩远端 ref（本地无 feat/* 分支 = 断电新 PM 场景）"
+t4_assert_ne "" "$(git -C "$RO" for-each-ref --format='%(refname)' refs/remotes/origin/feat/)" \
+  "D2 夹具自证：origin/feat/* 存在（有证据可读）"
+c67_run "$RO" status
+t4_assert_eq "0" "$C67_RC" "D2 remote-only status rc=0"
+t4_assert_contains "$C67_OUT" "origin/feat/354-x · ahead 4" "D2 remote-only 用远端 ref 算 ahead"
+t4_assert_contains "$C67_OUT" "已全部 push" "D2 remote-only 空 unpushed ⇒ 走「已全部 push」分支"
+t4_assert_not_contains "$C67_OUT" "未 push" "D2 remote-only 不伪报「未 push <sha> 个提交」"
+t4_assert_contains "$C67_OUT" "最后：" "D2 remote-only 仍出「最后：」（空字段不左移吞 last）"
+t4_assert_contains "$C67_OUT" "wip(354): step 4" "D2 remote-only 最后提交 subject 正确"
+t4_assert_contains "$C67_OUT" "工作区：—（非当前分支）" "D2 remote-only 不冒充当前分支工作区"
 
 # ============================================================ AC8 反向发现（feat/t999-x 无台账行）
 c67_git "$A" checkout -q main
@@ -139,6 +164,7 @@ t4_assert_ne "0" "$C67_RC" "AC8 有分支无台账 ⇒ stale rc!=0"
 t4_assert_contains "$C67_OUT" "反向发现" "AC8 单独一段「反向发现」"
 t4_assert_contains "$C67_OUT" "origin/feat/t999-x" "AC8 点名孤儿分支"
 t4_assert_contains "$C67_OUT" "ahead 1" "AC8 孤儿分支带 ahead 证据"
+t4_assert_contains "$C67_OUT" "wip(354): step 1" "D2 反向发现行仍带最后提交 subject（不被空字段左移挤掉）"
 c67_git "$A" checkout -q main
 c67_git "$A" push -q origin --delete feat/t999-x
 c67_git "$A" branch -D feat/t999-x >/dev/null 2>&1 || true
@@ -261,6 +287,10 @@ t4_assert_contains "$C67_OUT" "未 fetch" "AC5 明示「未 fetch」"
 t4_assert_contains "$C67_OUT" "可能过期" "AC5 明示「可能过期」"
 t4_assert_contains "$C67_OUT" "ahead 2" "AC5 用本地 ref 计算 ahead（本地 main..本地 feat）"
 t4_assert_contains "$C67_OUT" "仅本地" "AC5 分支按本地 ref 呈现"
+t4_assert_contains "$C67_OUT" "最后：" "D2 local-only 拓扑仍出「最后：」（空 unpushed 不吞字段）"
+t4_assert_contains "$C67_OUT" "wip(354): two" "D2 local-only 最后提交 subject 正确（无左移）"
+t4_assert_eq "0" "$(printf '%s\n' "$C67_OUT" | grep -cE '未 push [0-9]+ 个提交' || true)" \
+  "D2 local-only 不伪报「未 push N 个提交」"
 c67_run "$D3" stale
 t4_assert_ne "0" "$C67_RC" "五态③ 未 fetch ⇒ stale rc!=0（空集不得当通过）"
 t4_assert_contains "$C67_OUT" "未 fetch" "五态③ stale 明示未 fetch"
@@ -285,6 +315,12 @@ t4_assert_contains "$(cat "$T4_ROOT/.agents/scripts/fleet/lib/check.sh")" 'hdrbr
   "AC10 check 探针读同一常量（不重敲表头）"
 t4_assert_contains "$(cat "$T4_ROOT/.agents/checklists/deliverable-docs.md")" '| 任务号 | 状态 | 持有者 | 卡点 | 分支 |' \
   "AC10 §十一 正文含同一表头（值域/列义正文唯一）"
+C67_HDR="$(bash -c 'source "$1" >/dev/null 2>&1 || exit 1; printf "%s" "$TASKS_HDR_BOARD"' _ "$T4_ROOT/.agents/scripts/fleet/lib/core.sh")"
+t4_assert_eq "| 任务号 | 状态 | 持有者 | 卡点 | 分支 |" "$C67_HDR" "AC10 常量字面量逐字正确"
+t4_assert_contains "$(cat "$T4_ROOT/.agents/templates/project/tasks-state.md.example")" "$C67_HDR" \
+  "AC10 模板里的表头复述 === TASKS_HDR_BOARD（逐字）"
+t4_assert_contains "$(cat "$T4_ROOT/docs/tasks-state.md")" "$C67_HDR" \
+  "AC10 台账注释里的表头复述 === TASKS_HDR_BOARD（逐字）"
 
 # ============================================================ AC11 check rc 纪律不变（warn-only）
 C67_CHECK_OUT="$( cd "$T4_ROOT" && env -u NAO_STASH_ROOT bash "$FLEET" check -v 2>&1 )"; C67_CHECK_RC=$?
@@ -315,7 +351,7 @@ MUT1="$(c67_mut m1 's.replace("""      if (nc != 5) { e(NR, "看板行列数 " n
   || t4_bad "M1 夹具：变异写入失败"
 t4_assert_file "$MUT1" "M1 夹具：副本入口存在"
 sed -i 's/^| T629 | 进行中 | rd-infra2 | 等 QA | feat\/354-x |$/| T629 | 进行中 | rd-infra2 | feat\/354-x |/' "$LED_A"
-MUT_OUT="$( cd "$A" && env -u NAO_TERMINAL -u NAO_TASKS_STATE timeout 20 bash "$MUT1" tasks status 2>&1 )"; MUT_RC=$?
+MUT_OUT="$( cd "$A" && env -u NAO_TASKS_STATE timeout 20 bash "$MUT1" tasks status 2>&1 )"; MUT_RC=$?
 t4_assert_eq "0" "$MUT_RC" "M1 变异：列数判据放宽后同一坏行不再报错（AC3 判据承重）"
 cp "$LAB/ledger-a.bak" "$LED_A"
 
@@ -332,7 +368,7 @@ p=sys.argv[1]; s=open(p).read()
 s=s.replace('| 任务号 | 状态 | 持有者 | 卡点 | 分支 |','| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |')
 open(p,'w').write(s)
 PY
-MUT2_OUT="$( cd "$A" && env -u NAO_TERMINAL -u NAO_TASKS_STATE timeout 20 bash "$MUT2" tasks status 2>&1 )"; MUT2_RC=$?
+MUT2_OUT="$( cd "$A" && env -u NAO_TASKS_STATE timeout 20 bash "$MUT2" tasks status 2>&1 )"; MUT2_RC=$?
 t4_assert_eq "0" "$MUT2_RC" "M2 变异：删掉旧表头识别 ⇒ AC6 不再报错（判据承重）"
 cp "$LAB/ledger-a.bak" "$LED_A"
 
@@ -341,7 +377,7 @@ MUT3="$(c67_mut m3 's.replace("""    done <<< "$errs"
     return 1""", """    done <<< "$errs"
     :""")')" || t4_bad "M3 夹具：变异写入失败"
 sed -i 's/^| T629 | 进行中 | rd-infra2 | 等 QA | feat\/354-x |$/| T629 | 进行中 | rd-infra2 | feat\/354-x |/' "$LED_A"
-MUT3_OUT="$( cd "$A" && env -u NAO_TERMINAL -u NAO_TASKS_STATE timeout 20 bash "$MUT3" tasks status 2>/dev/null )"; MUT3_RC=$?
+MUT3_OUT="$( cd "$A" && env -u NAO_TASKS_STATE timeout 20 bash "$MUT3" tasks status 2>/dev/null )"; MUT3_RC=$?
 t4_assert_eq "0" "$MUT3_RC" "M3 变异：不中止 ⇒ rc 变 0（原 rc!=0 由中止路径产生）"
 t4_assert_contains "$MUT3_OUT" "T628" "M3 变异：不中止 ⇒ 其它行漏进 stdout（AC3「不吐半截看板」判据承重）"
 cp "$LAB/ledger-a.bak" "$LED_A"
