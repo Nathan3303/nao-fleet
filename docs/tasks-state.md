@@ -187,6 +187,7 @@
 
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
+| **T617** | `rd-infra` | **引入 7 个外部技能**（Issue [#332](https://github.com/Nathan3303/nao-fleet/issues/332)）：`grill-me`(MIT) · `doc-coauthoring`/`brand-guidelines`/`webapp-testing`/`architecture`(Apache-2.0) · `api-designer`(MIT) · `frontend-design` 更新；正文逐字保留 + frontmatter 三字段与 `modified` 声明 + `LICENSE.txt` + `pi.skills` 登记 | 用户 2026-12-02 指定 |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。
