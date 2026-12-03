@@ -43,7 +43,7 @@ description: pi-intercom 多会话协作协议（常驻引用）
 - **角色口径同源（指针）**：常驻舰队会话 = `nao-fleet.sh` 以 `--append-system-prompt` 注入角色卡；会话内子代理 = 包内扩展（`.agents/extensions/nao-role-agents.mjs`）在 `session_start` 运行时注册 `nao-<role-id>`。两路**同卡同锚**（同一批 `.agents/prompts/*.md` + 同一环境锚点行）；细节见该扩展与 `tests/t4/cases/17-role-agents.sh`，此处不复制。
 - **回执归属（硬性）**：子代理的 run 结果**只是证据，不等于回执**；`[编号] done(lite|full)` **只能由父角色**在自行核对后经 intercom `send` 发出（PM 只认父角色 done）。父角色不得把子代理输出直接转贴为回执。
 - **子代理禁令**：子代理**不得以舰队角色名义回执**、**不得发送 `done` 形态消息**、**不得直发 PM**；需决策/阻塞/授权走 `contact_supervisor`（进程内 native 通道，无需 pi-intercom；父侧对应用 `subagent_supervisor`）。
-- **证据格式**：子代理产物须含**命令 + exit code + 例数/文件数（或断言数）+ 路径**，供父角色写入回执「测试」栏；无证据的「完成」不算证据。注入文本见 `@.agents/templates/pi-subagents/intercom-bridge.md`（安装说明见同目录 `README.md`）。
+- **证据格式**：子代理产物须含**命令 + exit code + 例数/文件数（或断言数）+ 路径**，供父角色写入回执「测试」栏；无证据的「完成」不算证据。注入文本见 `@.agents/templates/project/pi-subagents/intercom-bridge.md`（安装说明见同目录 `README.md`）。
 
 ## 开工前自检（派发闸门）
 
@@ -117,7 +117,7 @@ bash .pi/nao-fleet.sh check
 ## 会话生命周期（worker 与 PM 分治）
 
 - **worker**：任务闭环即**回收**派生会话（`close --task <编号> <别名>`）或重开常驻会话（`ensure --force`，优于自动压缩）。
-- **PM（唯一常驻长寿会话）**：按**批次边界**重开（归档完成 / 用户换需求 / `/session` contextTokens 超窗口 40%）+ 落盘接续 + 重开后**回读确认**；细则见 @.agents/skills/pm-operations.md §三（PM 卡 §六 为硬纪律摘要），快照骨架见 @.agents/templates/tasks-state.md.example。
+- **PM（唯一常驻长寿会话）**：按**批次边界**重开（归档完成 / 用户换需求 / `/session` contextTokens 超窗口 40%）+ 落盘接续 + 重开后**回读确认**；细则见 @.agents/skills/pm-operations.md §三（PM 卡 §六 为硬纪律摘要），快照骨架见 @.agents/templates/project/tasks-state.md.example。
 - **自动压缩只作兜底**：LLM 摘要**有损且不可审计**（决策点最易丢）、额外花 token、禁用该次 prompt-cache 写、打断缓存预热——它救的是溢出，不是记忆。
 
 ## 输入信封（凡评审/派发前核对，缺项先索要）
@@ -150,7 +150,7 @@ bash .pi/nao-fleet.sh check
 
 - **新任务产物**一律进 `docs/<任务目录>/`（PRD `prd.md` · 评审 `arch-review.md` · ADR `adr-<topic>.md` · 实现 `impl-<role>.md` · QA `qa-verify.md` · 发版说明 `release-notes-v<X.Y.Z>.md`），并在 `docs/README.md` 对应段登记一行；**路径、固定名与索引文法见 @.agents/checklists/deliverable-docs.md §十**（本文件不复制）。
 - `docs/{prds,reports,adr,designs,research,releases}/` 为 2026-11-27 前历史，**冻结只读**（不改名 / 不迁移 / 不追加）。
-- PR 模板：`.github/pull_request_template.md`（PM 从 `.agents/templates/github/pull_request_template.md.example` 复制建立）。
+- PR 模板：`.github/pull_request_template.md`（PM 从 `.agents/templates/project/github/pull_request_template.md.example` 复制建立）。
 - 所有 `docs/` 长文（PRD/ADR/报告/调研）的正文规范（长度上限、骨架、必写/可省/禁写）见 @.agents/checklists/deliverable-docs.md。
 
 ## 跨会话反模式

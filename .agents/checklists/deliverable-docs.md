@@ -14,7 +14,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 3. **写决策不写过程，写差异不复述**：与代码 / 上游文档重复的内容一律用指针（`路径#小节`）。
 4. **超预算就删，不是加长**：每份文档有长度上限；超了先删「常识 / 过程 / 全量罗列」，仍超才另附文件。
 
-- **PRD**：上限 ≤150 行；必须留下 9 模块结论、范围/非范围、AC；禁止 抄竞品原文、贴代码；**非范围必带理由**。模板见 `@.agents/templates/prd.md.example`。
+- **PRD**：上限 ≤150 行；必须留下 9 模块结论、范围/非范围、AC；禁止 抄竞品原文、贴代码；**非范围必带理由**。模板见 `@.agents/templates/task/prd.md.example`。
 - **ADR**：上限 ≤60 行；必须留下 决策、对照模式、参考来源；禁止 大段代码、教程式背景。
 - **评审报告**：上限 ≤60 行；必须留下 可行性、风险、取舍、待拍板点；禁止 复述 PRD。
 - **测试报告**：上限 ≤80 行；必须留下 范围、结果数字、缺陷、风险、建议；禁止 日志/截图全文。
@@ -65,7 +65,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **状态值域 4 值**：`提议` / `已接受（待落地）` / `已接受（已落地 vX.Y.Z）` / `已废弃（被 <yyyy-mm-dd-slug> 取代）`（本仓 ADR 无编号，禁 `ADR-N` 写法）。
 - **禁写 / 下沉清单**（写进正文即违规，一律另存**同任务目录**的 `arch-review.md`）：实施闸门 / 接线清单 / 交接实现 / 判定式全文 / 用例集。**边界优先于上限**：超长先下沉，不放宽 60 行。
 - **出具日**：历史 ADR = 文件名日期前缀（`docs/adr/YYYY-MM-DD-<主题>.md`）；**任务目录内的 `adr-<topic>.md` 无前缀 ⇒ 出具日 = 索引「决策时间线」那一行的日期**（§十）。
-- 骨架唯一载体（单源）：@.agents/templates/adr.md.example；模式对照法见 @.agents/skills/arch-patterns.md；索引骨架见 @.agents/templates/adr-index.md.example。
+- 骨架唯一载体（单源）：@.agents/templates/task/adr.md.example；模式对照法见 @.agents/skills/arch-patterns.md；索引骨架见 @.agents/templates/task/adr-index.md.example。
 
 ## 五、测试报告（≤80 行）
 
@@ -173,14 +173,14 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **活文件例外**（位置不变、不属于任何任务，**就这 5 项**）：`docs/tasks-state.md` · `docs/tasks-archive.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md` · 索引 `docs/README.md` 本身。新增例外须同时改本节 + `check` 断言 + 该 PRD §五。
 - **现行基准例外**（2026-11-27，与上一条**分开列**：基准是活文档，不在那 5 项里）：`docs/designs/2026-11-16-docs-site.md`（站点视觉基准）与 `docs/designs/2026-11-13-portal-site.md`（门户基准）**不随「历史冻结」只读**；改动须在任务 PR 里声明「改的是基准的哪一条、为什么」。判据：冻结的本意是**历史批次产物不许改写**，而现行基准若不能改就会与实现永久漂移（比改它更危险）。本例外**只覆盖这两个文件**；`docs/designs/` 下其它文件仍是历史设计稿，只读。
 - **ADR 登记**：`adr-<topic>.md` 进任务目录，同时必须在索引「决策时间线」恰 1 行；`docs/adr/README.md` 为历史索引，冻结不追加。**出具日** = 时间线那一行的日期（历史 ADR 仍用文件名日期前缀）。
-- **骨架**：@.agents/templates/task-docs/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）。
+- **骨架**：@.agents/templates/task/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）。
 
 ## 十一、开工确认卡与台账（结构正文唯一）
 
 > **本节是卡字段与台账结构的唯一正文**：其余机制文本（`skills/github-flow.md` / `checklists/pm.md` / 模板注释）只许给指针，不复制字段清单与表头。
 > 机判口径：`check` 的 `  ! 台账` 探针 **warn-only**（不计 `warn=`、不改 rc、摘要常驻回显）；「删一行必须红」由 `tests/t4/cases/54` 承载。
 
-- **开工确认卡**：落 `docs/<任务号>-<slug>/kickoff.md`，**固定 10 字段**（表格两列，表头逐字 `| 字段 | 内容 |`）：`任务号` · `目标（一句话）` · `角色链` · `AC 指针` · `门禁` · `红线` · `待澄清 / 待拍` · `设计类` · `发布节奏` · `用户确认结论`。骨架：`@.agents/templates/task-docs/kickoff.md.example`。卡一旦确认，字段不得静默修改；要改就追加一行「变更记录（日期 · 改了什么 · 谁同意的）」。
+- **开工确认卡**：落 `docs/<任务号>-<slug>/kickoff.md`，**固定 10 字段**（表格两列，表头逐字 `| 字段 | 内容 |`）：`任务号` · `目标（一句话）` · `角色链` · `AC 指针` · `门禁` · `红线` · `待澄清 / 待拍` · `设计类` · `发布节奏` · `用户确认结论`。骨架：`@.agents/templates/task/kickoff.md.example`。卡一旦确认，字段不得静默修改；要改就追加一行「变更记录（日期 · 改了什么 · 谁同意的）」。
   - **「角色链」字段写法（定义句唯一在本节）**：二级结构 —— 第一行写主线 `pm` → `<rd-*>` → `qa`（按需 `arch-designer` / `uiux-designer`，跳过须写理由）；第二级用 `1.` / `2.` / `3.` **逐角色一句话职责**（不得只列角色名，也不得把职责散落到卡外）。字段内容可多行（表格单元格用 `<br>` 分隔）。模板只给三段式示例并回指本节，不复述本定义。
 - **台账主文件** `docs/tasks-state.md`（活文件，不属于任何任务）：
   - **`## 批次索引（已完成批次 → 归档锚点）`** —— 表头逐字 `| 任务号 | 归档锚点 | 状态 | 完成日期 |`；每行锚点须为 `docs/tasks-archive.md#<锚点>` 且该锚点**存在**（`<a id="…"></a>`）；主台账**目标 ≤300 行**。

@@ -82,7 +82,7 @@ class Mapper {
 
 ### 模板
 
-- `tokens.css` 骨架 + `ux-playbook.md` 骨架：`@.agents/templates/frontend-ui/`（复制到项目按需裁剪）。
+- `tokens.css` 骨架 + `ux-playbook.md` 骨架：`@.agents/templates/ui/`（复制到项目按需裁剪）。
 
 ## 测试
 

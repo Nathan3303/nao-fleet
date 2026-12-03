@@ -7,7 +7,7 @@ description: 发版说明写作规范（面向用户、说人话；写 / 验收 
 > 适用：**任何面向用户交付的仓库**（应用 / 组件库 / CLI 工具…）的每一次发版。
 > 触发：**写 release notes 前**（发布执行人）与**验收发布前**（PM）读取。
 > 权威单处：本文件。`skills/github-flow.md`、`checklists/`、`templates/` 只给指针，不复制正文。
-> 骨架见 @.agents/templates/release-notes.md.example；文档通用写法见 @.agents/checklists/deliverable-docs.md。
+> 骨架见 @.agents/templates/task/release-notes.md.example；文档通用写法见 @.agents/checklists/deliverable-docs.md。
 
 ## 一、硬约束（必须遵守）
 
@@ -45,7 +45,7 @@ description: 发版说明写作规范（面向用户、说人话；写 / 验收 
 - ✅ **好**：**撤销更好用了** —— 拖动改期后点「撤销」可还原；**点过之后按钮会变成「已撤销」且不可再点**。
 - ⛔ **坏**：新增 `calendar.undo.*` i18n 键并接入 `NueMessage` 扩展插槽，成功态置 `aria-disabled`（`T362`）。
 
-完整可套用骨架（含逐段占位与好/坏示例）见 @.agents/templates/release-notes.md.example。
+完整可套用骨架（含逐段占位与好/坏示例）见 @.agents/templates/task/release-notes.md.example。
 
 ## 四、发布前核对
 

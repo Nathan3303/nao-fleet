@@ -37,7 +37,7 @@ import { ensureEntry, planEntry, ensureExcludeLine, ENTRY_LABEL } from '../.agen
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = fileURLToPath(new URL('../.agents', import.meta.url));
-const TEMPLATE_AGENTS = fileURLToPath(new URL('../.agents/templates/AGENTS.md.example', import.meta.url));
+const TEMPLATE_AGENTS = fileURLToPath(new URL('../.agents/templates/project/AGENTS.md.example', import.meta.url));
 const SHIM_SRC = fileURLToPath(new URL('./shim/nao-fleet.sh', import.meta.url));
 
 // 已知废弃路径（相对项目根）：旧版遗留，update 时备份后移除

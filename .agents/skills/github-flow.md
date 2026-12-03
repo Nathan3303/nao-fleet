@@ -106,7 +106,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 
 ## PR 模板与 Reviewer
 
-- 模板 `.github/pull_request_template.md`（PM 从 `.agents/templates/github/pull_request_template.md.example` 复制建立）。
+- 模板 `.github/pull_request_template.md`（PM 从 `.agents/templates/project/github/pull_request_template.md.example` 复制建立）。
 - Reviewer 由 PM 在开工确认卡指定（默认 `arch-designer`；纯 CRUD 可写「无」并注明理由）。
 - QA 在 PR 评论贴**门禁精确数字**；PM 在 PR 评论核 AC。
 
@@ -118,7 +118,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 - **优先 `gh`**：`gh release create <tag> --title "vX.Y.Z" --notes-file docs/<归属任务目录>/release-notes-v<X.Y.Z>.md`（**标题口径（强约束）：@.agents/common/release-notes.md** —— 标题仅裸版本号，描述进正文首段）。
 - **`gh release create <tag> --target <短 sha>` 不可用（两次实测：v0.21.0 / v0.21.1）**：会报 `tag_name is not a valid tag` / `target_commitish is invalid`。正确路径 = 先 `git tag -a <tag> -m "<说明>"` → `git push origin <tag>` → `gh release create <tag> --title <裸版本号> --notes-file <file> --verify-tag`（**不要**用 `--target` 指向未 push 的短 sha）。
 - 探测：`gh auth status` 按 **exit code** 判定（`keyring` 警告但 exit 0 **仍可用**，可 `gh api user` 复核）；**不自动 `gh auth login`**（涉用户凭证）。
-- release notes 落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md`（路径与索引登记见 @.agents/checklists/deliverable-docs.md §十；**写作规范（强约束）：@.agents/common/release-notes.md** —— 面向用户「本次更新」置顶、内部编号 / 文件名 / 属性名一律下沉「技术细节」、正文不用表格；骨架见 @.agents/templates/release-notes.md.example）。
+- release notes 落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md`（路径与索引登记见 @.agents/checklists/deliverable-docs.md §十；**写作规范（强约束）：@.agents/common/release-notes.md** —— 面向用户「本次更新」置顶、内部编号 / 文件名 / 属性名一律下沉「技术细节」、正文不用表格；骨架见 @.agents/templates/task/release-notes.md.example）。
 - 回滚：未 push → `git tag -d`；已 push → **不删远端 tag**，改发下一个 PATCH 修正（用户明确要求才删）。
 
 ## 离线 / 无远端降级
