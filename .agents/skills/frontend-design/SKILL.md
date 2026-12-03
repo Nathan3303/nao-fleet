@@ -3,7 +3,8 @@ name: frontend-design
 description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
 license: Complete terms in LICENSE.txt (anthropics/skills)
 source: https://github.com/anthropics/skills/tree/main/skills/frontend-design
-updated: 2026-09-21
+updated: 2026-12-02
+modified: frontmatter added (license/source/updated)
 ---
 
 # Frontend Design

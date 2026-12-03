@@ -1,6 +1,6 @@
 # v0.42.0 — 升级不再产生提交，桌面版与 TUI 都能直接用
 
-> 状态：**待核验**（发布后回填 `dist-tags.latest` 与 `dist.integrity` 对账）
+> 状态：**已核验**（2026-12-02 · `dist-tags.latest = 0.42.0` · `dist.integrity` 与本地 `git archive v0.42.0` + `npm pack` **逐字节一致**：`sha512-dKof8m1kgEPxYbCF59lH5PSRyuEO3ks6fDjsr+CWh14NH6g/mMVWbDu2I4NuuudorV4CFVqtGiVSEWdKNxtukA==` · 333,424 B）
 
 日期：2026-12-02 · 归属任务：**T613**（本版另含 T615 修复与 T616 口径批）· 类型：**MINOR**
 
