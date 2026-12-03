@@ -1016,13 +1016,40 @@ codegraph_state() {
 #   ① 缺失 ⇒ 提示跑 init；② 存在但未覆盖 settings.json / nao-fleet.sh ⇒ 提示手工加两行或删文件重跑 init（不代改）；
 #   ③ pin 仍被 Git 跟踪 ⇒ 给可复制命令 `git rm --cached .pi/settings.json`。机制**绝不**自行改 Git 索引。
 check_pi_gitignore() {
-  local root="$PWD" gi=".pi/.gitignore" miss=() n declared=0
+  local root="$PWD" gi=".pi/.gitignore" miss=() n
+  local declared=0 has_pin=0 has_art=0 pin_ver="" inst_ver=""
+  local settings="$root/.pi/settings.json" pkgdir="$root/.pi/npm/node_modules/nao-fleet"
   git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
-  # 只对**接入本包的下游仓**生效（机制仓自己的 .pi/settings.json 只有编辑器配置，不得被误报）
-  [[ -f "$root/.pi/settings.json" ]] && grep -q 'npm:nao-fleet' "$root/.pi/settings.json" 2>/dev/null && declared=1
-  [[ -e "$root/$gi" || -e "$root/.pi/nao-fleet.sh" ]] && declared=1
+  # 适用谓词（T618）：**接入本包的下游仓**才出探针 —— 声明含 nao-fleet ∨ 入口 ∨ 机制块 ∨ 项目内已物化；
+  #   三者皆无（机制仓自身的编辑器 settings / 普通仓）⇒ 零输出（防噪音，用例咬住）。
+  if [[ -f "$settings" ]] && grep -q 'npm:nao-fleet' "$settings" 2>/dev/null; then declared=1; has_pin=1; fi
+  if [[ -e "$root/.pi/nao-fleet.sh" ]]; then declared=1; has_art=1; fi
+  # 注意：`.pi/.gitignore` **存在本身不算舰队证据**（编辑器/工具生成的 `*.log` 很常见）；
+  #   只有机制标记块才算（QA S6 实测：仅编辑器 gitignore 曾被误报 2 条）。
+  if [[ -e "$root/$gi" ]] && grep -q '# >>> nao-fleet' "$root/$gi" 2>/dev/null; then
+    declared=1; has_art=1
+  fi
+  if [[ -d "$pkgdir" ]]; then declared=1; has_art=1; fi
   (( declared )) || return 0
-  [[ -e "$root/.pi/settings.json" || -e "$root/$gi" ]] || return 0
+
+  # T618 ①：声明缺失 —— 有机制痕迹但 `.pi/settings.json` 缺失/不含 npm:nao-fleet。
+  #   用户裁定「声明不入库」；缺它时 pi 不加载本包的技能与扩展（入口仍可跑，故必须机械告警）。
+  if (( ! has_pin )); then
+    printf '  ! .pi/settings.json 缺失或未声明 npm:nao-fleet：技能与扩展不会加载（入口仍可跑）—— 重装：pi install --local npm:nao-fleet@<版本>\n'
+  fi
+  # T618 ②：已声明但未物化 / 版本不符 ⇒ pi 同样不会加载；给恢复命令。
+  if (( has_pin )); then
+    pin_ver="$(sed -n 's/.*"npm:nao-fleet@\([^"]*\)".*/\1/p' "$settings" 2>/dev/null | head -1)"
+    if [[ ! -d "$pkgdir" ]]; then
+      printf '  ! 机制包未物化（声明 %s，项目内无 .pi/npm/node_modules/nao-fleet）：技能与扩展不会加载 —— 运行：pi update --extensions\n' "${pin_ver:-无版本}"
+    else
+      inst_ver="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$pkgdir/package.json" 2>/dev/null | head -1)"
+      if [[ -n "$pin_ver" && -n "$inst_ver" && "$pin_ver" != "$inst_ver" ]]; then
+        printf '  ! 机制包版本不符（声明 %s，实得 %s）：技能与扩展不会加载 —— 运行：pi update --extensions\n' "$pin_ver" "$inst_ver"
+      fi
+    fi
+  fi
+
   if [[ ! -e "$root/$gi" ]]; then
     printf '  ! %s 缺失：跑 `npx nao-fleet init` 创建（pin 与入口不进项目历史）\n' "$gi"
     return 0

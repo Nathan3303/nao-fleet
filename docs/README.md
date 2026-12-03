@@ -20,6 +20,7 @@
 | T616 | `docs/T616-engineering-defaults/` | 工程默认口径（性能先定预算 / 表优于分支）+ rd-infra 守卫两原则 + PM 卡 v47 两模式 | [#326](https://github.com/Nathan3303/nao-fleet/issues/326) |
 | T617 | `docs/T617-import-skills/` | 引入 7 个外部技能（grill-me / doc-coauthoring / architecture / brand-guidelines / frontend-design 更新 / api-designer / webapp-testing） | [#332](https://github.com/Nathan3303/nao-fleet/issues/332) |
 | T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
+| T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |
 | T604 | `docs/T604-rule-carriers/` | 规则载体三分类（常驻 / 闸 / 清单）+ 触发式指针 + 载体覆盖率机判 | [#286](https://github.com/Nathan3303/nao-fleet/issues/286) |
 | T603 | `docs/T603-env-predicate/` | 环境判据分层（前提缺失⇒SKIP）+ app 形态后端身份随进程（派发第二跳不再 exit 3） | [#301](https://github.com/Nathan3303/nao-fleet/issues/301) |
 | T587 | `docs/T587-home-banner/` | 首页 Hero 下纯装饰动画（动画 WebP + 静态降级） | [#249](https://github.com/Nathan3303/nao-fleet/issues/249) |

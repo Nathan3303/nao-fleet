@@ -65,6 +65,11 @@ git rm --cached .pi/settings.json         # 仅当它此前已被跟踪（check 
 
 之后升级（改 pin + `pi update --extensions`）**不再产生提交**。
 
+> **声明不进 Git 的代价**：`.pi/settings.json` 被删 / 换机器 / 新 clone 后，**要重装一次**：
+> `pi install --local npm:nao-fleet@<版本>`。缺它时入口 `.pi/nao-fleet.sh` 仍可跑，
+> 但 `pi` 不会加载本包的技能与扩展（可用技能里看不到 `nao-fleet`/`frontend-design` 等）；
+> `check` 会提示「声明缺失」或「未物化」，并给出恢复命令。
+
 **卸载**：删掉 `.pi/settings.json` 里对应条目、`.pi/nao-fleet.sh` 与 `.pi/npm/` 即可；`AGENTS.md` 里若已被追加过「nao 舰队接入」区块，可整段删除。
 
 ### 装完之后项目里多了什么
