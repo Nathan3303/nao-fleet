@@ -276,6 +276,16 @@ t4_assert_contains "$RECOVERY" "tasks status <任务号>" "AC2 五步含逐任�
 t4_assert_contains "$RECOVERY" "三态之一" "AC2 五步含三态判定"
 t4_assert_eq "5" "$(printf '%s\n' "$RECOVERY" | grep -cE '^[1-5]\. ' || true)" "AC2 战况重建恰五步"
 
+# ============================================================ AC10 表头同源（仓内恰一处常量 + 一处正文）
+C67_HDR_CONST_N="$(grep -rh '^TASKS_HDR_BOARD=' "$T4_ROOT/.agents/scripts/fleet/lib" | wc -l | tr -d ' ')"
+t4_assert_eq "1" "$C67_HDR_CONST_N" "AC10 看板表头常量恰一处（解析器唯一事实：core.sh）"
+t4_assert_contains "$(cat "$T4_ROOT/.agents/scripts/fleet/lib/tasks.sh")" 'HDRBRD="$TASKS_HDR_BOARD"' \
+  "AC10 tasks 读取器读同一常量（不重敲表头）"
+t4_assert_contains "$(cat "$T4_ROOT/.agents/scripts/fleet/lib/check.sh")" 'hdrbrd="$TASKS_HDR_BOARD"' \
+  "AC10 check 探针读同一常量（不重敲表头）"
+t4_assert_contains "$(cat "$T4_ROOT/.agents/checklists/deliverable-docs.md")" '| 任务号 | 状态 | 持有者 | 卡点 | 分支 |' \
+  "AC10 §十一 正文含同一表头（值域/列义正文唯一）"
+
 # ============================================================ AC11 check rc 纪律不变（warn-only）
 C67_CHECK_OUT="$( cd "$T4_ROOT" && env -u NAO_STASH_ROOT bash "$FLEET" check -v 2>&1 )"; C67_CHECK_RC=$?
 t4_assert_eq "0" "$C67_CHECK_RC" "AC11 本仓 check rc=0"

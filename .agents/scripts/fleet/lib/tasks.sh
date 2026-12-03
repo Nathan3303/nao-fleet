@@ -17,9 +17,6 @@
 
 # 状态值域（与 check.sh 探针、deliverable-docs §十一 同源语义；值域文本在仓内只此一处 + 文档正文）
 TASKS_STATUS_DOMAIN='待开工|进行中|待验收|已合并|已发布|已关闭'
-# 表头逐字（看板；批次索引在解析器里另判）—— 与 §十一 同步，仅此一处常量
-TASKS_HDR_BOARD='| 任务号 | 状态 | 持有者 | 卡点 | 分支 |'
-
 # ---------------------------------------------------------------- 台账解析（严格）
 # 输出 TSV 记录（stdout）：
 #   B\t<行号>\t<任务号>\t<状态>\t<持有者>\t<卡点>\t<分支>
@@ -27,13 +24,12 @@ TASKS_HDR_BOARD='| 任务号 | 状态 | 持有者 | 卡点 | 分支 |'
 # stderr：`file:line: <原因>`（逐条）；任一错误 ⇒ rc=1（调用方据此**不输出**看板）。
 tasks_parse_ledger() { # <file>
   local file="$1" out errs ln msg
-  out="$(awk -v fn="$file" '
+  out="$(awk -v fn="$file" -v HDRBRD="$TASKS_HDR_BOARD" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function e(n, m) { printf "E\t%d\t%s\n", n, m }
     function bad(s) { return (s == "" || s == "—") }
     BEGIN {
       HDRIDX = "| 任务号 | 归档锚点 | 状态 | 完成日期 |"
-      HDRBRD = "| 任务号 | 状态 | 持有者 | 卡点 | 分支 |"
       split("待开工 进行中 待验收 已合并 已发布 已关闭", ST, " ")
     }
     { if ($0 ~ /^[ \t]*```/) { fence = !fence; next } }

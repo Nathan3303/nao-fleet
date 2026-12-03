@@ -487,13 +487,12 @@ check_ledger_structure() {
   local s_k="" s_a="" out summary body cnt
   (( ${#kdirs[@]} )) && s_k="$(printf '%s\n' "${kdirs[@]}" | paste -sd $'\t' -)"
   (( ${#anchors[@]} )) && s_a="$(printf '%s\n' "${anchors[@]}" | paste -sd $'\t' -)"
-  out="$(awk -v kdirs="$s_k" -v anchors="$s_a" -v nlines="$(wc -l <"$ledger" | tr -d ' ')" '
+  out="$(awk -v kdirs="$s_k" -v anchors="$s_a" -v nlines="$(wc -l <"$ledger" | tr -d ' ')" -v hdrbrd="$TASKS_HDR_BOARD" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function report(m) { np++; P[np] = m }
     function inlist(v, A, n,   k) { for (k = 1; k <= n; k++) if (A[k] == v) return 1; return 0 }
     BEGIN {
       HDRIDX = "| 任务号 | 归档锚点 | 状态 | 完成日期 |"
-      HDRBRD = "| 任务号 | 状态 | 持有者 | 卡点 | 分支 |"
       nD = (kdirs == "" ? 0 : split(kdirs, KD, "\t"))
       nA = (anchors == "" ? 0 : split(anchors, AN, "\t"))
       split("待开工 进行中 待验收 已合并 已发布 已关闭", ST, " ")
@@ -511,11 +510,11 @@ check_ledger_structure() {
         hdrseen["idx"] = 1; mode = "idx"; next
       }
       if (line ~ /^\| 任务号 \| 目标/) {
-        report("旧 6 列卡摘要表头：需按 5 列看板迁移（表头 `" HDRBRD "`）")
+        report("旧 6 列卡摘要表头：需按 5 列看板迁移（表头 `" hdrbrd "`）")
         mode = ""; next
       }
       if (line ~ /^\| 任务号 \| 状态/) {
-        if (line != HDRBRD) report("看板表头非逐字（应为 `" HDRBRD "`）")
+        if (line != hdrbrd) report("看板表头非逐字（应为 `" hdrbrd "`）")
         mode = "brd"; next
       }
       if (mode == "") next

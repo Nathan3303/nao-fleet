@@ -52,6 +52,9 @@ VERBOSE=false
 CLOSE_BUSY_PATTERN="${NAO_CLOSE_BUSY_PATTERN:-Working \(|Thinking\.\.\.|to interrupt|to cancel|Retrying \(|Compacting|Summarizing branch}"
 # 任务状态文件（相对当前目录；供残留检测与回收闸门）
 TASKS_STATE="${NAO_TASKS_STATE:-docs/tasks-state.md}"
+# T629：台账「活批次看板」表头逐字（解析器唯一常量；check 探针与 tasks 读取器共用）。
+#   结构正文（列义 / 值域 / 完成即收）= checklists/deliverable-docs.md §十一（仓内只此一处正文）。
+TASKS_HDR_BOARD='| 任务号 | 状态 | 持有者 | 卡点 | 分支 |'
 
 # ---- CodeGraph（T532 · BR1/BR2）：四态检测全 warn，**永不计入 rc** ----
 # 包名单源（BR5）：与 bin/nao-skill.js 的 PI_PLUGINS.codegraph 各一处，由 tests/t4/cases/18 等值断言兜住。
