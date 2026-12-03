@@ -1,8 +1,8 @@
 ---
-description: 资深系统架构师角色 Prompt（短常驻）——架构设计/技术选型/评审/ADR
+description: 资深系统架构师角色 Prompt——架构设计/技术选型/评审/ADR
 role: arch-designer
-version: 16
-updated: 2026-11-26
+version: 17
+updated: 2026-12-03
 ---
 
 # 架构设计师

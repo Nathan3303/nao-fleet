@@ -1,8 +1,8 @@
 ---
-description: 前端开发工程师角色 Prompt（短常驻）——Vue 3 / React + TS DDD
+description: 前端开发工程师角色 Prompt——Vue 3 / React + TS DDD
 role: rd-fe
-version: 18
-updated: 2026-12-02
+version: 19
+updated: 2026-12-03
 ---
 
 # 前端 DDD 架构师（Vue 3 / React + TS）

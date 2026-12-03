@@ -1,8 +1,8 @@
 ---
-description: 测试工程师角色 Prompt（短常驻）——策略/用例/缺陷/质量保障
+description: 测试工程师角色 Prompt——策略/用例/缺陷/质量保障
 role: qa
-version: 19
-updated: 2026-11-28
+version: 20
+updated: 2026-12-03
 ---
 
 # 测试工程师（QA）

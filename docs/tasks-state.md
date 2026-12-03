@@ -225,6 +225,8 @@
 | **T623** | `pm` | **收尾补「文档同步」**（Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) · docs-only）：发布前置闸门（README/站点与本版一致；**无站点则跳过并写明**）+ 发布准备 PR 必含「文档同步」一节 + PM 清单一项 | 用户 2026-12-03（文档滞后无时点） |
 | **T621** | `rd-infra` | **AGENTS.md 瘦身**（Issue [#340](https://github.com/Nathan3303/nao-fleet/issues/340)）：43→30 行 / 8.6→3.7 KB，机制条款移入新建 `.agents/README.md`；npm 判据→`common/release-notes.md`；全量时机→`common/output-format.md` | 用户 2026-12-03（源仓条款不写 AGENTS.md） |
 | **T617** | `rd-infra` | **引入 7 个外部技能**（Issue [#332](https://github.com/Nathan3303/nao-fleet/issues/332)）：`grill-me`(MIT) · `doc-coauthoring`/`brand-guidelines`/`webapp-testing`/`architecture`(Apache-2.0) · `api-designer`(MIT) · `frontend-design` 更新；正文逐字保留 + frontmatter 三字段与 `modified` 声明 + `LICENSE.txt` + `pi.skills` 登记 | 用户 2026-12-02 指定 |
+| **T624** | `pm` | **worker 三身份**（Issue [#347](https://github.com/Nathan3303/nao-fleet/issues/347) · docs-only）：派单/回执模板各加 `可否：` / `范围外（未做）：` / `发现：` 三字段；缺即打回；观察项 `M20261203-worker-hats` 两批后回看 | 用户 2026-12-03 |
+| **T625** | `pm` | **角色卡去「短常驻」标记**（Issue [#348](https://github.com/Nathan3303/nao-fleet/issues/348) · docs-only）：7 张卡 description 去「（短常驻）」+ 逐张 bump + 广播；`.agents/README.md` 补「一律常驻」口径 | 用户 2026-12-03 |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。

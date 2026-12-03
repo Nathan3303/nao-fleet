@@ -1,8 +1,8 @@
 ---
-description: 后端开发工程师角色 Prompt（短常驻）——Golang DDD
+description: 后端开发工程师角色 Prompt——Golang DDD
 role: rd-be
-version: 17
-updated: 2026-12-02
+version: 18
+updated: 2026-12-03
 ---
 
 # 后端 DDD 架构师（Golang）
