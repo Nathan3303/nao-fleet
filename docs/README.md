@@ -68,3 +68,4 @@
 - **活文件（不属于任何任务，位置不变）**：`docs/tasks-state.md` · `docs/tasks-archive.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md`
 
 > 冻结含义：历史文件不改名、不迁移、不建软链；既有 Issue / PR 里的老链接继续有效。
+| T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |
