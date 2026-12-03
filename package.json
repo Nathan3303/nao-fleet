@@ -26,7 +26,13 @@
   "pi": {
     "skills": [
       "./.agents/skills/nao-fleet/SKILL.md",
-      "./.agents/skills/frontend-design/SKILL.md"
+      "./.agents/skills/frontend-design/SKILL.md",
+      "./.agents/skills/grill-me/SKILL.md",
+      "./.agents/skills/doc-coauthoring/SKILL.md",
+      "./.agents/skills/brand-guidelines/SKILL.md",
+      "./.agents/skills/webapp-testing/SKILL.md",
+      "./.agents/skills/architecture/SKILL.md",
+      "./.agents/skills/api-designer/SKILL.md"
     ],
     "extensions": [
       "./.agents/extensions/nao-role-agents.mjs",

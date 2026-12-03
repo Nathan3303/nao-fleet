@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 用例 02 —— 设计一致性：注册 skill 数 == 2 且无 collision 诊断（PRD AC1 尾部 / AC6 / D3）
+# 用例 02 —— 设计一致性：注册 skill 数 == 8 且无 collision 诊断（PRD AC1 尾部 / AC6 / D3）
 #
-# 静态：package.json pi manifest 按文件声明恰 2 个 skill，无 pi.prompts（BR2）
-# 动态：真 pi 启动（--mode json）后，nao 包贡献的注册 skill 恰 2 个，
+# 静态：package.json pi manifest 按文件声明恰 8 个 skill，无 pi.prompts（BR2）
+# 动态：真 pi 启动（--mode json）后，nao 包贡献的注册 skill 恰 8 个，
 #       名称为 {nao-fleet, frontend-design}，且无 collision 诊断（D3 去重成立）
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
@@ -36,7 +36,7 @@ has_prompts="$(printf '%s\n' "$info_tsv" | sed -n 's/^has_prompts=//p')"
 declared="$(printf '%s\n' "$info_tsv" | sed -n 's/^declared=//p')"
 
 t4_assert_eq "1" "$has_pi" "package.json 含 pi manifest"
-t4_assert_eq "2" "$declared" "pi.skills 按文件声明恰 2 个（D3）"
+t4_assert_eq "8" "$declared" "pi.skills 按文件声明恰 8 个（D3；T617 引入 6 个外部技能）"
 t4_assert_eq "0" "$has_prompts" "未声明 pi.prompts（BR2：角色卡保持常驻注入）"
 
 declared_names="$(printf '%s\n' "$info_tsv" | sed -n 's/.*\tname=\(.*\)\tdesclen=.*/\1/p' | sort | tr '\n' ' ')"
@@ -45,7 +45,7 @@ t4_assert_contains "$declared_names" "nao-fleet" "声明含 nao-fleet"
 t4_assert_contains "$declared_names" "frontend-design" "声明含 frontend-design"
 
 n_exists="$(printf '%s\n' "$info_tsv" | grep -c 'exists=1' || true)"
-t4_assert_eq "2" "$n_exists" "2 个声明路径均存在"
+t4_assert_eq "8" "$n_exists" "8 个声明路径均存在"
 n_empty="$(printf '%s\n' "$info_tsv" | sed -n 's/.*\tdesclen=\([0-9]*\).*/\1/p' | grep -c '^0$' || true)"
 t4_assert_eq "0" "$n_empty" "每个 SKILL.md 含非空 description"
 
@@ -100,7 +100,7 @@ for(const l of lines){ if(!l.trim()) continue; let o; try{o=JSON.parse(l)}catch(
     nao_count="$(printf '%s\n' "$nao_tsv" | grep -c . || true)"
     proj_tsv="$(printf '%s\n' "$reg_tsv" | grep -F "$fx/.agents/skills/" || true)"
     t4_info "nao 包注册: $nao_names"
-    t4_assert_eq "2" "$nao_count" "nao 包注册 skill 数 == 2（AC1）"
+    t4_assert_eq "8" "$nao_count" "nao 包注册 skill 数 == 8（AC1；T617）"
     t4_assert_contains "$nao_names" "nao-fleet" "注册含 nao-fleet"
     t4_assert_contains "$nao_names" "frontend-design" "注册含 frontend-design"
     t4_assert_eq "" "$proj_tsv" "项目 .agents/skills 未注册任何 skill（无重复来源）"
