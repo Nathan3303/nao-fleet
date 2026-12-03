@@ -21,6 +21,8 @@
 | T617 | `docs/T617-import-skills/` | 引入 7 个外部技能（grill-me / doc-coauthoring / architecture / brand-guidelines / frontend-design 更新 / api-designer / webapp-testing） | [#332](https://github.com/Nathan3303/nao-fleet/issues/332) |
 | T625 | `docs/T625-card-resident/` | 角色卡去「短常驻」标记（一律常驻） | [#348](https://github.com/Nathan3303/nao-fleet/issues/348) |
 | T624 | `docs/T624-worker-hats/` | worker 三身份字段（可行性预审 / 边界守卫 / 发现者开单权） | [#347](https://github.com/Nathan3303/nao-fleet/issues/347) |
+| T623 | `docs/T623-doc-sync-gate/` | 收尾补「文档同步」闸门（无站点则跳过并写明） | [#344](https://github.com/Nathan3303/nao-fleet/issues/344) |
+| T620 | `docs/T620-card-budget/` | 角色卡行数预算 200 → 300（不为压缩丢信息） | [#336](https://github.com/Nathan3303/nao-fleet/issues/336) |
 | T621 | `docs/T621-agents-slim/` | AGENTS.md 瘦身（机制条款移入 `.agents/`） | [#340](https://github.com/Nathan3303/nao-fleet/issues/340) |
 | T622 | `docs/T622-templates-reorg/` | 模板去重与重分类（project/task/ui） | [#342](https://github.com/Nathan3303/nao-fleet/issues/342) |
 | T623 | `docs/T623-doc-sync-gate/` | 收尾补「文档同步」闸门（无站点则跳过并写明） | [#344](https://github.com/Nathan3303/nao-fleet/issues/344) |
@@ -43,6 +45,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.43.0 | `docs/T617-import-skills/release-notes-v0.43.0.md` | 2026-12-03 |
 | v0.42.0 | `docs/T613-pi-gitignore/release-notes-v0.42.0.md` | 2026-12-02 |
 | v0.41.0 | `docs/T612-auto-backend/release-notes-v0.41.0.md` | 2026-12-02 |
 | v0.40.0 | `docs/T609-pi-entry/release-notes-v0.40.0.md` | 2026-12-01 |
