@@ -5,12 +5,12 @@ argument-hint: "<decision or system to design>"
 license: Apache-2.0
 source: https://github.com/anthropics/knowledge-work-plugins/tree/main/engineering/skills/architecture
 updated: 2026-12-02
-modified: frontmatter added (license/source/updated)
+modified: frontmatter added (license/source/updated); upstream relative link CONNECTORS.md replaced with absolute note (file not shipped)
 ---
 
 # /architecture
 
-> If you see unfamiliar placeholders or need to check which tools are connected, see [CONNECTORS.md](../../CONNECTORS.md).
+> If you see unfamiliar placeholders or need to check which tools are connected, see the upstream repository's `CONNECTORS.md` (not shipped with this package).
 
 Create an Architecture Decision Record (ADR) or evaluate a system design.
 

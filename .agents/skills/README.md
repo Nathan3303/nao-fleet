@@ -8,4 +8,5 @@
 - `webapp-testing` · 来源 https://github.com/anthropics/skills/tree/main/skills/webapp-testing · 许可 Apache-2.0 · 上游 commit `6e83444ffacecd38b93d1be8381967de84a427f6`
 - `frontend-design` · 来源 https://github.com/anthropics/skills/tree/main/skills/frontend-design · 许可 Apache-2.0 · 上游 commit `6e83444ffacecd38b93d1be8381967de84a427f6`
 - `architecture` · 来源 https://github.com/anthropics/knowledge-work-plugins/tree/main/engineering/skills/architecture · 许可 Apache-2.0 · 上游 commit `7c79abd1e3d642ae1c56c128d65c9e818d121c33`
+  正文改 1 行：CONNECTORS 相对链接（见上）
 - `api-designer` · 来源 https://github.com/Jeffallan/claude-skills/tree/main/plugin/skills/api-designer · 许可 MIT · 上游 commit `111c923e6f2dd4ce293265af55662f1c36deb823`
