@@ -138,4 +138,55 @@ t4_assert_file "$fx6/.pi/.gitignore" "A8 .gitignore 一并创建"
 c65_run "$fx6" init --dry-run
 t4_assert_contains "$T4_OUT" ".pi/.gitignore: skip（已存在，零写入）" "A9 dry-run 已存在 ⇒ skip"
 
+# ---------------------------------------------------------------- A10 T618：声明缺失 / 未物化 / 版本不符 / 非舰队
+pin_missing() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/settings\.json 缺失或未声明' || true; }
+pin_unmat()   { printf '%s\n' "$(both)" | grep -c '机制包未物化' || true; }
+pin_ver()     { printf '%s\n' "$(both)" | grep -c '机制包版本不符' || true; }
+pin_total()   { printf '%s\n' "$(both)" | grep -cE '^  ! (\.pi/|机制包)' || true; }
+GI_OK='# >>> nao-fleet（工具层：机制包声明与入口，升级不产生提交）>>>
+settings.json
+nao-fleet.sh
+# <<< nao-fleet <<<'
+
+# A10a 声明缺失：有机制痕迹（gitignore 机制块）但无 settings ⇒ 恰 1 条 + 恢复命令
+fxa="$(t4_fixture)"; mkdir -p "$fxa/.pi"; printf '%s\n' "$GI_OK" > "$fxa/.pi/.gitignore"
+c65_check "$fxa"
+t4_assert_eq "1" "$(pin_missing)" "A10a/AC1 声明缺失 ⇒ 恰 1 条 warn"
+t4_assert_contains "$(both)" "pi install --local npm:nao-fleet@<版本>" "A10a/AC1 给可复制恢复命令"
+t4_assert_eq "1" "$(pi_warn_n)" "A10a 该态 .pi warn 总数 = 1（无其它噪音）"
+t4_assert_eq "0" "$T4_RC" "A10a/AC5 warn-only 不改 rc"
+
+# A10b 已声明但未物化 ⇒ 恰 1 条 + pi update --extensions
+fxb="$(t4_fixture)"; mkdir -p "$fxb/.pi"
+printf '%s\n' "$GI_OK" > "$fxb/.pi/.gitignore"
+printf '{"packages":["npm:nao-fleet@9.9.9"]}\n' > "$fxb/.pi/settings.json"
+c65_check "$fxb"
+t4_assert_eq "1" "$(pin_unmat)" "A10b/AC2 已声明未物化 ⇒ 恰 1 条 warn"
+t4_assert_contains "$(both)" "pi update --extensions" "A10b/AC2 给物化恢复命令"
+t4_assert_eq "1" "$(pin_total)" "A10b 该态 pin/物化 warn 总数 = 1"
+t4_assert_eq "0" "$T4_RC" "A10b/AC5 rc 不变"
+
+# A10c 版本不符 ⇒ 恰 1 条（未物化不重复报）
+fxc="$(t4_fixture)"; mkdir -p "$fxc/.pi/npm/node_modules/nao-fleet"
+printf '%s\n' "$GI_OK" > "$fxc/.pi/.gitignore"
+printf '{"packages":["npm:nao-fleet@9.9.9"]}\n' > "$fxc/.pi/settings.json"
+printf '{"name":"nao-fleet","version":"0.0.1"}\n' > "$fxc/.pi/npm/node_modules/nao-fleet/package.json"
+c65_check "$fxc"
+t4_assert_eq "1" "$(pin_ver)" "A10c/AC2 版本不符 ⇒ 恰 1 条 warn"
+t4_assert_eq "0" "$(pin_unmat)" "A10c 版本不符不得同时报未物化"
+t4_assert_eq "1" "$(pin_total)" "A10c 该态 pin/物化 warn 总数 = 1"
+
+# A10d 正常态 ⇒ 恰 0 条 .pi warn（AC3）
+fxd="$(t4_fixture)"; t4_materialize "$fxd"; c65_run "$fxd" init >/dev/null 2>&1
+c65_check "$fxd"
+t4_assert_eq "0" "$(pin_missing)" "A10d/AC3 正常态 ⇒ 声明缺失 0"
+t4_assert_eq "0" "$(pin_unmat)" "A10d/AC3 正常态 ⇒ 未物化 0"
+t4_assert_eq "0" "$(pi_warn_n)" "A10d/AC3 正常态 ⇒ .pi warn 恰 0 条"
+
+# A10e 非舰队仓 ⇒ 零输出（防噪音 AC3）
+fxe="$(t4_fixture)"; mkdir -p "$fxe/docs"; printf '# plain\n' > "$fxe/README.md"
+c65_check "$fxe"
+t4_assert_eq "0" "$(pi_warn_n)" "A10e/AC3 非舰队仓 ⇒ .pi warn 0 条（零输出）"
+t4_assert_not_contains "$(both)" "nao-fleet" "A10e 非舰队仓不得出现机制包字样"
+
 t4_exit
