@@ -66,3 +66,9 @@ description: 发版说明写作规范（面向用户、说人话；写 / 验收 
 - [ ] 盘上 release notes 与 Release 正文两处不一致？
 - [ ] Release 标题带了描述性文本 / 分隔副题（应为裸 `vX.Y.Z`）？
 - [ ] **发布说明状态行在 npm 核验前写「已核验」**（即视为违规；依据 v0.20.4 假陈述 · QA P1，口径见 §一.6）？
+
+## npm 发布成功判据（唯一判据 = 直连 registry 实测）
+
+`npm publish` 的 `PUT 202 + exit 0`（"being processed"）**不可作成功判据** —— 既可能是**假成功**（token 无 Publish 权限，registry 永无该版本），也可能**延迟落地**（实测约 2 分钟后才出现）。
+
+唯一判据：`npm view <pkg> dist-tags.latest` 已是该版本，且 `dist.integrity` 与本地 `npm pack` 产出的 tarball **逐字节一致**（字节数与 sha512 双对）。
