@@ -10,15 +10,15 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**v0.41.0 已发布并核验**（tag `v0.41.0` → `ae8c0bf`；`dist-tags.latest=0.41.0`；integrity 与本地 tarball 逐字节一致 328,573 B；GitHub Release 正文已回填「已核验」）。**T607（BR5 机械闸文档口径对齐）已合并 `6d286d5`**，docs-only 不发版，随下个 feat/fix 的 notes 提一句。
-- **下游仓**：5 仓全部 `0.41.0` 形态（`nao-todo` · `nao-guesthouse` · `nue-ui` · `nao-todo-server` · `nao-omarchy-plugins`），入口均为 `.pi/nao-fleet.sh` 软链。**迁移改动全部未提交**（用户 2026-12-02 明确「先不提交」）；`nue-ui` 另有其既有 `M AGENTS.md`、`nao-todo-server` 另有无关 `M docker-compose.yml`。
-- **当前 PRD**：无进行中；`docs/T612-auto-backend/prd.md` 归档。
-- **未决决策**：无（D1–D4 在 `arch-review.md` §九；R1–R4 在 T609 PRD 文末）。
-- **待用户回答**：① 五仓迁移改动何时提交（我可按仓给 commit message）② 是否开下一批：`status --json` 加 `backend_source`（动 `schema:1`，需另立）· T598 槽位扩容 2..99。
-- **下次唤醒条件**：用户回话（上述两项）、或新需求。
-- **会话体检（2026-12-02 收尾）**：`pm` 上下文约 34%（340k/1000k，低于 40% 重开阈值）· arch / rd-infra / qa 常驻 idle 复用。
-- **流程纪律补充（2026-12-02）**：RD 已确认「force 类动作（amend 后 `--force-with-lease`）先报备再执行」。PM 侧新增一条自我纪律：**判「缺实现」前必须验证 grep 的真实输出，不以自设 echo 标签当结论**（T607 误判根因）。
-- **迁移副作用备忘**：`nao-todo` 的 `npx nao-fleet@<ver>` 会被该仓 `package.json` 的 `devEngines`（要求 pnpm）挡住 —— 用物化包 CLI：`node .pi/npm/node_modules/nao-fleet/bin/nao-skill.js migrate`。
+- **当前阶段**：**v0.42.0 已发布并核验**（tag `v0.42.0` → `e9f4440`；`dist-tags.latest=0.42.0`；integrity 与本地 tarball 逐字节一致 333,424 B）。本版含三件：入口忽略文件接管（升级不产生提交）· herdr TUI 默认会话修复 · 工程默认口径 + PM 卡 v47。已归档 T613 / T615 / T616（`docs/tasks-archive.md`）。
+- **下游仓**：**五仓全部迁到 0.42.0 形态**（`nao-todo` · `nao-guesthouse` · `nue-ui` · `nao-todo-server` · `nao-omarchy-plugins`）：入口软链 + `.pi/.gitignore` + `git rm --cached .pi/settings.json` 已由 PM 执行；**改动一律未提交，由各仓自行提交**（用户 2026-12-02 明确）。
+- **当前 PRD**：无进行中。
+- **未决决策**：无。
+- **待用户回答**：五仓各自提交迁移改动时是否需要 commit message 建议；下一批是否开 **T598**（派生会话槽位 2..9 → 2..99，按需）。
+- **下次唤醒条件**：用户回话、或新需求。
+- **会话体检（2026-12-02 收尾）**：`pm` 约 45%（450k/1000k，**接近 40% 重开线，下次开工前建议 `ensure --force pm`**）· arch / rd-infra / qa 常驻 idle，可复用；qa 与 rd-infra 上下文均较满（>40%），下批开工前宜重开。
+- **流程纪律（本日新增）**：① 开任务分支前必须确认当前所在分支，PR 前核对「改动文件清单 vs 任务范围」；② 改到「被变异断言锚定的行」⇒ 相关用例必须自动纳入验收目标集（QA 2026-12-02 建议，采纳）；③ 分诊 ≠ 授权：仅报障不等于批准修（用户 2026-12-02 叫停过一次）。
+- **迁移副作用备忘**：`nao-todo` 的 `npx nao-fleet@<ver>` 被该仓 `devEngines`（要求 pnpm）挡住 ⇒ 用物化包 CLI：`node .pi/npm/node_modules/nao-fleet/bin/nao-skill.js <cmd>`；`nao-todo` 工作区曾被其自身提交覆盖，迁移需重跑（已处理）。
 
 ## 批次索引（已完成批次 → 归档锚点）
 
@@ -161,6 +161,12 @@
 
 
 
+
+## T617 · import-skills
+
+| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| T617 | 引入 7 个外部技能（6 新 + `frontend-design` 更新），含许可与来源登记 | `pm` → `rd-infra` → `qa` | 进行中 | — | `docs/T617-import-skills/kickoff.md` |
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
