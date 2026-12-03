@@ -188,9 +188,9 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T629 | 进行中 | rd-infra2 | 返工 D1+D2+D3+D4，再交 QA 重跑全量 | feat/354-ledger-redesign |
+| T629 | 待验收 | qa | 等 QA 在最终 HEAD 4415630 重跑全量 | feat/354-ledger-redesign |
 
-交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 已打回 `rd-infra2` 返工
+交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 打回 `rd-infra2` 返工 · 2026-12-03 返工已 push `4415630`（D1 函数登记 264→280 / golden files=100 / 块外 `env -u` 清零；D2 分隔符改 US `\x1f` + 补 remote-only / local-only / stale 三组断言；D3 文案；D4 表头字面量 4 条断言）· RD 自跑全量 rc=0（3561 PASS / 0 FAIL）⇒ 已派 `qa` 终验
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
