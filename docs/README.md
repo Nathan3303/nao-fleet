@@ -19,6 +19,7 @@
 | T613 | `docs/T613-pi-gitignore/` | 机制接管 `.pi/.gitignore`：pin 与入口不进项目历史（只追加，永不替换）+ check 探针 | [#321](https://github.com/Nathan3303/nao-fleet/issues/321) |
 | T616 | `docs/T616-engineering-defaults/` | 工程默认口径（性能先定预算 / 表优于分支）+ rd-infra 守卫两原则 + PM 卡 v47 两模式 | [#326](https://github.com/Nathan3303/nao-fleet/issues/326) |
 | T617 | `docs/T617-import-skills/` | 引入 7 个外部技能（grill-me / doc-coauthoring / architecture / brand-guidelines / frontend-design 更新 / api-designer / webapp-testing） | [#332](https://github.com/Nathan3303/nao-fleet/issues/332) |
+| T621 | `docs/T621-agents-slim/` | AGENTS.md 瘦身（机制条款移入 `.agents/`） | [#340](https://github.com/Nathan3303/nao-fleet/issues/340) |
 | T619 | `docs/T619-ref-audit/` | 引用结构优化：技能两形态说明 / 悬空引用注释 / PM 卡阶段导航 / 模板索引 | [#334](https://github.com/Nathan3303/nao-fleet/issues/334) |
 | T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
 | T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |

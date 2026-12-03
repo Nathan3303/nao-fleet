@@ -921,10 +921,10 @@ c6_check() { # <NAO_STASH_ROOT> [check 参数...] · 在真仓跑（**herdr 默�
       NAO_STASH_ROOT="$root" bash .agents/scripts/nao-fleet.sh check "$@" 2>&1 )
 }
 OUT_B1_BASE_CHECK="$(c6_check "$C6_STASH_NONE")"
-CHECK_GOLD_LINE='check: OK · roles=7 · files=100'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（.agents/templates/task-docs/，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；T605：+fleet/lib/help.sh（73 → 74，帮助分级七篇文案 + 命令清单单一事实）；T609：+extensions/nao-entry.mjs（74 → 75，入口铺设扩展）；T616：+common/engineering-defaults.md（75 → 76）；T617：+6 个外部技能目录（含 scripts/examples/references 与 LICENSE，76 → 99）；T619：+templates/README.md（99 → 100）；改机制文件数须同步本行
+CHECK_GOLD_LINE='check: OK · roles=7 · files=101'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（.agents/templates/task-docs/，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；T605：+fleet/lib/help.sh（73 → 74，帮助分级七篇文案 + 命令清单单一事实）；T609：+extensions/nao-entry.mjs（74 → 75，入口铺设扩展）；T616：+common/engineering-defaults.md（75 → 76）；T617：+6 个外部技能目录（含 scripts/examples/references 与 LICENSE，76 → 99）；T621：+`.agents/README.md`（100 → 101）；改机制文件数须同步本行
 # 判据形态（T595-F · PM 裁）：**含子串**而非整行等值 —— 整行等值会把发版门禁耦合到
 #   「desktop app 窗口是否在跑」（窗口没开时 `check` 尾部多 `· warn=1（-v 看详情）` ⇒ 静默假红）。
-#   `files=100` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。
+#   `files=101` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。
 t4_assert_contains "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | head -1)" "$CHECK_GOLD_LINE" \
   "P2④ herdr 摘要首行含 roles/files 计数（layout= 字段随 tmux 布局删除 —— D3；尾部环境后缀不锁）"
 t4_assert_eq "3" "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | grep -c . || true)" \
