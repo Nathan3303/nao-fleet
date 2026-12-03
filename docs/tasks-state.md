@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**v0.43.0 已发布并核验**（tag → `b2de32d`；`dist-tags.latest=0.43.0`；integrity 与本地 tarball 逐字节一致 379,978 B）。本版含 T617–T625 九单：7 个随包技能 · 声明缺失/未物化探针 · 模板重分类 · 引用结构优化 · 卡预算 300 · AGENTS.md 瘦身 · 文档同步闸门 · worker 三身份 · 去掉「短常驻」。
+- **当前阶段**：**v0.44.0 发布准备中** —— T629 已合并（`e7bceff` · PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355) · Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354)）；QA 终验放行（全量 3561 PASS / 0 FAIL）；待 ① 发布准备 PR 合并 ② 发布前置 `npm run test:t4:full` rc=0（SKIP/DEGRADE/非白名单 NOTE 均 0）③ 用户 `npm publish` ④ tag + Release。上一版 v0.43.0 已发布并核验。
 - **下游仓**：五仓仍是 0.42.0（本次未升级；升级 = 改 `.pi/settings.json` + `pi update --extensions`，**不产生提交**）。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -25,6 +25,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T629 | `docs/tasks-archive.md#T629` | 已合并 | 2026-12-03 |
 | T627 | `docs/tasks-archive.md#T627` | 已合并 | 2026-12-03 |
 | T626 | `docs/tasks-archive.md#T626` | 已关闭 | 2026-12-03 |
 | T623 | `docs/tasks-archive.md#T623` | 已发布 | 2026-12-03 |
@@ -183,14 +184,6 @@
 | T628 | 待开工 | pm | 等用户开工（worker 开单权冲突待裁） | — |
 
 交付记录：**用户 2026-12-03 明确「先不开工，暂定」**；恢复前须先裁 `pm-operations.md` §一「worker 发现者开单权」与本任务「仅 PM 提 + 须用户确认」的冲突（见挂起表）
-
-## T629 · ledger-redesign
-
-| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
-| :--- | :--- | :--- | :--- | :--- |
-| T629 | 待验收 | qa | 等 QA 在最终 HEAD 4415630 重跑全量 | feat/354-ledger-redesign |
-
-交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 打回 `rd-infra2` 返工 · 2026-12-03 返工已 push `4415630`（D1 函数登记 264→280 / golden files=100 / 块外 `env -u` 清零；D2 分隔符改 US `\x1f` + 补 remote-only / local-only / stale 三组断言；D3 文案；D4 表头字面量 4 条断言）· RD 自跑全量 rc=0（3561 PASS / 0 FAIL）⇒ 已派 `qa` 终验
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 

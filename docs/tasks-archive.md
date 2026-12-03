@@ -1753,3 +1753,13 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **四类候选否掉**：并行（~35% 上限、真 herdr/真 app core 串行、假红风险、3–5 天）· 慢例移出 full（减覆盖，禁止）· 夹具复用（`cases/27` 118s = 60 次真 server 起停，即被测语义）· 结构侧（初始化 <1s）。
 - **判定**：用户「不行就算了」口径下，维持现状是合格结论；报告 `docs/reports/350-test-duration.md`。
 
+<a id="T629"></a>
+## T629 · ledger-redesign（台账收窄为窄看板 + 只读 tasks 命令）
+
+- ✅ **已合并（2026-12-03 · Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355) squash `e7bceff`）**：
+- **起因（用户 2026-12-03 报）**：下游仓舰队开发中系统不可抗力关闭 ⇒ Herdr App 的 Pi 会话无法重启（worker session 不在 pi 中）⇒ 新开 PM 无法判断进度。查证后确认：记录层缺的不是「记录」，而是**进度没被读出来**（`wip()` 提交已在，但没人读）。
+- **方案（用户拍板 A′+A″，拒 A）**：台账单副本窄看板（不存 sha / ahead / 时间等可派生事实）+ 只读解析器 `tasks status | status <号> | stale`；证据层双向读 git（正向：ahead / 最后提交 / 工作区；反向：有 `feat/*` 分支但台账无行）。**拒 A（状态文件 + 渲染器）理由**：双副本在断电瞬间可能「数据写了、视图没渲染」⇒ 给出整齐但过期的视图，比单副本更危险。
+- **交付面**：`fleet/lib/tasks.sh`（16 函数）· `nao-fleet.sh` 挂载 + help 分级 · `check` 台账探针改 5 列（warn-only / rc 不变）· `cases/67`（AC1–AC9 + 五态 wired + 变异）· `cases/54`/`62` 随动 · `deliverable-docs.md` §十一 · 模板 · `pm-operations.md` §一 push 半句 + §三 战况重建五步。
+- **QA 两轮**：首轮**不放行** —— D1 门禁红 P0（`cases/06` 函数登记 264→280 · golden `files=99→100` · 块外 `env -u`）· **D2 P1 证据层空字段左移**（`IFS=$'\t'` 中 tab 属空白 ⇒ `unpushed` 为空时整行左移；**remote-only 拓扑正是断电目标场景但输出错乱且丢「最后：」**，`cases/67` 原只在「本地远端同名都在」断言 ⇒ 判据漏该拓扑）· D3 文案 P3 · D4 AC10 判据缺口 P2。终验：D2 分隔符改 US `\x1f` + 补 remote-only / local-only / stale 三组断言；四条全闭合；全量 **3561 PASS / 0 FAIL**。
+- **PM 裁决**：观察表 14 行不迁新列名（机械改名会把「来源」误标为「判定命令」并断取证链）⇒ 回退 §十一 观察表规格 + PRD §三 范围收窄；AC10 由「仓内仅 1 处正文」收紧为「唯一正文 + 复述须逐字一致且由用例断言」。
+- **观察项**：`M20261203-ledger-live-count`（`check` 摘要「活批次 N」实为开工卡目录数，标签旧误）。
