@@ -1024,9 +1024,10 @@ check_pi_gitignore() {
   #   三者皆无（机制仓自身的编辑器 settings / 普通仓）⇒ 零输出（防噪音，用例咬住）。
   if [[ -f "$settings" ]] && grep -q 'npm:nao-fleet' "$settings" 2>/dev/null; then declared=1; has_pin=1; fi
   if [[ -e "$root/.pi/nao-fleet.sh" ]]; then declared=1; has_art=1; fi
-  if [[ -e "$root/$gi" ]]; then
-    declared=1
-    grep -q '# >>> nao-fleet' "$root/$gi" 2>/dev/null && has_art=1
+  # 注意：`.pi/.gitignore` **存在本身不算舰队证据**（编辑器/工具生成的 `*.log` 很常见）；
+  #   只有机制标记块才算（QA S6 实测：仅编辑器 gitignore 曾被误报 2 条）。
+  if [[ -e "$root/$gi" ]] && grep -q '# >>> nao-fleet' "$root/$gi" 2>/dev/null; then
+    declared=1; has_art=1
   fi
   if [[ -d "$pkgdir" ]]; then declared=1; has_art=1; fi
   (( declared )) || return 0

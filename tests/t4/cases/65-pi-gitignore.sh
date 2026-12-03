@@ -183,6 +183,12 @@ t4_assert_eq "0" "$(pin_missing)" "A10d/AC3 正常态 ⇒ 声明缺失 0"
 t4_assert_eq "0" "$(pin_unmat)" "A10d/AC3 正常态 ⇒ 未物化 0"
 t4_assert_eq "0" "$(pi_warn_n)" "A10d/AC3 正常态 ⇒ .pi warn 恰 0 条"
 
+# A10f 编辑器 `.pi/.gitignore`（*.log）但无任何 nao 痕迹 ⇒ 不得当舰队仓（QA S6 缺陷）
+fxf="$(t4_fixture)"; mkdir -p "$fxf/.pi"; printf '*.log\n' > "$fxf/.pi/.gitignore"
+c65_check "$fxf"
+t4_assert_eq "0" "$(pi_warn_n)" "A10f/AC3 仅编辑器 .pi/.gitignore ⇒ .pi warn 0 条"
+t4_assert_eq "0" "$(printf '%s\n' "$(both)" | grep -c 'nao-fleet' || true)" "A10f 全文不得出现 nao-fleet"
+
 # A10e 非舰队仓 ⇒ 零输出（防噪音 AC3）
 fxe="$(t4_fixture)"; mkdir -p "$fxe/docs"; printf '# plain\n' > "$fxe/README.md"
 c65_check "$fxe"
