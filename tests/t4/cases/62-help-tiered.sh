@@ -7,9 +7,9 @@
 #   措辞一致由「顶层表与子篇首行同源渲染」结构性保证，见 AC6 与变异②）。
 #
 # 断言分组（作用域写在标签里）：
-#   AC1（顶层）：rc=0 · **渲染行数 ≤25** · 命令表恰 N 行（N = FLEET_COMMANDS 长度，7）·
+#   AC1（顶层）：rc=0 · **渲染行数 ≤25** · 命令表恰 N 行（N = FLEET_COMMANDS 长度，8）·
 #               每行「命令 + 非空描述」· 描述 ≤80 字符 · 用法 1 行 · 示例 3 行 · 退出码段 0/1/2/3 四码齐 · 前提指针
-#   AC2（子篇）：7/7 各 rc=0 · 行数 ≤20 · 首行 = `nao-fleet.sh <命令> — <顶层句>` · 有用法行 · 示例 ≥2 ·
+#   AC2（子篇）：8/8 各 rc=0 · 行数 ≤20 · 首行 = `nao-fleet.sh <命令> — <顶层句>` · 有用法行 · 示例 ≥2 ·
 #               不含**其它命令的用法行特征串**（不判「不含别的命令名」：描述天然互提）· 不含顶层独有的
 #               「退出码」表头 / 「详细前提…」指针行
 #   AC3（异常）：清空 HERDR_ENV + 值非法（NAO_TERMINAL=tmux）时 `-h` 仍 rc=0（帮助不得降到端闸门之后）·
@@ -81,7 +81,7 @@ for c in "${CMDS[@]}"; do
 done
 
 C62_CMD_N="${#CMDS[@]}"
-t4_assert_eq "7" "$C62_CMD_N" "AC6 一级命令数 = 7（PRD §一：check/status/ensure/close/logs/cleanup/session-start）"
+t4_assert_eq "8" "$C62_CMD_N" "AC6 一级命令数 = 8（check/status/tasks/ensure/close/logs/cleanup/session-start；T629 增 tasks）"
 
 # 各命令「用法行特征串」= 其自篇「用法」段首行的前三个 token（如 `nao-fleet.sh logs <角色>`）。
 #   AC2 的「不含其它命令正文」判**特征串**而非命令名（描述天然互提，判名字必然误红）。
@@ -154,7 +154,7 @@ c62_run "$FLEET" logs -h
 t4_assert_contains "$T6_OUT" "--purge" "AC5 改判：logs -h 含 --purge"
 t4_assert_contains "$T6_OUT" "--raw" "AC5 改判：logs -h 含 --raw"
 
-# ============================================================ AC2 子篇（7/7）
+# ============================================================ AC2 子篇（8/8）
 for c in "${CMDS[@]}"; do
   c62_run "$FLEET" "$c" -h
   OUT="$T6_OUT"
@@ -236,7 +236,7 @@ t4_assert_eq "$SNAP62_BEFORE" "$(find "$C62_HOME" | sort)" \
   "AC3 打印帮助不写盘（HOME + NAO_FLEET_META_DIR 均指夹具，前后逐条一致）"
 for c in "${CMDS[@]}"; do c62_run_isolated "$c" -h >/dev/null 2>&1; done
 t4_assert_eq "$SNAP62_BEFORE" "$(find "$C62_HOME" | sort)" \
-  "AC3 打印 7 篇子命令帮助同样不写盘（含 ensure/close 等有状态面的命令）"
+  "AC3 打印 8 篇子命令帮助同样不写盘（含 ensure/close 等有状态面的命令）"
 
 # ============================================================ AC4 退出码语义不变 + 指路
 c62_run "$FLEET" bogus-command
