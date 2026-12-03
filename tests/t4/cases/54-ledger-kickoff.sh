@@ -6,7 +6,7 @@
 #   ① 主路径：台账结构齐 + 卡 10 字段齐 ⇒ 零输出、rc=0（`-v` 回显活批次/锚点计数）
 #   ② AC2 状态值域外（`搞定了` / `done`）⇒ 点名并给合法值清单
 #   ③ AC3 卡缺字段 ⇒ 点名缺失字段名；补回后归零（先红后绿）
-#   ④ AC5 完成项残留 ⇒ 点名「已完成批次 … 仍占卡摘要」
+#   ④ AC5 完成项残留 ⇒ 点名「已完成批次 … 仍占看板」
 #   ⑤ AC6 有卡无台账行 ⇒ 点名
 #   ⑥ 主台账 >300 行 ⇒ 点名
 #   ⑦ 卡表头非逐字 ⇒ 点名
@@ -66,9 +66,9 @@ EOF
 
 ## T999 · fixture
 
-| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — | `docs/T999-x/kickoff.md` |
+| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
+| :--- | :--- | :--- | :--- | :--- |
+| T999 | 进行中 | pm | 等 QA | — |
 EOF
   cat > "$d/docs/T999-x/kickoff.md" <<'EOF'
 # 开工确认卡 · T999
@@ -97,11 +97,11 @@ OUT1V="$(c54_out "$LAB" -v)"
 t4_assert_contains "$OUT1V" "✓ 台账：活批次 1 个 · 归档锚点 1 个" "① -v 回显活批次与归档锚点计数（AC1）"
 
 # ---------------------------------------------------------------- ② AC2 状态值域外
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/| T999 | 夹具目标 | `pm` → `qa` | 搞定了 | — |/' "$LAB/docs/tasks-state.md"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | 搞定了 | pm | 等 QA | — |/' "$LAB/docs/tasks-state.md"
 OUT2="$(c54_out "$LAB" -v)"
 t4_assert_contains "$OUT2" "状态值域外：搞定了" "② 非法状态：点名原文（AC2）"
 t4_assert_contains "$OUT2" "待开工 / 进行中 / 待验收 / 已合并 / 已发布 / 已关闭" "② 非法状态：给出 6 值清单"
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 搞定了 | — |/| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/' "$LAB/docs/tasks-state.md"
+sed -i 's/^| T999 | 搞定了 | pm | 等 QA | — |$/| T999 | 进行中 | pm | 等 QA | — |/' "$LAB/docs/tasks-state.md"
 t4_assert_eq "0" "$(c54_agg "$(c54_out "$LAB")")" "② 改回合法值 ⇒ 归零（先红后绿）"
 
 # ---------------------------------------------------------------- ③ AC3 卡缺字段
@@ -114,10 +114,10 @@ printf '| 发布节奏 | PATCH（夹具） |\n' >> "$LAB/docs/T999-x/kickoff.md"
 t4_assert_eq "0" "$(c54_det "$(c54_out "$LAB" -v)")" "③ 补回字段 ⇒ 明细归零（先红后绿）"
 
 # ---------------------------------------------------------------- ④ AC5 完成项残留
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/| T999 | 夹具目标 | `pm` → `qa` | 已发布 | 2026-11-27 |/' "$LAB/docs/tasks-state.md"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | 已发布 | pm | — | — |/' "$LAB/docs/tasks-state.md"
 OUT4="$(c54_out "$LAB" -v)"
-t4_assert_contains "$OUT4" "仍占卡摘要" "④ 完成项残留：点名「已完成批次 … 仍占卡摘要」（AC5）"
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 已发布 | 2026-11-27 |/| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/' "$LAB/docs/tasks-state.md"
+t4_assert_contains "$OUT4" "仍占看板" "④ 完成项残留：点名「已完成批次 … 仍占看板」（AC5）"
+sed -i 's/^| T999 | 已发布 | pm | — | — |$/| T999 | 进行中 | pm | 等 QA | — |/' "$LAB/docs/tasks-state.md"
 
 # ---------------------------------------------------------------- ⑤ AC6 有卡无台账行
 mkdir -p "$LAB/docs/T998-y" && cp "$LAB/docs/T999-x/kickoff.md" "$LAB/docs/T998-y/kickoff.md" \
@@ -137,6 +137,18 @@ c54_mkfixture "$LAB"   # 还原台账与卡
 sed -i 's/^| 字段 | 内容 |$/| 项 | 值 |/' "$LAB/docs/T999-x/kickoff.md"
 OUT7="$(c54_out "$LAB" -v)"
 t4_assert_contains "$OUT7" "表头非逐字（应为 \`| 字段 | 内容 |\`）" "⑦ 卡表头被改 ⇒ 点名（结构非法，不放行）"
+c54_mkfixture "$LAB"
+
+# ---------------------------------------------------------------- ⑦b 看板 ③④：旧表头 / 缺持有者 / 缺卡点
+sed -i 's/^| 任务号 | 状态 | 持有者 | 卡点 | 分支 |$/| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |/' "$LAB/docs/tasks-state.md"
+OUT7B="$(c54_out "$LAB" -v)"
+t4_assert_contains "$OUT7B" "旧 6 列卡摘要表头：需按 5 列看板迁移" "⑦b 旧 6 列表头 ⇒ 点名迁移指路（不静默当空）"
+c54_mkfixture "$LAB"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | 进行中 | — | 等 QA | — |/' "$LAB/docs/tasks-state.md"
+t4_assert_contains "$(c54_out "$LAB" -v)" "缺持有者" "⑦b 看板行持有者为 — ⇒ 点名（列 3）"
+c54_mkfixture "$LAB"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | 进行中 | pm |  | — |/' "$LAB/docs/tasks-state.md"
+t4_assert_contains "$(c54_out "$LAB" -v)" "缺卡点" "⑦b 看板行卡点为空 ⇒ 点名（列 4）"
 c54_mkfixture "$LAB"
 
 # ---------------------------------------------------------------- ⑧ AC7 表格边界两向
@@ -212,10 +224,10 @@ t4_assert_eq "$(printf '%s\n' "$OUT_OFF" | md5sum | awk '{print $1}')" \
   "⑨ 本仓：check 输出与「探针关闭」逐字一致（md5 相等）"
 
 # ---------------------------------------------------------------- N1 删调用 ⇒ ② 必红消失
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/| T999 | 夹具目标 | `pm` → `qa` | 搞定了 | — |/' "$LAB/docs/tasks-state.md"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | 搞定了 | pm | 等 QA | — |/' "$LAB/docs/tasks-state.md"
 t4_assert_eq "0" "$( cd "$LAB" && env -u NAO_STASH_ROOT bash "$REF/.agents/scripts/nao-fleet.sh" check -v 2>&1 | grep -cE '^  ! 台账' || true )" \
   "N1 删掉探针调用 ⇒ 同一夹具 0 条提示（② 的判据非空转；还原即复绿）"
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 搞定了 | — |/| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/' "$LAB/docs/tasks-state.md"
+sed -i 's/^| T999 | 搞定了 | pm | 等 QA | — |$/| T999 | 进行中 | pm | 等 QA | — |/' "$LAB/docs/tasks-state.md"
 
 # ---------------------------------------------------------------- N2 去排除名单 ⇒ warn= 必现
 N2="$T4_CACHE_DIR/lab54-n2-$$"
@@ -224,7 +236,7 @@ t4_assert_eq "1" "$(grep -c "e '\^  ! 台账'" "$N2/.agents/scripts/nao-fleet.sh
   "N2 负控锚点：原脚本排除名单含台账提示前缀"
 sed -i "s/ -e '\^  ! 台账'//" "$N2/.agents/scripts/nao-fleet.sh"
 mkdir -p "$N2/docs" && cp -r "$LAB/docs/T999-x" "$N2/docs/T999-x" && cp "$LAB/docs/tasks-archive.md" "$N2/docs/tasks-archive.md" && cp "$LAB/docs/tasks-state.md" "$N2/docs/tasks-state.md"
-sed -i 's/^| T999 | 夹具目标 | `pm` → `qa` | 进行中 | — |/| T999 | 夹具目标 | `pm` → `qa` | done | — |/' "$N2/docs/tasks-state.md"
+sed -i 's/^| T999 | 进行中 | pm | 等 QA | — |$/| T999 | done | pm | 等 QA | — |/' "$N2/docs/tasks-state.md"
 OUT_N2="$( cd "$N2" && env -u NAO_STASH_ROOT bash .agents/scripts/nao-fleet.sh check 2>&1 )"
 t4_assert_contains "$OUT_N2" "warn=" "N2 去掉排除名单 ⇒ 摘要出现 warn=（⑨ 必红 ⇒ 排除名单是承重的）"
 
@@ -233,7 +245,7 @@ N3="$T4_CACHE_DIR/lab54-n3-$$"
 mkdir -p "$N3" && cp -r "$T4_ROOT/.agents" "$N3/.agents" || t4_bad "N3 夹具：复制 .agents 失败"
 N3_CHECK="$(t4_fleet_file_for "$N3/.agents/scripts" check_ledger_structure)"
 t4_assert_ne "" "${N3_CHECK:-}" "N3 夹具：定位到台账探针所在模块"
-t4_assert_eq "1" "$(grep -c 'C\[4\] !~ /^(待开工|进行中|待验收|已合并|已发布|已关闭)\$/' "$N3_CHECK" || true)" \
+t4_assert_eq "1" "$(grep -c 'C\[2\] !~ /^(待开工|进行中|待验收|已合并|已发布|已关闭)\$/' "$N3_CHECK" || true)" \
   "N3 负控锚点：原脚本含状态值域判据"
 sed -i 's/(待开工|进行中|待验收|已合并|已发布|已关闭)/(待开工)/' "$N3_CHECK"
 mkdir -p "$N3/docs" && cp -r "$LAB/docs/T999-x" "$N3/docs/T999-x" && cp "$LAB/docs/tasks-archive.md" "$N3/docs/tasks-archive.md" && cp "$LAB/docs/tasks-state.md" "$N3/docs/tasks-state.md"
