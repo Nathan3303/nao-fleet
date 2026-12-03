@@ -133,3 +133,4 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 常驻会话**不回收**（保留复用）；上下文变长时 `ensure --force` 重开
 - [ ] 手工关窗（`nao-fleet.sh close <名>` 或 herdr `pane close`）前：该会话已回**终态回执**（**未回执不得关**）+ 末屏无 `Working`/spinner（`herdr --session <s> agent read --source visible <pane>`）+ 产物已落盘（`git log` 有提交且**落在需求分支**、工作区干净、无 WIP 提交泄漏到 main、dev server/探针已停）
 - [ ] 残留已核对：`nao-fleet.sh status` **本仓**无 `! 残留` 提示（有则 `close --task` 或补登 tasks-state）；`~`（他仓）/ `?`（归属不可判定）行按上一条指针处置，**不得**在本仓 `close`
+- [ ] 发布前置已核：README/站点与本版行为一致（**无站点 ⇒ 发布准备 PR 写明「无站点，跳过 + 理由」**）；发布准备 PR 含「文档同步」一节

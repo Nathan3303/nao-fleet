@@ -190,6 +190,11 @@
 | 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | T622 | 模板去重（删旧根 prd/release-notes）+ 目录三分类（project/task/ui） | `pm` → `rd-infra` → `qa` | 进行中 | — | Issue [#342](https://github.com/Nathan3303/nao-fleet/issues/342) |
+## T623 · doc-sync-gate
+
+| 任务号 | 目标 | 角色链 | 状态 | 完成日期 | 卡指针 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| T623 | 收尾补「文档同步」闸门（无站点则跳过并写明） | `pm` → `qa` | 进行中 | — | Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) |
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
@@ -217,6 +222,7 @@
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
 | **T622** | `rd-infra` | **模板去重与重分类**（Issue [#342](https://github.com/Nathan3303/nao-fleet/issues/342)）：删旧根 `prd`/`release-notes` 模板（`docs/prds` 已停产）+ `templates/` 重组为 `project/ task/ ui/` 三类；更新 13 文档 + 代码/用例路径 | 用户 2026-12-03（模板散乱） |
+| **T623** | `pm` | **收尾补「文档同步」**（Issue [#344](https://github.com/Nathan3303/nao-fleet/issues/344) · docs-only）：发布前置闸门（README/站点与本版一致；**无站点则跳过并写明**）+ 发布准备 PR 必含「文档同步」一节 + PM 清单一项 | 用户 2026-12-03（文档滞后无时点） |
 | **T621** | `rd-infra` | **AGENTS.md 瘦身**（Issue [#340](https://github.com/Nathan3303/nao-fleet/issues/340)）：43→30 行 / 8.6→3.7 KB，机制条款移入新建 `.agents/README.md`；npm 判据→`common/release-notes.md`；全量时机→`common/output-format.md` | 用户 2026-12-03（源仓条款不写 AGENTS.md） |
 | **T617** | `rd-infra` | **引入 7 个外部技能**（Issue [#332](https://github.com/Nathan3303/nao-fleet/issues/332)）：`grill-me`(MIT) · `doc-coauthoring`/`brand-guidelines`/`webapp-testing`/`architecture`(Apache-2.0) · `api-designer`(MIT) · `frontend-design` 更新；正文逐字保留 + frontmatter 三字段与 `modified` 声明 + `LICENSE.txt` + `pi.skills` 登记 | 用户 2026-12-02 指定 |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
