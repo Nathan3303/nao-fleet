@@ -861,7 +861,7 @@ app_reset
 _n18_before="$(app_log | grep -c '^run ' || true)"
 # 外层 env = app 终端仿真：HC_* 在场、**NAO_TERMINAL 未设**（真机形态，PRD 证据 B）、PATH 前置 hc 替身
 # >>> default-value-probe BEGIN（本块验「app 终端内未设 NAO_TERMINAL」这条真实形态 ⇒ 44 已在 cases/06 白名单内）
-t4_run_in_dir "$LAB" env -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+t4_run_in_dir "$LAB" env "${T4_HERDR_UNSET_ARGS[@]}" -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
   "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
   "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
   timeout 120 bash -lc "$nested_prefix export PATH=$(printf '%q' "$FIXT:$PATH") && $NEST_CMD18"
@@ -877,7 +877,7 @@ t4_assert_eq "$((_n18_before + 1))" "$(app_log | grep -c '^run ' || true)" \
 app_reset
 _n18_before2="$(app_log | grep -c '^run ' || true)"
 # >>> default-value-probe BEGIN（同上：未设 NAO_TERMINAL 的真实形态；本负控需两族全清）
-t4_run_in_dir "$LAB" env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
+t4_run_in_dir "$LAB" env "${T4_HERDR_UNSET_ARGS[@]}" -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
   "XDG_RUNTIME_DIR=$BE_APP_RT" "HC_DOUBLE_STATE=$BE_APP_STATE" \
   "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home" "PI_CODING_AGENT_DIR=$LAB/.t4-home/.pi/agent" \
   timeout 120 bash -lc "export PATH=$(printf '%q' "$FIXT:$PATH") && $NEST_CMD18"
