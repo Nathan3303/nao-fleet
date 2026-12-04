@@ -11,10 +11,11 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**v0.43.0 已发布并核验**（tag → `b2de32d`；`dist-tags.latest=0.43.0`；integrity 与本地 tarball 逐字节一致 379,978 B）。本版含 T617–T625 九单：7 个随包技能 · 声明缺失/未物化探针 · 模板重分类 · 引用结构优化 · 卡预算 300 · AGENTS.md 瘦身 · 文档同步闸门 · worker 三身份 · 去掉「短常驻」。
+- **当前阶段**：**v0.44.0 发布准备中** —— T629 已合并（`e7bceff` · PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355) · Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354)）；QA 终验放行（全量 3561 PASS / 0 FAIL）；待 ① 发布准备 PR 合并 ② 发布前置 `npm run test:t4:full` rc=0（SKIP/DEGRADE/非白名单 NOTE 均 0）③ 用户 `npm publish` ④ tag + Release。上一版 v0.43.0 已发布并核验。
 - **下游仓**：五仓仍是 0.42.0（本次未升级；升级 = 改 `.pi/settings.json` + `pi update --extensions`，**不产生提交**）。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
+- **待办（发版前）**：① 用户在 **herdr TUI 宿主**跑 `npm run test:t4:full` 取 SKIP=0（app 形态按设计恒 SKIP=1，闸门与用例不改动）② 闸门绿 ⇒ 授权 RD squash 合并 PR [#356](https://github.com/Nathan3303/nao-fleet/pull/356) ③ 用户 `npm publish` ④ PM 打 tag `v0.44.0` + GitHub Release ⑤ 回填 release notes 状态行（latest + integrity + 字节数）⑥ 收尾 PR（台账 → 已发布 + 观察项归口 + harness 任务登记）
 - **待办（发版后）**：① **Issue #350** 测试时长优化评估（用户：先评估，不行就算了；已说「发版后派」）② 五个下游仓升级到 0.43.0（含用上新技能的会话重开）③ 累积待归口的观察项（`M20261203-worker-hats` 到期 2026-12-17 · 其余见观察段）。
 - **下次唤醒条件**：用户回话、或派 #350。
 - **会话体检（2026-12-03 收尾）**：`pm` 上下文约 **60%**（600k/1000k，**已超 40% 重开线**，下次开工前建议 `ensure --force pm`）；`rd-infra` ≈ 44%、`qa` ≈ 24% 常驻可复用。
@@ -25,6 +26,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T629 | `docs/tasks-archive.md#T629` | 已合并 | 2026-12-03 |
 | T627 | `docs/tasks-archive.md#T627` | 已合并 | 2026-12-03 |
 | T626 | `docs/tasks-archive.md#T626` | 已关闭 | 2026-12-03 |
 | T623 | `docs/tasks-archive.md#T623` | 已发布 | 2026-12-03 |
@@ -184,14 +186,6 @@
 
 交付记录：**用户 2026-12-03 明确「先不开工，暂定」**；恢复前须先裁 `pm-operations.md` §一「worker 发现者开单权」与本任务「仅 PM 提 + 须用户确认」的冲突（见挂起表）
 
-## T629 · ledger-redesign
-
-| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
-| :--- | :--- | :--- | :--- | :--- |
-| T629 | 待验收 | qa | 等 QA 在最终 HEAD 4415630 重跑全量 | feat/354-ledger-redesign |
-
-交付记录：2026-12-03 用户拍「开工」⇒ Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · `rd-infra2` 交付 done(lite)（5 个 wip 提交 · Draft PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355)）· PM 裁决范围外 #1（观察表 14 行不迁 · 判 B）并回退 §十一 与 PRD §三 ⇒ `qa` 判**不放行**（D1 门禁红 P0 · D2 证据层空字段左移 P1 · D3 文案 P3 · D4 AC10 判据缺口 P2，报告 `docs/T629-ledger-redesign/qa-report.md`）⇒ 打回 `rd-infra2` 返工 · 2026-12-03 返工已 push `4415630`（D1 函数登记 264→280 / golden files=100 / 块外 `env -u` 清零；D2 分隔符改 US `\x1f` + 补 remote-only / local-only / stale 三组断言；D3 文案；D4 表头字面量 4 条断言）· RD 自跑全量 rc=0（3561 PASS / 0 FAIL）⇒ 已派 `qa` 终验
-
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
 - 待用户裁量的后续项（均不阻塞、**未开单**）：① **O1** nao-todo `AGENTS.md:131` 仍把 `.nao-migrated` 列为「0.12.0 起入库面」→ 收敛 ② ✅ **B8 接受（2026-11-25 · 不改）** —— `close` 同名跨仓不可定向：现状已是 fail-closed + 指路，T551/T552 已明确裁定「同名多仓不猜」是**设计**；加定向会推翻既定决策，收益仅「少复制一条命令」⇒ 维持现状，靠使用纪律（仓级唯一任务号）覆盖③ **D6** `failWarn` 文案措辞（PRD §8.1）④ ✅ **B1 已做（2026-11-25）** —— 迁移/初始化新增 `--dry-run` 预演（清单逐条 + 盘面零写入 + 与 `--force` 互斥 + 清单==真跑动作）；仍按目录名判定，`docs/INSTALL.md` 已写已知边界⑤ 三仓 `.agents/.nao-version` 仍 `0.12.0`（0.13.0 无读取方，版本权威 = pin）⑥ ✅ **已收口（T525 / v0.18.3）** —— `subagent-*` 已显式排除：`status` 只汇总计数（不列名）· `close subagent-*` 显式拒绝且不触 pane（父 pane 存活）· E2 孤儿 pane 告警回归 · `check` 保留前缀校验 · 新增用例 15（T1–T10）。⑦ ✅ **已收口（T526 / v0.18.4）** —— nao 版桥指令模板 + 协议「会话内子代理（授权与回执归属）」小节 + 只读探针 `cases/16`。**关键更正**：T512「自动桥整条死」的前提**在 pi-subagents 0.78.0 已过期**（零配置下 `bridge: active` · `mode: always` · target = 父会话名；`subagent_supervisor`/`contact_supervisor` 均不依赖 pi-intercom）⇒ 本批实际补的是 **G1 回执归属 / G2 身份禁令 / G3 证据契约** 三个语义差距。⑧ ✅ **T512-③ 已收口（0.18.5）** —— `.agents/extensions/nao-role-agents.mjs` 在 `session_start` 注册 6 张角色卡为 `nao-<role-id>` agent（nao-todo AGENTS.md 同记）⑨ **T512 附录** pi-subagents 引入目标流程 A/B —— **无动作**（报告附录已标「候选 · 未立项 · 未落地」）⑩ **宿主检测 ⇒ 已交付（T513 / 0.14.0，见上）**；原问题：`detect_host` 不识别 foot / Hyprland；用户 2026-10-12 拍 **D1–D5**（D1 默认开可见窗口 · D2 非 tmux 宿主 close 支持 / status turn 判定明确降级 · D3 tmux 内仍优先 · D4 无图形会话必须显式 `--background` 否则 exit 2 · **D5 tmux 可用但当前不在 tmux 时可用 tmux，但必须前台可见、禁静默后台会话**）。**D5 使阶梯③保留完整 tmux 句柄 ⇒ 回归面大幅缩小**。P3/P4 已实测（127 裸中断 / rc0 假成功）。PRD：`docs/prds/2026-10-12-non-tmux-host-spawn.md`。⑪ ✅ **npm 发布已执行（2026-10-13）**：只发 `0.16.0`（`latest → 0.16.0`，不补发 0.12.1–0.15.0）· 用户执行 · 已验 tarball sha512 与 dist.integrity 一致。 ⑫ **`nao-fleet.sh` 体量与职责混装**（**`4326` 行 / `136` 函数 / `cmd_check` 281 行**（as-of 2026-11-15 · 本批 HEAD 实测；⚠️ **数字必漂 ⇒ 一律以命令为准**：`wc -l < .agents/scripts/nao-fleet.sh` · `grep -cE '^[a-zA-Z_][A-Za-z0-9_]*\(\) *\{' .agents/scripts/nao-fleet.sh` · `awk '/^cmd_check\(\)/{s=NR} s&&/^}$/{print NR-s+1; exit}' .agents/scripts/nao-fleet.sh`（现 281）；历史：1874/72/228（2026-10）· 4298/135/277（`705fd69`），均过期） · 占机制文本 58.6%）—— **「`tests/t4` 未接入 `npm test`」半条已收口（T522 / v0.18.0）**：t4 已串入 `npm test` + 默认严格 + `test:t4:full` 发布前置（见 `docs/releases/v0.18.0.md`）；**脚本拆分/减重半条保留**（仍未立项，待 arch 评审后再议）。**新增待裁量项**：⑭ ✅ **已收口（T523 / v0.18.1）** —— `close` 末段「无法确认在线状态」静默语义已有回归护栏（新增用例 13 · 6 组 15 条双侧断言 · 三变异均被拦）；⑮ ✅ **已收口（T524 / v0.18.2）** —— `/tmp/nao-t4.*` 存量 129 → **0**，且新增自洽生命周期（成功即清 / 失败保留 / 用户目录永不删 / 只读命令不建目录 / `mktemp` 失败非 0）。· ⑯ ✅ **已收口（T524 / v0.18.2）** —— `nao-fleet.sh:1676` 已删净「或用 `--force` 跳过闸门」（用例 13 双向断言钉住）。· ⑰ ✅ **npm 0.18.2 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.18.2` + `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**（`sha512-pXgAgzq…` · 129,985 B）—— 发布→元数据可见约 2 分钟延迟、tarball 再延约 2–3 分钟（本次实测），**早于此刻的 404 属预期**。⑲ ✅ **npm 0.18.3 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.3` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-UjGFdSG…` · 131,465 B）—— 节奏同前（元数据约 2 分钟、tarball 随后）。⑳ ✅ **npm 0.18.4 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.4` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-rzP9tuEu…` · 134,484 B）—— 本次实测**落地很快**（元数据与 tarball 首次查询即得，无延迟）。**观察项 O-1（非缺陷）**：连续跑批可能出现**负载性 SKIP**（用例 02 真 `pi` 启动 rc=124 超时 · 用例 07 registry 不可达；该次 rc=0 · 用例 13 仍 PASS，空载单独复跑均 PASS）⇒ **发布判据须空载跑 `npm run test:t4:full``。**观察项 O-2（T526 发布期实测 · 非缺陷）**：v0.18.4 发布前置闸门首跑出现 **case 11（T513 冻结实体）AC12 F1- 两条断言 FAIL**（`rc=1（期望 0；正常路径被 F1 闸门误伤）` + `未命中 %42`），**同环境立即单跑 `--case 11` rc=0**、**空载重跑全量 rc=0**（1m34s）⇒ 属**负载/时序偶发**（夹具会话/ pane 定位竞态），非回归；失败证据保留于 `/tmp/nao-t4.KFffxp`（已引用入台账，可清理）。**口径**：发布前置闸门遇 FAIL 必须**先复现单例再重跑全量**，不得直接放行。 ⑬ ✅ **npm 0.17.3 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.17.3` + `dist.integrity` 与本地 `npm pack` tarball 逐字节一致（`sha512-xKitNAZbPhphS+…`）。
@@ -217,6 +211,8 @@
 
 | 任务编号 | 目标会话 | 概要 | 排队原因 |
 | :--- | :--- | :--- | :--- |
+| **M20261204-t4-cache-wipe** | rd-infra | 查明 `test:t4` 长跑中途 `$T4_CACHE_DIR` 被清空重建的成因（`case-*.log` 全丢、夹具消失 ⇒ 那一次全量的 SKIP/NOTE/FAIL 全是假读数）；顺带加固「日志逐例不全 ⇒ 读数不可信」判据 | 2026-12-04 T629 发布前置闸门实测撞见（出生 07:34:44 vs 开跑 07:09:44；第 2 次未复现）⇒ 用户拍「现在立任务查」 |
+| **待立项-A** | rd-infra | `ensure <角色> --resume <session-id\|latest>`：从某条 Pi 会话记录拉起 worker。**建议内核 = `--fork`**（原记录一字不动 + sidecar 记 `forked_from`；不用 `--session` 真追加，避免双写坏档）。四个前置判据：① 目标会话是否被活会话占用（查 herdr sidecar + intercom 名册，占用即 fail loud）② cwd 一致性（`--session` 语义是「在它的工作目录恢复」，不一致会静默转 fork）③ 角色卡版本漂移（旧上下文含旧卡条款 ⇒ 投递作废声明或直接拒）④ 上下文体积（实测一份 1068K ⇒ 恢复即触发有损压缩）。**实现面很小**：`ensure.sh:90` argv 已有 `--session-dir` 指向舰队目录，同族开关直接拼 | 用户 2026-12-04「先记着，到时候再决定要不要立项」；未决：默认 fork vs 默认追加 |
 | **T598** | 待立项 | 槽位扩容 2..99：属命名契约变更（`fleet_core_build`/`parse` + 名长预算 + `cases/28` + 文档） | 按需（当前 2..9 够用） |
 
 > **T556 候选已划销（2026-11-24 · PM）**：目标「舰队机制配合 herdr desktop app」已被 T562（app 第二后端 · 合并 `bc6c0c3` · v0.30.0）与 T565（app 后端放置验证修复 · v0.31.1）交付覆盖 ⇒ 不再单独立项。

@@ -29,7 +29,7 @@
 | T627 | `docs/T627-case06-hermetic/` | `cases/06` 去宿主 stash 依赖（hermetic 副本） | [#351](https://github.com/Nathan3303/nao-fleet/issues/351) |
 | T626 | `docs/T626-test-duration/` | 测试时长评估（结论：维持现状，不改测试结构） | [#350](https://github.com/Nathan3303/nao-fleet/issues/350) |
 | T628 | `docs/T628-mechanism-feedback/` | 机制缺陷回流：下游 PM 经用户确认后向源仓开 issue | —（待创建） |
-| T629 | `docs/T629-ledger-redesign/` | 台账收窄 + 只读 `tasks` 命令（git 作进度证据层）+ 断电恢复规程 | [#354](https://github.com/Nathan3303/nao-fleet/issues/354) |
+| T629 | `docs/T629-ledger-redesign/` | 台账收窄 + 只读 `tasks` 命令（git 作进度证据层）+ 断电恢复规程 | [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · [#355](https://github.com/Nathan3303/nao-fleet/pull/355) |
 | T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
 | T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |
 | T604 | `docs/T604-rule-carriers/` | 规则载体三分类（常驻 / 闸 / 清单）+ 触发式指针 + 载体覆盖率机判 | [#286](https://github.com/Nathan3303/nao-fleet/issues/286) |
@@ -48,6 +48,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.44.0 | `docs/T629-ledger-redesign/release-notes-v0.44.0.md` | 2026-12-03 |
 | v0.43.0 | `docs/T617-import-skills/release-notes-v0.43.0.md` | 2026-12-03 |
 | v0.42.0 | `docs/T613-pi-gitignore/release-notes-v0.42.0.md` | 2026-12-02 |
 | v0.41.0 | `docs/T612-auto-backend/release-notes-v0.41.0.md` | 2026-12-02 |

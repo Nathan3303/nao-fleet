@@ -84,9 +84,12 @@ pi --version && node -v && git --version && herdr --version
 cd 你的项目
 .pi/nao-fleet.sh check                                    # 体检：exit 0 就能开工（有提示行时加 -v 看明细）
 .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
+.pi/nao-fleet.sh tasks status                             # 任务看板：谁在做什么、卡在等谁、在哪条分支
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
+
+**停电、崩溃、会话全没了之后**：`.pi/nao-fleet.sh tasks status` 会逐个任务去看代码仓库，告诉你各自改到第几个提交、最后修改是什么时候。各子命令的用法用 `.pi/nao-fleet.sh tasks -h`。
 
 命令记不全没关系：`nao-fleet.sh -h` 只列一级命令（每条一句话），`nao-fleet.sh <命令> -h` 给出该命令的用法与可直接粘贴的示例（例如 `nao-fleet.sh logs -h`）。
 
