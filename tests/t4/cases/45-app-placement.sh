@@ -345,7 +345,9 @@ t4_assert_contains "$APP_OUT" "hc 不在 PATH" "⑥ AC4：hc 不在 PATH ⇒ 一
 #   用户实机就是在 herdr desktop app 的终端里跑 check，而 NAO_TERMINAL 没设（PM 事实 3）。
 #   除本块外，用例全部显式给 NAO_TERMINAL=app；已登记在 cases/06 的探针块白名单里）
 __run_check_no_term() { # [fleet 参数…]：在 app 终端内、但 NAO_TERMINAL 未设（用户实机形态）
-  local -a argv=(env -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
+  # T630/#357：仿真入口必须**清宿主 HERDR_***（TUI 宿主会漏进 HERDR_ENV/HERDR_SESSION/SOCKET
+  #   ⇒ 与 HC_* 组成「两族同在」矛盾态，自判不出 app）；清法用 lib.sh 的单点数组，不手写变量名。
+  local -a argv=(env "${T4_HERDR_UNSET_ARGS[@]}" -u NAO_TERMINAL "HC_SCOPE=$BE_SESSION" HC_TERMINAL_ID=t0 \
     "HC_TERMINAL_SOCKET=$BE_APP_SOCK" "XDG_RUNTIME_DIR=$BE_APP_RT" \
     "HC_DOUBLE_STATE=$BE_APP_STATE" "PATH=$FIXT:$PATH" "HOME=$LAB/.t4-home")
   argv+=(bash "$FLEET_LAB" check)
