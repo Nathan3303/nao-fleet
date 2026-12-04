@@ -48,7 +48,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
-| v0.44.0 | `docs/T629-ledger-redesign/release-notes-v0.44.0.md` | 2026-12-03 |
+| v0.44.0 | `docs/T629-ledger-redesign/release-notes-v0.44.0.md` | 2026-12-04 |
 | v0.43.0 | `docs/T617-import-skills/release-notes-v0.43.0.md` | 2026-12-03 |
 | v0.42.0 | `docs/T613-pi-gitignore/release-notes-v0.42.0.md` | 2026-12-02 |
 | v0.41.0 | `docs/T612-auto-backend/release-notes-v0.41.0.md` | 2026-12-02 |

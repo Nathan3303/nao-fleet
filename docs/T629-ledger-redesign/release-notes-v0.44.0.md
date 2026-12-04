@@ -1,6 +1,6 @@
 # v0.44.0 — 断电之后还能接着干
 
-- 状态：**待核验**（2026-12-03 · 合并 `e7bceff` · 待 npm 发布后回填 `latest` + `dist.integrity` + tarball 字节数）
+- 状态：**已核验**（2026-12-04 · `dist-tags.latest = 0.44.0` · `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**：`sha512-zSOVbQIUVX8lxmy1YOAgkKXLYlhpOaXxGOWP2Oi5LiOE9AnvaXS/yZrpzWukGMRcaDLPWG3Gr/vg3Lbr0fKWjw==` · **387,749 B** · tag `v0.44.0` → main 合并提交 `19c164b`）
 
 **一句话**：电脑突然关机、所有会话都没了之后，新开的人能一眼看出活干到哪儿了。
 

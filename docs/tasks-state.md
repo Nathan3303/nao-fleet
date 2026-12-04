@@ -11,12 +11,11 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**v0.44.0 发布准备中** —— T629 已合并（`e7bceff` · PR [#355](https://github.com/Nathan3303/nao-fleet/pull/355) · Issue [#354](https://github.com/Nathan3303/nao-fleet/issues/354)）；QA 终验放行（全量 3561 PASS / 0 FAIL）；待 ① 发布准备 PR 合并 ② 发布前置 `npm run test:t4:full` rc=0（SKIP/DEGRADE/非白名单 NOTE 均 0）③ 用户 `npm publish` ④ tag + Release。上一版 v0.43.0 已发布并核验。
+- **当前阶段**：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：五仓仍是 0.42.0（本次未升级；升级 = 改 `.pi/settings.json` + `pi update --extensions`，**不产生提交**）。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
-- **待办（发版前）**：① 用户在 **herdr TUI 宿主**跑 `npm run test:t4:full` 取 SKIP=0（app 形态按设计恒 SKIP=1，闸门与用例不改动）② 闸门绿 ⇒ 授权 RD squash 合并 PR [#356](https://github.com/Nathan3303/nao-fleet/pull/356) ③ 用户 `npm publish` ④ PM 打 tag `v0.44.0` + GitHub Release ⑤ 回填 release notes 状态行（latest + integrity + 字节数）⑥ 收尾 PR（台账 → 已发布 + 观察项归口 + harness 任务登记）
-- **待办（发版后）**：① **Issue #350** 测试时长优化评估（用户：先评估，不行就算了；已说「发版后派」）② 五个下游仓升级到 0.43.0（含用上新技能的会话重开）③ 累积待归口的观察项（`M20261203-worker-hats` 到期 2026-12-17 · 其余见观察段）。
+- **待办（发版后）**：① 五个下游仓升级到 0.44.0（改 `.pi/settings.json` pin + `pi update --extensions`，不产生提交；升级后建议重开会话以载入新卡与新命令）② `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ③ `待立项-A`（`ensure --resume`）等用户决定是否立项 ④ T628（机制缺陷回流）仍挂起，恢复前须先裁「worker 发现者开单权」与本卡「仅 PM 提 + 须用户确认」的冲突 ⑤ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看
 - **下次唤醒条件**：用户回话、或派 #350。
 - **会话体检（2026-12-03 收尾）**：`pm` 上下文约 **60%**（600k/1000k，**已超 40% 重开线**，下次开工前建议 `ensure --force pm`）；`rd-infra` ≈ 44%、`qa` ≈ 24% 常驻可复用。
 - **流程纪律（本日新增/强化）**：① 开分支前确认 base、PR 前核对改动面（曾误把未验收代码带进 main）② 改到「被断言锚定」的行 ⇒ 相关用例必须进验收目标集（`cases/34` 与 `cases/28` 各踩一次）③ 分诊 ≠ 授权：仅报障不等于批准修 ④ force 类操作**先报备后执行**（RD 一次事后补报已记违规）⑤ 不得为凑预算/口径删信息，也不得用「解释句豁免」绕过 grep 判据 ⑥ 全量只在最终 HEAD 跑一次（今日作废两次，成本 45–55 min/次）。
@@ -26,7 +25,8 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
-| T629 | `docs/tasks-archive.md#T629` | 已合并 | 2026-12-03 |
+| T629 | `docs/tasks-archive.md#T629` | 已发布 | 2026-12-04 |
+| T630 | `docs/tasks-archive.md#T630` | 已发布 | 2026-12-04 |
 | T627 | `docs/tasks-archive.md#T627` | 已合并 | 2026-12-03 |
 | T626 | `docs/tasks-archive.md#T626` | 已关闭 | 2026-12-03 |
 | T623 | `docs/tasks-archive.md#T623` | 已发布 | 2026-12-03 |
@@ -229,6 +229,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261204-t4-sim-residual | 观察 · 2027-06-30 | **相邻仍有未清 `HERDR_*` 的仿真入口**：`cases/44:255`、`cases/45:359`、`cases/28` 三处、`cases/06:986` —— T630 只修了本轮红的 3 处，这些在更富的 TUI 环境下可能同样渗漏。判定：在 herdr TUI 宿主跑 `npm run test:t4:full`，若 `RESULT: PASS` 且 `SKIP=0` ⇒ 关闭；若红且失败点是「两族变量并存」⇒ 按 T630 同法补 | T630 QA 复核 §⑤（2026-12-04） |
 | M20261203-ledger-live-count | 观察 · 2027-03-03 | **`check` 摘要里的「活批次 N 个」实际是开工卡目录数**（真活批次段 = `## T### · slug` 段数；2026-12-03 实测 2 而报 14）⇒ 读数误导，非缺陷。判定：到期回看两数是否已分列或标签已改；`bash .agents/scripts/nao-fleet.sh check -v \| grep 台账` 与 `grep -c "^## T[0-9]\{3\} · " docs/tasks-state.md` 两数不等即仍成立 | T629 QA 回执后 PM 实测（2026-12-03） |
 | M20261130-case27-runtime | 观察 · 2027-02-28 | **`cases/27` 单价 34.4s → 104.4s（≈3.0×，全量 +70s/+5.7%）**：成因 = AC8 的 M1/M2 各跑一遍**完整用例**。QA 判「可接受」（该例在 `FAST_SKIP_REAL`、`FAST_CASES` 未变 ⇒ 快档零影响）。优化方向（本轮不实现）：① M1/M2 拆独立最小用例（预计回 ~40s）② M2 换只 source 谓词块的最小探针（~1s）③ 不推荐给子进程跳过 labs/sweep（削弱行为面语义）。判定要点：到期回看单例调试频次是否已成痛点，是则按方向①立项 | T603 QA 报告 §六（`c0c1281`） |
 | M20261130-abs-paths | 接受 · 2027-05-31 | **历史文档含绝对家目录路径 21 处**（`git grep -c '/home/nathan' -- docs .agents tests bin` 实测、14 个文件，全在 `docs/adr`/`docs/prds`/`docs/reports`/`docs/tasks-archive.md`；RD 口径曾报「5 处」，**以命令为准**）。口径 = 「历史归档文档不改」⇒ 接受；**新产物必须合规**（T603 的 `docs/T603-env-predicate/test-plan.md` 已清零，含 `cd` 改 `git rev-parse --show-toplevel`）。判定要点：到期重跑该 grep，**命中数 > 21 即新增违规**（不是看是否存在） | T603 敏感面（QA 脱敏 `test-plan.md:38` 时发现） |
