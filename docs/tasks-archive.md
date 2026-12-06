@@ -1778,7 +1778,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T628"></a>
 ## T628 · mechanism-feedback（机制缺陷回流：下游 → 源仓）
 
-- ✅ **已合并 v0.45.0（2026-12-06）**（Issue [#360](https://github.com/Nathan3303/nao-fleet/issues/360) · PR [#361](https://github.com/Nathan3303/nao-fleet/pull/361) squash `2c9f27f`）：**功能已入 main**；tag / npm 核验待发版链收口（届时本行改「已发布」并回填 integrity）。
+- ✅ **已发布 v0.45.0（2026-12-06）**（Issue [#360](https://github.com/Nathan3303/nao-fleet/issues/360) · PR [#361](https://github.com/Nathan3303/nao-fleet/pull/361) squash `2c9f27f` · 发版 PR [#362](https://github.com/Nathan3303/nao-fleet/pull/362) `d0162ec` · tag `v0.45.0`）：**npm 已发布并核验** —— `latest = 0.45.0` · `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-Nj4pbIidSWeFwz0DKAPbKJr1Km3btgP653o4JafmA0Q/8lckWpWAJEc/XwpXEUWjOpOeJs6RKBTfYgFVMK2qUw==` · 387,811 B）。**发布前置闸门在用户真实 herdr TUI 实测**：`RESULT: PASS · SKIP=0 · DEGRADE=0 · NOTE=17`（app 形态下结构性命中 1 个 SKIP ⇒ 该闸门在 app 后端不可达 rc=0，属机制面遗留，非本单）。
 - **起因**：下游撞到机制缺陷只能靠用户口头转述，源仓不知情。立项后实测**推翻了原稿前提**：六下游仓台账约 800 行、机制类提及 23 处**全是升级与自检、零条自报缺陷**；且跨仓 intercom 通道本就可用（原稿「零入向通道」不成立）⇒ 定位从「补洞」降级为「正式化」，优先级 Must→Should。
 - **用户裁定 B（权限域边界）**（2026-12-06）：worker 发现者开单权 = **仅本仓 issue**；**跨仓 / 源仓一律经该仓 PM + 用户确认**。备选 A（全面收窄 worker 权限）被否——B 已能保证源仓通道单入口，且不动 worker 既有的仓内能力。
 - **范围两次收缩**：初稿四载体（新技能 `mechanism-feedback.md` + PM 卡新红线 + `ISSUE_TEMPLATE` + `cases/67`）⇒ 砍至**两文件**。砍 PM 卡红线的理由最硬：会触发载体闸分母变更（pm 5→6 / TOTAL 34→35）+ carrier-audit 快照同步，为一句话付这个代价不划算。**分母保持 34/5 本身成了 AC9**。
