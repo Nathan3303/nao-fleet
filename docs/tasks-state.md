@@ -183,7 +183,7 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T628 | 验收中 | qa | 等 `[628] done(full)` 放行结论（目标集：cases/06 + 全量 + 结构探针） | `feat/t628-mechanism-feedback` |
+| T628 | 待验收 | qa | 等 `[628] done(full)` 放行结论（目标集：cases/06 + 全量 + 结构探针） | `feat/t628-mechanism-feedback` |
 
 交付记录：**2026-12-06 用户回「开工」** ⇒ 裁定 **B（权限域边界）** 已定稿进 PRD §五；范围砍至两文件（`.github/ISSUE_TEMPLATE/mechanism.md` 归 PM · `pm-operations.md` 半句归 rd-infra）；砍掉新技能 / `cases/67` / PM 卡新红线（免载体闸分母变更）。PM 面已落：模板 + `mechanism` 标签已建。
 
