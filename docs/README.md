@@ -28,7 +28,7 @@
 | T619 | `docs/T619-ref-audit/` | 引用结构优化：技能两形态说明 / 悬空引用注释 / PM 卡阶段导航 / 模板索引 | [#334](https://github.com/Nathan3303/nao-fleet/issues/334) |
 | T627 | `docs/T627-case06-hermetic/` | `cases/06` 去宿主 stash 依赖（hermetic 副本） | [#351](https://github.com/Nathan3303/nao-fleet/issues/351) |
 | T626 | `docs/T626-test-duration/` | 测试时长评估（结论：维持现状，不改测试结构） | [#350](https://github.com/Nathan3303/nao-fleet/issues/350) |
-| T628 | `docs/T628-mechanism-feedback/` | 机制缺陷回流：Issue 模板 + 权限域边界（裁定 B：worker 仅本仓，跨仓经 PM） | [#360](https://github.com/Nathan3303/nao-fleet/issues/360) |
+| T628 | `docs/T628-mechanism-feedback/` | 机制缺陷回流：Issue 模板 + 权限域边界（裁定 B：worker 仅本仓，跨仓经 PM） | [#360](https://github.com/Nathan3303/nao-fleet/issues/360) · [#361](https://github.com/Nathan3303/nao-fleet/pull/361) |
 | T629 | `docs/T629-ledger-redesign/` | 台账收窄 + 只读 `tasks` 命令（git 作进度证据层）+ 断电恢复规程 | [#354](https://github.com/Nathan3303/nao-fleet/issues/354) · [#355](https://github.com/Nathan3303/nao-fleet/pull/355) |
 | T615 | `docs/T615-tui-default-session/` | herdr TUI 默认会话（不导出 `HERDR_SESSION` + socket 在配置根）⇒ 归一化为 default | [#324](https://github.com/Nathan3303/nao-fleet/issues/324) |
 | T618 | `docs/T618-pin-probe/` | `check` 补「声明缺失 / 未物化」探针（声明不进 Git 的静默降级） | [#333](https://github.com/Nathan3303/nao-fleet/issues/333) |
@@ -48,6 +48,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.45.0 | `docs/T628-mechanism-feedback/release-notes-v0.45.0.md` | 2026-12-06 |
 | v0.44.0 | `docs/T629-ledger-redesign/release-notes-v0.44.0.md` | 2026-12-04 |
 | v0.43.0 | `docs/T617-import-skills/release-notes-v0.43.0.md` | 2026-12-03 |
 | v0.42.0 | `docs/T613-pi-gitignore/release-notes-v0.42.0.md` | 2026-12-02 |
