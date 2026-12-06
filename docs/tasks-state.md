@@ -15,9 +15,9 @@
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
-- **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ T628（机制缺陷回流）仍挂起，恢复前须先裁「worker 发现者开单权」与本卡「仅 PM 提 + 须用户确认」的冲突 ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
-- **下次唤醒条件**：用户回话；或要推进 `M20261204-t4-cache-wipe` / `待立项-A` / `待立项-B` / 恢复 T628；或要重开 `nao-poker` / `nao-todo` 的会话以载入 0.44 新卡。
-- **本批拍板留痕（2026-12-04）**：① 下游升级**暂不做**（用户）② PM 会话**不重开** —— 批次终态默认重开这条本次记「不执行 + 理由：上下文仍低，重开收益低于打断成本」③ `docs/T628-mechanism-feedback/`（PRD + 开工卡）**不单独开 PR**，随下一个任务 PR 入库；在此之前仅为工作区未跟踪文件，误删即丢。
+- **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ **T628（机制缺陷回流）已开工**（Issue #360 · 裁定 B · 范围砍至两文件） ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
+- **下次唤醒条件**：用户回话；或要推进 `M20261204-t4-cache-wipe` / `待立项-A` / `待立项-B` / T628 回执验收；或要重开 `nao-poker` / `nao-todo` 的会话以载入 0.44 新卡。
+- **本批拍板留痕（2026-12-04）**：① 下游升级**暂不做**（用户）② PM 会话**不重开** —— 批次终态默认重开这条本次记「不执行 + 理由：上下文仍低，重开收益低于打断成本」③ `docs/T628-mechanism-feedback/`（PRD + 开工卡）**不单独开 PR**，随任务 PR 入库 —— **已于 2026-12-06 随 T628 分支入库**（`272e1ad`）。
 - **会话体检（2026-12-03 收尾）**：`pm` 上下文约 **60%**（600k/1000k，**已超 40% 重开线**，下次开工前建议 `ensure --force pm`）；`rd-infra` ≈ 44%、`qa` ≈ 24% 常驻可复用。
 - **流程纪律（本日新增/强化）**：① 开分支前确认 base、PR 前核对改动面（曾误把未验收代码带进 main）② 改到「被断言锚定」的行 ⇒ 相关用例必须进验收目标集（`cases/34` 与 `cases/28` 各踩一次）③ 分诊 ≠ 授权：仅报障不等于批准修 ④ force 类操作**先报备后执行**（RD 一次事后补报已记违规）⑤ 不得为凑预算/口径删信息，也不得用「解释句豁免」绕过 grep 判据 ⑥ 全量只在最终 HEAD 跑一次（今日作废两次，成本 45–55 min/次）。
 - **迁移副作用备忘**：`nao-todo` 的 `npx nao-fleet@<ver>` 被该仓 `devEngines`（要求 pnpm）挡住 ⇒ 用物化包 CLI：`node .pi/npm/node_modules/nao-fleet/bin/nao-skill.js <cmd>`。
@@ -183,7 +183,7 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T628 | 进行中 | pm → rd-infra | 已裁 B（域边界）；待 rd-infra 交 `pm-operations.md` 半句 | `feat/t628-mechanism-feedback` |
+| T628 | 进行中 | rd-infra | 等终态回执（`[628] done(lite)`）；PM 面已交（模板 + 标签 + 分支） | `feat/t628-mechanism-feedback` |
 
 交付记录：**2026-12-06 用户回「开工」** ⇒ 裁定 **B（权限域边界）** 已定稿进 PRD §五；范围砍至两文件（`.github/ISSUE_TEMPLATE/mechanism.md` 归 PM · `pm-operations.md` 半句归 rd-infra）；砍掉新技能 / `cases/67` / PM 卡新红线（免载体闸分母变更）。PM 面已落：模板 + `mechanism` 标签已建。
 
