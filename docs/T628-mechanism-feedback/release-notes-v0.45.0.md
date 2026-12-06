@@ -1,6 +1,6 @@
 # v0.45.0 — 下游发现问题现在有地方报了
 
-- 状态：**待核验**（2026-12-06 · 待 `npm publish` 后回填 `dist-tags.latest` 与 `dist.integrity` 实测值）
+- 状态：**已核验**（2026-12-06 · `dist-tags.latest = 0.45.0` · `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**：`sha512-Nj4pbIidSWeFwz0DKAPbKJr1Km3btgP653o4JafmA0Q/8lckWpWAJEc/XwpXEUWjOpOeJs6RKBTfYgFVMK2qUw==` · **387,811 B** · tag `v0.45.0` → main 合并提交 `d0162ec`）
 
 **一句话**：下游项目撞上机制本身的问题时，第一次有了固定格式和固定去处；同时把「谁可以开单」这件事划清了边界。
 
