@@ -15,7 +15,7 @@
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
-- **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ **T628（机制缺陷回流）已开工**（Issue #360 · 裁定 B · 范围砍至两文件） ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
+- **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ **T628 已交付待 QA 验收**（Issue #360 · rd-infra `b369ca8` +1 行已交 · PM 核过 AC7 限域与变异，全文件「本仓」5 处 ⇒ 整文件 grep 变异不红，判据必须限域） ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
 - **下次唤醒条件**：用户回话；或要推进 `M20261204-t4-cache-wipe` / `待立项-A` / `待立项-B` / T628 回执验收；或要重开 `nao-poker` / `nao-todo` 的会话以载入 0.44 新卡。
 - **本批拍板留痕（2026-12-04）**：① 下游升级**暂不做**（用户）② PM 会话**不重开** —— 批次终态默认重开这条本次记「不执行 + 理由：上下文仍低，重开收益低于打断成本」③ `docs/T628-mechanism-feedback/`（PRD + 开工卡）**不单独开 PR**，随任务 PR 入库 —— **已于 2026-12-06 随 T628 分支入库**（`272e1ad`）。
 - **会话体检（2026-12-03 收尾）**：`pm` 上下文约 **60%**（600k/1000k，**已超 40% 重开线**，下次开工前建议 `ensure --force pm`）；`rd-infra` ≈ 44%、`qa` ≈ 24% 常驻可复用。
@@ -183,7 +183,7 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T628 | 进行中 | rd-infra | 等终态回执（`[628] done(lite)`）；PM 面已交（模板 + 标签 + 分支） | `feat/t628-mechanism-feedback` |
+| T628 | 验收中 | qa | 等 `[628] done(full)` 放行结论（目标集：cases/06 + 全量 + 结构探针） | `feat/t628-mechanism-feedback` |
 
 交付记录：**2026-12-06 用户回「开工」** ⇒ 裁定 **B（权限域边界）** 已定稿进 PRD §五；范围砍至两文件（`.github/ISSUE_TEMPLATE/mechanism.md` 归 PM · `pm-operations.md` 半句归 rd-infra）；砍掉新技能 / `cases/67` / PM 卡新红线（免载体闸分母变更）。PM 面已落：模板 + `mechanism` 标签已建。
 
