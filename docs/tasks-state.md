@@ -186,9 +186,11 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T631 | 进行中 | rd-infra | 实现已落 2 提交（`800910c` / `9ab35b1`，已 push），待复跑双形态 + 开 PR → 待验收 | `fix/364-t4-gate-app-form` |
+| T631 | 待验收 | rd-infra | [PR #369](https://github.com/Nathan3303/nao-fleet/pull/369) 待 PM 验收（双形态 rc · 三态 wired · M3–M5 变异 · 增量 06/54/67 证据见 PR 描述）· 范围外发现 [Issue #370](https://github.com/Nathan3303/nao-fleet/issues/370) | `fix/364-t4-gate-app-form` |
 
 变更记录（2026-12-07 · 故障后战况重建）：分支列原写「待建」与实况不符（本地与 origin 均有 `fix/364-t4-gate-app-form`，2 提交）⇒ 按「以 git 为准」更正；持有者 `qa` → `rd-infra`（诊断阶段会话已灭，转入实现验证）。
+
+变更记录（2026-12-07 · 验证收口）：app 形态 `rc=1 → rc=0`（同一命令 `T4_REQUIRE_FULL=1 bash tests/t4/run.sh --case 27`，修前 `66a5ad7` / 修后 `4a93eb1`）；TUI 与 TUI+`HC_*` 共现均 `rc=0`；M3/M4/M5 改坏各自实测 `rc=1`。PR #369 已开（Reviewer = PM）。
 
 交付记录：Issue [#364](https://github.com/Nathan3303/nao-fleet/issues/364) · 起因 = 2026-12-06 v0.45.0 发版闸门在 app 形态 `rc=1`（FAIL=0 · SKIP=1 · 唯一 SKIP 为 `case 27` 形态谓词）⇒ 只能靠用户真实 TUI 手工跑才拿到 `rc=0`。**约束：不得为变绿放宽断言或删用例。**
 
