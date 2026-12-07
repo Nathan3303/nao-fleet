@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**T631 实现待验证**——`fix/364-t4-gate-app-form` 已 push 2 提交（cases/27 判据改「端点可判定」+ app 回退 + 零渗透⑤(HC_) + M3–M5 变异；`tests/README` 同步）；下一步 = RD 复跑双形态 + 开 PR。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
+- **当前阶段**：**T631 已验收待合并**——PR #369（HEAD `8d3b356`，3 文件）· QA 两轮独立复核 PASS · 等用户授权合并（RD 执行 squash，PM 不亲自合并）。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -186,7 +186,12 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T631 | 待验收 | rd-infra | [PR #369](https://github.com/Nathan3303/nao-fleet/pull/369) 待 PM 复验（返工 R1/R3 已修；双形态 rc · 三态 wired · M3–M5 变异 · 增量 06/53/54/67 证据见 PR 描述）· 范围外发现 [Issue #370](https://github.com/Nathan3303/nao-fleet/issues/370) | `fix/364-t4-gate-app-form` |
+| T631 | 待合并 | rd-infra | PM 已验收通过（2026-12-07）· QA 两轮独立复核 PASS（首轮 + R3/R1 返工增量）⇒ 等用户授权合并 | `fix/364-t4-gate-app-form` |
+
+验收记录（2026-12-07 · PM）：HEAD `8d3b356` · 3 文件（cases/27 +166/−22 · `tests/README` · 台账）· 合并前 `main..HEAD` = 6 提交、squash 后 main 上应恰 1 条且无 `wip()`。
+数字全部取自 QA 独立复跑（不重复执行）：app `115/0/0` rc=0 · TUI `112/0/0` · TUI+HC 共现 `112/0/0` · 端点判不出（app 与 TUI 两形态）`104/0/2 段内 SKIP` rc=0 · 增量 06 `398/0/0` · 53 `30/0/0` · 54 `31/0/0` · 67 `95/0/0`。
+判别力自证（QA 独立跑）：M3 `103/1/2` · M4 `110/5/0` · M5 `112/2/0` 均必红；R3 反证（正则回退 `(app|none)`）rc=1 且点名「生产端点锚 SKIP 行 ≠ 1」；R1 抽行变异读数 0 且 judge 点名「锚点一致性 PASS 行 ≠ 2」。TUI 断言数 `96(66a5ad7) → 104(1351cb6) → 112(8d3b356)` 单调增，无退化。
+范围外（不入本单）：Issue #370（M5 变异函数自命中 / R2）· `tests/README` 依赖列 tmux 残留（T555 遗留）· QA 侧并发跑非 `nao-t4.*` 缓存触发 `孤儿 sweep⑦` 假红（并入 `M20261207-t4-sweep-residue` 同族）。
 
 变更记录（2026-12-07 · 故障后战况重建）：分支列原写「待建」与实况不符（本地与 origin 均有 `fix/364-t4-gate-app-form`，2 提交）⇒ 按「以 git 为准」更正；持有者 `qa` → `rd-infra`（诊断阶段会话已灭，转入实现验证）。
 
