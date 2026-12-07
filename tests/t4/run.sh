@@ -297,6 +297,26 @@ fi
 unset T4_CACHE_NO_CREATE
 source "$HERE/lib.sh"
 
+# ---------------------------------------------------------------- 读数可信性不变量（Issue #365 · M20261204-t4-cache-wipe）
+# 背景（实测）：2026-12-04 一次全量中途缓存目录被**整体删除**，`tee` 失败但 `PIPESTATUS[0]` 仍是用例 rc ⇒
+#   该例照判 PASS；收口又按 `[ -f "$log" ]` 计数 ⇒ 缺日志的例 SKIP/NOTE 记 0 ⇒ **SKIP=0/NOTE=0 的假读数**能出厂。
+# 三条不变量（正常路径零输出，任一破坏 ⇒ 收口 FAIL 且 rc≠0）：
+#   ① 身份自证：起跑记 (dev:inode)，每例写日志后比对；目录消失 / inode 变（= 被删后重建）⇒ 读数作废。
+#   ② 日志落地：每例 `tee` 后校验非空，否则点名 `LOG_LOST`（不再静默判 PASS）。
+#   ③ 完整性地基：收口断言「已跑例数 == 有日志份数 == 有 `RESULT:`/`SKIP:` 份数」，不齐 ⇒ 读数不完整。
+# 另：活性 marker（`$T4_CACHE_PARENT/.nao-t4.active/<pid>`，pid + 起跑）供**带外清理**拒删，规则见 tests/README.md。
+T4_CACHE_ID="$(stat -c '%d:%i' -- "$T4_CACHE_DIR" 2>/dev/null || true)"
+T4_CACHE_TRUST=1
+T4_MARKER="${T4_CACHE_PARENT}/.nao-t4.active"
+T4_MARKER_FILE="${T4_MARKER}/$$"
+EXPECTED_IDS=(); LOG_LOST_IDS=()
+if t4_marker_acquire; then
+  # 链在既有 EXIT trap 前面（T524 的缓存生命周期必须最后跑且拿到原 $?）：收掉自己的 marker 不改 rc
+  trap '_t4_rc=$?; t4_marker_release; ( exit "$_t4_rc" ); t4_cache_cleanup' EXIT
+else
+  printf 'T4-MARKER-WARN: 活性标记写不了（%s）⇒ 带外清理无 marker 可依（读数可信性不受影响）\n' "$T4_MARKER_FILE" >&2
+fi
+
 # 孤儿 sweep（#96 P2 缺陷修复）：herdr server 用 setsid 脱离进程组 ⇒ 失败/被中断的跑次会遗留常驻 server。
 # 起跑前清扫「死 run 遗留」并 stop；**不碰用户 ~/.config/herdr**、**不碰活 run 的 cache**（防并发互杀）。
 # 只在真扫到东西时说一句话（零输出 = 干净现场）。
@@ -323,6 +343,20 @@ for i in "${!CASE_IDS[@]}"; do
   log="$T4_CACHE_DIR/case-${id}.log"
   bash "$script" 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
+  EXPECTED_IDS+=("$id")
+  # ① 身份自证：目录被整体删除 / 被重建（inode 变）⇒ 本次读数作废（继续跑完，留足证据）
+  if [ ! -d "$T4_CACHE_DIR" ] || [ "$(stat -c '%d:%i' -- "$T4_CACHE_DIR" 2>/dev/null || true)" != "$T4_CACHE_ID" ]; then
+    if [ "$T4_CACHE_TRUST" = "1" ]; then
+      printf 'T4-CACHE-WIPED: 用例 %s 期间缓存目录被删除/重建（起跑 inode=%s）⇒ 本次读数作废\n' \
+        "$id" "${T4_CACHE_ID:-?}" >&2
+    fi
+    T4_CACHE_TRUST=0
+  fi
+  # ② 日志落地：tee 失败不改 `PIPESTATUS[0]`，只看用例 rc 会静默判 PASS
+  if [ ! -s "$log" ]; then
+    printf 'LOG_LOST: 用例 %s 的日志未写入（tee 失败 / 缓存目录不可写）\n' "$id" >&2
+    LOG_LOST_IDS+=("$id")
+  fi
   case "$rc" in
     0) results[$id]="PASS" ;;
     1) results[$id]="FAIL" ;;
@@ -332,6 +366,15 @@ for i in "${!CASE_IDS[@]}"; do
     *) results[$id]="FAIL(rc=$rc)" ;;
   esac
   [ "$timings" = 1 ] && _t4_timing_row "$id" "$iter_ns"
+done
+
+# ③ 完整性地基：已跑例数 == 有日志份数 == 有收口行（`RESULT:` / `SKIP:`）份数；不齐 ⇒ 读数不完整（不静默）
+INCOMPLETE_IDS=()
+for id in "${EXPECTED_IDS[@]:-}"; do
+  [ -n "$id" ] || continue
+  log="$T4_CACHE_DIR/case-${id}.log"
+  if [ ! -s "$log" ]; then INCOMPLETE_IDS+=("$id"); continue; fi
+  grep -qE '^(RESULT:|SKIP:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
 done
 
 printf '\n==================== T4 汇总 ====================\n'
@@ -399,8 +442,10 @@ fi
 
 # 最终 rc 与三态 disposition 先算好，保证打印与磁盘实况一致（BR6）：
 # 清理在 EXIT trap 内执行（BR5），此处预告 disposition，退出后即为实况。
+# 读数可信性优先于其它判定（根因先报）：不可信 / 不完整 ⇒ rc=1，且**不得**按缺日志计数当正常读数
 final_rc=0
-if [ "$fail" = "1" ]; then final_rc=1
+if [ "${T4_CACHE_TRUST:-1}" != "1" ] || [ "${#INCOMPLETE_IDS[@]}" -gt 0 ]; then final_rc=1
+elif [ "$fail" = "1" ]; then final_rc=1
 elif [ "$blocked" = "1" ]; then final_rc=2
 elif [ "$T4_REQUIRE_FULL" = "1" ] && [ "$((skip_cases + degrade_lines))" -gt 0 ]; then final_rc=1
 elif [ "$T4_REQUIRE_FULL" = "1" ] && [ "${#note_bad[@]}" -gt 0 ]; then final_rc=1
@@ -417,7 +462,25 @@ fi
 printf '缓存目录: %s（%s）\n' "$T4_CACHE_DIR" "$disposition"
 
 if [ "$final_rc" = "1" ]; then
-  if [ "$fail" = "1" ]; then
+  if [ "${T4_CACHE_TRUST:-1}" != "1" ]; then
+    printf 'RESULT: FAIL(读数不可信)\n'
+    printf '  原因: 缓存目录在本次 run 期间被删除/重建（起跑 inode=%s，现 inode=%s）—— 本次 PASS/SKIP/NOTE 计数一律不得引用\n' \
+      "${T4_CACHE_ID:-?}" "$(stat -c '%d:%i' -- "$T4_CACHE_DIR" 2>/dev/null || echo 已消失)"
+    if [ "${#INCOMPLETE_IDS[@]}" -gt 0 ]; then
+      printf '  连带: 读数不完整 —— 缺/未收口 %d 例: %s\n' "${#INCOMPLETE_IDS[@]}" "$(join_by ' ' "${INCOMPLETE_IDS[@]}")"
+    fi
+    if [ "${#LOG_LOST_IDS[@]}" -gt 0 ]; then
+      printf '  连带: LOG_LOST %d 例: %s\n' "${#LOG_LOST_IDS[@]}" "$(join_by ' ' "${LOG_LOST_IDS[@]}")"
+    fi
+  elif [ "${#INCOMPLETE_IDS[@]}" -gt 0 ]; then
+    printf 'RESULT: FAIL(读数不完整)\n'
+    printf '  原因: 已跑 %d 例，日志缺/未收口 %d 例: %s\n' \
+      "${#EXPECTED_IDS[@]}" "${#INCOMPLETE_IDS[@]}" "$(join_by ' ' "${INCOMPLETE_IDS[@]}")"
+    if [ "${#LOG_LOST_IDS[@]}" -gt 0 ]; then
+      printf '  LOG_LOST %d 例: %s（tee 失败不改 PIPESTATUS[0] ⇒ 旧实现会静默判 PASS）\n' \
+        "${#LOG_LOST_IDS[@]}" "$(join_by ' ' "${LOG_LOST_IDS[@]}")"
+    fi
+  elif [ "$fail" = "1" ]; then
     printf 'RESULT: FAIL（存在 FAIL / MISSING / NOT_RUN / 未识别状态）\n'
   elif [ "$((skip_cases + degrade_lines))" -gt 0 ]; then
     printf 'RESULT: FAIL（T4_REQUIRE_FULL=1 且 SKIP=%d + DEGRADE=%d >0 —— 发布前置要求两者均为 0）\n' "$skip_cases" "$degrade_lines"

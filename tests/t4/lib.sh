@@ -170,6 +170,28 @@ t4_reclaim_stale_caches() {
   return 0
 }
 
+# 活性 marker（#365 · Issue #365）：**写入在 run.sh、删除在 lib.sh** —— `cases/14` ⑳ 的静态契约要求
+#   「run.sh 无真 rm」，所以收尾走本函数（删除面仍属本文件的单点家族）。
+# 目录 + 每跑一文件（`<pid>`）而不用单文件：并发跑是常态，单文件会互相覆盖 ⇒ 先退出者会误删别人的标记。
+# 带外清理规则（marker 存在且其中任一条目 pid 存活 ⇒ 拒删 / 全死 ⇒ 陈旧可删）见 tests/README.md「活性 marker」。
+t4_marker_dir() { printf '%s/.nao-t4.active' "${T4_CACHE_PARENT:-}"; }
+
+t4_marker_acquire() { # 写本进程 marker（`<dir>/<pid>`）；返回 0=写成功
+  local d; d="$(t4_marker_dir)"
+  [ -n "$d" ] || return 1
+  mkdir -p "$d" 2>/dev/null || return 1
+  printf 'pid=%s\nstart=%s\ncache=%s\n' "$$" "$(date +%s)" "${T4_CACHE_DIR:-}" > "$d/$$" 2>/dev/null || return 1
+  return 0
+}
+
+t4_marker_release() { # 收自己的 marker；目录空了就收掉目录；恒返回 0（不改退出码）
+  local d; d="$(t4_marker_dir)"
+  [ -n "$d" ] || return 0
+  rm -f -- "$d/$$" 2>/dev/null
+  rmdir "$d" 2>/dev/null
+  return 0
+}
+
 # 启动期回收：挂在 source 末尾 ⇒ run.sh 与各用例同一条路（不再有第二处调用点）。
 t4_reclaim_stale_caches
 
