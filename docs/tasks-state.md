@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**T628 已合并（main `2c9f27f`）· v0.45.0 待发版**——发版提交在 `chore/628-release-0.45.0`（version bump + release notes + 台账归档），合并后 QA 在最终 main 跑 `test:t4:full`，再打 tag。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
+- **当前阶段**：**T631 实现待验证**——`fix/364-t4-gate-app-form` 已 push 2 提交（cases/27 判据改「端点可判定」+ app 回退 + 零渗透⑤(HC_) + M3–M5 变异；`tests/README` 同步）；下一步 = RD 复跑双形态 + 开 PR。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -186,7 +186,9 @@
 
 | 任务号 | 状态 | 持有者 | 卡点 | 分支 |
 | :--- | :--- | :--- | :--- | :--- |
-| T631 | 进行中 | qa | 等判定：`case 27` 判据对 app 形态是否过严（修判据 vs 闸门白名单，二选一，须给不掩盖退化的设计） | 待建（诊断阶段无码改动） |
+| T631 | 进行中 | rd-infra | 实现已落 2 提交（`800910c` / `9ab35b1`，已 push），待复跑双形态 + 开 PR → 待验收 | `fix/364-t4-gate-app-form` |
+
+变更记录（2026-12-07 · 故障后战况重建）：分支列原写「待建」与实况不符（本地与 origin 均有 `fix/364-t4-gate-app-form`，2 提交）⇒ 按「以 git 为准」更正；持有者 `qa` → `rd-infra`（诊断阶段会话已灭，转入实现验证）。
 
 交付记录：Issue [#364](https://github.com/Nathan3303/nao-fleet/issues/364) · 起因 = 2026-12-06 v0.45.0 发版闸门在 app 形态 `rc=1`（FAIL=0 · SKIP=1 · 唯一 SKIP 为 `case 27` 形态谓词）⇒ 只能靠用户真实 TUI 手工跑才拿到 `rc=0`。**约束：不得为变绿放宽断言或删用例。**
 
