@@ -41,6 +41,7 @@
 | T594 | `docs/T594-rename/` | 仓库改名 nao-fleet（包名去 scope + env/bin 别名 + CI base，本版发版说明在此） | [#262](https://github.com/Nathan3303/nao-fleet/issues/262) |
 | T589 | `docs/T589-criteria-check/` | 判据体检：7 类不可达判据静态拦截 + 反例夹具（本版发版说明在此） | [#253](https://github.com/Nathan3303/nao-fleet/issues/253) |
 | T595 | `docs/T595-multirepo-naming/` | 多仓同名解阻塞（方案 F · A 步）+ 设计（本版发版说明在此） | [#273](https://github.com/Nathan3303/nao-fleet/issues/273) |
+| T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本
 
@@ -48,6 +49,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.45.1 | `docs/T631-t4-gate-app-form/release-notes-v0.45.1.md` | 2026-12-07 |
 | v0.45.0 | `docs/T628-mechanism-feedback/release-notes-v0.45.0.md` | 2026-12-06 |
 | v0.44.0 | `docs/T629-ledger-redesign/release-notes-v0.44.0.md` | 2026-12-04 |
 | v0.43.0 | `docs/T617-import-skills/release-notes-v0.43.0.md` | 2026-12-03 |

@@ -1764,6 +1764,18 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **PM 裁决**：观察表 14 行不迁新列名（机械改名会把「来源」误标为「判定命令」并断取证链）⇒ 回退 §十一 观察表规格 + PRD §三 范围收窄；AC10 由「仓内仅 1 处正文」收紧为「唯一正文 + 复述须逐字一致且由用例断言」。
 - **观察项**：`M20261203-ledger-live-count`（`check` 摘要「活批次 N」实为开工卡目录数，标签旧误）。
 
+<a id="T631"></a>
+## T631 · t4-gate-app-form（app 形态下 `test:t4:full` 结构性不可达 rc=0）
+
+- ✅ **已合并（2026-12-07 · Issue [#364](https://github.com/Nathan3303/nao-fleet/issues/364) · PR [#369](https://github.com/Nathan3303/nao-fleet/pull/369) squash `95ec694`）**：fix 通道（3 字段落在 Issue，无 PRD）。**未发版**（待批次收尾出 PATCH）。
+- **现象**：v0.45.0 发版闸门在 herdr desktop app 形态恒 `rc=1`（`FAIL=0 · SKIP=1`，唯一 SKIP 为 `cases/27` 的形态谓词 `tui_prod_endpoint`）⇒ 只能靠用户真 TUI 手工跑才拿到 `rc=0`。
+- **根因（判据与形态耦合）**：`cases/27` 的生产端点判据写成「TUI 形态才有端点」⇒ app 形态直接 `SKIP 2`，而发布口径 `SKIP>0 ⇒ rc=1`。端点可判定性与终端形态本无关系。
+- **修法**：谓词 `tui_prod_endpoint` → `prod_endpoint`（端点**可判定**而非形态：`HERDR_SOCKET_PATH` → `HERDR_SESSION` 派生 → `HC_TERMINAL_SOCKET` 回退，解析单点 `t27_prod_sock`）；app 形态能判出端点则**真执行**两条端点断言；判不出才段内 `[SKIP]` + 逐字原因（不 FAIL / 不中止）。新增**零渗透⑤**（夹具 pane env `^HC_` == 0）承重快照灵敏度；新增 M3（删 app 回退）/ M4（漏 `HC_` 净化）/ M5（反例锚）。
+- **QA 两轮独立复核（含一轮 PM 打回）**：首轮 PASS 但 PM 判 R3 阻塞 —— judge `want=2` 分支把 `form` 枚举成 `(app|none)`，把合法的「TUI + 端点不可判定」判假红（**同型混淆的第二处**）；同时 AC1a 收口式退化为恒真。返工：正则改 `form=[A-Za-z0-9_-]+`（不枚举形态、不退化成 `.*`）+ 新增 TUI+判不出子例 5 条断言 + R1 独立锚（读真日志两条 PASS 行）+ 抽行变异。终验 PASS。
+- **验收数字（QA 独立复跑，PM 未重复执行）**：app `115/0/0`（修前 `66a5ad7` = `91/0/2` rc=1）· TUI `112/0/0` · TUI+HC 共现 `112/0/0` · 端点判不出（app 与 TUI 两形态）`104/0/2 段内 SKIP` rc=0；TUI 断言数 `96 → 104 → 112` 单调增；增量 06 `398/0/0` · 53 `30/0/0` · 54 `31/0/0` · 67 `95/0/0`。判别力：M3 `103/1/2` · M4 `110/5/0` · M5 `112/2/0` 均必红；R3 反证（正则回退）rc=1；R1 抽行变异读数 0 且 judge 点名。
+- **故障重建**：过程中本机会话全灭一次（RD 进程被杀，非断电）⇒ 按「以 git 为准」重建台账（分支列原写「待建」），新开 RD 接续仅做验证 + 开 PR，未重写已落地设计。
+- **范围外（保留）**：Issue [#370](https://github.com/Nathan3303/nao-fleet/issues/370)（M5 变异函数自命中 ⇒ 自证空转，主用例红绿不受影响）· `tests/README` 依赖列 tmux 残留（T555 遗留）· 并发跑用非 `nao-t4.*` 缓存触发 `孤儿 sweep⑦` 假红（并入 `M20261207-t4-sweep-residue` 同族）。
+
 <a id="T630"></a>
 ## T630 · t4-host-isolation（仿真 app 形态补清宿主 HERDR_*）
 
