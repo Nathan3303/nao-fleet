@@ -420,6 +420,14 @@ if [ "$T27_FORM" = "tui" ] && [ -n "${HC_SCOPE:-}${HC_TERMINAL_ID:-}${HC_TERMINA
   t4_info "形态：form=tui(+HC_*) —— 共现按 TUI 优先（QA §三：app 起的 TUI pane 整段继承两族键）"
 fi
 
+# R1（T631 返工）：两条端点锚一致性断言在日志里的条数（0..2）—— want=0 与「ANCHOR=1 独立锚」共用。
+#   为什么要单独数：`T27_SKIP_N` 只在锚段 else 分支 +2，而收口式的期望也由 `T27_ANCHOR` 推导
+#   ⇒ 该式两边同源、恒真；「两条断言真跑了」必须另有一条与收口式解耦的机械证据。
+t27_anchor_pass_n() { # <日志>
+  { grep -cF -- '  [PASS] 锚点：生产端点路径非空' "$1" || true
+    grep -cF -- '  [PASS] 锚点：生产端点存在（谓词已判「在」）' "$1" || true; } \
+    | awk '{s+=$1} END{printf "%d", s+0}'
+}
 # judge（**只读日志**；同一函数喂两个 subject：真件 / 变异副本）—— 合格 = 段内 2 SKIP ∧ 0 FAIL ∧ 0 整例 SKIP ∧ 4 哨兵 ∧ PASS≥63
 t27_judge() { # <日志> <rc> <期望段内 SKIP 数> → 打印 ok | bad:<原因…>
   local log="$1" rc="$2" want="$3"; local -a bad=()
@@ -428,9 +436,16 @@ t27_judge() { # <日志> <rc> <期望段内 SKIP 数> → 打印 ok | bad:<原�
   [ "$(grep -cE '^  \[FAIL\]' "$log" || true)" = "0" ] || bad+=("[FAIL]>0")
   [ "$(grep -cE '^[[:space:]]*SKIP:' "$log" || true)" = "0" ] || bad+=("整例跳过(SKIP: 行数>0) ≠ 段内 SKIP")
   if [ "$want" = "2" ]; then
-    [ "$(grep -cE '^  \[SKIP\] 生产端点锚：端点不可判定（缺 HERDR_SOCKET_PATH / HERDR_SESSION / HC_TERMINAL_SOCKET，或端点不存在/不可读.*form=(app|none)' "$log" || true)" = "1" ] \
-      || bad+=("生产端点锚 SKIP 行 ≠ 1（期望逐字含「端点不可判定」+ 三个候选键 + form=）")
+    # R3（T631 返工）：want=2 必须**与形态无关**。旧判据把拒因里的 form 枚举成 `(app|none)` ⇒
+    #   「TUI + 端点不可判定」（合法态）被误判假红（form=tui 不匹配）。现在只要求 `form=` 有非空值
+    #   （拒因保留可读性），**不枚举形态值** —— 端点可判定性已与形态解耦，judge 不得再把两者绑回去。
+    #   也不是放宽成 `.*` 空正则：三个候选键 + 拒因尾句「⇒ 渗透对照面不可判定」仍逐字钉住。
+    [ "$(grep -cE '^  \[SKIP\] 生产端点锚：端点不可判定（缺 HERDR_SOCKET_PATH / HERDR_SESSION / HC_TERMINAL_SOCKET，或端点不存在/不可读.*form=[A-Za-z0-9_-]+）⇒ 渗透对照面不可判定' "$log" || true)" = "1" ] \
+      || bad+=("生产端点锚 SKIP 行 ≠ 1（期望逐字含「端点不可判定」+ 三个候选键 + form=<非空> + 拒因尾句；形态值不参与判定）")
     [ "$(grep -cE '^  \[SKIP\] 生产端点快照：' "$log" || true)" = "1" ] || bad+=("生产端点快照 SKIP 行 ≠ 1")
+  elif [ "$want" = "0" ]; then
+    # R1（T631 返工）：want=0 的前提是两条端点一致性断言**真执行**；收口式两边同源（恒真）不算证据。
+    [ "$(t27_anchor_pass_n "$log")" = "2" ] || bad+=("锚点一致性 PASS 行 ≠ 2（want=0 必须真执行两条端点断言）")
   fi
   [ "$(grep -cE '^  \[SKIP\]' "$log" || true)" = "$want" ] || bad+=("段内 SKIP 总数 ≠ $want")
   local s
@@ -449,6 +464,19 @@ if [ -s "${REAL_LOG:-/nonexistent}" ]; then
     "AC1a judge 正控：真件日志判合格（段内 SKIP=$WANT_SKIP · 哨兵 4 · 0 FAIL · 无整例跳过）"
   t4_assert_match "$(t27_judge "$REAL_LOG" 77 "$WANT_SKIP")" '^bad:.*rc=77' \
     "AC1a judge 判据自证：同一日志把期望反转成 rc=77 ⇒ 必红（judge 非恒绿）"
+  # R1（T631 返工）：ANCHOR=1 时，AC1a 收口式（`echo 0` vs `T27_SKIP_N`）两边同源 ⇒ 恒真、单独不可失败。
+  #   这里补一条**独立**锚：真日志必须确有 2 条端点锚一致性 PASS 行；并从同一日志抽掉那 2 行做变异自证。
+  if [ "$T27_ANCHOR" = "1" ]; then
+    t4_assert_eq "2" "$(t27_anchor_pass_n "$REAL_LOG")" \
+      "R1 独立锚：ANCHOR=1 ⇒ 真日志含 2 条端点锚一致性 PASS 行（不靠 T27_SKIP_N 收口式的恒真）"
+    R1_LOG="${T4_CACHE_DIR}/mut27-r1-$$.log"
+    grep -vF -e '  [PASS] 锚点：生产端点路径非空' \
+             -e '  [PASS] 锚点：生产端点存在（谓词已判「在」）' "$REAL_LOG" > "$R1_LOG"
+    t4_assert_eq "0" "$(t27_anchor_pass_n "$R1_LOG")" \
+      "R1 变异自证：从真日志抽掉那 2 行 ⇒ 读数 0（≠ 期望 2 ⇒ 上一条断言对同一输入必红）"
+    t4_assert_match "$(t27_judge "$R1_LOG" 0 0)" '^bad:.*锚点一致性 PASS 行' \
+      "R1 变异自证：judge(want=0) 对抽行日志必红并点名「锚点一致性 PASS 行」"
+  fi
 else
   printf '  [SKIP] AC1a judge 正控：本次非 run.sh 路径（无 %s）⇒ 自判面跳过（变异面仍跑）\n' "$REAL_LOG"
 fi
@@ -677,6 +705,28 @@ M5_RC=$?
 t4_assert_eq "0" "$M5_RC" "AC5 M5 反例锚：删掉 ⑤ 后整例仍 rc=0（只留 inode 快照 ⇒ 恒真、不会红）"
 t4_assert_eq "0" "$(grep -cE '^  \[FAIL\]' "$M5_LOG" || true)" \
   "AC5 M5 反例锚：删掉 ⑤ 后 0 FAIL ⇒ 证明灵敏度缺口只能由 ⑤ 兜住（⑤ 不可省）"
+
+# ---------------------------------------------------------------- T631/R3（返工 · 判据自相矛盾）：TUI + 端点不可判定
+# 背景（验收打回）：judge 的 want=2 分支曾把拒因里的 form 枚举成 `(app|none)`，于是「TUI 形态 + 端点不可判定」
+#   （stale env / sock 文件消失 = 合法态）被判假红。修法见 judge；本块把该路径钉成可执行断言（只改正则不加断言 = 不验收）：
+#   TUI 形态（HERDR_* 齐备）+ 端点不存在 + HC_* unset ⇒ rc=0 · 段内 SKIP=2 · FAIL=0 · judge(want=2) 判 ok。
+# 子进程带 T4_T603_MUT=1：只跑被测面、不再递归进 judge/变异组；judge 由父进程喂它的日志（与 AC1a-N 同款）。
+R3_LOG="$T4_CACHE_DIR/mut27-r3-tui-undecidable-$$.log"
+env "${T4_HERDR_UNSET_ARGS[@]}" -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET \
+  T4_T603_MUT=1 HERDR_ENV=1 HERDR_SESSION="nao-t4-27-r3-$$" \
+  HERDR_SOCKET_PATH="$T4_CACHE_DIR/c27-r3-missing-$$.sock" \
+  timeout 600 bash "$BE_SELF" >"$R3_LOG" 2>&1
+R3_RC=$?
+t4_assert_eq "tui" "$(sed -nE 's/^  \[SKIP\] 生产端点锚：.*form=([A-Za-z0-9_-]+)）.*$/\1/p' "$R3_LOG" | head -1)" \
+  "R3 前置：子进程拒因行确为 form=tui（TUI 形态 + 端点不存在；不是 app/none 搭车）"
+t4_assert_eq "0" "$R3_RC" \
+  "R3 路径：TUI+端点不可判定 ⇒ rc=0（修前 rc=1，FAIL 行点名「生产端点锚 SKIP 行 ≠ 1」）"
+t4_assert_eq "2" "$(grep -cE '^  \[SKIP\]' "$R3_LOG" || true)" \
+  "R3 路径：段内 SKIP=2（A1 锚 + A2 快照；不早退、不整例跳过）"
+t4_assert_eq "0" "$(grep -cE '^  \[FAIL\]' "$R3_LOG" || true)" \
+  "R3 路径：FAIL=0（端点不可判定 = 合法态，判据不得自相矛盾）"
+t4_assert_eq "ok" "$(t27_judge "$R3_LOG" "$R3_RC" 2)" \
+  "R3 judge：form=tui 的不可判定日志按 want=2 判 ok（修前 = bad:生产端点锚 SKIP 行 ≠ 1）"
 
 fi   # /T4_T603_MUT
 t4_exit
