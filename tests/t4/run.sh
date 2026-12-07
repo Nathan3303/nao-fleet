@@ -353,8 +353,8 @@ for i in "${!CASE_IDS[@]}"; do
     T4_CACHE_TRUST=0
   fi
   # ② 日志落地：tee 失败不改 `PIPESTATUS[0]`，只看用例 rc 会静默判 PASS
-  if [ ! -s "$log" ]; then
-    printf 'LOG_LOST: 用例 %s 的日志未写入（tee 失败 / 缓存目录不可写）\n' "$id" >&2
+  if [ ! -f "$log" ] || [ ! -s "$log" ]; then
+    printf 'LOG_LOST: 用例 %s 的日志未写入（tee 失败 / 缓存目录不可写 / 路径不可写为普通文件）\n' "$id" >&2
     LOG_LOST_IDS+=("$id")
   fi
   case "$rc" in
@@ -373,7 +373,7 @@ INCOMPLETE_IDS=()
 for id in "${EXPECTED_IDS[@]:-}"; do
   [ -n "$id" ] || continue
   log="$T4_CACHE_DIR/case-${id}.log"
-  if [ ! -s "$log" ]; then INCOMPLETE_IDS+=("$id"); continue; fi
+  if [ ! -f "$log" ] || [ ! -s "$log" ]; then INCOMPLETE_IDS+=("$id"); continue; fi
   grep -qE '^(RESULT:|SKIP:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
 done
 
