@@ -83,6 +83,7 @@ pi --version && node -v && git --version && herdr --version
 ```bash
 cd 你的项目
 .pi/nao-fleet.sh check                                    # 体检：exit 0 就能开工（有提示行时加 -v 看明细）
+.pi/nao-fleet.sh start                                    # 一键开工：先体检（不过就停），通过后只拉起 PM；其他角色用 ensure
 .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
 .pi/nao-fleet.sh tasks status                             # 任务看板：谁在做什么、卡在等谁、在哪条分支
 ```

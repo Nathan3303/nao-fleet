@@ -51,6 +51,8 @@ npx nao-fleet plugins install-all         # 装协作插件（多会话派活必
 
 **升级**：把 `.pi/settings.json` 里的 pin 改成新版本，再执行 `pi update --extensions`。机制以包为准，项目里没有需要你手动同步的副本。
 
+装好后第一次开工用 `.pi/nao-fleet.sh start`：先跑体检（不通过就停、不起任何会话），通过后只拉起 PM；其余角色仍用 `.pi/nao-fleet.sh ensure <角色>`。
+
 ### pin 是本机声明（不进项目历史）
 
 `.pi/settings.json`（pin）与 `.pi/nao-fleet.sh`（入口）都是**本机声明**：`npx nao-fleet init` 会在 `.pi/.gitignore` 不存在时创建它（只忽略 `settings.json` 与 `nao-fleet.sh` 两个名字，禁通配）；**文件已存在则一律零写入**（不追加、不替换），覆盖不齐由 `check` 报告，机制不代改。
