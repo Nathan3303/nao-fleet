@@ -303,12 +303,14 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   else
     t4_assert_ne "$ROOT_A" "${st%/}" "零渗透④反向：XDG_STATE_HOME 未被指向实验根（mise 等工具会写它）"
   fi
+  # >>> T631-HC5 BEGIN（M5 变异锚点：由 t27_mut_drop_hc5 按这对标记整块删除；BEGIN/END 必须各恰 1）
   # 零渗透⑤（T631/AC1 承重件）：pane env 里**任何** `^HC_` 键都必须为 0。
   #   app 形态下 HC_* 是**生产端点身份键**（HC_TERMINAL_SOCKET 等）：漏清 = 把生产端点交给夹具，
   #   而 inode 快照对它**不敏感**（实测 default.sock inode 自 12-03 未变）⇒ 灵敏度只能由本断言承重。
   #   匹配面 = pane env 落盘文件的 `^HC_` 行（不是本进程 env，也不是注释）。
   t4_assert_eq "0" "$(grep -cE '^HC_' "$ENVF" || true)" \
     "零渗透⑤：pane 内 env | grep -c '^HC_' == 0（app 形态生产端点身份键整族清掉；形态无关 · ⑤ 承重快照灵敏度）"
+  # <<< T631-HC5 END
   sockpath="$(sed -nE 's/^HERDR_SOCKET_PATH=(.*)$/\1/p' "$ENVF")"
   case "$sockpath" in
     "$ROOT_A/herdr/sessions/$SESS_A/"*) t4_ok "零渗透③：HERDR_SOCKET_PATH 前缀在实验根内（实验根下该会话目录）" ;;
@@ -650,13 +652,24 @@ assert old in src, 'ambient regex missing'
 open(out, 'w', encoding='utf-8').write(src.replace(old, "| grep -E '^(HERDR_|TMUX|NAO_)'", 1))
 PYM4
 }
-t27_mut_drop_hc5() { # <case 源> <目标>：删掉「零渗透⑤」那条断言（M5 反例锚）
+t27_mut_drop_hc5() { # <case 源> <目标>：按唯一 BEGIN/END 锚点整块删除「零渗透⑤」断言（M5 反例锚）
+  # Issue #370（修）：旧实现用裸子串 `src.index('  # 零渗透⑤…')` —— 同名字面量也出现在**本函数的 heredoc 里**，
+  #   ⑤ 在时「碰巧」取到断言块；⑤ 不在时就命中变异函数自身 ⇒ 产出「几乎未改」的副本，
+  #   而「副本已删掉⑤」自证仍空转通过（0 命中被当成功）。
+  #   现改为：① 只认成对标记 `T631-HC5 BEGIN/END`；② 删前断言两边各恰 1（重复/缺失一律 fail loud，
+  #   不许「找不到就算了」）；③ 标记串在这里由**分段拼接**构造，绝不与本文件字面量自命中。
   python3 - "$1" "$2" <<'PYM5'
-import sys
+import re, sys
 src, out = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
-start = src.index('  # 零渗透⑤（T631/AC1 承重件）')
-end = src.index('  sockpath="$(sed -nE ', start)
-open(out, 'w', encoding='utf-8').write(src[:start] + src[end:])
+begin = '# >>> ' + 'T631-HC5 BEGIN'
+endm  = '# <<< ' + 'T631-HC5 END'
+nb, ne = src.count(begin), src.count(endm)
+if nb != 1 or ne != 1:
+    sys.exit('M5 锚点不唯一（BEGIN=%d · END=%d；期望各 1）—— 拒绝产出「几乎未改」的假副本' % (nb, ne))
+m = re.search('^[ \\t]*' + re.escape(begin) + r'[^\n]*\n.*?^[ \\t]*' + re.escape(endm) + r'[^\n]*\n', src, re.S | re.M)
+if not m:
+    sys.exit('M5 锚点块不完整（BEGIN/END 不成对或顺序错）—— fail loud')
+open(out, 'w', encoding='utf-8').write(src[:m.start()] + src[m.end():])
 PYM5
 }
 # --- M3（只在 app 形态 + 端点真实可判定时才有判别力；否则记 SKIP）---
@@ -693,7 +706,41 @@ t4_assert_contains "$(grep -E '^  \[FAIL\] 零渗透⑤' "$M4_LOG" || true)" "�
   "AC3 M4 行为面：红得给出实数（期望 0 / 实际 3：HC_SCOPE·HC_TERMINAL_ID·HC_TERMINAL_SOCKET）"
 # --- M5：删掉 ⑤（净化面原样）⇒ 仍全绿（反例锚：只留 inode 快照不会红）---
 M5_CASE="$T27_MUT_LAB/cases5/27-backend-selftest.sh"; mkdir -p "$(dirname "$M5_CASE")"   # 兄弟目录须含 lib*.sh
-t27_mut_drop_hc5 "$BE_SELF" "$M5_CASE"
+M5_MUT_ERR="$T27_MUT_LAB/m5-mut.err"
+t27_mut_drop_hc5 "$BE_SELF" "$M5_CASE" >/dev/null 2>"$M5_MUT_ERR"; M5_MUT_RC=$?
+t4_assert_eq "0" "$M5_MUT_RC" \
+  "AC5 M5 变异构造：按唯一标记删块 rc=0（stderr=$(tr '\n' ' ' < "$M5_MUT_ERR" | cut -c1-80)）"
+t4_assert_eq "0" "$(grep -cE '^[[:space:]]*# (>>>|<<<) T631-HC5 (BEGIN|END)' "$M5_CASE" || true)" \
+  "AC5 M5 变异自证：副本内锚点标记行 0 处（整块真删，不是只动注释/自身 1 行）"
+t4_assert_ge "5" "$(( $(wc -l < "$BE_SELF") - $(wc -l < "$M5_CASE") ))" \
+  "AC5 M5 变异自证：副本比源少 ≥5 行（⑤ 断言块整块消失；Issue #370 修前只少 1 行）"
+# 锚点负控（Issue #370 原缺陷形态）：把「已删块」的副本再交给变异器 ⇒ 标记缺失必须 fail loud，且**不产出**目标文件。
+M5_NEG_OUT="$T27_MUT_LAB/m5-neg.sh"; M5_NEG_ERR="$T27_MUT_LAB/m5-neg.err"
+t27_mut_drop_hc5 "$M5_CASE" "$M5_NEG_OUT" >/dev/null 2>"$M5_NEG_ERR"; M5_NEG_RC=$?
+t4_assert_ne "0" "$M5_NEG_RC" "AC5 M5 锚点负控：源里无 BEGIN/END ⇒ 变异器 rc ≠ 0（fail closed，不静默产假副本）"
+t4_assert_contains "$(cat "$M5_NEG_ERR")" "M5 锚点" \
+  "AC5 M5 锚点负控：报错点名「M5 锚点」并给出 BEGIN/END 计数（可定位）"
+t4_assert_eq "absent" "$([ -e "$M5_NEG_OUT" ] && echo present || echo absent)" \
+  "AC5 M5 锚点负控：失败时不产出目标文件（空跑副产物不得留在盘上）"
+# 唯一性守卫自证（PM 派单「抽出 count 守卫 ⇒ 必红」的承重面）：把 ⑤ 块复制一份（BEGIN=2/END=2），
+#   count 守卫必须 fail loud；若把守卫抽掉，第一条 rc≠0 断言即必红（copy 会被静默截断一份）。
+M5_DUP="$T27_MUT_LAB/m5-dup.sh"; M5_DUP_ERR="$T27_MUT_LAB/m5-dup.err"
+python3 - "$BE_SELF" "$M5_DUP" <<'PYDUP'
+import re, sys
+src, out = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
+begin = '# >>> ' + 'T631-HC5 BEGIN'
+endm  = '# <<< ' + 'T631-HC5 END'
+m = re.search('^[ \\t]*' + re.escape(begin) + r'[^\n]*\n.*?^[ \\t]*' + re.escape(endm) + r'[^\n]*\n', src, re.S | re.M)
+assert m, 'anchor block missing in source'
+open(out, 'w', encoding='utf-8').write(src[:m.end()] + m.group(0) + src[m.end():])
+PYDUP
+t4_assert_eq "2" "$(grep -cE '^[[:space:]]*#[[:space:]]*>>>[[:space:]]*T631-HC5' "$M5_DUP" || true)" \
+  "AC5 M5 唯一性守卫前置：复制块后 BEGIN 行 = 2 处（构造生效，不是没复制上）"
+t27_mut_drop_hc5 "$M5_DUP" "$M5_DUP.out" >/dev/null 2>"$M5_DUP_ERR"; M5_DUP_RC=$?
+t4_assert_ne "0" "$M5_DUP_RC" \
+  "AC5 M5 唯一性守卫：BEGIN/END 各 2 处 ⇒ 变异器 rc ≠ 0（PM 判据：抽掉 count 守卫 ⇒ 本断言必红）"
+t4_assert_contains "$(cat "$M5_DUP_ERR")" "不唯一" \
+  "AC5 M5 唯一性守卫：报错点名「不唯一」并给出 BEGIN/END 计数"
 M5_A='零渗透⑤'                       # 分段拼 needle：整串不在本文件里出现 ⇒ 断言文本不会自命中
 M5_NEEDLE="$M5_A：pane 内 env"
 t4_assert_eq "0" "$(grep -cF "$M5_NEEDLE" "$M5_CASE" || true)" \
