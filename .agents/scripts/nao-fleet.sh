@@ -218,6 +218,7 @@ fi
 # session-start 自校验（herdr = 起 server，无需已在 pane 内）
 case "$CMD" in
   check)  : ;;   # cmd_check 自行先做文本契约体检，再 load_manifest（缩进违例时也能先出报告）
+  start)  : ;;   # T634：先 check（绿前不碰后端/清单）→ 通过后 cmd_start 内部再 term_require + load_manifest
   session-start) : ;;
   tasks)  : ;;   # 只读台账 + 本地 git ref：不探测端点、不读角色清单
   ensure|status)
@@ -301,6 +302,7 @@ case "$CMD" in
   cleanup) cmd_cleanup ;;
   session-start) term_session_start "$SESSION_ARG" ;;
   ensure) cmd_ensure "$FORCE" "$MODEL" "$TASK" "$TRUST_PROJECT" ;;
+  start)  cmd_start ;;
   logs)   cmd_logs ;;
   *) usage ;;
 esac

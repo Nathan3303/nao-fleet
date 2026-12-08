@@ -117,7 +117,7 @@ bash .pi/nao-fleet.sh check
 ## 会话生命周期（worker 与 PM 分治）
 
 - **worker**：任务闭环即**回收**派生会话（`close --task <编号> <别名>`）或重开常驻会话（`ensure --force`，优于自动压缩）。
-- **PM（唯一常驻长寿会话）**：按**批次边界**重开（归档完成 / 用户换需求 / `/session` contextTokens 超窗口 40%）+ 落盘接续 + 重开后**回读确认**；细则见 @.agents/skills/pm-operations.md §三（PM 卡 §六 为硬纪律摘要），快照骨架见 @.agents/templates/project/tasks-state.md.example。
+- **PM（唯一常驻长寿会话）**：按**批次边界**重开（归档完成 / 用户换需求）+ 落盘接续 + 重开后**回读确认**；细则见 @.agents/skills/pm-operations.md §三（PM 卡 §六 为硬纪律摘要），快照骨架见 @.agents/templates/project/tasks-state.md.example。
 - **自动压缩只作兜底**：LLM 摘要**有损且不可审计**（决策点最易丢）、额外花 token、禁用该次 prompt-cache 写、打断缓存预热——它救的是溢出，不是记忆。
 
 ## 输入信封（凡评审/派发前核对，缺项先索要）

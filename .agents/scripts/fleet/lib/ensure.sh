@@ -586,3 +586,51 @@ cmd_ensure() {
     return 1
   fi
 }
+
+# T634（Issue #375）：`start` = 先 check（失败即停）→ ensure pm → 一行下一步提示。固定只起 pm，不接受角色参数。
+#   数据通道（派单①）：check 的 rc 用显式赋值接收（`set +e` 包住子进程，不靠 `set -e` 隐式），
+#   失败时**零会话**并原样透传 rc；摘要 + 完整报告直接落 stdout（与 check 同一份输出）。
+#   其他角色仍走 `ensure <角色>`；ensure 专属参数（--task/--force/-m/--trust-project）在此显式拒绝，
+#   --card/--as 已由解析期的 `_need_ensure` 拒绝。
+cmd_start() {
+  [[ ${#TARGETS[@]} -eq 0 ]] || die "start 不接受角色参数（固定只起 pm）：去掉 '${TARGETS[*]}'；其他角色用 ensure <角色>（$FLEET_HELP_HINT）"
+  [[ -z "${TASK:-}" ]]  || die "start 不接受 --task（固定只起 pm；任务派生请用 ensure --task <编号> pm）"
+  [[ -z "${MODEL:-}" ]] || die "start 不接受 -m/--model（固定只起 pm；模型请用 ensure -m <模型> pm）"
+  ${FORCE:-false} && die "start 不接受 --force（固定只起 pm；强制重起请用 ensure --force pm）"
+  ${TRUST_PROJECT:-false} && die "start 不接受 --trust-project（固定只起 pm；信任开关请用 ensure --trust-project pm）"
+  local rep rc
+  rep="$(mktemp)" || die "start 中止：无法创建报告临时文件（TMPDIR 不可写）"
+  local -a cargs=(check)
+  ${STRICT:-false} && cargs+=(--strict)
+  ${VERBOSE:-false} && cargs+=(-v)
+  set +e
+  bash "$0" "${cargs[@]}" >"$rep" 2>&1
+  rc=$?
+  set -e
+  if (( rc != 0 )); then
+    printf 'start: 前置自检未通过（check rc=%d）—— 未启动任何会话；完整报告见下（等同 check -v）\n' "$rc"
+    cat "$rep"
+    rm -f "$rep"
+    exit "$rc"
+  fi
+  cat "$rep"            # 绿：保留 check 摘要（2–4 行）可见，再起会话
+  rm -f "$rep"
+  term_require
+  load_manifest
+  # AC3：pm 已在线 ⇒ 不重复起。不能用「再 ensure 一次」当判据 —— 常驻角色重复 ensure 会递增槽位
+  #   （pm2；ensure 的 dedupe 对常驻名的 liveness 证据在本后端下不稳），故在 start 层用**快照 + 仓归属**判定：
+  #   同名且状态非 unknown、cwd 落在本仓 ⇒ 视为在线，打印跳过并直接给下一步提示。
+  local pm_cwd pm_live=""
+  while IFS=$'\t' read -r pm_name pm_state pm_cwd _rest; do
+    [[ "$pm_name" == "pm" && "$pm_state" != "unknown" && "$pm_cwd" != "-" && -n "$pm_cwd" ]] || continue
+    if repo_contains_path "$(nao_phys_path "$PWD")" "$(nao_phys_path "$pm_cwd")"; then pm_live=1; break; fi
+  done < <(term_snapshot 2>/dev/null || true)
+  if [[ -n "$pm_live" ]]; then
+    printf '[fleet] PM 已在线（pm @ %s）⇒ 跳过拉起（幂等）\n' "$PWD"
+    printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
+    return 0
+  fi
+  TARGETS=(pm); TARGET_CARD=(""); TARGET_AS=("")
+  cmd_ensure false "" "" false
+  printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
+}

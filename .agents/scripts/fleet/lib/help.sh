@@ -21,11 +21,12 @@
 # =============================================================================
 
 # 一级命令唯一清单（顺序 = 顶层展示顺序）。新增命令 = 这里 + FLEET_CMD_DESC + fleet_help_cmd 三处。
-FLEET_COMMANDS=(check status tasks ensure close logs cleanup session-start)
+FLEET_COMMANDS=(check start status tasks ensure close logs cleanup session-start)
 
 # 各命令「一句话作用」= 顶层表那一行 = 该命令自篇首行的破折号后文字（同源渲染）
 declare -A FLEET_CMD_DESC=(
   [check]='静态体检：配置、角色卡、交叉引用、端前提（不改任何东西）'
+  [start]='一键开工：先自检（失败即停），再拉起 PM 会话'
   [status]='角色的会话是否在线 / 忙闲 / 归属哪个仓（可机读）'
   [tasks]='台账 + git 证据：每个进行中任务断在哪（只读，不联网）'
   [ensure]='拉起角色会话（可指定目标仓、模型、任务、自定义卡）'
@@ -88,6 +89,22 @@ fleet_help_cmd() {
 
 注意
   失败时始终展开，不需要 -v；退出码 0 = 通过（有警告仍为 0）。
+EOF
+    ;;
+  start) cat <<'EOF'
+
+用法
+  nao-fleet.sh start [-v] [--strict]
+
+  先跑 check：不通过就打印摘要 + 完整报告并停止（不起任何会话，退出码非 0）。
+  通过后只拉起 PM（ensure pm），最后给一行下一步提示。
+
+示例
+  nao-fleet.sh start
+  nao-fleet.sh start -v
+
+注意
+  固定只起 pm，不接受角色参数；其他角色仍用 ensure <角色>。
 EOF
     ;;
   status) cat <<'EOF'
