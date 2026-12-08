@@ -334,10 +334,30 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
     "孤儿 sweep①：用户 herdr 根结构上不算实验根（判据里根本选不中它）"
   user_before="$(_be_scan_herdr_servers | awk -F'\t' '$3 !~ /nao-t4\./ {print $1}' | sort -u)"
   # 造孤儿：陈旧 cache 形态的实验根（**无活 run 持有**，与实测现场同形）+ 起 server 后「不 teardown」
-  SWEEP_CACHE="$T4_CACHE_PARENT/nao-t4.sweep-$$"
+  # M20261207-t4-sweep-residue（修）：旧实现直接建在**真实** `$T4_CACHE_PARENT/nao-t4.sweep-$$` ⇒ 一旦中断
+  #   就留一个真实父目录下的残留（实测：`/tmp/nao-t4.sweep-1597637`，且它不在任何 cache 内 ⇒ 缓存回收也不扫它）。
+  #   现改为落**私有父目录**（本次 cache 内）再在其内建兄弟 —— 保住被测形态的「父目录下一层 + 名 nao-t4.*」语义，
+  #   中断后的残留只在本次 cache 内（T524 证据面），不污染真实 `$T4_CACHE_PARENT`。
+  # 路径长度预算：herdr 的 unix socket 上限 108（含结尾 NUL），且它有派生长度 ⇒ 实测 >~90 字符就起不来；
+  #   长形态 `sweep-priv-/nao-t4.sweep-` 会让 socket 到 129 字符（server 报 "sun_path ... exceeds capacity"）。
+  #   cache 本身已按 run 隔离（mktemp）⇒ 私有父/兄弟用**定长短名**不会跨次撞名（实测 socket 86 字符可起）。
+  SWEEP_PRIV="$T4_CACHE_DIR/p"
+  mkdir -p "$SWEEP_PRIV"
+  SWEEP_CACHE="$SWEEP_PRIV/nao-t4.s"
   SWEEP_LAB="$SWEEP_CACHE/lab"
-  BE_CFGROOT="$SWEEP_LAB/config"; BE_SESSION="nao-t4-27-sweep-$$"; BE_CACHE_ROOT="$SWEEP_CACHE"
-  be_start_server >/dev/null 2>&1 || t4_bad "孤儿构造：server 起不来（$BE_NAME）"
+  # 形态断言（作用域：具体值 = 父目录/基名/实验根判据）：兄弟语义不得为了干净被改掉。
+  t4_assert_eq "$SWEEP_PRIV" "$(dirname "$SWEEP_CACHE")" \
+    "孤儿 sweep 夹具：兄弟形态 = 私有父目录下一层（被测语义未被改掉）"
+  t4_assert_match "$(basename "$SWEEP_CACHE")" '^nao-t4\.' \
+    "孤儿 sweep 夹具：基名仍为 nao-t4.*（sweep 的实验根判据才认）"
+  t4_assert_eq "yes" "$(_be_is_lab_root "$SWEEP_LAB/config" && echo yes || echo no)" \
+    "孤儿 sweep 夹具：仍被判为实验根（sweep 会选中它，不是造了个扫不到的摆设）"
+  t4_assert_ne "$T4_CACHE_PARENT" "$(dirname "$SWEEP_CACHE")" \
+    "孤儿 sweep 夹具：父目录 ≠ 真实 \$T4_CACHE_PARENT（中断不再往真实父目录留兄弟）"
+  BE_CFGROOT="$SWEEP_LAB/config"; BE_SESSION="nao-t4-27-s-$$"; BE_CACHE_ROOT="$SWEEP_CACHE"
+  if ! sw_start_out="$(be_start_server 2>&1)"; then
+    t4_bad "孤儿构造：server 起不来（$BE_NAME）：$(printf '%s' "$sw_start_out" | tail -3 | tr '\n' ' ')"
+  fi
   SWEEP_PID="$(_be_scan_herdr_servers | awk -F'\t' -v r="$SWEEP_LAB/config" '$3==r{print $1; exit}')"
   t4_assert_ne "" "${SWEEP_PID:-}" "孤儿 sweep②：复现现场 —— 「失败/中断未收尾」的 server 仍在跑（pid 已取，无人 stop）"
   t4_assert_eq "1" "$(be_orphan_server_count "$SWEEP_LAB/config")" "孤儿 sweep②：该实验根下 server 数 = 1（与 PM 实测同形）"
@@ -351,7 +371,9 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   t4_assert_eq "0" "$BE_SWEEP_EFFECT" "孤儿 sweep④：幂等 —— 连跑 2 次 effect=0（rc=$sw_rc2）"
   t4_assert_eq "0" "$(ls -A "$SWEEP_LAB/config/herdr/sessions" 2>/dev/null | grep -c . || true)" \
     "孤儿 sweep④：遗留会话场一并清掉（sessions/ 空）"
-  rm -rf "$SWEEP_CACHE"
+  rm -rf "$SWEEP_PRIV"
+  t4_assert_eq "0" "$(ls -d "$T4_CACHE_PARENT"/nao-t4.sweep-* 2>/dev/null | grep -c . || true)" \
+    "孤儿 sweep 夹具收尾：真实缓存父目录下 nao-t4.sweep-* 残留 = 0（M20261207-t4-sweep-residue 修后不变式）"
   t4_assert_ge "1" "$(be_orphan_server_count "$ROOT_A")" \
     "孤儿 sweep⑤ 负控：本 run 自己的场（活 cache）不被 sweep 误杀"
   # 失败路径兜底（EXIT 钩子）：子进程起 server 后 exit 1、**不调 teardown** ⇒ 退出即被停
