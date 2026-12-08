@@ -25,7 +25,7 @@ legacy_fixture() { # 旧版全套 .agents/ + 一个共享 skill 目录
 }
 
 # ============================================================== F1
-fx="$(t4_fixture)"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
 legacy_fixture "$fx"
 cat > "$fx/skills-lock.json" <<'JSON'
 {
@@ -75,7 +75,7 @@ node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$fx/sk
   && t4_ok "F1: 结果仍是合法 JSON" || t4_bad "F1: 结果 JSON 非法"
 
 # ============================================================== F2
-fx2="$(t4_fixture)"
+fx2="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
 legacy_fixture "$fx2"
 t4_materialize "$fx2"
 

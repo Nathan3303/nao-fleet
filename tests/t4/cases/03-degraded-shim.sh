@@ -21,7 +21,7 @@ assert_degraded() { # <label> 依据当前 T4_RC/T4_OUT/T4_ERR
   t4_assert_match "$joined" '(pi install|npm ci|npm install)' "$label: 含可复制恢复命令"
 }
 
-fx="$(t4_fixture)"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
 t4_materialize "$fx"
 t4_run_init "$fx" >/dev/null 2>&1
 # T609：本用例统一用**包装形态**（BR2 合法入口之一）—— 目标缺失时包装给出单行 DEGRADED（AC10），

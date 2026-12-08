@@ -297,6 +297,21 @@ t4_blocked() {
   t4_exit
 }
 
+# 捕获型前置（`X="$(t4_fixture)"` / `X="$(t4_pkg_tarball)"`）失败时，命令替换只会让**子 shell** 退出；
+#   调用方若继续把（空的/报错文字的）捕获值当路径用，就会在 cwd 造出以报错文字命名的目录
+#   （M20261207-t4-cwd-artifact：实测 `[FAIL] 前置缺失（strict 模式）：无法创建临时夹具目录`）。
+#   ⇒ 每个捕获点必须 `|| t4_abort "<描述>"`：本函数在**父 shell** 计一条 FAIL 并立即收口（rc=1），
+#   既保住「前置缺失 = fail loud」语义，又不再带着无效路径继续跑。
+t4_abort() { # <描述> [子命令 rc（默认 1；78 = 宽松模式下的 BLOCKED，须原样透传）]
+  local msg="${1:-上游前置失败（捕获为空；调用点未处理）}" rc="${2:-1}"
+  if [ "$rc" = "78" ] && [ "$T4_ALLOW_MISSING" = "1" ]; then
+    printf 'BLOCKED: %s\n' "$msg"
+    exit 78
+  fi
+  t4_bad "$msg"
+  t4_exit
+}
+
 t4_assert_eq()   { [ "$1" = "$2" ] && t4_ok "$3" || t4_bad "$3（期望=$1 实际=$2）"; }
 t4_assert_ne()   { [ "$1" != "$2" ] && t4_ok "$3" || t4_bad "$3（不应等于 $1）"; }
 t4_assert_ge()   { [ "$2" -ge "$1" ] 2>/dev/null && t4_ok "$3" || t4_bad "$3（期望>= $1 实际=$2）"; }
@@ -953,8 +968,14 @@ t4_scan_nao_terminal_default_probe() { # <目录（其下 *.sh）>
 }
 
 t4_fixture() { # 输出一个 git 初始化过的临时项目目录
+  # M20261207-t4-cwd-artifact：失败时**不得**把报错文字写到 stdout —— 命令替换会把 stdout 当路径返回。
+  #   失败信息仍 fail loud（发 stderr，run.sh 捕获 2>&1 入日志），并让子 shell 以非 0 退出；
+  #   调用点一律 `|| t4_abort …`（静态守卫：cases/14 ㊶ 钉住「不造目录 + 仍 fail loud」）。
   local d
-  d="$(mktemp -d "$T4_CACHE_DIR/fx.XXXXXX")" || t4_blocked "无法创建临时夹具目录"
+  if ! d="$(mktemp -d "$T4_CACHE_DIR/fx.XXXXXX" 2>/dev/null)"; then
+    printf '  [FAIL] 前置缺失（strict 模式）：无法创建临时夹具目录（T4_CACHE_DIR=%s）\n' "$T4_CACHE_DIR" >&2
+    exit 1
+  fi
   ( cd "$d" && git init -q && git config user.email t4@local && git config user.name t4 ) >/dev/null 2>&1
   printf '%s' "$d"
 }
@@ -965,10 +986,10 @@ t4_pkg_tarball() {
   local cached="$T4_CACHE_DIR/nao-fleet-${PKG_VERSION}.tgz"
   if [ ! -f "$cached" ]; then
     ( cd "$T4_ROOT" && npm pack --silent --ignore-scripts --pack-destination "$T4_CACHE_DIR" ) >/dev/null 2>&1 \
-      || t4_blocked "npm pack 失败，无法构造被测包"
+      || { t4_blocked "npm pack 失败，无法构造被测包" >&2; }
     local made
     made="$(ls -t "$T4_CACHE_DIR"/*.tgz 2>/dev/null | head -1)"
-    [ -n "$made" ] || t4_blocked "npm pack 未产出 tarball"
+    [ -n "$made" ] || { t4_blocked "npm pack 未产出 tarball" >&2; }
     mv "$made" "$cached"
   fi
   printf '%s' "$cached"
@@ -977,7 +998,9 @@ t4_pkg_tarball() {
 # 把被测包物化进项目内 .pi/npm（模拟 `pi install --local` 的落盘结果；T1 §2 实测布局）
 t4_materialize() {
   local dir="$1" tb
-  tb="$(t4_pkg_tarball)"
+  # M20261207-t4-cwd-artifact：空路径绝不能进 `mkdir -p`（旧行为：`mkdir -p "$dir/.pi/npm"` 会在 cwd 造目录）。
+  [ -n "$dir" ] || t4_abort "t4_materialize：夹具路径为空（上游 t4_fixture 失败未被调用点拦截）"
+  tb="$(t4_pkg_tarball)" || t4_abort "t4_materialize：tarball 构造失败（上游 t4_pkg_tarball）" "$?"
   mkdir -p "$dir/.pi/npm"
   printf '*\n!.gitignore\n' > "$dir/.pi/npm/.gitignore"   # 模拟 pi 1.1.0 自建 .gitignore（T1 §2 证据）
   npm install --prefix "$dir/.pi/npm" --no-audit --no-fund --silent "$tb" >/dev/null 2>&1 \

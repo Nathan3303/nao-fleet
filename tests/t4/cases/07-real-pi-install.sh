@@ -19,7 +19,7 @@ REG_LATEST="$(timeout 20 npm view "$PKG_NAME" version 2>/dev/null | tail -1 | tr
 t4_info "registry 观察（不计门禁）：latest=${REG_LATEST:-<不可达或未发布>}"
 
 # A: 真实 pi install
-A="$(t4_fixture)"
+A="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
 of="$(mktemp)"; ef="$(mktemp)"
 ( cd "$A" && timeout 180 pi install -l --approve "npm:${PKG_NAME}@file:${TARBALL}" ) >"$of" 2>"$ef"
 rcA=$?; outA="$(cat "$of")"; errA="$(cat "$ef")"; rm -f "$of" "$ef"
@@ -30,7 +30,7 @@ if [ "$rcA" -ne 0 ]; then
 fi
 
 # B: tarball 复现
-B="$(t4_fixture)"
+B="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
 t4_materialize "$B"
 
 # --- 布局对照 ---------------------------------------------------------------

@@ -327,6 +327,35 @@ t4_assert_contains "$(cat "$PROBE_PATH/p9.log" 2>/dev/null || true)" "已清 1 �
 rm -rf "$PROBE_PATH"
 t4_assert_absent "$PROBE_PATH" "㊵ 收尾：probe-path 已自清"
 
+# ---------------------------------------------------------------- ㊶ M20261207-t4-cwd-artifact：缓存消失 ⇒ 夹具失败
+# 修前现场（pristine `8e5ebdd` 实测）：缓存目录不存在时 `t4_fixture` 在 `$()` 内把 FAIL 文本打到 **stdout**
+#   ⇒ 调用方 `fx` = 报错文字 ⇒ 下游 `mkdir -p "$fx/..."` 在 cwd 造出名为
+#   `[FAIL] 前置缺失（strict 模式）：无法创建临时夹具目录` 的目录（且 t4_exit 只退出子 shell，父用例继续跑）。
+# 修后不变式（本组断言作用域 = 子进程 rc / stderr+stdout 文本 / 探针 cwd 条目数）：
+#   ① 夹具失败仍 fail loud（日志有点名行，探针 rc≠0）② stdout 不把报错文字当路径返回（无 `FX=[`）
+#   ③ 父 shell 由 `|| t4_abort` 收口（点名「夹具创建失败」）④ cwd 零新条目（不再造以报错文字命名的目录）。
+GONE_TMP="$PROBE_TMP/gone-tmp"
+GONE_CWD="$PROBE_TMP/cwd-gone"
+mkdir -p "$GONE_TMP" "$GONE_CWD"
+cat > "$PROBE_TMP/p-gone.sh" <<EOF
+source "$LIB"
+fx="\$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture）"
+printf 'FX=[%s]\n' "\$fx"
+t4_exit
+EOF
+( cd "$GONE_CWD" && env -u T4_CACHE_PARENT -u T4_CACHE_OWNED -u T4_CACHE_DIR \
+    TMPDIR="$GONE_TMP" T4_CACHE_DIR="$GONE_TMP/gone-cache" \
+    bash "$PROBE_TMP/p-gone.sh" ) >"$PROBE_TMP/p-gone.out" 2>&1; gone_rc=$?
+t4_assert_ne "0" "$gone_rc" "㊶ 缓存目录消失 ⇒ 夹具失败：探针 rc ≠ 0（fail loud，不空值续跑）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone.out")" "无法创建临时夹具目录" \
+  "㊶ 夹具失败：日志点名「无法创建临时夹具目录」（失败语义未被删掉）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone.out")" "夹具创建失败（t4_fixture）" \
+  "㊶ 夹具失败：父 shell 的 \`|| t4_abort\` 收口（不是只退出子 shell 后继续跑）"
+t4_assert_not_contains "$(cat "$PROBE_TMP/p-gone.out")" "FX=[" \
+  "㊶ 夹具失败：不把报错文字当路径返回（stdout 无 FX=[…]）"
+t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
+  "㊶ 夹具失败：探针 cwd 零新条目（修前会造出以 [FAIL] 报错文字命名的目录）"
+
 # ---------------------------------------------------------------- ⑲⑳ 静态契约（AC7 单点实现 · D-2）
 # 不吃死整句提示语：以「函数定义形态」「缓存删除语句形态」计数；期望值用 `|` 拼接，
 # 失败时 t4_assert_eq 会并排打印期望/实际，可直接定位是哪一项不符。
