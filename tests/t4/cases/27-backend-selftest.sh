@@ -338,32 +338,46 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   #   就留一个真实父目录下的残留（实测：`/tmp/nao-t4.sweep-1597637`，且它不在任何 cache 内 ⇒ 缓存回收也不扫它）。
   #   现改为落**私有父目录**（本次 cache 内）再在其内建兄弟 —— 保住被测形态的「父目录下一层 + 名 nao-t4.*」语义，
   #   中断后的残留只在本次 cache 内（T524 证据面），不污染真实 `$T4_CACHE_PARENT`。
-  # 形态（T633 返工）：被测语义 = 「死 run 残留」是 live cache 的**同父一层兄弟**。
-  #   两条硬约束同时成立才叫同构：① 不落真实 $T4_CACHE_PARENT（中断会留残）；② 不能是 live cache 的子目录
-  #   （否则判据换成「缓存内部目录」）。⇒ 用 **XDG_RUNTIME_DIR** 作私有根（既非真实父目录、也不在 cache 内），
-  #   在里面放「live cache 替身」+「被测残留」两个 nao-t4.* 同父兄弟。
-  # 路径长度预算：herdr unix socket 上限 108；t4s.XXXXXX 短名 + 短会话名，实测 ≈91 字符（长形态 129 会报 sun_path 超限）。
-  : "${XDG_RUNTIME_DIR:?T633: 缺少 XDG_RUNTIME_DIR —— sweep 夹具必须落在真实缓存父目录之外、且不能是 live cache 的子目录}"
-  SWEEP_ROOT="$(mktemp -d "$XDG_RUNTIME_DIR/t4s.XXXXXX")" || { t4_bad "孤儿构造：私有根创建失败（$XDG_RUNTIME_DIR）"; t4_exit; }
-  mkdir -p "$SWEEP_ROOT"
-  LIVE_STANDIN="$SWEEP_ROOT/nao-t4.live"
-  mkdir -p "$LIVE_STANDIN"                 # 代表 live cache（同父对照物；不需要真起 server）
+  # 形态（T633 第三轮返工）：被测语义 = 「死 run 残留」必须**被 sweep 选中**（实验根）且**不在活 cache 列表**。
+  #   不再要求「与真实 live cache 同父」：真实父目录不许写（中断留残）与该要求互斥；在 sweep 判据里
+  #   「兄弟/死 run」的实际承重 = `_be_is_lab_root` 的 `nao-t4.*` 形态 + `_be_live_cache_dirs` 不命中。
+  # 私有根优先落 XDG_RUNTIME_DIR（既非真实父目录、也不在 cache 内）；缺失时回落 TMPDIR，但回落即
+  #   「不落真实 $T4_CACHE_PARENT」不可满足 ⇒ 走双态通道（严格 FAIL 1 / T4_ALLOW_MISSING=1 BLOCKED 78），
+  #   不是裸 exit、也不记成断言 FAIL。
+  # 路径长度预算：herdr unix socket 上限 108；t4s.XXXXXX 短名 + 短会话名，实测 ≈91 字符。
+  SWEEP_ROOT="$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/t4s.XXXXXX" 2>/dev/null)" \
+    || t4_blocked "孤儿 sweep 私有根创建失败（XDG_RUNTIME_DIR / TMPDIR 不可写）" >&2
+  if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    # 回落 TMPDIR = 真实 $T4_CACHE_PARENT ⇒「不落真实父目录」不可满足 ⇒ 双态通道（不是断言红）。
+    rm -rf "$SWEEP_ROOT"
+    t4_blocked "孤儿 sweep 私有根回落到真实 \$T4_CACHE_PARENT（缺 XDG_RUNTIME_DIR）⇒ 隔离前提不可满足" >&2
+  fi
   SWEEP_CACHE="$SWEEP_ROOT/nao-t4.sweep"
   SWEEP_LAB="$SWEEP_CACHE/lab"
-  # 形态守卫（作用域：具体值 = 父目录/基名/同父关系/实验根判据）——两种变异都必须红：
-  #   (a) 改回真实 $T4_CACHE_PARENT ⇒ 第 5 条红；(b) 改成 live cache 的子目录/多级嵌套 ⇒ 第 1/3/6 条红。
+  # 形态守卫（作用域：具体路径值 / 判据返回值）——两种变异都必须红：
+  #   (a) 改回真实 $T4_CACHE_PARENT ⇒ 「父目录 ≠ 真实父目录」红；
+  #   (b) 改成 live cache 的子目录 ⇒ 「私有根不在 live cache 内」红。
   t4_assert_eq "$SWEEP_ROOT" "$(dirname "$SWEEP_CACHE")" \
     "孤儿 sweep 夹具：残留 = 私有根下一层（兄弟形态，不是缓存内部的多级嵌套）"
   t4_assert_match "$(basename "$SWEEP_CACHE")" '^nao-t4\.' \
     "孤儿 sweep 夹具：基名仍为 nao-t4.*（sweep 的实验根判据才认）"
-  t4_assert_eq "$(dirname "$LIVE_STANDIN")" "$(dirname "$SWEEP_CACHE")" \
-    "孤儿 sweep 夹具：与 live cache 替身**同父**（测的是「同父一层兄弟」，不是 live cache 的子目录）"
-  t4_assert_match "$(basename "$LIVE_STANDIN")" '^nao-t4\.' \
-    "孤儿 sweep 夹具：live 替身本身也是 nao-t4.* 形态（同父对照成立）"
   t4_assert_ne "$T4_CACHE_PARENT" "$(dirname "$SWEEP_CACHE")" \
     "孤儿 sweep 夹具：父目录 ≠ 真实 \$T4_CACHE_PARENT（中断不往真实父目录留兄弟）"
-  t4_assert_ne "$T4_CACHE_DIR" "$(dirname "$SWEEP_CACHE")" \
-    "孤儿 sweep 夹具：父目录 ≠ live cache 本体（不是 live cache 的直系子目录）"
+  t4_assert_eq "yes" "$(_be_is_lab_root "$SWEEP_LAB/config" && echo yes || echo no)" \
+    "孤儿 sweep 夹具：被 _be_is_lab_root 判为实验根（sweep 会选中它 —— 承重判据）"
+  # 「死 run」判据（有实义）：be_sweep_orphans 用 _be_live_cache_dirs 跳过活 cache ⇒ SWEEP_CACHE 必须不在列表。
+  #   正控：临时进程把 T4_CACHE_DIR 指向它 ⇒ 同一判据必须能命中（证明不是恒空转）；进程退出后必须不命中。
+  t27_live_has() { _be_live_cache_dirs | grep -qxF -- "$1"; }
+  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 5 & s_live_pid=$!
+  be_wait_until 50 0.1 t27_live_has "$SWEEP_CACHE" || true
+  t4_assert_eq "1" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
+    "孤儿 sweep 夹具：活 cache 判据正控 —— 持有 T4_CACHE_DIR 的进程能把它标成活（判据非空转）"
+  kill "$s_live_pid" 2>/dev/null || true; wait "$s_live_pid" 2>/dev/null || true
+  t4_assert_eq "0" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
+    "孤儿 sweep 夹具：_be_live_cache_dirs 不含 SWEEP_CACHE（真「死 run」⇒ sweep 该清它而不是跳过）"
+  t4_assert_eq "$SWEEP_CACHE" "$(_be_cache_of_root "$SWEEP_LAB/config")" \
+    "孤儿 sweep 夹具：sweep 的 cache 归属判据把残留认成它自己（命中死 run 分支，不是 live cache）"
+  # containment：私有根既不在 live cache 内、也不在真实父目录内（两条硬约束的机械锚）。
   case "$SWEEP_ROOT" in
     "$T4_CACHE_DIR"/*) t4_bad "孤儿 sweep 夹具：私有根落在 live cache 内（$SWEEP_ROOT）—— 判据被换成「缓存内部目录」" ;;
     *) t4_ok "孤儿 sweep 夹具：私有根不在 live cache 内（$SWEEP_ROOT）" ;;
@@ -372,8 +386,6 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
     "$T4_CACHE_PARENT"/*) t4_bad "孤儿 sweep 夹具：私有根落在真实 \$T4_CACHE_PARENT 内（$SWEEP_ROOT）—— 中断会留残" ;;
     *) t4_ok "孤儿 sweep 夹具：私有根不在真实 \$T4_CACHE_PARENT 内（$SWEEP_ROOT）" ;;
   esac
-  t4_assert_eq "yes" "$(_be_is_lab_root "$SWEEP_LAB/config" && echo yes || echo no)" \
-    "孤儿 sweep 夹具：仍被判为实验根（sweep 会选中它，不是造了个扫不到的摆设）"
   BE_CFGROOT="$SWEEP_LAB/config"; BE_SESSION="nao-t4-27-s-$$"; BE_CACHE_ROOT="$SWEEP_CACHE"
   if ! sw_start_out="$(be_start_server 2>&1)"; then
     t4_bad "孤儿构造：server 起不来（$BE_NAME）：$(printf '%s' "$sw_start_out" | tail -3 | tr '\n' ' ')"

@@ -117,7 +117,7 @@ t4_assert_contains "$T4_PI_SMOKE_INFO" "retry=no" "R4: info 行标 retry=no"
 #   假 pi 恒失败 / 无凭据 ⇒ 必须 **SKIP（77）**，且 SKIP 文案带上 rc/字节数（数据通道 = "$ef.info"）。
 C02="$T4_ROOT/tests/t4/cases/02-skill-registration.sh"
 STUBDIR="$LAB/bin"; mkdir -p "$STUBDIR"
-TB="$(t4_pkg_tarball)" || t4_bad "R6: 无法构造被测 tarball"
+TB="$(t4_pkg_tarball)" || t4_abort "R6: 无法构造被测 tarball（t4_pkg_tarball）" "$?"
 run_case02() { # $1=label $2=桩正文 [$3=用例脚本] → 设 C02_RC / C02_OUT
   local label="$1" body="$2" script="${3:-$C02}" cache="$LAB/c02-$1"
   printf '#!/usr/bin/env bash\n%s\n' "$body" > "$STUBDIR/pi"; chmod +x "$STUBDIR/pi"
