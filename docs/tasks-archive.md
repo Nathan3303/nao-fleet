@@ -1764,6 +1764,26 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **PM 裁决**：观察表 14 行不迁新列名（机械改名会把「来源」误标为「判定命令」并断取证链）⇒ 回退 §十一 观察表规格 + PRD §三 范围收窄；AC10 由「仓内仅 1 处正文」收紧为「唯一正文 + 复述须逐字一致且由用例断言」。
 - **观察项**：`M20261203-ledger-live-count`（`check` 摘要「活批次 N」实为开工卡目录数，标签旧误）。
 
+<a id="T634"></a>
+## T634 · fleet-start（`start` = 先 check 再 ensure pm）
+
+- ✅ **已合并（2026-12-08 · Issue [#375](https://github.com/Nathan3303/nao-fleet/issues/375) · PR [#376](https://github.com/Nathan3303/nao-fleet/pull/376) squash `9a9d503`）**：feat 通道。**未发版**（feat ⇒ 应为 MINOR）。
+- **需求（用户 2026-12-08）**：多数时候开工从 `ensure pm` 开始，随后还要手动 `check`；顺序应为**先自检再起会话**（环境不健康时起 pm 没意义）。
+- **交付**：`cmd_start` = 先 `check`（rc≠0 ⇒ 打印摘要 + 完整报告并停、**零会话**）→ `ensure pm` → 一行下一步提示。固定只起 pm，**显式拒绝**角色参数 / `--task` / `-m` / `--force` / `--trust-project`（报错指路，不是忽略）。幂等**不用**「再 ensure 一次」（会起 `pm2`），改用快照 + 仓归属判「本仓是否已有 pm」。
+- **QA 复核**：三态（绿真起 / 红零会话 / 已在线不重复起）· 五参数拒绝 · **同名跨仓两向**（A 仓有 pm、B 仓无 ⇒ B 起自己的 pm，不被 A 的同名 pm 骗过）· 机制文件随单 · `68`/`06`/`61`/`62` 全绿 · `68` 实测 16.8s ⇒ 归 `FAST_SKIP_DOUBLE` 合理。
+- **随单机制改动**：`pm-operations.md` + `intercom-protocol.md` 删除「上下文超 40% 重开」触发点（用户 2026-12-08 拍板）⇒ 重开只剩「批次归档完成 / 用户换需求」两个触发点。
+- **合并顺序**：T633 先合（改 `run.sh` 判据）→ T634 rebase 后合（`--list --fast` 依赖 T633 的 67 登记）。
+
+<a id="T633"></a>
+## T633 · t4-hygiene（测试基建清扫：M5 自命中 + 三个 t4 残留/断档）
+
+- ✅ **已合并（2026-12-08 · 批次 Issue [#373](https://github.com/Nathan3303/nao-fleet/issues/373) · 本体 Issue [#370](https://github.com/Nathan3303/nao-fleet/issues/370) · PR [#374](https://github.com/Nathan3303/nao-fleet/pull/374) squash `92d319f`）**：四件 + 1 补网笔，一个 PR、9 提交。**未发版**。
+- **四件**：① #370 用例 27 的 M5 变异函数自命中（`src.index` 子串命中自身 heredoc ⇒「副本已删⑤」自证空转）⇒ 改唯一 `T631-HC5 BEGIN/END` 锚 + 删前 count 守卫；② `M20261207-t4-sweep-residue` 死 run 残留夹具落私有根（不污染真实 `$T4_CACHE_PARENT`，且保住「同父一层兄弟」的被测形态）；③ `M20261207-t4-cwd-artifact` `t4_fixture` 失败改 stderr + `exit 1`、51 个捕获点一律 `|| t4_abort` 父 shell 收口（报错文字不再被当路径造目录）；④ `M20261207-t4-fast-broken` 用例 67 登记快档（实测 7–14s ⇒ `FAST_CASES`）。
+- **补网笔**：`cases/07:14` 补捕获守卫 + `cases/14` ㊷ 静态断言（全仓未转义捕获点必须带 `||`，抽掉必红并点名 file:line）。
+- **四轮返工（QA 三次打回，均为真缺陷）**：① 「兄弟形态」被改成「缓存子目录」⇒ 补形态断言，使「改回真实父目录」与「改成缓存子目录」两种错法都红；② 67 归类理由（151s）是并发离群值，实测 7–14s ⇒ 改判进快档；③ `XDG_RUNTIME_DIR` 硬依赖绕过宽松模式双态 ⇒ 改回落 + `t4_blocked` 双态（严格 1 / 宽松 78）；④ `run.sh` 完整性判据不认 `BLOCKED:` ⇒ 宽松模式在真实入口仍判红 ⇒ 补 `BLOCKED:` 同权 + `cases/14` ㊸（含「改坏真生效」前置断言防变异空转）。
+- **最终读数（QA 独立复跑）**：27 `134/0/0` · 14 `89/0/0` · 26 `43/0/0` · 01 `24` · 63 `56` · 06 `398`；`check` rc=0。
+- **范围外（未做）**：`tests/README` 用例 27 依赖列 tmux 残留（T555 遗留）。
+
 <a id="T631"></a>
 ## T631 · t4-gate-app-form（app 形态下 `test:t4:full` 结构性不可达 rc=0）
 

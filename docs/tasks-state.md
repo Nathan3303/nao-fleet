@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**v0.45.1 已发布并核验**（2026-12-07）——tag `v0.45.1` → main `2b649e2` · Release 已建 · `latest = 0.45.1` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-dWbUcdZ…JkQ==` · 387,813 B）。本版内容 = **T631**（修 t4 发版闸门在 herdr desktop app 形态恒红：`cases/27` 判据由「形态」改「端点可判定」）；QA 两轮复核 + 发布前置全量门禁（full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单）。**未做**：下游六仓未升版（待用户定）；会话未重开（上下文尚低）。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
+- **当前阶段**：**T633 + T634 已合并（main `9a9d503`）· 未发版**——T633 = t4 测试基建清扫四件 + 1 补网笔（四轮返工，QA 三次打回）；T634 = 新命令 `start`（先 `check` 再 `ensure pm`，固定只起 pm）。本批还删除了「上下文超 40% 重开」触发点（用户拍板）。台账收口（两段归档 + 索引两行 + 本快照）**已在工作区未提交，随下个任务 PR 入库**。下一步待用户定：发 MINOR（T634 是新命令）/ 推下一批待办。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -27,6 +27,8 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T634 | `docs/tasks-archive.md#T634` | 已合并 | 2026-12-08 |
+| T633 | `docs/tasks-archive.md#T633` | 已合并 | 2026-12-08 |
 | T631 | `docs/tasks-archive.md#T631` | 已发布 | 2026-12-07 |
 | M20261204-t4-cache-wipe | `docs/tasks-archive.md#M20261204-t4-cache-wipe` | 已合并 | 2026-12-07 |
 | T628 | `docs/tasks-archive.md#T628` | 已发布 | 2026-12-06 |
@@ -182,22 +184,6 @@
 
 
 
-
-## T633 · t4-hygiene（测试基建清扫：M5 自命中 + 三个 t4 残留/断档）
-
-| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
-| :--- | :--- | :--- | :--- | :--- |
-| T633 | 进行中 | rd-infra | 四件按序：#370 M5 自命中 → `t4-sweep-residue` → `t4-cwd-artifact` → `t4-fast-broken`；每件带改坏必红 | `nao/633-t4-hygiene` |
-
-交付记录：Issue [#373](https://github.com/Nathan3303/nao-fleet/issues/373)（批次）· 本体 Issue [#370](https://github.com/Nathan3303/nao-fleet/issues/370) · 开工卡已用户确认（2026-12-08）· 四件一个 PR + 四个独立提交（便于单件 revert）· 验收 = 单例 + 受影响增量，**不跑 full**。
-
-## T634 · fleet-start（`start` = 先 check 再 ensure pm）
-
-| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
-| :--- | :--- | :--- | :--- | :--- |
-| T634 | 进行中 | rd-infra | 新命令 `start`：`check`（rc≠0 停）→ `ensure pm` → 一行提示；固定只起 pm | `feat/375-fleet-start` |
-
-交付记录：Issue [#375](https://github.com/Nathan3303/nao-fleet/issues/375) · 用户 2026-12-08 提出并确认开工卡 · **不重开会话**（用户明令）· 随本 PR 入库的另两笔：`pm-operations.md` / `intercom-protocol.md` 删除「上下文超 40% 重开」触发点（用户 2026-12-08 拍板）。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
