@@ -35,7 +35,7 @@ md5f() { md5sum "$1" 2>/dev/null | awk '{print $1}'; }
 mtimef() { stat -c %Y "$1" 2>/dev/null; }
 
 # ---------------------------------------------------------------- A1 dry-run create
-fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; t4_materialize "$fx"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fx"
 rm -f "$fx/.pi/.gitignore"
 c65_run "$fx" init --dry-run
 t4_assert_eq "0" "$T4_RC" "A1 --dry-run exit=0"
@@ -57,7 +57,7 @@ mkdir -p "$fx/.pi/other"; printf 'x\n' > "$fx/.pi/other/keep.txt"
 t4_assert_eq "0" "$(cd "$fx" && git check-ignore -q .pi/other/keep.txt && echo 1 || echo 0)" "A2/AC8 其它 .pi 文件不被吞"
 
 # ---------------------------------------------------------------- A3 已存在零写入（AC2 硬规则）
-fx2="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; t4_materialize "$fx2"
+fx2="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fx2"
 printf '*.log\n' > "$fx2/.pi/.gitignore"      # 不覆盖两个名字，也不得被改
 m0="$(md5f "$fx2/.pi/.gitignore")"; t0="$(mtimef "$fx2/.pi/.gitignore")"; sleep 1
 c65_run "$fx2" init
@@ -97,7 +97,7 @@ t4_assert_eq "1" "$(pi_warn_missing)" "A4/AC3 缺失态 缺失 warn 恰 1 条"
 t4_assert_eq "1" "$(pi_warn_n)" "A4/AC3 缺失态 .pi warn 总数 = 1"
 
 # ---------------------------------------------------------------- A5 pin 仍 tracked（AC4）
-fx3="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; t4_materialize "$fx3"; c65_run "$fx3" init >/dev/null 2>&1
+fx3="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fx3"; c65_run "$fx3" init >/dev/null 2>&1
 ( cd "$fx3" && git add -f .pi/settings.json ) >/dev/null 2>&1
 c65_check "$fx3"
 t4_assert_contains "$(both)" ".pi/settings.json 仍被 Git 跟踪" "A5/AC4 tracked ⇒ warn"
@@ -113,7 +113,7 @@ t4_assert_not_contains "$(both)" "仍被 Git 跟踪" "A5/AC4 移出索引 ⇒ �
 t4_assert_eq "0" "$(pi_warn_n)" "A5/AC4 覆盖齐+未 tracked ⇒ .pi warn 总数 = 0"
 
 # ---------------------------------------------------------------- A6 .pi 只读失败不致命（AC5）
-fx4="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; t4_materialize "$fx4"; rm -f "$fx4/.pi/.gitignore"
+fx4="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fx4"; rm -f "$fx4/.pi/.gitignore"
 chmod 0555 "$fx4/.pi"
 c65_run "$fx4" init -v
 rc4=$T4_RC; out4="$(both)"
@@ -130,7 +130,7 @@ c65_check "$fx5"
 t4_assert_not_contains "$(both)" ".pi/.gitignore" "A7/AC3 非 git 仓 ⇒ 探针零输出"
 
 # ---------------------------------------------------------------- A8 缺 .pi 目录自动建 + A9 dry-run skip
-fx6="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+fx6="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 c65_run "$fx6" init
 t4_assert_eq "0" "$T4_RC" "A8 无 .pi 目录 init exit=0"
 t4_assert_dir "$fx6/.pi" "A8 .pi 目录自动创建"
@@ -149,7 +149,7 @@ nao-fleet.sh
 # <<< nao-fleet <<<'
 
 # A10a 声明缺失：有机制痕迹（gitignore 机制块）但无 settings ⇒ 恰 1 条 + 恢复命令
-fxa="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; mkdir -p "$fxa/.pi"; printf '%s\n' "$GI_OK" > "$fxa/.pi/.gitignore"
+fxa="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxa/.pi"; printf '%s\n' "$GI_OK" > "$fxa/.pi/.gitignore"
 c65_check "$fxa"
 t4_assert_eq "1" "$(pin_missing)" "A10a/AC1 声明缺失 ⇒ 恰 1 条 warn"
 t4_assert_contains "$(both)" "pi install --local npm:nao-fleet@<版本>" "A10a/AC1 给可复制恢复命令"
@@ -157,7 +157,7 @@ t4_assert_eq "1" "$(pi_warn_n)" "A10a 该态 .pi warn 总数 = 1（无其它噪�
 t4_assert_eq "0" "$T4_RC" "A10a/AC5 warn-only 不改 rc"
 
 # A10b 已声明但未物化 ⇒ 恰 1 条 + pi update --extensions
-fxb="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; mkdir -p "$fxb/.pi"
+fxb="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxb/.pi"
 printf '%s\n' "$GI_OK" > "$fxb/.pi/.gitignore"
 printf '{"packages":["npm:nao-fleet@9.9.9"]}\n' > "$fxb/.pi/settings.json"
 c65_check "$fxb"
@@ -167,7 +167,7 @@ t4_assert_eq "1" "$(pin_total)" "A10b 该态 pin/物化 warn 总数 = 1"
 t4_assert_eq "0" "$T4_RC" "A10b/AC5 rc 不变"
 
 # A10c 版本不符 ⇒ 恰 1 条（未物化不重复报）
-fxc="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; mkdir -p "$fxc/.pi/npm/node_modules/nao-fleet"
+fxc="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxc/.pi/npm/node_modules/nao-fleet"
 printf '%s\n' "$GI_OK" > "$fxc/.pi/.gitignore"
 printf '{"packages":["npm:nao-fleet@9.9.9"]}\n' > "$fxc/.pi/settings.json"
 printf '{"name":"nao-fleet","version":"0.0.1"}\n' > "$fxc/.pi/npm/node_modules/nao-fleet/package.json"
@@ -177,20 +177,20 @@ t4_assert_eq "0" "$(pin_unmat)" "A10c 版本不符不得同时报未物化"
 t4_assert_eq "1" "$(pin_total)" "A10c 该态 pin/物化 warn 总数 = 1"
 
 # A10d 正常态 ⇒ 恰 0 条 .pi warn（AC3）
-fxd="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; t4_materialize "$fxd"; c65_run "$fxd" init >/dev/null 2>&1
+fxd="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxd"; c65_run "$fxd" init >/dev/null 2>&1
 c65_check "$fxd"
 t4_assert_eq "0" "$(pin_missing)" "A10d/AC3 正常态 ⇒ 声明缺失 0"
 t4_assert_eq "0" "$(pin_unmat)" "A10d/AC3 正常态 ⇒ 未物化 0"
 t4_assert_eq "0" "$(pi_warn_n)" "A10d/AC3 正常态 ⇒ .pi warn 恰 0 条"
 
 # A10f 编辑器 `.pi/.gitignore`（*.log）但无任何 nao 痕迹 ⇒ 不得当舰队仓（QA S6 缺陷）
-fxf="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; mkdir -p "$fxf/.pi"; printf '*.log\n' > "$fxf/.pi/.gitignore"
+fxf="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxf/.pi"; printf '*.log\n' > "$fxf/.pi/.gitignore"
 c65_check "$fxf"
 t4_assert_eq "0" "$(pi_warn_n)" "A10f/AC3 仅编辑器 .pi/.gitignore ⇒ .pi warn 0 条"
 t4_assert_eq "0" "$(printf '%s\n' "$(both)" | grep -c 'nao-fleet' || true)" "A10f 全文不得出现 nao-fleet"
 
 # A10e 非舰队仓 ⇒ 零输出（防噪音 AC3）
-fxe="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"; mkdir -p "$fxe/docs"; printf '# plain\n' > "$fxe/README.md"
+fxe="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxe/docs"; printf '# plain\n' > "$fxe/README.md"
 c65_check "$fxe"
 t4_assert_eq "0" "$(pi_warn_n)" "A10e/AC3 非舰队仓 ⇒ .pi warn 0 条（零输出）"
 t4_assert_not_contains "$(both)" "nao-fleet" "A10e 非舰队仓不得出现机制包字样"

@@ -12,7 +12,7 @@ t4_require_cmd npm
 t4_require_cmd git
 t4_require_cli init
 
-fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 t4_log "夹具: $fx"
 t4_materialize "$fx"
 

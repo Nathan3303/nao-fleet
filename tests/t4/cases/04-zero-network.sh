@@ -10,7 +10,7 @@ t4_require_cmd node
 t4_require_cmd npm
 t4_require_cli init
 
-fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 t4_materialize "$fx"
 t4_run_init "$fx" >/dev/null 2>&1
 # T609：4c 需要「目标缺失仍给 DEGRADED」⇒ 入口用包装形态（软链会被内核 ENOENT）

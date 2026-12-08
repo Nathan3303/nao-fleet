@@ -11,7 +11,7 @@ t4_require_cmd node
 t4_require_cmd npm
 command -v pi >/dev/null 2>&1 || t4_skip "pi CLI 不可用，跳过真实安装对照"
 
-TARBALL="$(t4_pkg_tarball)" || t4_abort "tarball 构造失败（t4_pkg_tarball；T4_CACHE_DIR=$T4_CACHE_DIR）"
+TARBALL="$(t4_pkg_tarball)" || t4_abort "tarball 构造失败（t4_pkg_tarball；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 t4_assert_file "$TARBALL" "前置：本地 tarball 已产出（npm pack --ignore-scripts，零网络）"
 t4_info "对照版本: 本地 pack=$PKG_NAME@$PKG_VERSION（tgz=$(basename "$TARBALL")）"
 # registry 观察行（非门禁）：可达就打印 latest，仅作背景；不可达同样不改变本用例结论
@@ -19,7 +19,7 @@ REG_LATEST="$(timeout 20 npm view "$PKG_NAME" version 2>/dev/null | tail -1 | tr
 t4_info "registry 观察（不计门禁）：latest=${REG_LATEST:-<不可达或未发布>}"
 
 # A: 真实 pi install
-A="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+A="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 of="$(mktemp)"; ef="$(mktemp)"
 ( cd "$A" && timeout 180 pi install -l --approve "npm:${PKG_NAME}@file:${TARBALL}" ) >"$of" 2>"$ef"
 rcA=$?; outA="$(cat "$of")"; errA="$(cat "$ef")"; rm -f "$of" "$ef"
@@ -30,7 +30,7 @@ if [ "$rcA" -ne 0 ]; then
 fi
 
 # B: tarball 复现
-B="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+B="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 t4_materialize "$B"
 
 # --- 布局对照 ---------------------------------------------------------------

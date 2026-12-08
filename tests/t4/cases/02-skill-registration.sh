@@ -57,7 +57,7 @@ if ! command -v pi >/dev/null 2>&1; then
   t4_skip "pi CLI 不可用，无法执行动态注册检查"
 fi
 
-fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 t4_materialize "$fx"
 if t4_cli_supports init; then t4_run_init "$fx" >/dev/null 2>&1; fi
 

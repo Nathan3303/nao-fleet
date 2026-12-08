@@ -339,7 +339,7 @@ GONE_CWD="$PROBE_TMP/cwd-gone"
 mkdir -p "$GONE_TMP" "$GONE_CWD"
 cat > "$PROBE_TMP/p-gone.sh" <<EOF
 source "$LIB"
-fx="\$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture）"
+fx="\$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture）" "\$?"
 printf 'FX=[%s]\n' "\$fx"
 t4_exit
 EOF
@@ -355,6 +355,16 @@ t4_assert_not_contains "$(cat "$PROBE_TMP/p-gone.out")" "FX=[" \
   "㊶ 夹具失败：不把报错文字当路径返回（stdout 无 FX=[…]）"
 t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
   "㊶ 夹具失败：探针 cwd 零新条目（修前会造出以 [FAIL] 报错文字命名的目录）"
+# 宽松模式（T4_ALLOW_MISSING=1）：夹具失败 = BLOCKED(78)，不是 FAIL(1) —— 旧口径不得被「防造目录」顺手改掉。
+( cd "$GONE_CWD" && env -u T4_CACHE_PARENT -u T4_CACHE_OWNED -u T4_CACHE_DIR \
+    TMPDIR="$GONE_TMP" T4_CACHE_DIR="$GONE_TMP/gone-cache" T4_ALLOW_MISSING=1 \
+    bash "$PROBE_TMP/p-gone.sh" ) >"$PROBE_TMP/p-gone-relaxed.out" 2>&1; gone_relaxed_rc=$?
+t4_assert_eq "78" "$gone_relaxed_rc" \
+  "㊶ 宽松模式：夹具失败 ⇒ BLOCKED 78（T4_ALLOW_MISSING=1 语义保留；严格模式仍为 1）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone-relaxed.out")" "BLOCKED:" \
+  "㊶ 宽松模式：日志出现 BLOCKED:（不是 [FAIL] 收口）"
+t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
+  "㊶ 宽松模式：同样 cwd 零新条目（放宽依赖判定不等于放宽卫生）"
 
 # ---------------------------------------------------------------- ㊷（T633 补笔）捕获点静态守卫
 # M20261207-t4-cwd-artifact 的同源面：只要有一个 `X="$(t4_fixture)"` / `X="$(t4_pkg_tarball)"` 捕获点漏了

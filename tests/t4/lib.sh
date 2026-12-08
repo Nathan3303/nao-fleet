@@ -972,9 +972,10 @@ t4_fixture() { # 输出一个 git 初始化过的临时项目目录
   #   失败信息仍 fail loud（发 stderr，run.sh 捕获 2>&1 入日志），并让子 shell 以非 0 退出；
   #   调用点一律 `|| t4_abort …`（静态守卫：cases/14 ㊶ 钉住「不造目录 + 仍 fail loud」）。
   local d
+  # 失败语义保留旧口径（t4_blocked 单点）：严格 ⇒ FAIL(1)；T4_ALLOW_MISSING=1 ⇒ BLOCKED(78)。
+  #   唯一变化 = 输出走 **stderr**（stdout 不得把报错文字当路径返回），由调用点 `|| t4_abort "…" "$?"` 透传 rc。
   if ! d="$(mktemp -d "$T4_CACHE_DIR/fx.XXXXXX" 2>/dev/null)"; then
-    printf '  [FAIL] 前置缺失（strict 模式）：无法创建临时夹具目录（T4_CACHE_DIR=%s）\n' "$T4_CACHE_DIR" >&2
-    exit 1
+    t4_blocked "无法创建临时夹具目录（T4_CACHE_DIR=$T4_CACHE_DIR）" >&2
   fi
   ( cd "$d" && git init -q && git config user.email t4@local && git config user.name t4 ) >/dev/null 2>&1
   printf '%s' "$d"
