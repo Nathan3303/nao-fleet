@@ -1,6 +1,6 @@
 # v0.45.1 — 发布前自检在桌面应用形态下能自己跑通了
 
-- 状态：**待核验**（2026-12-07 · 待发布 · 核验后回填 `dist-tags.latest` + `dist.integrity` 与 tarball 字节数）
+- 状态：**已核验**（2026-12-07 · `dist-tags.latest = 0.45.1` · `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**：`sha512-dWbUcdZXgkLvjKhrXGYLhOBtkM1ZRvhGCIxkLpJd/6DruPyphYyicA0ICv/vYjdFu7ycCb0prTMppgFbILeJkQ==` · **387,813 B** · tag `v0.45.1` → main 合并提交 `2b649e2`）
 
 **一句话**：以前在桌面应用形态下跑「发布前全量自检」，会固定有一条跳过把整轮判成失败，只能手工切到终端界面补跑一遍；现在两种形态一视同仁。
 
