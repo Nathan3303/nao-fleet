@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**T631 已合并（main `95ec694`）· 未发版**——修 t4 发版闸门在 herdr desktop app 形态恒红（`cases/27` 判据由「形态」改「端点可判定」）；QA 两轮独立复核 PASS（含 R3/R1 一轮打回返工）。本批收口（T631 归档 + 索引行 + 本快照）**已在工作区未提交，随下个任务 PR 入库**。下一步待用户定：发 PATCH / 派 `M20261207-*` 系列 / 收工。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
+- **当前阶段**：**v0.45.1 已发布并核验**（2026-12-07）——tag `v0.45.1` → main `2b649e2` · Release 已建 · `latest = 0.45.1` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-dWbUcdZ…JkQ==` · 387,813 B）。本版内容 = **T631**（修 t4 发版闸门在 herdr desktop app 形态恒红：`cases/27` 判据由「形态」改「端点可判定」）；QA 两轮复核 + 发布前置全量门禁（full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单）。**未做**：下游六仓未升版（待用户定）；会话未重开（上下文尚低）。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -27,7 +27,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
-| T631 | `docs/tasks-archive.md#T631` | 已合并 | 2026-12-07 |
+| T631 | `docs/tasks-archive.md#T631` | 已发布 | 2026-12-07 |
 | M20261204-t4-cache-wipe | `docs/tasks-archive.md#M20261204-t4-cache-wipe` | 已合并 | 2026-12-07 |
 | T628 | `docs/tasks-archive.md#T628` | 已发布 | 2026-12-06 |
 | T629 | `docs/tasks-archive.md#T629` | 已发布 | 2026-12-04 |
@@ -231,6 +231,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261207-t4-warn-flake | 观察 · 2027-03-07 | **`cases/54`/`60`/`61` 的「摘要不得出现 `warn=`」守卫对真实仓库瞬时告警敏感**：v0.45.1 发布门禁 full-1 出 3 红（恰为这三个用例的 `warn=` 断言），同 HEAD 单例复跑均绿、手工构造夹具态输出无 `warn=`、full-2 全绿 ⇒ **不可复现的环境假红**（依据：两轮间零改动）。判定要点：到期回看是否已把 fixture 内 `check` 的 `NAO_FLEET`/`NAO_STASH_ROOT`/`NAO_SKILLS` 固定到夹具根，或先断言真实仓无 stash；若下个发布期再因它红一次即升待派发 | QA v0.45.1 发布门禁（2026-12-07） |
 | M20261204-t4-sim-residual | 观察 · 2027-06-30 | **相邻仍有未清 `HERDR_*` 的仿真入口**：`cases/44:255`、`cases/45:359`、`cases/28` 三处、`cases/06:986` —— T630 只修了本轮红的 3 处，这些在更富的 TUI 环境下可能同样渗漏。判定：在 herdr TUI 宿主跑 `npm run test:t4:full`，若 `RESULT: PASS` 且 `SKIP=0` ⇒ 关闭；若红且失败点是「两族变量并存」⇒ 按 T630 同法补 | T630 QA 复核 §⑤（2026-12-04） |
 | M20261203-ledger-live-count | 观察 · 2027-03-03 | **`check` 摘要里的「活批次 N 个」实际是开工卡目录数**（真活批次段 = `## T### · slug` 段数；2026-12-03 实测 2 而报 14）⇒ 读数误导，非缺陷。判定：到期回看两数是否已分列或标签已改；`bash .agents/scripts/nao-fleet.sh check -v \| grep 台账` 与 `grep -c "^## T[0-9]\{3\} · " docs/tasks-state.md` 两数不等即仍成立 | T629 QA 回执后 PM 实测（2026-12-03） |
 | M20261130-case27-runtime | 观察 · 2027-02-28 | **`cases/27` 单价 34.4s → 104.4s（≈3.0×，全量 +70s/+5.7%）**：成因 = AC8 的 M1/M2 各跑一遍**完整用例**。QA 判「可接受」（该例在 `FAST_SKIP_REAL`、`FAST_CASES` 未变 ⇒ 快档零影响）。优化方向（本轮不实现）：① M1/M2 拆独立最小用例（预计回 ~40s）② M2 换只 source 谓词块的最小探针（~1s）③ 不推荐给子进程跳过 labs/sweep（削弱行为面语义）。判定要点：到期回看单例调试频次是否已成痛点，是则按方向①立项 | T603 QA 报告 §六（`c0c1281`） |

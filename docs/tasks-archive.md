@@ -1767,7 +1767,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T631"></a>
 ## T631 · t4-gate-app-form（app 形态下 `test:t4:full` 结构性不可达 rc=0）
 
-- ✅ **已合并（2026-12-07 · Issue [#364](https://github.com/Nathan3303/nao-fleet/issues/364) · PR [#369](https://github.com/Nathan3303/nao-fleet/pull/369) squash `95ec694`）**：fix 通道（3 字段落在 Issue，无 PRD）。**未发版**（待批次收尾出 PATCH）。
+- ✅ **已发布 v0.45.1（2026-12-07 · Issue [#364](https://github.com/Nathan3303/nao-fleet/issues/364) · 修复 PR [#369](https://github.com/Nathan3303/nao-fleet/pull/369) squash `95ec694` · 发版 PR [#371](https://github.com/Nathan3303/nao-fleet/pull/371) merge `2b649e2` · tag `v0.45.1`）**：fix 通道（3 字段落在 Issue，无 PRD）。**npm 已发布并核验** —— `latest = 0.45.1` · `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-dWbUcdZ…JkQ==` · 387,813 B）· 发版说明状态行已回填。
 - **现象**：v0.45.0 发版闸门在 herdr desktop app 形态恒 `rc=1`（`FAIL=0 · SKIP=1`，唯一 SKIP 为 `cases/27` 的形态谓词 `tui_prod_endpoint`）⇒ 只能靠用户真 TUI 手工跑才拿到 `rc=0`。
 - **根因（判据与形态耦合）**：`cases/27` 的生产端点判据写成「TUI 形态才有端点」⇒ app 形态直接 `SKIP 2`，而发布口径 `SKIP>0 ⇒ rc=1`。端点可判定性与终端形态本无关系。
 - **修法**：谓词 `tui_prod_endpoint` → `prod_endpoint`（端点**可判定**而非形态：`HERDR_SOCKET_PATH` → `HERDR_SESSION` 派生 → `HC_TERMINAL_SOCKET` 回退，解析单点 `t27_prod_sock`）；app 形态能判出端点则**真执行**两条端点断言；判不出才段内 `[SKIP]` + 逐字原因（不 FAIL / 不中止）。新增**零渗透⑤**（夹具 pane env `^HC_` == 0）承重快照灵敏度；新增 M3（删 app 回退）/ M4（漏 `HC_` 净化）/ M5（反例锚）。
