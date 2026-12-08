@@ -11,7 +11,7 @@ t4_require_cmd node
 t4_require_cmd npm
 command -v pi >/dev/null 2>&1 || t4_skip "pi CLI 不可用，跳过真实安装对照"
 
-TARBALL="$(t4_pkg_tarball)"
+TARBALL="$(t4_pkg_tarball)" || t4_abort "tarball 构造失败（t4_pkg_tarball；T4_CACHE_DIR=$T4_CACHE_DIR）"
 t4_assert_file "$TARBALL" "前置：本地 tarball 已产出（npm pack --ignore-scripts，零网络）"
 t4_info "对照版本: 本地 pack=$PKG_NAME@$PKG_VERSION（tgz=$(basename "$TARBALL")）"
 # registry 观察行（非门禁）：可达就打印 latest，仅作背景；不可达同样不改变本用例结论

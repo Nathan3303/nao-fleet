@@ -356,6 +356,24 @@ t4_assert_not_contains "$(cat "$PROBE_TMP/p-gone.out")" "FX=[" \
 t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
   "㊶ 夹具失败：探针 cwd 零新条目（修前会造出以 [FAIL] 报错文字命名的目录）"
 
+# ---------------------------------------------------------------- ㊷（T633 补笔）捕获点静态守卫
+# M20261207-t4-cwd-artifact 的同源面：只要有一个 `X="$(t4_fixture)"` / `X="$(t4_pkg_tarball)"` 捕获点漏了
+#   `|| t4_abort`，失败时父 shell 就会带着空/报错文字继续跑（07 实测会拼出 `pi install "npm:…@file:"`）。
+#   作用域 = tests/ 下 *.sh 的**未转义捕获行**；`fx="\$(t4_fixture)"` 这类写在子脚本里的转义字面量天然不匹配。
+cap_unguarded() { # <根目录> → 违规 file:line（相对路径；空 = 合格）
+  grep -rnE --include='*.sh' '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*="\$\(t4_(fixture|pkg_tarball)\)"' "$1" \
+    | grep -vE '\|\|' | sed -e "s#^$1/##" -e 's#^t4/##' 
+}
+cap_total() { grep -rhE --include='*.sh' '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*="\$\(t4_(fixture|pkg_tarball)\)"' "$1" | grep -c . || true; }
+t4_assert_eq "" "$(cap_unguarded "$T4_TESTS_DIR")" \
+  "㊷ 静态：所有捕获点（\$(t4_fixture) / \$(t4_pkg_tarball)）必须带 ||（缺失即点名 file:line）"
+t4_assert_ge "50" "$(cap_total "$T4_TESTS_DIR")" \
+  "㊷ 静态正控：捕获点总数 ≥50（判据非空转；实测 $(cap_total "$T4_TESTS_DIR")）"
+CAPNEG="$PROBE_TMP/capneg"; mkdir -p "$CAPNEG/cases"
+sed 's/ || t4_abort "tarball 构造失败.*$//' "$T4_TESTS_DIR/t4/cases/07-real-pi-install.sh" > "$CAPNEG/cases/07-real-pi-install.sh"
+t4_assert_contains "$(cap_unguarded "$CAPNEG")" "cases/07-real-pi-install.sh:14" \
+  "㊷ 变异自证：抽掉 07:14 的守卫 ⇒ 扫描器必红并点名该 file:line"
+
 # ---------------------------------------------------------------- ⑲⑳ 静态契约（AC7 单点实现 · D-2）
 # 不吃死整句提示语：以「函数定义形态」「缓存删除语句形态」计数；期望值用 `|` 拼接，
 # 失败时 t4_assert_eq 会并排打印期望/实际，可直接定位是哪一项不符。
