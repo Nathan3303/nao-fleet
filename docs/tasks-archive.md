@@ -1767,7 +1767,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T634"></a>
 ## T634 · fleet-start（`start` = 先 check 再 ensure pm）
 
-- ✅ **已合并（2026-12-08 · Issue [#375](https://github.com/Nathan3303/nao-fleet/issues/375) · PR [#376](https://github.com/Nathan3303/nao-fleet/pull/376) squash `9a9d503`）**：feat 通道。**未发版**（feat ⇒ 应为 MINOR）。
+- ✅ **已发布 v0.46.0（2026-12-08 · Issue [#375](https://github.com/Nathan3303/nao-fleet/issues/375) · PR [#376](https://github.com/Nathan3303/nao-fleet/pull/376) squash `9a9d503` · 发版 PR [#377](https://github.com/Nathan3303/nao-fleet/pull/377) merge `83b2b64` · tag `v0.46.0`）**：feat 通道。**npm 已发布并核验** —— `latest = 0.46.0` · `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-KiykkCQ…Bbg==` · 389,293 B）。
 - **需求（用户 2026-12-08）**：多数时候开工从 `ensure pm` 开始，随后还要手动 `check`；顺序应为**先自检再起会话**（环境不健康时起 pm 没意义）。
 - **交付**：`cmd_start` = 先 `check`（rc≠0 ⇒ 打印摘要 + 完整报告并停、**零会话**）→ `ensure pm` → 一行下一步提示。固定只起 pm，**显式拒绝**角色参数 / `--task` / `-m` / `--force` / `--trust-project`（报错指路，不是忽略）。幂等**不用**「再 ensure 一次」（会起 `pm2`），改用快照 + 仓归属判「本仓是否已有 pm」。
 - **QA 复核**：三态（绿真起 / 红零会话 / 已在线不重复起）· 五参数拒绝 · **同名跨仓两向**（A 仓有 pm、B 仓无 ⇒ B 起自己的 pm，不被 A 的同名 pm 骗过）· 机制文件随单 · `68`/`06`/`61`/`62` 全绿 · `68` 实测 16.8s ⇒ 归 `FAST_SKIP_DOUBLE` 合理。
@@ -1777,7 +1777,7 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 <a id="T633"></a>
 ## T633 · t4-hygiene（测试基建清扫：M5 自命中 + 三个 t4 残留/断档）
 
-- ✅ **已合并（2026-12-08 · 批次 Issue [#373](https://github.com/Nathan3303/nao-fleet/issues/373) · 本体 Issue [#370](https://github.com/Nathan3303/nao-fleet/issues/370) · PR [#374](https://github.com/Nathan3303/nao-fleet/pull/374) squash `92d319f`）**：四件 + 1 补网笔，一个 PR、9 提交。**未发版**。
+- ✅ **已发布 v0.46.0（2026-12-08 · 批次 Issue [#373](https://github.com/Nathan3303/nao-fleet/issues/373) · 本体 Issue [#370](https://github.com/Nathan3303/nao-fleet/issues/370) · PR [#374](https://github.com/Nathan3303/nao-fleet/pull/374) squash `92d319f` · 随 v0.46.0 发出 · 发版合并 `83b2b64`）**：四件 + 1 补网笔，一个 PR、9 提交。
 - **四件**：① #370 用例 27 的 M5 变异函数自命中（`src.index` 子串命中自身 heredoc ⇒「副本已删⑤」自证空转）⇒ 改唯一 `T631-HC5 BEGIN/END` 锚 + 删前 count 守卫；② `M20261207-t4-sweep-residue` 死 run 残留夹具落私有根（不污染真实 `$T4_CACHE_PARENT`，且保住「同父一层兄弟」的被测形态）；③ `M20261207-t4-cwd-artifact` `t4_fixture` 失败改 stderr + `exit 1`、51 个捕获点一律 `|| t4_abort` 父 shell 收口（报错文字不再被当路径造目录）；④ `M20261207-t4-fast-broken` 用例 67 登记快档（实测 7–14s ⇒ `FAST_CASES`）。
 - **补网笔**：`cases/07:14` 补捕获守卫 + `cases/14` ㊷ 静态断言（全仓未转义捕获点必须带 `||`，抽掉必红并点名 file:line）。
 - **四轮返工（QA 三次打回，均为真缺陷）**：① 「兄弟形态」被改成「缓存子目录」⇒ 补形态断言，使「改回真实父目录」与「改成缓存子目录」两种错法都红；② 67 归类理由（151s）是并发离群值，实测 7–14s ⇒ 改判进快档；③ `XDG_RUNTIME_DIR` 硬依赖绕过宽松模式双态 ⇒ 改回落 + `t4_blocked` 双态（严格 1 / 宽松 78）；④ `run.sh` 完整性判据不认 `BLOCKED:` ⇒ 宽松模式在真实入口仍判红 ⇒ 补 `BLOCKED:` 同权 + `cases/14` ㊸（含「改坏真生效」前置断言防变异空转）。
