@@ -11,7 +11,7 @@
 
 ## PM 接续快照（会话重开后**先读本区**）
 
-- **当前阶段**：**T633 + T634 已合并（main `9a9d503`）· 未发版**——T633 = t4 测试基建清扫四件 + 1 补网笔（四轮返工，QA 三次打回）；T634 = 新命令 `start`（先 `check` 再 `ensure pm`，固定只起 pm）。本批还删除了「上下文超 40% 重开」触发点（用户拍板）。台账收口（两段归档 + 索引两行 + 本快照）**已在工作区未提交，随下个任务 PR 入库**。下一步待用户定：发 MINOR（T634 是新命令）/ 推下一批待办。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
+- **当前阶段**：**v0.46.0 已发布并核验**（2026-12-08）——tag `v0.46.0` → main `83b2b64` · Release 已建 · `latest = 0.46.0` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-KiykkCQ…Bbg==` · 389,293 B）。本版内容 = **T634**（新命令 `start`：先 `check` 红即停，再 `ensure pm`；固定只起 pm）+ **T633**（t4 基建五件修复 + runner 认 `BLOCKED`）+ 删除「上下文超 40% 重开」触发点。QA 门禁 full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单；full-1 唯一红（`cases/32` ⑧）已判环境假红并登记观察项 `M20261208-t4-homepath-flake`。本批收口（状态行回填 + 归档 + 索引 + 观察项）**已在工作区未提交**（本机 ssh-agent 失效，SSH push 不通；改用 HTTPS 同步）。**未做**：下游六仓未升版；Issue #373/#375 待发布节点关闭。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **未决决策**：无。
@@ -27,8 +27,8 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
-| T634 | `docs/tasks-archive.md#T634` | 已合并 | 2026-12-08 |
-| T633 | `docs/tasks-archive.md#T633` | 已合并 | 2026-12-08 |
+| T634 | `docs/tasks-archive.md#T634` | 已发布 | 2026-12-08 |
+| T633 | `docs/tasks-archive.md#T633` | 已发布 | 2026-12-08 |
 | T631 | `docs/tasks-archive.md#T631` | 已发布 | 2026-12-07 |
 | M20261204-t4-cache-wipe | `docs/tasks-archive.md#M20261204-t4-cache-wipe` | 已合并 | 2026-12-07 |
 | T628 | `docs/tasks-archive.md#T628` | 已发布 | 2026-12-06 |
@@ -234,6 +234,7 @@
 
 | 编号 | 类别 · 到期 | 内容 | 来源 |
 | :--- | :--- | :--- | :--- |
+| M20261208-t4-homepath-flake | 观察 · 2027-03-08 | **`cases/32` ⑧「用户 `~/.pi` 路径集合前后一致」对活跃 intercom/pi 会话敏感**：v0.46.0 发布门禁 full-1 唯一红，同 HEAD 单例 32 `96/0/0` + full-2 全绿 ⇒ 环境假红（full-1 期间 `~/.pi/agent/intercom/pending-asks` 有活跃 ask 创建/过期，而该断言快照的是**整个用户 `~/.pi` 路径集**）。判定要点：到期回看该断言是否已改为「只看本用例相关子树」或「先断言无活跃 intercom 写」；若下个发布期再因它红一次即升待派发 | QA v0.46.0 发布门禁（2026-12-08） |
 | M20261207-t4-warn-flake | 观察 · 2027-03-07 | **`cases/54`/`60`/`61` 的「摘要不得出现 `warn=`」守卫对真实仓库瞬时告警敏感**：v0.45.1 发布门禁 full-1 出 3 红（恰为这三个用例的 `warn=` 断言），同 HEAD 单例复跑均绿、手工构造夹具态输出无 `warn=`、full-2 全绿 ⇒ **不可复现的环境假红**（依据：两轮间零改动）。判定要点：到期回看是否已把 fixture 内 `check` 的 `NAO_FLEET`/`NAO_STASH_ROOT`/`NAO_SKILLS` 固定到夹具根，或先断言真实仓无 stash；若下个发布期再因它红一次即升待派发 | QA v0.45.1 发布门禁（2026-12-07） |
 | M20261204-t4-sim-residual | 观察 · 2027-06-30 | **相邻仍有未清 `HERDR_*` 的仿真入口**：`cases/44:255`、`cases/45:359`、`cases/28` 三处、`cases/06:986` —— T630 只修了本轮红的 3 处，这些在更富的 TUI 环境下可能同样渗漏。判定：在 herdr TUI 宿主跑 `npm run test:t4:full`，若 `RESULT: PASS` 且 `SKIP=0` ⇒ 关闭；若红且失败点是「两族变量并存」⇒ 按 T630 同法补 | T630 QA 复核 §⑤（2026-12-04） |
 | M20261203-ledger-live-count | 观察 · 2027-03-03 | **`check` 摘要里的「活批次 N 个」实际是开工卡目录数**（真活批次段 = `## T### · slug` 段数；2026-12-03 实测 2 而报 14）⇒ 读数误导，非缺陷。判定：到期回看两数是否已分列或标签已改；`bash .agents/scripts/nao-fleet.sh check -v \| grep 台账` 与 `grep -c "^## T[0-9]\{3\} · " docs/tasks-state.md` 两数不等即仍成立 | T629 QA 回执后 PM 实测（2026-12-03） |

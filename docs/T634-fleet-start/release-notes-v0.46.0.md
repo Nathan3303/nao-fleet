@@ -1,6 +1,6 @@
 # v0.46.0 — 一条命令开工：自检不过就不起会话
 
-- 状态：**待核验**（2026-12-08 · 待发布 · 核验后回填 `dist-tags.latest` + `dist.integrity` 与 tarball 字节数）
+- 状态：**已核验**（2026-12-08 · `dist-tags.latest = 0.46.0` · `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**：`sha512-KiykkCQRXgHHaHU4bQKQ+3/NrhD134tHLcU9uA2nl6moGkWU+fiwIFh4+yw210eouwPxy+c9HGQjawj/mx9Bbg==` · **389,293 B** · tag `v0.46.0` → main 合并提交 `83b2b64`）
 
 **一句话**：开工从「先起会话、再手动体检」变成一条 `nao-fleet start` —— 先体检，绿了才拉起 PM；不绿就停下并告诉你哪儿不对。
 
