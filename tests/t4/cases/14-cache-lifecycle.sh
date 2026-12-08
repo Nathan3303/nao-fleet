@@ -26,6 +26,7 @@
 #        归属守卫归一（尾斜杠 / 相对路径 / 软链拼写）· 活进程判据归一 + 前缀（env 尾斜杠 / env 相对 /
 #        软链 TMPDIR 仅 cwd / env 子目录）· cwd 判据与 environ 可读性解耦（静态顺序）·
 #        阈值 0 = 非法 ⇒ 跳过 · 归一不破坏正控（TMPDIR 尾斜杠的 8h 死目录照清）
+#   ㊸ runner 收口：宽松模式 BLOCKED 计入完整性（rc=2 + RESULT: BLOCKED；去掉 BLOCKED 识别 ⇒ 必红）
 #   ⑲⑳ 静态契约（AC7/D-2/R-2）：定义单点（含 function 形态）· 删除语句唯一且限 tests/t4 下 *.sh · rm 词边界
 #
 # hermetic：全部操作在私有 TMPDIR（$T4_CACHE_DIR/probe-*）内，不依赖 tmux/tsx/网络/registry；
@@ -383,6 +384,36 @@ CAPNEG="$PROBE_TMP/capneg"; mkdir -p "$CAPNEG/cases"
 sed 's/ || t4_abort "tarball 构造失败.*$//' "$T4_TESTS_DIR/t4/cases/07-real-pi-install.sh" > "$CAPNEG/cases/07-real-pi-install.sh"
 t4_assert_contains "$(cap_unguarded "$CAPNEG")" "cases/07-real-pi-install.sh:14" \
   "㊷ 变异自证：抽掉 07:14 的守卫 ⇒ 扫描器必红并点名该 file:line"
+
+# ---------------------------------------------------------------- ㊸（T633 四轮）runner 收口：BLOCKED 计入完整性
+# 修前：`run.sh` 的完整性判据只认 `^(RESULT:|SKIP:)` ⇒ 宽松模式（T4_ALLOW_MISSING=1）的用例打 `BLOCKED:` 收口
+#   却被判「读数不完整」⇒ 最终 rc=1（BLOCKED 的 78 在真实入口上等于没生效）。本组用**假的 BLOCKED 用例**（副本里
+#   覆盖 cases/27）跑真实 runner，正控 rc=2 + `RESULT: BLOCKED`，再做「把 BLOCKED 从完整性判据拿掉」的变异必红。
+RUNCP="$PROBE_TMP/t4run"
+rm -rf "$RUNCP"; cp -r "$T4_TESTS_DIR/t4" "$RUNCP" || { t4_bad "㊸ 夹具：复制 tests/t4 失败"; t4_exit; }
+: > "$RUNCP/cases/27-backend-selftest.sh"
+cat > "$RUNCP/cases/27-backend-selftest.sh" <<'EOS'
+#!/usr/bin/env bash
+printf 'BLOCKED: ㊸ 探针（runner 完整性：BLOCKED 也是收口行）\n'
+exit 78
+EOS
+run_blk() { # <run.sh 路径> → 设 RK_RC / RK_OUT
+  RK_OUT="$(T4_ALLOW_MISSING=1 T4_KEEP_CACHE=0 T4_CACHE_DIR="$PROBE_TMP/t4run-cache" \
+            TMPDIR="$PROBE_TMP/t4run-tmp" bash "$1" --case 27 2>&1)"; RK_RC=$?
+}
+mkdir -p "$PROBE_TMP/t4run-cache" "$PROBE_TMP/t4run-tmp"
+run_blk "$RUNCP/run.sh"
+t4_assert_eq "2" "$RK_RC" "㊸ 宽松模式下用例 BLOCKED ⇒ runner rc=2（不落 rc=1）"
+t4_assert_contains "$RK_OUT" "RESULT: BLOCKED" "㊸ 收口行 = \`RESULT: BLOCKED\`（宽松模式的真实入口生效）"
+t4_assert_not_contains "$RK_OUT" "读数不完整" "㊸ 不得被判「读数不完整（BLOCKED: 未收口）」"
+# 变异：把 BLOCKED 从完整性判据里拿掉 ⇒ 同一输入必须 rc=1 + 读数不完整（判据非空转）
+sed -i "s/(RESULT:|SKIP:|BLOCKED:)/(RESULT:|SKIP:)/" "$RUNCP/run.sh"
+t4_assert_eq "0" "$(grep -c "(RESULT:|SKIP:|BLOCKED:)" "$RUNCP/run.sh" || true)" \
+  "㊸ 变异前置：副本的完整性判据已不含 BLOCKED（改坏真生效，不是空转）"
+run_blk "$RUNCP/run.sh"
+t4_assert_eq "1" "$RK_RC" "㊸ 变异：拿掉完整性判据里的 BLOCKED ⇒ rc=1（本组断言对同一输入必红）"
+t4_assert_contains "$RK_OUT" "RESULT: FAIL(读数不完整)" "㊸ 变异：红得点名「读数不完整」"
+rm -rf "$RUNCP" "$PROBE_TMP/t4run-cache" "$PROBE_TMP/t4run-tmp"
 
 # ---------------------------------------------------------------- ⑲⑳ 静态契约（AC7 单点实现 · D-2）
 # 不吃死整句提示语：以「函数定义形态」「缓存删除语句形态」计数；期望值用 `|` 拼接，

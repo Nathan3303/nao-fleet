@@ -375,7 +375,9 @@ for id in "${EXPECTED_IDS[@]:-}"; do
   [ -n "$id" ] || continue
   log="$T4_CACHE_DIR/case-${id}.log"
   if [ ! -f "$log" ] || [ ! -s "$log" ]; then INCOMPLETE_IDS+=("$id"); continue; fi
-  grep -qE '^(RESULT:|SKIP:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
+  # T633：`BLOCKED:` 与 `RESULT:`/`SKIP:` 同权 —— 宽松模式（T4_ALLOW_MISSING=1）的用例收口行就是它；
+  #   漏认 ⇒ BLOCKED 被误判「读数不完整」⇒ 落 rc=1，宽松模式的 78 在真实入口上等于没生效。
+  grep -qE '^(RESULT:|SKIP:|BLOCKED:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
 done
 
 printf '\n==================== T4 汇总 ====================\n'
