@@ -14,7 +14,7 @@ if ! t4_cli_supports migrate && ! t4_cli_supports init; then
   t4_blocked "CLI 既无 migrate 也无 init（T2 bin/）"
 fi
 
-fx="$(t4_fixture)"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"
 mkdir -p "$fx/.agents"
 cp -a "$T4_ROOT/.agents/." "$fx/.agents/"
 printf '0.0.1-legacy\n' > "$fx/.agents/.nao-version"   # 模拟旧版标记（非当前版本断言）

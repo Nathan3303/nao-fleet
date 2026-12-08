@@ -26,6 +26,7 @@
 #        归属守卫归一（尾斜杠 / 相对路径 / 软链拼写）· 活进程判据归一 + 前缀（env 尾斜杠 / env 相对 /
 #        软链 TMPDIR 仅 cwd / env 子目录）· cwd 判据与 environ 可读性解耦（静态顺序）·
 #        阈值 0 = 非法 ⇒ 跳过 · 归一不破坏正控（TMPDIR 尾斜杠的 8h 死目录照清）
+#   ㊸ runner 收口：宽松模式 BLOCKED 计入完整性（rc=2 + RESULT: BLOCKED；去掉 BLOCKED 识别 ⇒ 必红）
 #   ⑲⑳ 静态契约（AC7/D-2/R-2）：定义单点（含 function 形态）· 删除语句唯一且限 tests/t4 下 *.sh · rm 词边界
 #
 # hermetic：全部操作在私有 TMPDIR（$T4_CACHE_DIR/probe-*）内，不依赖 tmux/tsx/网络/registry；
@@ -326,6 +327,93 @@ t4_assert_absent "$P_DEAD" "㊴ 归一不破坏正控：8h 死目录仍被清"
 t4_assert_contains "$(cat "$PROBE_PATH/p9.log" 2>/dev/null || true)" "已清 1 个" "㊴ 归一后回收计数仍准确（已清 1 个）"
 rm -rf "$PROBE_PATH"
 t4_assert_absent "$PROBE_PATH" "㊵ 收尾：probe-path 已自清"
+
+# ---------------------------------------------------------------- ㊶ M20261207-t4-cwd-artifact：缓存消失 ⇒ 夹具失败
+# 修前现场（pristine `8e5ebdd` 实测）：缓存目录不存在时 `t4_fixture` 在 `$()` 内把 FAIL 文本打到 **stdout**
+#   ⇒ 调用方 `fx` = 报错文字 ⇒ 下游 `mkdir -p "$fx/..."` 在 cwd 造出名为
+#   `[FAIL] 前置缺失（strict 模式）：无法创建临时夹具目录` 的目录（且 t4_exit 只退出子 shell，父用例继续跑）。
+# 修后不变式（本组断言作用域 = 子进程 rc / stderr+stdout 文本 / 探针 cwd 条目数）：
+#   ① 夹具失败仍 fail loud（日志有点名行，探针 rc≠0）② stdout 不把报错文字当路径返回（无 `FX=[`）
+#   ③ 父 shell 由 `|| t4_abort` 收口（点名「夹具创建失败」）④ cwd 零新条目（不再造以报错文字命名的目录）。
+GONE_TMP="$PROBE_TMP/gone-tmp"
+GONE_CWD="$PROBE_TMP/cwd-gone"
+mkdir -p "$GONE_TMP" "$GONE_CWD"
+cat > "$PROBE_TMP/p-gone.sh" <<EOF
+source "$LIB"
+fx="\$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture）" "\$?"
+printf 'FX=[%s]\n' "\$fx"
+t4_exit
+EOF
+( cd "$GONE_CWD" && env -u T4_CACHE_PARENT -u T4_CACHE_OWNED -u T4_CACHE_DIR \
+    TMPDIR="$GONE_TMP" T4_CACHE_DIR="$GONE_TMP/gone-cache" \
+    bash "$PROBE_TMP/p-gone.sh" ) >"$PROBE_TMP/p-gone.out" 2>&1; gone_rc=$?
+t4_assert_ne "0" "$gone_rc" "㊶ 缓存目录消失 ⇒ 夹具失败：探针 rc ≠ 0（fail loud，不空值续跑）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone.out")" "无法创建临时夹具目录" \
+  "㊶ 夹具失败：日志点名「无法创建临时夹具目录」（失败语义未被删掉）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone.out")" "夹具创建失败（t4_fixture）" \
+  "㊶ 夹具失败：父 shell 的 \`|| t4_abort\` 收口（不是只退出子 shell 后继续跑）"
+t4_assert_not_contains "$(cat "$PROBE_TMP/p-gone.out")" "FX=[" \
+  "㊶ 夹具失败：不把报错文字当路径返回（stdout 无 FX=[…]）"
+t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
+  "㊶ 夹具失败：探针 cwd 零新条目（修前会造出以 [FAIL] 报错文字命名的目录）"
+# 宽松模式（T4_ALLOW_MISSING=1）：夹具失败 = BLOCKED(78)，不是 FAIL(1) —— 旧口径不得被「防造目录」顺手改掉。
+( cd "$GONE_CWD" && env -u T4_CACHE_PARENT -u T4_CACHE_OWNED -u T4_CACHE_DIR \
+    TMPDIR="$GONE_TMP" T4_CACHE_DIR="$GONE_TMP/gone-cache" T4_ALLOW_MISSING=1 \
+    bash "$PROBE_TMP/p-gone.sh" ) >"$PROBE_TMP/p-gone-relaxed.out" 2>&1; gone_relaxed_rc=$?
+t4_assert_eq "78" "$gone_relaxed_rc" \
+  "㊶ 宽松模式：夹具失败 ⇒ BLOCKED 78（T4_ALLOW_MISSING=1 语义保留；严格模式仍为 1）"
+t4_assert_contains "$(cat "$PROBE_TMP/p-gone-relaxed.out")" "BLOCKED:" \
+  "㊶ 宽松模式：日志出现 BLOCKED:（不是 [FAIL] 收口）"
+t4_assert_eq "0" "$(ls -A "$GONE_CWD" | grep -c . || true)" \
+  "㊶ 宽松模式：同样 cwd 零新条目（放宽依赖判定不等于放宽卫生）"
+
+# ---------------------------------------------------------------- ㊷（T633 补笔）捕获点静态守卫
+# M20261207-t4-cwd-artifact 的同源面：只要有一个 `X="$(t4_fixture)"` / `X="$(t4_pkg_tarball)"` 捕获点漏了
+#   `|| t4_abort`，失败时父 shell 就会带着空/报错文字继续跑（07 实测会拼出 `pi install "npm:…@file:"`）。
+#   作用域 = tests/ 下 *.sh 的**未转义捕获行**；`fx="\$(t4_fixture)"` 这类写在子脚本里的转义字面量天然不匹配。
+cap_unguarded() { # <根目录> → 违规 file:line（相对路径；空 = 合格）
+  grep -rnE --include='*.sh' '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*="\$\(t4_(fixture|pkg_tarball)\)"' "$1" \
+    | grep -vE '\|\|' | sed -e "s#^$1/##" -e 's#^t4/##' 
+}
+cap_total() { grep -rhE --include='*.sh' '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*="\$\(t4_(fixture|pkg_tarball)\)"' "$1" | grep -c . || true; }
+t4_assert_eq "" "$(cap_unguarded "$T4_TESTS_DIR")" \
+  "㊷ 静态：所有捕获点（\$(t4_fixture) / \$(t4_pkg_tarball)）必须带 ||（缺失即点名 file:line）"
+t4_assert_ge "50" "$(cap_total "$T4_TESTS_DIR")" \
+  "㊷ 静态正控：捕获点总数 ≥50（判据非空转；实测 $(cap_total "$T4_TESTS_DIR")）"
+CAPNEG="$PROBE_TMP/capneg"; mkdir -p "$CAPNEG/cases"
+sed 's/ || t4_abort "tarball 构造失败.*$//' "$T4_TESTS_DIR/t4/cases/07-real-pi-install.sh" > "$CAPNEG/cases/07-real-pi-install.sh"
+t4_assert_contains "$(cap_unguarded "$CAPNEG")" "cases/07-real-pi-install.sh:14" \
+  "㊷ 变异自证：抽掉 07:14 的守卫 ⇒ 扫描器必红并点名该 file:line"
+
+# ---------------------------------------------------------------- ㊸（T633 四轮）runner 收口：BLOCKED 计入完整性
+# 修前：`run.sh` 的完整性判据只认 `^(RESULT:|SKIP:)` ⇒ 宽松模式（T4_ALLOW_MISSING=1）的用例打 `BLOCKED:` 收口
+#   却被判「读数不完整」⇒ 最终 rc=1（BLOCKED 的 78 在真实入口上等于没生效）。本组用**假的 BLOCKED 用例**（副本里
+#   覆盖 cases/27）跑真实 runner，正控 rc=2 + `RESULT: BLOCKED`，再做「把 BLOCKED 从完整性判据拿掉」的变异必红。
+RUNCP="$PROBE_TMP/t4run"
+rm -rf "$RUNCP"; cp -r "$T4_TESTS_DIR/t4" "$RUNCP" || { t4_bad "㊸ 夹具：复制 tests/t4 失败"; t4_exit; }
+: > "$RUNCP/cases/27-backend-selftest.sh"
+cat > "$RUNCP/cases/27-backend-selftest.sh" <<'EOS'
+#!/usr/bin/env bash
+printf 'BLOCKED: ㊸ 探针（runner 完整性：BLOCKED 也是收口行）\n'
+exit 78
+EOS
+run_blk() { # <run.sh 路径> → 设 RK_RC / RK_OUT
+  RK_OUT="$(T4_ALLOW_MISSING=1 T4_KEEP_CACHE=0 T4_CACHE_DIR="$PROBE_TMP/t4run-cache" \
+            TMPDIR="$PROBE_TMP/t4run-tmp" bash "$1" --case 27 2>&1)"; RK_RC=$?
+}
+mkdir -p "$PROBE_TMP/t4run-cache" "$PROBE_TMP/t4run-tmp"
+run_blk "$RUNCP/run.sh"
+t4_assert_eq "2" "$RK_RC" "㊸ 宽松模式下用例 BLOCKED ⇒ runner rc=2（不落 rc=1）"
+t4_assert_contains "$RK_OUT" "RESULT: BLOCKED" "㊸ 收口行 = \`RESULT: BLOCKED\`（宽松模式的真实入口生效）"
+t4_assert_not_contains "$RK_OUT" "读数不完整" "㊸ 不得被判「读数不完整（BLOCKED: 未收口）」"
+# 变异：把 BLOCKED 从完整性判据里拿掉 ⇒ 同一输入必须 rc=1 + 读数不完整（判据非空转）
+sed -i "s/(RESULT:|SKIP:|BLOCKED:)/(RESULT:|SKIP:)/" "$RUNCP/run.sh"
+t4_assert_eq "0" "$(grep -c "(RESULT:|SKIP:|BLOCKED:)" "$RUNCP/run.sh" || true)" \
+  "㊸ 变异前置：副本的完整性判据已不含 BLOCKED（改坏真生效，不是空转）"
+run_blk "$RUNCP/run.sh"
+t4_assert_eq "1" "$RK_RC" "㊸ 变异：拿掉完整性判据里的 BLOCKED ⇒ rc=1（本组断言对同一输入必红）"
+t4_assert_contains "$RK_OUT" "RESULT: FAIL(读数不完整)" "㊸ 变异：红得点名「读数不完整」"
+rm -rf "$RUNCP" "$PROBE_TMP/t4run-cache" "$PROBE_TMP/t4run-tmp"
 
 # ---------------------------------------------------------------- ⑲⑳ 静态契约（AC7 单点实现 · D-2）
 # 不吃死整句提示语：以「函数定义形态」「缓存删除语句形态」计数；期望值用 `|` 拼接，

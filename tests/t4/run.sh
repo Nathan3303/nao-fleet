@@ -117,6 +117,7 @@ FAST_CASES=(
   31  # 11.9s · 零 pi · 替身 herdr（非真 server；判据②③通过 —— profile 归「替身」但单价 ≤15s）
   34  # 8.6s · 桩 pi/herdr（非真）· 无 server（端前提声明一致性 warn）
   35  # 14.0s · 桩 pi/herdr（非真）· 无 server（stash 滞留 warn）
+  67  # 12.2–14.4s（本机 3 轮空载；QA 实测 8.1s）· 零 pi / 零 herdr（纯文件系统夹具 + 真仓 `check -v` 两轮）
 )
 
 # 未纳入快档的例与其类别（AC9：**显式列出未覆盖面**，防「快档绿 = 全绿」误解；禁止静默跳过）。
@@ -374,7 +375,9 @@ for id in "${EXPECTED_IDS[@]:-}"; do
   [ -n "$id" ] || continue
   log="$T4_CACHE_DIR/case-${id}.log"
   if [ ! -f "$log" ] || [ ! -s "$log" ]; then INCOMPLETE_IDS+=("$id"); continue; fi
-  grep -qE '^(RESULT:|SKIP:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
+  # T633：`BLOCKED:` 与 `RESULT:`/`SKIP:` 同权 —— 宽松模式（T4_ALLOW_MISSING=1）的用例收口行就是它；
+  #   漏认 ⇒ BLOCKED 被误判「读数不完整」⇒ 落 rc=1，宽松模式的 78 在真实入口上等于没生效。
+  grep -qE '^(RESULT:|SKIP:|BLOCKED:)' "$log" 2>/dev/null || INCOMPLETE_IDS+=("$id(未收口)")
 done
 
 printf '\n==================== T4 汇总 ====================\n'

@@ -303,12 +303,14 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   else
     t4_assert_ne "$ROOT_A" "${st%/}" "零渗透④反向：XDG_STATE_HOME 未被指向实验根（mise 等工具会写它）"
   fi
+  # >>> T631-HC5 BEGIN（M5 变异锚点：由 t27_mut_drop_hc5 按这对标记整块删除；BEGIN/END 必须各恰 1）
   # 零渗透⑤（T631/AC1 承重件）：pane env 里**任何** `^HC_` 键都必须为 0。
   #   app 形态下 HC_* 是**生产端点身份键**（HC_TERMINAL_SOCKET 等）：漏清 = 把生产端点交给夹具，
   #   而 inode 快照对它**不敏感**（实测 default.sock inode 自 12-03 未变）⇒ 灵敏度只能由本断言承重。
   #   匹配面 = pane env 落盘文件的 `^HC_` 行（不是本进程 env，也不是注释）。
   t4_assert_eq "0" "$(grep -cE '^HC_' "$ENVF" || true)" \
     "零渗透⑤：pane 内 env | grep -c '^HC_' == 0（app 形态生产端点身份键整族清掉；形态无关 · ⑤ 承重快照灵敏度）"
+  # <<< T631-HC5 END
   sockpath="$(sed -nE 's/^HERDR_SOCKET_PATH=(.*)$/\1/p' "$ENVF")"
   case "$sockpath" in
     "$ROOT_A/herdr/sessions/$SESS_A/"*) t4_ok "零渗透③：HERDR_SOCKET_PATH 前缀在实验根内（实验根下该会话目录）" ;;
@@ -332,10 +334,62 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
     "孤儿 sweep①：用户 herdr 根结构上不算实验根（判据里根本选不中它）"
   user_before="$(_be_scan_herdr_servers | awk -F'\t' '$3 !~ /nao-t4\./ {print $1}' | sort -u)"
   # 造孤儿：陈旧 cache 形态的实验根（**无活 run 持有**，与实测现场同形）+ 起 server 后「不 teardown」
-  SWEEP_CACHE="$T4_CACHE_PARENT/nao-t4.sweep-$$"
+  # M20261207-t4-sweep-residue（修）：旧实现直接建在**真实** `$T4_CACHE_PARENT/nao-t4.sweep-$$` ⇒ 一旦中断
+  #   就留一个真实父目录下的残留（实测：`/tmp/nao-t4.sweep-1597637`，且它不在任何 cache 内 ⇒ 缓存回收也不扫它）。
+  #   现改为落**私有父目录**（本次 cache 内）再在其内建兄弟 —— 保住被测形态的「父目录下一层 + 名 nao-t4.*」语义，
+  #   中断后的残留只在本次 cache 内（T524 证据面），不污染真实 `$T4_CACHE_PARENT`。
+  # 形态（T633 第三轮返工）：被测语义 = 「死 run 残留」必须**被 sweep 选中**（实验根）且**不在活 cache 列表**。
+  #   不再要求「与真实 live cache 同父」：真实父目录不许写（中断留残）与该要求互斥；在 sweep 判据里
+  #   「兄弟/死 run」的实际承重 = `_be_is_lab_root` 的 `nao-t4.*` 形态 + `_be_live_cache_dirs` 不命中。
+  # 私有根优先落 XDG_RUNTIME_DIR（既非真实父目录、也不在 cache 内）；缺失时回落 TMPDIR，但回落即
+  #   「不落真实 $T4_CACHE_PARENT」不可满足 ⇒ 走双态通道（严格 FAIL 1 / T4_ALLOW_MISSING=1 BLOCKED 78），
+  #   不是裸 exit、也不记成断言 FAIL。
+  # 路径长度预算：herdr unix socket 上限 108；t4s.XXXXXX 短名 + 短会话名，实测 ≈91 字符。
+  SWEEP_ROOT="$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/t4s.XXXXXX" 2>/dev/null)" \
+    || t4_blocked "孤儿 sweep 私有根创建失败（XDG_RUNTIME_DIR / TMPDIR 不可写）" >&2
+  if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    # 回落 TMPDIR = 真实 $T4_CACHE_PARENT ⇒「不落真实父目录」不可满足 ⇒ 双态通道（不是断言红）。
+    rm -rf "$SWEEP_ROOT"
+    t4_blocked "孤儿 sweep 私有根回落到真实 \$T4_CACHE_PARENT（缺 XDG_RUNTIME_DIR）⇒ 隔离前提不可满足" >&2
+  fi
+  SWEEP_CACHE="$SWEEP_ROOT/nao-t4.sweep"
   SWEEP_LAB="$SWEEP_CACHE/lab"
-  BE_CFGROOT="$SWEEP_LAB/config"; BE_SESSION="nao-t4-27-sweep-$$"; BE_CACHE_ROOT="$SWEEP_CACHE"
-  be_start_server >/dev/null 2>&1 || t4_bad "孤儿构造：server 起不来（$BE_NAME）"
+  # 形态守卫（作用域：具体路径值 / 判据返回值）——两种变异都必须红：
+  #   (a) 改回真实 $T4_CACHE_PARENT ⇒ 「父目录 ≠ 真实父目录」红；
+  #   (b) 改成 live cache 的子目录 ⇒ 「私有根不在 live cache 内」红。
+  t4_assert_eq "$SWEEP_ROOT" "$(dirname "$SWEEP_CACHE")" \
+    "孤儿 sweep 夹具：残留 = 私有根下一层（兄弟形态，不是缓存内部的多级嵌套）"
+  t4_assert_match "$(basename "$SWEEP_CACHE")" '^nao-t4\.' \
+    "孤儿 sweep 夹具：基名仍为 nao-t4.*（sweep 的实验根判据才认）"
+  t4_assert_ne "$T4_CACHE_PARENT" "$(dirname "$SWEEP_CACHE")" \
+    "孤儿 sweep 夹具：父目录 ≠ 真实 \$T4_CACHE_PARENT（中断不往真实父目录留兄弟）"
+  t4_assert_eq "yes" "$(_be_is_lab_root "$SWEEP_LAB/config" && echo yes || echo no)" \
+    "孤儿 sweep 夹具：被 _be_is_lab_root 判为实验根（sweep 会选中它 —— 承重判据）"
+  # 「死 run」判据（有实义）：be_sweep_orphans 用 _be_live_cache_dirs 跳过活 cache ⇒ SWEEP_CACHE 必须不在列表。
+  #   正控：临时进程把 T4_CACHE_DIR 指向它 ⇒ 同一判据必须能命中（证明不是恒空转）；进程退出后必须不命中。
+  t27_live_has() { _be_live_cache_dirs | grep -qxF -- "$1"; }
+  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 5 & s_live_pid=$!
+  be_wait_until 50 0.1 t27_live_has "$SWEEP_CACHE" || true
+  t4_assert_eq "1" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
+    "孤儿 sweep 夹具：活 cache 判据正控 —— 持有 T4_CACHE_DIR 的进程能把它标成活（判据非空转）"
+  kill "$s_live_pid" 2>/dev/null || true; wait "$s_live_pid" 2>/dev/null || true
+  t4_assert_eq "0" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
+    "孤儿 sweep 夹具：_be_live_cache_dirs 不含 SWEEP_CACHE（真「死 run」⇒ sweep 该清它而不是跳过）"
+  t4_assert_eq "$SWEEP_CACHE" "$(_be_cache_of_root "$SWEEP_LAB/config")" \
+    "孤儿 sweep 夹具：sweep 的 cache 归属判据把残留认成它自己（命中死 run 分支，不是 live cache）"
+  # containment：私有根既不在 live cache 内、也不在真实父目录内（两条硬约束的机械锚）。
+  case "$SWEEP_ROOT" in
+    "$T4_CACHE_DIR"/*) t4_bad "孤儿 sweep 夹具：私有根落在 live cache 内（$SWEEP_ROOT）—— 判据被换成「缓存内部目录」" ;;
+    *) t4_ok "孤儿 sweep 夹具：私有根不在 live cache 内（$SWEEP_ROOT）" ;;
+  esac
+  case "$SWEEP_ROOT" in
+    "$T4_CACHE_PARENT"/*) t4_bad "孤儿 sweep 夹具：私有根落在真实 \$T4_CACHE_PARENT 内（$SWEEP_ROOT）—— 中断会留残" ;;
+    *) t4_ok "孤儿 sweep 夹具：私有根不在真实 \$T4_CACHE_PARENT 内（$SWEEP_ROOT）" ;;
+  esac
+  BE_CFGROOT="$SWEEP_LAB/config"; BE_SESSION="nao-t4-27-s-$$"; BE_CACHE_ROOT="$SWEEP_CACHE"
+  if ! sw_start_out="$(be_start_server 2>&1)"; then
+    t4_bad "孤儿构造：server 起不来（$BE_NAME）：$(printf '%s' "$sw_start_out" | tail -3 | tr '\n' ' ')"
+  fi
   SWEEP_PID="$(_be_scan_herdr_servers | awk -F'\t' -v r="$SWEEP_LAB/config" '$3==r{print $1; exit}')"
   t4_assert_ne "" "${SWEEP_PID:-}" "孤儿 sweep②：复现现场 —— 「失败/中断未收尾」的 server 仍在跑（pid 已取，无人 stop）"
   t4_assert_eq "1" "$(be_orphan_server_count "$SWEEP_LAB/config")" "孤儿 sweep②：该实验根下 server 数 = 1（与 PM 实测同形）"
@@ -349,13 +403,17 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   t4_assert_eq "0" "$BE_SWEEP_EFFECT" "孤儿 sweep④：幂等 —— 连跑 2 次 effect=0（rc=$sw_rc2）"
   t4_assert_eq "0" "$(ls -A "$SWEEP_LAB/config/herdr/sessions" 2>/dev/null | grep -c . || true)" \
     "孤儿 sweep④：遗留会话场一并清掉（sessions/ 空）"
-  rm -rf "$SWEEP_CACHE"
+  rm -rf "$SWEEP_ROOT"
+  t4_assert_eq "0" "$(ls -d "$T4_CACHE_PARENT"/nao-t4.sweep-* 2>/dev/null | grep -c . || true)" \
+    "孤儿 sweep 夹具收尾：真实缓存父目录下 nao-t4.sweep-* 残留 = 0（M20261207-t4-sweep-residue 修后不变式）"
   t4_assert_ge "1" "$(be_orphan_server_count "$ROOT_A")" \
     "孤儿 sweep⑤ 负控：本 run 自己的场（活 cache）不被 sweep 误杀"
   # 失败路径兜底（EXIT 钩子）：子进程起 server 后 exit 1、**不调 teardown** ⇒ 退出即被停
-  EXIT_LAB="$LAB/exitlab"
+  # 短 TMPDIR 预算（T633 返工 · QA 口径）：EXIT 兜底夹具也用短名 —— 否则 ``herdr-client.sock``
+  #   在 /tmp/t633short 下会到 108 字符（超 sun_path 1 位），与本案修的东西无关地假红。
+  EXIT_LAB="$LAB/ex"
   ch_out="$(bash -c 'set -uo pipefail; source "$1"; source "$2"; be_init "$3" "$4" || exit 9; be_start_server || exit 9; exit 1' \
-            _ "$T4_ROOT/tests/t4/lib.sh" "$BE_LIB" "$EXIT_LAB" "nao-t4-27-exit-$$" 2>&1)"; ch_rc=$?
+            _ "$T4_ROOT/tests/t4/lib.sh" "$BE_LIB" "$EXIT_LAB" "nao-t4-27-x-$$" 2>&1)"; ch_rc=$?
   t4_assert_eq "1" "$ch_rc" "孤儿 sweep⑥：子进程按预期 rc=1 退出（失败路径；EXIT 兜底不得改退出码）"
   t4_assert_contains "$ch_out" "BE-CLEANUP" "孤儿 sweep⑥：兜底钩子点火（BE-CLEANUP 点名本场会话）"
   t4_assert_eq "0" "$(be_orphan_server_count "$EXIT_LAB/config")" "孤儿 sweep⑥：子进程退出后该 root server 数 = 0（EXIT 兜底生效）"
@@ -650,13 +708,24 @@ assert old in src, 'ambient regex missing'
 open(out, 'w', encoding='utf-8').write(src.replace(old, "| grep -E '^(HERDR_|TMUX|NAO_)'", 1))
 PYM4
 }
-t27_mut_drop_hc5() { # <case 源> <目标>：删掉「零渗透⑤」那条断言（M5 反例锚）
+t27_mut_drop_hc5() { # <case 源> <目标>：按唯一 BEGIN/END 锚点整块删除「零渗透⑤」断言（M5 反例锚）
+  # Issue #370（修）：旧实现用裸子串 `src.index('  # 零渗透⑤…')` —— 同名字面量也出现在**本函数的 heredoc 里**，
+  #   ⑤ 在时「碰巧」取到断言块；⑤ 不在时就命中变异函数自身 ⇒ 产出「几乎未改」的副本，
+  #   而「副本已删掉⑤」自证仍空转通过（0 命中被当成功）。
+  #   现改为：① 只认成对标记 `T631-HC5 BEGIN/END`；② 删前断言两边各恰 1（重复/缺失一律 fail loud，
+  #   不许「找不到就算了」）；③ 标记串在这里由**分段拼接**构造，绝不与本文件字面量自命中。
   python3 - "$1" "$2" <<'PYM5'
-import sys
+import re, sys
 src, out = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
-start = src.index('  # 零渗透⑤（T631/AC1 承重件）')
-end = src.index('  sockpath="$(sed -nE ', start)
-open(out, 'w', encoding='utf-8').write(src[:start] + src[end:])
+begin = '# >>> ' + 'T631-HC5 BEGIN'
+endm  = '# <<< ' + 'T631-HC5 END'
+nb, ne = src.count(begin), src.count(endm)
+if nb != 1 or ne != 1:
+    sys.exit('M5 锚点不唯一（BEGIN=%d · END=%d；期望各 1）—— 拒绝产出「几乎未改」的假副本' % (nb, ne))
+m = re.search('^[ \\t]*' + re.escape(begin) + r'[^\n]*\n.*?^[ \\t]*' + re.escape(endm) + r'[^\n]*\n', src, re.S | re.M)
+if not m:
+    sys.exit('M5 锚点块不完整（BEGIN/END 不成对或顺序错）—— fail loud')
+open(out, 'w', encoding='utf-8').write(src[:m.start()] + src[m.end():])
 PYM5
 }
 # --- M3（只在 app 形态 + 端点真实可判定时才有判别力；否则记 SKIP）---
@@ -693,7 +762,41 @@ t4_assert_contains "$(grep -E '^  \[FAIL\] 零渗透⑤' "$M4_LOG" || true)" "�
   "AC3 M4 行为面：红得给出实数（期望 0 / 实际 3：HC_SCOPE·HC_TERMINAL_ID·HC_TERMINAL_SOCKET）"
 # --- M5：删掉 ⑤（净化面原样）⇒ 仍全绿（反例锚：只留 inode 快照不会红）---
 M5_CASE="$T27_MUT_LAB/cases5/27-backend-selftest.sh"; mkdir -p "$(dirname "$M5_CASE")"   # 兄弟目录须含 lib*.sh
-t27_mut_drop_hc5 "$BE_SELF" "$M5_CASE"
+M5_MUT_ERR="$T27_MUT_LAB/m5-mut.err"
+t27_mut_drop_hc5 "$BE_SELF" "$M5_CASE" >/dev/null 2>"$M5_MUT_ERR"; M5_MUT_RC=$?
+t4_assert_eq "0" "$M5_MUT_RC" \
+  "AC5 M5 变异构造：按唯一标记删块 rc=0（stderr=$(tr '\n' ' ' < "$M5_MUT_ERR" | cut -c1-80)）"
+t4_assert_eq "0" "$(grep -cE '^[[:space:]]*# (>>>|<<<) T631-HC5 (BEGIN|END)' "$M5_CASE" || true)" \
+  "AC5 M5 变异自证：副本内锚点标记行 0 处（整块真删，不是只动注释/自身 1 行）"
+t4_assert_ge "5" "$(( $(wc -l < "$BE_SELF") - $(wc -l < "$M5_CASE") ))" \
+  "AC5 M5 变异自证：副本比源少 ≥5 行（⑤ 断言块整块消失；Issue #370 修前只少 1 行）"
+# 锚点负控（Issue #370 原缺陷形态）：把「已删块」的副本再交给变异器 ⇒ 标记缺失必须 fail loud，且**不产出**目标文件。
+M5_NEG_OUT="$T27_MUT_LAB/m5-neg.sh"; M5_NEG_ERR="$T27_MUT_LAB/m5-neg.err"
+t27_mut_drop_hc5 "$M5_CASE" "$M5_NEG_OUT" >/dev/null 2>"$M5_NEG_ERR"; M5_NEG_RC=$?
+t4_assert_ne "0" "$M5_NEG_RC" "AC5 M5 锚点负控：源里无 BEGIN/END ⇒ 变异器 rc ≠ 0（fail closed，不静默产假副本）"
+t4_assert_contains "$(cat "$M5_NEG_ERR")" "M5 锚点" \
+  "AC5 M5 锚点负控：报错点名「M5 锚点」并给出 BEGIN/END 计数（可定位）"
+t4_assert_eq "absent" "$([ -e "$M5_NEG_OUT" ] && echo present || echo absent)" \
+  "AC5 M5 锚点负控：失败时不产出目标文件（空跑副产物不得留在盘上）"
+# 唯一性守卫自证（PM 派单「抽出 count 守卫 ⇒ 必红」的承重面）：把 ⑤ 块复制一份（BEGIN=2/END=2），
+#   count 守卫必须 fail loud；若把守卫抽掉，第一条 rc≠0 断言即必红（copy 会被静默截断一份）。
+M5_DUP="$T27_MUT_LAB/m5-dup.sh"; M5_DUP_ERR="$T27_MUT_LAB/m5-dup.err"
+python3 - "$BE_SELF" "$M5_DUP" <<'PYDUP'
+import re, sys
+src, out = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
+begin = '# >>> ' + 'T631-HC5 BEGIN'
+endm  = '# <<< ' + 'T631-HC5 END'
+m = re.search('^[ \\t]*' + re.escape(begin) + r'[^\n]*\n.*?^[ \\t]*' + re.escape(endm) + r'[^\n]*\n', src, re.S | re.M)
+assert m, 'anchor block missing in source'
+open(out, 'w', encoding='utf-8').write(src[:m.end()] + m.group(0) + src[m.end():])
+PYDUP
+t4_assert_eq "2" "$(grep -cE '^[[:space:]]*#[[:space:]]*>>>[[:space:]]*T631-HC5' "$M5_DUP" || true)" \
+  "AC5 M5 唯一性守卫前置：复制块后 BEGIN 行 = 2 处（构造生效，不是没复制上）"
+t27_mut_drop_hc5 "$M5_DUP" "$M5_DUP.out" >/dev/null 2>"$M5_DUP_ERR"; M5_DUP_RC=$?
+t4_assert_ne "0" "$M5_DUP_RC" \
+  "AC5 M5 唯一性守卫：BEGIN/END 各 2 处 ⇒ 变异器 rc ≠ 0（PM 判据：抽掉 count 守卫 ⇒ 本断言必红）"
+t4_assert_contains "$(cat "$M5_DUP_ERR")" "不唯一" \
+  "AC5 M5 唯一性守卫：报错点名「不唯一」并给出 BEGIN/END 计数"
 M5_A='零渗透⑤'                       # 分段拼 needle：整串不在本文件里出现 ⇒ 断言文本不会自命中
 M5_NEEDLE="$M5_A：pane 内 env"
 t4_assert_eq "0" "$(grep -cF "$M5_NEEDLE" "$M5_CASE" || true)" \

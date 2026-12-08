@@ -34,7 +34,7 @@ run_init() { # run_init <dir> [env...] -- [args...]  （env 用 KEY=VALUE 形式
 }
 
 # ---------------------------------------------------------------- E1 软链 + check
-fx="$(t4_fixture)"; t4_materialize "$fx"
+fx="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fx"
 run_init "$fx"
 t4_assert_eq "0" "$T4_RC" "E1: init exit=0"
 entry="$fx/$ENTRY_REL"
@@ -80,7 +80,7 @@ t4_assert_eq "$l0" "$(readlink "$entry")" "E4: 悬空软链被重建为正确目
 t4_assert_eq "0" "$(cd "$fx" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check >/dev/null 2>&1; echo $?)" "E4: 重建后 check rc=0"
 
 # ---------------------------------------------------------------- E5 包装回落
-fxw="$(t4_fixture)"; t4_materialize "$fxw"
+fxw="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxw"
 run_init "$fxw" NAO_ENTRY_SYMLINK=off
 t4_assert_eq "0" "$T4_RC" "E5: wrapper init exit=0"
 entryw="$fxw/$ENTRY_REL"
@@ -114,7 +114,7 @@ t4_assert_eq "symlink" "$( [ -L "$fxn/$ENTRY_REL" ] && echo symlink || echo othe
 t4_assert_absent "$fxn/.git" "E7: 夹具确无 .git（前置）"
 
 # ---------------------------------------------------------------- E8 .pi 只读（AC4 故障注入）
-fxr="$(t4_fixture)"; t4_materialize "$fxr"
+fxr="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxr"
 chmod 0555 "$fxr/.pi"
 ro="import naoEntry from 'file://${T4_ROOT}/.agents/extensions/nao-entry.mjs';
 process.chdir(process.argv[1]);
@@ -127,7 +127,7 @@ t4_assert_match "$ro_out" '\[nao-entry\]' "E8: 失败只给一行 warn（stderr 
 t4_assert_eq "1" "$(printf '%s\n' "$ro_out" | grep -c '^\[nao-entry\]' || true)" "E8: warn 恰一行（不刷屏）"
 
 # ---------------------------------------------------------------- E9 NAO_ENTRY=off（AC8）
-fxo="$(t4_fixture)"; t4_materialize "$fxo"
+fxo="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxo"
 mkdir -p "$fxo/.git/info"
 run_init "$fxo" NAO_ENTRY=off
 t4_assert_eq "0" "$T4_RC" "E9: NAO_ENTRY=off init exit=0"
@@ -139,7 +139,7 @@ off_out="$(node --input-type=module -e "$api_off" "$fxo" 2>&1)"
 t4_assert_eq '{"action":"skip","warn":0}' "$off_out" "E9: 零动作且零 warn（五态·失败无输出）"
 
 # ---------------------------------------------------------------- E10 pin 不符（AC12）
-fxp="$(t4_fixture)"; t4_materialize "$fxp"; run_init "$fxp" >/dev/null 2>&1
+fxp="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxp"; run_init "$fxp" >/dev/null 2>&1
 node -e 'const fs=require("fs");const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p,"utf8"));j.packages=["npm:nao-fleet@0.0.1"];fs.writeFileSync(p,JSON.stringify(j,null,2));' "$fxp/.pi/settings.json"
 T4_OUT="$(cd "$fxp" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>/tmp/t609-e10-err.$$)"
 T4_RC=$?
@@ -149,7 +149,7 @@ t4_assert_eq "2" "$T4_RC" "E10: pin 不符 exit=2（AC12）"
 t4_assert_contains "$joined_e10" "机制包版本不符" "E10: 点名版本不符（校验未被绕过）"
 
 # ---------------------------------------------------------------- E11 check 探针（AC14）
-fxq="$(t4_fixture)"; t4_materialize "$fxq"; run_init "$fxq" >/dev/null 2>&1
+fxq="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxq"; run_init "$fxq" >/dev/null 2>&1
 # 正常仓（无残留）⇒ 入口形态行 + rc=0、无残留 warn
 out_q="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q=$?
 t4_assert_eq "0" "$rc_q" "E11: 正常仓 check rc=0"
@@ -188,7 +188,7 @@ t4_assert_not_contains "$out_q3" "入口形态" "E11: NAO_ENTRY_PROBE=off 关闭
 
 # ---------------------------------------------------------------- 变异负控（判据非空转）
 # M1：把入口指错 ⇒ 断言式必须红（反断言：readlink 不含期望片段）
-fxm="$(t4_fixture)"; t4_materialize "$fxm"; run_init "$fxm" >/dev/null 2>&1
+fxm="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxm"; run_init "$fxm" >/dev/null 2>&1
 ln -sfn "npm/node_modules/wrong/bin/shim/nao-fleet.sh" "$fxm/$ENTRY_REL"
 m1="$(readlink "$fxm/$ENTRY_REL")"
 if printf '%s' "$m1" | grep -q "npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh"; then
