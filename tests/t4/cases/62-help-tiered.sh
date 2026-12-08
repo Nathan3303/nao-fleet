@@ -81,7 +81,7 @@ for c in "${CMDS[@]}"; do
 done
 
 C62_CMD_N="${#CMDS[@]}"
-t4_assert_eq "8" "$C62_CMD_N" "AC6 一级命令数 = 8（check/status/tasks/ensure/close/logs/cleanup/session-start；T629 增 tasks）"
+t4_assert_eq "9" "$C62_CMD_N" "AC6 一级命令数 = 9（check/start/status/tasks/ensure/close/logs/cleanup/session-start；T629 增 tasks · T634 增 start）"
 
 # 各命令「用法行特征串」= 其自篇「用法」段首行的前三个 token（如 `nao-fleet.sh logs <角色>`）。
 #   AC2 的「不含其它命令正文」判**特征串**而非命令名（描述天然互提，判名字必然误红）。
