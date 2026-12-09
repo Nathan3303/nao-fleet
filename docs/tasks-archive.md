@@ -1764,6 +1764,18 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **PM 裁决**：观察表 14 行不迁新列名（机械改名会把「来源」误标为「判定命令」并断取证链）⇒ 回退 §十一 观察表规格 + PRD §三 范围收窄；AC10 由「仓内仅 1 处正文」收紧为「唯一正文 + 复述须逐字一致且由用例断言」。
 - **观察项**：`M20261203-ledger-live-count`（`check` 摘要「活批次 N」实为开工卡目录数，标签旧误）。
 
+<a id="T635"></a>
+## T635 · start-ghost-false-online（`start` 判据改 verdict · 就绪门识别退出 · close 按仓过滤）
+
+- ✅ **已合并（2026-12-09 · `fix` 通道 · Issue [#379](https://github.com/Nathan3303/nao-fleet/issues/379) · PR [#380](https://github.com/Nathan3303/nao-fleet/pull/380) squash `bb640e3`）**：**未发版**（v0.46.1 待裁）。
+- **起因（用户 2026-12-09 报障）**：nao-omarchy-plugins 的 `start` 打印「PM 已在线 ⇒ 跳过拉起」，但 app 里没有任何 PM。查证：该仓 `pm` 终端建好 **0.9 秒**后 `exit 1`（`pi-web-access` 与 omarchy 扩展 `web_search` 工具重名 ⇒ `Tool "web_search" conflicts with …`），`--keep` 只留下壳；`start` 读快照第 2 列（残留窗口恒 `alive`）⇒ 误判在线；就绪门只轮询 `status.app=pi ∧ state=idle` 满 5s ⇒ 报假因「核对该 tab 是否起在 pi 上」。用户随后 `close pm` 又被**他仓同名 pm** 挤进歧义候选（`t7g t8c t8h`）。
+- **三处修复**：① `ensure.sh::cmd_start` 判据改用 `term_liveness` 的 verdict（仅 `online` 跳过；读不到 verdict ⇒ 不跳过，交给 ensure fail loud）；② `term-app.sh::_term_app_wait_ready` 见 `state=finished` 或 `exit_code` 非空 ⇒ 立即失败 + 打 `hc read` 末 10 行真因；③ `term-app.sh::_term_app_reclaim` 候选按仓锚过滤（cwd / 前台 cwd 双向包含；读不到信息时 fail-closed 保留候选）。
+- **派单定位偏差（PM 记）**：派单写「改 `close.sh`」，实际报错文本 `同名命中多个 app 终端` 只在 `term-app.sh::_term_app_reclaim` 发出，`close.sh` 候选层本就按锚过滤 ⇒ 改 `close.sh` 是空操作。RD 按报错文本反查提出更正，PM 采纳。**今后派单须按报错文本反查发出点**。
+- **验收（`fix` 通道 · 无 PRD）**：用例 69（`tests/t4/cases/69-start-ghost-false-online.sh`）修前 **36/24 红** → 修后 **56 PASS / 0 FAIL**（SKIP=0 · DEGRADE=0 · NOTE=0）；四变异 M1（判据回退 `-n pm_live`）/ M2（finished 分支改空）/ M3（仓过滤改空）/ M4（只删 `exit_code` 半条）全部实跑变红；五态（成功 / 失败有输出 / 失败无输出 / 无凭据 / 超时）各 PASS，无 FAIL/中止；检测延迟 93–232ms（原 8031–8287ms）。受影响例：06 `398/0`（NOTE=2 白名单）· 44 `213/0` · 52 `41/0` · 68 `21/0`；`check` rc=0（`roles=7 · files=100`）。
+- **三次打回（PM 主动收判据债，均为「声明比判据强」，本仓第三次）**：① `:140` 标签说「并带终端地址」实际只匹配名字前缀；② `:162` 标签说「并给处置」实际只匹配症状；③ `:144` 标签说「同行」实际是整段子串（超时文案也含 `⇒ <addr>：` ⇒ 修复前就 PASS）。收口方式：前两处改为**真验**（地址断言 / 处置原句断言），第三处改为 `grep -m1` 锚到行。含 P3-4（`exit_code` 析取另一半无独立覆盖）⇒ 新增 AC2c 场景 + M4 变异 + 「变异已生效 0 命中」核对（QA 复核：未变异实现上命中 1 次，有区分度、非空转）。
+- **QA 额外承重**：QA 用 `/tmp` 探针在**真机形态**（他仓 finished 残留 + 本仓 live）复现红→绿，证明修复对用户实际撞上的形态有效，而非只对合成夹具（AC3 夹具用 `allow_dup` 造「两 live 同名」，真机不允许 ⇒ 已接受为 P3-3）。
+- **范围外发现 → Issue [#381](https://github.com/Nathan3303/nao-fleet/issues/381)**（基线已有，非本单引入）：`cases/06`、`63` 只清 `NAO_SKILLS` 不清 `NAO_FLEET` ⇒ 宿主导出 `NAO_FLEET` 时假红 7/2 条、反向有假绿风险；同类缺口 01/03/04/05/08/64/65。已登记待派发队列（建议优先）。
+
 <a id="T634"></a>
 ## T634 · fleet-start（`start` = 先 check 再 ensure pm）
 
