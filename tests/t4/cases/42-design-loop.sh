@@ -160,7 +160,7 @@ t4_assert_contains "$(cat "$DL")" "被评审方**不先解释设计意图**" "AC
 t4_assert_match "$(cat "$DL")" 'ensure --task <编号> <角色>' "AC5: 派发命令样例为 ensure --task 形态"
 t4_assert_contains "$(cat "$T4_ROOT/$QA_REL")" "视觉验收四判据" "AC6: qa.md 四项判据小节在位"
 t4_assert_eq "4" "$(grep -cE '^- \[ \] \*\*[①②③④] ' "$T4_ROOT/$QA_REL" || true)" "AC6: 恰四项可勾选判据"
-t4_assert_contains "$(cat "$DL")" "docs/designs/design-preferences.md" "AC7/§七: 偏好持久化载体在位"
+t4_assert_contains "$(cat "$DL")" "docs/design-preferences.md" "AC7/§七: 偏好持久化载体在位"
 t4_assert_contains "$(cat "$DL")" "一次需求最多追加 3 行" "§七: 偏好追加上限（3 行）在位"
 t4_assert_eq "0" "$(grep -rhoF -- "${C42_NEEDLES[0]}" "$T4_ROOT/.agents" 2>/dev/null | wc -l)" "BR5: 第三方原句 1/3 在 .agents 内 0 命中"
 t4_assert_eq "0" "$(grep -rhoF -- "${C42_NEEDLES[1]}" "$T4_ROOT/.agents" 2>/dev/null | wc -l)" "BR5: 第三方原句 2/3 在 .agents 内 0 命中"

@@ -7,7 +7,7 @@
 #   G1 ① 段头数字改错 ⇒ 恰 1 条提示（**逐段配对**：其余段头不受牵连）② 还原 ⇒ 零输出
 #       ③ 本仓（三清单全一致）⇒ 零输出 ④ 提示不计入 warn= 计数
 #   G2 ⑤ 追溯面内违规 ADR ⇒ 提示 ⑥ 良构 ADR ⇒ 不提示 ⑦ 非日期文件名（adr-index 骨架形）⇒ 不误判
-#       ⑧ 老日期 ⇒ 不追溯 ⑨ -v 点名缺节
+#       ⑧ 老日期 ⇒ 不追溯 ⑨ -v 点名缺节 ⑭ 任务目录 adr-*.md 同判（违规提示 / 良构不提示）
 #   G3 ⑩ 正文内部编号 ⇒ 提示 ⑪ 状态行 / 元数据行 / 技术细节段豁免（判 2 行不是 3+ 行）
 #       ⑫ 老日期 notes ⇒ 不追溯
 #   汇 ⑬ 本仓 check 与「三探针关闭」副本 md5 逐字一致（既有 golden 不受影响）
@@ -67,7 +67,7 @@ BAD_ADR="$LAB/docs/adr/2026-12-01-bad.md"
 OUT3="$(t60_check "$LAB")"; RC3=$?
 t4_assert_eq "0" "$RC3" "G2⑤ 违规 ADR：check rc=0"
 t4_assert_eq "1" "$(t60_g2 "$OUT3")" "G2⑤ 恰 1 条聚合提示（不按文件刷屏）"
-t4_assert_contains "$OUT3" "docs/adr/ 追溯面内 1 份缺结构" "G2⑤ 聚合提示给出违规份数"
+t4_assert_contains "$OUT3" "追溯面内（docs/adr/ + 任务目录 adr-*.md）1 份缺结构" "G2⑤ 聚合提示给出违规份数"
 OUT3V="$( cd "$LAB" && env -u NAO_STASH_ROOT bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_contains "$OUT3V" "2026-12-01-bad.md" "G2⑨ -v 点名违规文件"
 t4_assert_contains "$OUT3V" "缺节" "G2⑨ -v 点名缺节"
@@ -85,6 +85,23 @@ t4_assert_eq "1" "$(t60_g2 "$OUT4")" "G2⑥⑦⑧ 良构 +1 / 骨架 +1 / 老日
 t4_assert_not_contains "$OUT4" "good.md" "G2⑥ 良构 ADR 不进提示"
 t4_assert_not_contains "$OUT4" "adr-index-example" "G2⑦ 非日期文件名不被误判（骨架过滤）"
 t4_assert_not_contains "$OUT4" "old-bad" "G2⑧ 老日期违规不追溯"
+
+# ---------------------------------------------------------------- G2 ⑭ 新布局任务目录 adr-*.md 同判
+TASK_BAD="$LAB/docs/TX60-gate/adr-task-bad.md"
+{ printf '# 任务目录坏 ADR\n\n- 状态：随便\n\n## 背景\nx\n'; for i in $(seq 1 62); do printf -- '- 垫行 %d\n' "$i"; done; } > "$TASK_BAD"
+OUT7="$(t60_check "$LAB")"
+t4_assert_eq "1" "$(t60_g2 "$OUT7")" "G2⑭ 任务目录违规仍聚合成 1 条提示（不按文件刷屏）"
+t4_assert_contains "$OUT7" "追溯面内（docs/adr/ + 任务目录 adr-*.md）2 份缺结构" "G2⑭ 聚合计数含任务目录（1→2）"
+OUT7V="$( cd "$LAB" && env -u NAO_STASH_ROOT bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
+t4_assert_contains "$OUT7V" "adr-task-bad.md" "G2⑭ -v 点名任务目录违规 ADR"
+rm -f "$TASK_BAD"
+TASK_GOOD="$LAB/docs/TX60-gate/adr-task-good.md"
+{ printf '# 任务目录良构 ADR\n\n- 状态：已接受（待落地）\n\n'
+  for h in 背景 决策 理由 对照过的备选模式 后果与风险; do printf '## %s\nx\n\n' "$h"; done
+} > "$TASK_GOOD"
+OUT8="$(t60_check "$LAB")"
+t4_assert_eq "1" "$(t60_g2 "$OUT8")" "G2⑭ 良构任务目录 ADR 不新增提示"
+t4_assert_contains "$OUT8" "追溯面内（docs/adr/ + 任务目录 adr-*.md）1 份缺结构" "G2⑭ 计数回落为 1（只历史那份）"
 
 # ---------------------------------------------------------------- G3 ⑩ 正文编号 ⇒ 提示；⑪ 三处豁免；⑫ 老日期不追溯
 NOTE="$LAB/docs/TX60-gate/release-notes-v0.99.0.md"
