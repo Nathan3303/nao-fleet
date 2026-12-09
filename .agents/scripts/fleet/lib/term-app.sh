@@ -628,11 +628,28 @@ _term_app_poll_place() {  # <space> <tab> <addr> → 0 已收养 / 1 未成（_T
   return 1
 }
 
-_term_app_wait_ready() {  # <addr> <name> → 0 就绪 / 1 超时（终端保留）
-  local addr="${1-}" name="${2-}" i g st app
+_term_app_wait_ready() {  # <addr> <name> → 0 就绪 / 1 失败（终端保留）
+  local addr="${1-}" name="${2-}" i g st app ts es tail_lines="${TERM_APP_EXIT_TAIL_LINES:-10}" screen=""
   for i in $(seq 1 50); do
     g="$(_term_app_exec get "$addr" --json 2>/dev/null)" || { sleep 0.1; continue; }
     _term_app_payload_ok "$g" || { sleep 0.1; continue; }
+    # T635（Issue #379）：启动即退出（pi 报错崩掉，`--keep` 只留壳）⇒ **立即失败**并打屏幕末尾，
+    #   不得等满 5s 报「就绪门超时」（假因：用户被指向「是否起在 pi 上」，真因在屏幕里）。
+    #   判据 = 终端生命周期 `state=finished` 或 `exit_code` 非空；数据通道：屏幕走 `hc read` 的 stdout 捕获到局部变量。
+    ts="$(_term_app_term_state "$g")"
+    es="$(sed -n 's/.*"exit_code":\([^,}]*\).*/\1/p' <<< "$g" | head -1)"
+    if [[ "$ts" == "finished" || ( -n "$es" && "$es" != "null" ) ]]; then
+      screen="$(_term_app_exec read "$addr" 2>/dev/null | tail -n "$tail_lines")"
+      warn "进程已退出（$name ⇒ $addr：state=${ts:-?} exit=${es:-?}）—— 失败原因 = 进程已退出，不是等待超时；终端保留，不自动 kill"
+      if [[ -n "$screen" ]]; then
+        printf '[fleet] 该终端屏幕末尾（末 %s 行）：\n' "$tail_lines" >&2
+        printf '%s\n' "$screen" >&2
+        warn "  该怎么办：按上面的报错修因（常见：扩展/工具重名、pi 启动即崩），修好后重新 start"
+      else
+        warn "  该怎么办：读不到该终端屏幕（hc read 无输出）—— 在 desktop app 内该 tab 查看退出原因；修好后重新 start"
+      fi
+      return 1
+    fi
     st="$(_term_app_status_state "$g")"; app="$(_term_app_status_app "$g")"
     if [[ "$app" == "pi" && "$st" == "idle" ]]; then return 0; fi
     sleep 0.1
@@ -843,6 +860,34 @@ _term_app_reclaim() {  # <name> <repo> <force> <core> <scope> <ensure-target> �
   fi
   addrs=()
   [[ -n "$_found" ]] && mapfile -t addrs < <(printf '%s\n' "$_found")
+  # T635（Issue #379）：候选**先按本仓锚过滤** —— `hc` 的名字只保证 **per-core 内 live 唯一**，跨仓同名
+  #   完全合法（且 finished 残留不释放名字）。close 的候选层已按锚过滤，但句柄层按名定位是**全局**的 ⇒
+  #   他仓同名会话会挤进歧义计数，本仓唯一目标反而无法定向。这里用 close 传下来的 repo（= 本仓锚）
+  #   逐终端看 cwd / 前台 cwd，落在锚内（**双向**包含：close 可能传锚下子目录）才留作候选。
+  #   偏向 = fail-closed：读不到终端信息、或多留一个候选 ⇒ 宁可报歧义/失败，也不静默丢一个可能在本仓的会话。
+  if [[ -n "$repo" && ${#addrs[@]} -gt 0 ]]; then
+    local -a _keep=()
+    local _rp _a _ag _ac1 _ac2
+    _rp="$(nao_phys_path "$repo")"
+    for _a in "${addrs[@]}"; do
+      _ag="$(_term_app_exec get "$_a" --json 2>/dev/null)" || { _keep+=("$_a"); continue; }
+      _term_app_payload_ok "$_ag" || { _keep+=("$_a"); continue; }
+      _ac1="$(_term_app_field "$_ag" cwd)"; _ac2="$(_term_app_fg_cwd "$_ag")"
+      [[ "$_ac1" == "null" ]] && _ac1=""
+      [[ "$_ac2" == "null" ]] && _ac2=""
+      [[ -n "$_ac1" ]] && _ac1="$(nao_phys_path "$_ac1")"
+      [[ -n "$_ac2" ]] && _ac2="$(nao_phys_path "$_ac2")"
+      if { [[ -n "$_ac1" ]] && { repo_contains_path "$_rp" "$_ac1" || repo_contains_path "$_ac1" "$_rp"; }; } \
+         || { [[ -n "$_ac2" ]] && { repo_contains_path "$_rp" "$_ac2" || repo_contains_path "$_ac2" "$_rp"; }; }; then
+        _keep+=("$_a")
+      fi
+    done
+    if (( ${#_keep[@]} == 0 )); then
+      warn "未发现本仓 app 终端：$name（场内有 ${#addrs[@]} 个他仓同名终端：${addrs[*]}）⇒ 不在本仓回收；如确需回收请到对应仓执行 close"
+      return 0
+    fi
+    addrs=("${_keep[@]}")
+  fi
   if (( ${#addrs[@]} == 0 )); then
     log "未发现 app 终端：$name（已不在运行；幂等成功）"
     return 0
