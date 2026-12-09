@@ -139,9 +139,12 @@ run_app ensure rd-fe
 t1="$(date +%s%N)"
 AC2_ADDR="$(addr_by_cwd "$LAB")"
 AC2_LAT="$(flip_latency_ms "$AC2_ADDR" "$t1")"
+# P3-1′：断言作用域必须与标签一致 —— 「该行」就把命中的那一行取出来再判，
+#   否则整段 stderr 里超时文案（也含 `⇒ <addr>：`）会把这个断言凭空撑绿。
+AC2_LINE="$(grep -m1 -F -- '进程已退出（rd-fe' <<< "$APP_ERR" || true)"
 t4_assert_eq "1" "$APP_RC" "AC2 ensure rc=1（启动即退出 ⇒ 拉起失败）"
 t4_assert_contains "$APP_ERR" "进程已退出（rd-fe" "AC2 stderr 行：点名「进程已退出（<名>」"
-t4_assert_contains "$APP_ERR" "⇒ $AC2_ADDR：" "AC2 stderr 同行：真的带终端地址（$AC2_ADDR）"
+t4_assert_contains "$AC2_LINE" "⇒ $AC2_ADDR：" "AC2 stderr 该行：真的带终端地址（$AC2_ADDR）"
 t4_assert_contains "$APP_ERR" 'Tool "web_search" conflicts with another tool' \
   "AC2 stderr 屏幕段：含该终端屏幕里的错误原文（数据来自 \`hc read\`）"
 t4_assert_not_contains "$APP_ERR" "就绪门超时（" "AC2 stderr 整段：不得出现假因行「就绪门超时（…」"
