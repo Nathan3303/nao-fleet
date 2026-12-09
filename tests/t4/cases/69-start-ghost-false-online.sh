@@ -8,6 +8,7 @@
 #   AC2 就绪门遇 `state=finished` / `exit_code` 非空 ⇒ **≤2s** 立即失败，stderr 含该终端屏幕里的错误原文；
 #       不得等满 5s 报「就绪门超时」。数据通道 = `hc read` 的 stdout 被捕获到局部变量。
 #   AC2b 同一分支在「读不到屏幕」（失败无输出）时也必须 ≤2s 判失败并点名「读不到该终端屏幕」（不得中止）。
+#   AC2c（P3-4）析取的两半各自可守：造「state=live + exit_code 非空」（替身 `run_exit_keep_live`）⇒ 仍 ≤2s 判失败。
 #   AC3 `close pm` 的候选先按本仓锚过滤：本仓 1 个 pm + 他仓 1 个同名 pm ⇒ 本仓正常定向，不报「同名命中多个」。
 #   AC4（负控）真在线仍幂等：正常在线会话 ⇒ `start` 仍打印「PM 已在线」并跳过（不新增 `run`）。
 #
@@ -19,6 +20,7 @@
 #   M1 ensure.sh 判据改错（在线判据退回「verdict 非空」）⇒ AC1 必红（打印「PM 已在线」）。
 #   M2 term-app.sh 退出分支改空（`if false`）⇒ AC2 必红（等满 5s 报「就绪门超时」）。
 #   M3 term-app.sh 仓过滤改空（`if false`）⇒ AC3 必红（「同名命中多个」）。
+#   M4 **只删 `exit_code` 那半条**（保留 finished 半条）⇒ AC2c 必红（P3-4：析取另一半不是摆设）。
 #
 # 夹具纪律：`hc` 走 `tests/t4/fixtures/hc-double`（私有 XDG 根 + HC_DOUBLE_STATE，绝不碰真实桌面版）；
 #   被测脚本 = 复制到夹具里的 `.agents/scripts/nao-fleet.sh`（加固后整集克隆做变异）。
@@ -85,7 +87,8 @@ app_reset() {
   rm -f "$BE_APP_STATE"/docver "$BE_APP_STATE"/doc_hide "$BE_APP_STATE"/ready \
         "$BE_APP_STATE"/status_app "$BE_APP_STATE"/status_state "$BE_APP_STATE"/run_fail \
         "$BE_APP_STATE"/send_fail "$BE_APP_STATE"/allow_dup \
-        "$BE_APP_STATE"/run_exit_after_ms "$BE_APP_STATE"/run_exit_code "$BE_APP_STATE"/run_screen
+        "$BE_APP_STATE"/run_exit_after_ms "$BE_APP_STATE"/run_exit_code "$BE_APP_STATE"/run_screen \
+        "$BE_APP_STATE"/run_exit_keep_live
 }
 # 量「就绪门检测延迟」：以替身落下的 `flip_ns`（终端翻 finished 的时刻）为起算点。
 #   输出 `<检测延迟 ms>`（无 flip_ns ⇒ 999999，让断言红且可读）。
@@ -137,7 +140,8 @@ t1="$(date +%s%N)"
 AC2_ADDR="$(addr_by_cwd "$LAB")"
 AC2_LAT="$(flip_latency_ms "$AC2_ADDR" "$t1")"
 t4_assert_eq "1" "$APP_RC" "AC2 ensure rc=1（启动即退出 ⇒ 拉起失败）"
-t4_assert_contains "$APP_ERR" "进程已退出（rd-fe" "AC2 stderr 整行：点名「进程已退出」并带终端地址"
+t4_assert_contains "$APP_ERR" "进程已退出（rd-fe" "AC2 stderr 行：点名「进程已退出（<名>」"
+t4_assert_contains "$APP_ERR" "⇒ $AC2_ADDR：" "AC2 stderr 同行：真的带终端地址（$AC2_ADDR）"
 t4_assert_contains "$APP_ERR" 'Tool "web_search" conflicts with another tool' \
   "AC2 stderr 屏幕段：含该终端屏幕里的错误原文（数据来自 \`hc read\`）"
 t4_assert_not_contains "$APP_ERR" "就绪门超时（" "AC2 stderr 整段：不得出现假因行「就绪门超时（…」"
@@ -159,13 +163,40 @@ AC2B_ADDR="$(addr_by_cwd "$LAB")"
 AC2B_LAT="$(flip_latency_ms "$AC2B_ADDR" "$t1")"
 t4_assert_eq "1" "$APP_RC" "AC2b ensure rc=1（无屏幕输出也是失败，不中止）"
 t4_assert_contains "$APP_ERR" "进程已退出" "AC2b stderr：仍点名「进程已退出」（失败无输出态不得 FAIL/中止）"
-t4_assert_contains "$APP_ERR" "读不到该终端屏幕" "AC2b stderr：点名「读不到该终端屏幕」并给处置（不静默）"
+t4_assert_contains "$APP_ERR" "读不到该终端屏幕" "AC2b stderr：点名「读不到该终端屏幕」（载判断）"
+t4_assert_contains "$APP_ERR" "在 desktop app 内该 tab 查看退出原因" "AC2b stderr：真的给了处置句（不是只点名症状）"
 t4_assert_not_contains "$APP_ERR" "就绪门超时（" "AC2b stderr 整段：不得回落到假因行「就绪门超时（…」"
 if (( AC2B_LAT <= 2000 )); then
   t4_ok "AC2b 检测延迟：读不到屏幕也 ${AC2B_LAT}ms 内判失败（要求 ≤2000ms）"
 else
   t4_bad "AC2b 检测延迟：期望 ≤2000ms，实测 ${AC2B_LAT}ms"
 fi
+
+# ---------------------------------------------------------------- AC2c（P3-4）：state=live + exit_code 非空 单独覆盖
+#   实现是 `state=finished || exit_code 非空` 的析取；M2 把整条改空只能证明「两半都在」，
+#   证明不了单靠 exit_code 也能拦住 ⇒ 造替身态：活终端但带 exit_code（status 仍 pi/working）。
+app_reset
+printf '1200' > "$BE_APP_STATE/run_exit_after_ms"
+printf '1' > "$BE_APP_STATE/run_exit_code"
+printf '1' > "$BE_APP_STATE/run_exit_keep_live"
+printf 'pi starting...\nTool "web_search" conflicts with another tool\n' > "$BE_APP_STATE/run_screen"
+t0="$(date +%s%N)"
+run_app ensure rd-fe
+t1="$(date +%s%N)"
+AC2C_ADDR="$(addr_by_cwd "$LAB")"
+AC2C_LAT="$(flip_latency_ms "$AC2C_ADDR" "$t1")"
+t4_assert_eq "live" "$(app_field "$AC2C_ADDR" state)" "AC2c 夹具：终端 state 仍 live（只给了 exit_code）"
+t4_assert_eq "1" "$(app_field "$AC2C_ADDR" exit_code)" "AC2c 夹具：exit_code=1 已落"
+t4_assert_eq "1" "$APP_RC" "AC2c ensure rc=1（只靠 exit_code 也要判失败）"
+t4_assert_contains "$APP_ERR" "进程已退出（rd-fe" "AC2c stderr：走「进程已退出」分支（不是等满 5s）"
+t4_assert_contains "$APP_ERR" "state=live exit=1" "AC2c stderr：报出 state=live + exit=1（未把 live 当就绪）"
+t4_assert_not_contains "$APP_ERR" "就绪门超时（" "AC2c stderr 整段：不得回落到超时分支"
+if (( AC2C_LAT <= 2000 )); then
+  t4_ok "AC2c 检测延迟：只置 exit_code 也 ${AC2C_LAT}ms 内判失败（要求 ≤2000ms）"
+else
+  t4_bad "AC2c 检测延迟：期望 ≤2000ms，实测 ${AC2C_LAT}ms"
+fi
+rm -f "$BE_APP_STATE/run_exit_keep_live"
 
 # ---------------------------------------------------------------- 超时态：live 但永不 idle ⇒ 仍走 5s 超时分支
 app_reset
@@ -247,6 +278,24 @@ C69_SCRIPT=""
 t4_assert_contains "$APP_ERR" "就绪门超时（rd-fe" "M2 变异点（term-app.sh finished 分支改空）⇒ 等满 5s 报超时（AC2 断言必红）"
 t4_assert_not_contains "$APP_ERR" "进程已退出" "M2 变异后无「进程已退出」真因（复现用户只拿到假因）"
 rm -f "$BE_APP_STATE/run_exit_after_ms" "$BE_APP_STATE/run_exit_code" "$BE_APP_STATE/run_screen"
+
+# ---- M4（P3-4）：**只删 `exit_code` 那半条**（保留 finished 半条）⇒ AC2c 必红
+#   为什么要这一条：M2 把整条改空只证明「分支在用」，证明不了「单靠 exit_code 也能拦住」。
+MUT="$(mut_new 4)" && mut_apply "$MUT" 'if [[ "$ts" == "finished" || ( -n "$es" && "$es" != "null" ) ]]; then' 'if [[ "$ts" == "finished" ]]; then' \
+  || t4_bad "M4 变异未应用（实现写法已变：就绪门析取行）"
+t4_assert_eq "0" "$("$BASH_BIN" -n "$MUT" 2>&1 | grep -c . || true)" "M4 变异副本语法有效（bash -n 无输出）"
+t4_assert_eq "0" "$(grep -cF -- '"$es" != "null"' "$(dirname "$MUT")/fleet/lib/term-app.sh" || true)" \
+  'M4 变异已生效：副本里 exit_code 半条已删（0 命中）'
+app_reset
+printf '1200' > "$BE_APP_STATE/run_exit_after_ms"
+printf '1' > "$BE_APP_STATE/run_exit_code"
+printf '1' > "$BE_APP_STATE/run_exit_keep_live"
+printf 'Tool "web_search" conflicts with another tool\n' > "$BE_APP_STATE/run_screen"
+C69_SCRIPT="$MUT" run_app ensure rd-fe
+C69_SCRIPT=""
+t4_assert_contains "$APP_ERR" "就绪门超时（rd-fe" "M4 变异点（只删 exit_code 半条）⇒ 活终端+exit_code 退化成 5s 超时（AC2c 断言必红）"
+t4_assert_not_contains "$APP_ERR" "进程已退出" "M4 变异后无「进程已退出」（exit_code 半条确实无人守）"
+rm -f "$BE_APP_STATE/run_exit_after_ms" "$BE_APP_STATE/run_exit_code" "$BE_APP_STATE/run_exit_keep_live" "$BE_APP_STATE/run_screen"
 
 # ---- M3：term-app.sh 仓过滤改空 ⇒ AC3 必红（同名命中多个）
 MUT="$(mut_new 3)" && mut_apply "$MUT" 'if [[ -n "$repo" && ${#addrs[@]} -gt 0 ]]; then' 'if false; then' \

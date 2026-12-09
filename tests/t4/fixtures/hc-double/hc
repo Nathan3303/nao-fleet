@@ -26,6 +26,8 @@
 #     run_exit_after_ms=N `run` 后先 live + pi/working（非 idle），**启动后满 N 毫秒**翻成 finished +
 #                     `exit_code`，并落 `flip_ns`（纳秒时间戳）供用例量「检测延迟」（T635）
 #     run_exit_code=N   配合 run_exit_after_ms 的退出码（默认 1）
+#     run_exit_keep_live=1  同上但**不翻 finished**：只置 `exit_code`（state 仍 live、status 仍 working）——
+#                     用来单独覆盖就绪门「`exit_code` 非空」那半条析取（T635 P3-4）
 #     run_screen        run 时把它的内容落成该终端的 `screen`（`hc read` 原样回放，给“屏幕末尾”断言）
 #     hc read <addr>    打印 screen（T635 新增；真 hc 打印屏幕+历史）
 #     allow_dup       允许重名（**偏离真机**：真 hc 名字 per-core 全局唯一；仅历史用例逃生阀）
@@ -167,10 +169,16 @@ case "$cmd" in
       _sp="$(_field "$a" spawn_ns)"; _pe="$(_field "$a" pending_exit_ms)"
       _now="$(date +%s%N)"
       if [ $(( (_now - _sp) / 1000000 )) -ge "$_pe" ]; then
-        _put "$a" state finished
         _put "$a" exit_code "$(_cfg run_exit_code 1)"
         _put "$a" flip_ns "$_now"
-        _put "$a" app ""; _put "$a" stt ""; _put "$a" reported 0
+        # P3-4：`run_exit_keep_live` ⇒ 只给 exit_code（state 仍 live、status 仍 working）
+        #   —— 真机难造，纯 defensiveness：验证「`exit_code` 非空」那半条不会静默失效。
+        if [ -f "$ST/run_exit_keep_live" ]; then
+          :
+        else
+          _put "$a" state finished
+          _put "$a" app ""; _put "$a" stt ""; _put "$a" reported 0
+        fi
         rm -f "$ST/t/$a/pending_exit_ms"
       fi
     fi

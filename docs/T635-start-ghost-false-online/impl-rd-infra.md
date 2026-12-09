@@ -22,17 +22,17 @@
 ## AC 结论（可测判据）
 
 - **AC1**：残留 `pm`（name=pm / cwd=本仓 / `state=finished`）⇒ `start` 不打印「PM 已在线」，并真调 `ensure pm`（替身 `run` 日志恰 +1 条）。**通过**
-- **AC2**：启动后 1.2s 退出（exit=1）⇒ 失败、stderr 含屏幕原文 `Tool "web_search" conflicts with another tool`；**检测延迟 104ms**（阈值 ≤2000ms；另一轮 232ms）。**通过**
+- **AC2**：启动后 1.2s 退出（exit=1）⇒ 失败、stderr 含屏幕原文 `Tool "web_search" conflicts with another tool`；**检测延迟 104ms**（阈值 ≤2000ms；多轮 100–232ms）；另由 **AC2c**（`state=live` + `exit_code` 非空）单独覆盖析取的另一半。**通过**
 - **AC3**：本仓 1 个 `pm` + 他仓 1 个同名 `pm` ⇒ `close pm` rc=0，回收本仓那个、他仓**不动**，不报「同名命中多个」。**通过**
 - **AC4**（负控）：真在线 ⇒ 仍打印「PM 已在线」并跳过（`run` 条数不变、终端数不变）。**通过**
 - **AC5**：先红后绿，见下。
 
 ## 三段证据 + 五态 wired
 
-- **红（修前）**：`bash tests/t4/run.sh --case 69` ⇒ `RESULT: FAIL`（18 项未过）· 关键红点：`AC1 …不得打印「PM 已在线」（不应包含: PM 已在线）`、`AC2 检测延迟：期望 ≤2000ms，实测 8031ms`、`AC3 close pm rc=0（期望=0 实际=1）`。
-- **绿（修后）**：同命令 ⇒ `RESULT: PASS（SKIP=0 · DEGRADE=0 · NOTE=0）`（43 PASS / 0 FAIL；红态同跑 28 PASS / 18 FAIL）· `AC2 检测延迟 … 104ms`（两轮 104/232ms）。
+- **红（修前）**：`bash tests/t4/run.sh --case 69` ⇒ `RESULT: FAIL`（36 PASS / 24 FAIL，补齐 AC2c/M4 后的最终用例版本）· 关键红点：`AC1 …不得打印「PM 已在线」（不应包含: PM 已在线）`、`AC2 检测延迟：期望 ≤2000ms，实测 8000ms`、`AC3 close pm rc=0（期望=0 实际=1）`。
+- **绿（修后）**：同命令 ⇒ `RESULT: PASS（SKIP=0 · DEGRADE=0 · NOTE=0）`（56 PASS / 0 FAIL；红态同跑 36 PASS / 24 FAIL）· `AC2 检测延迟 … 104ms`（多轮 100–232ms）。
 - **五态**：成功（AC1/AC3/AC4）· 失败有输出（AC2 屏幕原文）· 失败无输出（AC2b 读不到屏幕仍 129ms 判失败）· 无凭据（缺 `HC_TERMINAL_ID` ⇒ rc=3 + 指路 + 零终端）· 超时（`ready=never` ⇒ 仍走 5s 超时分支，不误报退出）。五态全 PASS，无 FAIL/中止。
-- **变异自证**（只在 `$T4_CACHE_DIR` 副本上做，仓库脚本 md5 前后一致）：M1 `ensure.sh` 判据改错 ⇒ 复现「PM 已在线」+ 零 `run`；M2 `term-app.sh` finished 分支改空 ⇒ 等满 5s 报「就绪门超时」；M3 `term-app.sh` 仓过滤改空 ⇒ 报「同名命中多个」。
+- **变异自证**（只在 `$T4_CACHE_DIR` 副本上做，仓库脚本 md5 前后一致）：M1 `ensure.sh` 判据改错 ⇒ 复现「PM 已在线」+ 零 `run`；M2 `term-app.sh` finished 分支改空 ⇒ 等满 5s 报「就绪门超时」；M3 `term-app.sh` 仓过滤改空 ⇒ 报「同名命中多个」；M4 只删 `exit_code` 半条（保留 finished 半条）⇒ AC2c（`state=live` + `exit_code` 非空）退化成 5s 超时必红 —— 析取两半各自有守。
 
 ## 门禁与回归
 
