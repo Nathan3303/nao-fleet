@@ -188,3 +188,57 @@ NAO_FLEET=$PWD bash tests/t4/run.sh --case 63   # 2 FAIL（E10 pin 校验被绕�
 ## 八、放行
 
 **PASS / 放行**（收债复核轮：`56/0` + M4 真生效 + 实现零改动）。合并由 RD 在 PM 验收授权后于 PR #380 上 `--squash` 执行（QA 不合并）。已知残留：F1 → Issue #381（基线已有，非本单）· P3-1′（同行未强制）· P3-3（AC3 夹具保真度）。
+
+---
+
+## 九、发布前置全量（v0.46.1 · PR #382 · 批次收尾那一次）
+
+> 追加小节：上文历史结论（`5b882b0` 收债复核）不变；本节只记发版门禁。
+
+- 被测 HEAD：`274b714`（`origin/nao/v0.46.1-release`，PR #382）· 代码基线 = `bb640e3`（= PR #380 合入后的已验证实现）
+- 范围核验：`git diff bb640e3..274b714 --stat -- .agents/ bin/ tests/ ':!package*.json'` = **空**；全量 diff 只有 `docs/`（README / release-notes-v0.46.1 / tasks-archive / tasks-state）+ `package.json`/`package-lock.json` 的 `0.46.0 → 0.46.1`（各 2 行版本字段）。⇒ 无代码/测试改动，本版是纯 PATCH 发版 PR。
+- 命令（逐字，净化 env 以规避 #381）：
+
+```
+env -u NAO_SKILLS -u NAO_FLEET npm run test:t4:full
+# = T4_ALLOW_MISSING=0 T4_REQUIRE_FULL=1 bash tests/t4/run.sh（真机入口，未用 --fast）
+```
+
+### 9.1 精确数字（我的那一次）
+
+| 项 | 实测 |
+| :--- | :--- |
+| 结果 | `RESULT: PASS` · rc=**0** |
+| 用例数 | **58**（全部 PASS） |
+| 断言数 | **3709 PASS / 0 FAIL** |
+| SKIP | **0** |
+| DEGRADE | **0** |
+| NOTE | **17**（**全部白名单命中**：`06:static-contract`×2 · `09/19/20/30/31/32/33/34:backend-gate` 各 1 · `15:backend-gate`×3 · `38:backend-gate`×2 · `40:backend-gate`×2） |
+| 耗时 | **30m12s**（16:33:15 → 17:03:27，wall clock） |
+| 缓存 | `缓存目录: /tmp/nao-t4.HJkGBR（已清理）` |
+
+### 9.2 本单直接影响面（在本次全量里的实测）
+
+| 用例 | 结果 | 备注 |
+| :--- | :--- | :--- |
+| 69（T635 主用例） | 56 PASS / 0 FAIL | 与收债轮单跑一致；NOTE=0 |
+| 06（契约守护） | 398 PASS / 0 FAIL | NOTE=2（`static-contract`，白名单）；check 行 `check: OK · roles=7 · files=100` |
+| 44（app 后端） | 213 PASS / 0 FAIL | NOTE=0 |
+| 52（close 假成功） | 41 PASS / 0 FAIL | NOTE=0 |
+| 68（start 一键开工） | 21 PASS / 0 FAIL | NOTE=0 |
+| 63（入口迁移） | PASS | NOTE=0 |
+
+### 9.3 FAIL 处置与 #381 形态
+
+- **无 FAIL** ⇒ 未触发「单例复现 → 重跑全量」流程。
+- **#381 形态未触发**：`NAO_SKILLS`/`NAO_FLEET` 均已在命令前 `-u` 清除；`cases/06`、`cases/63` 全量内均绿，未出现该 Issue 描述的 7 条 / 2 条假红。
+- 版本字段核验：仓内 `package.json` 版本 = `0.46.1`（与 release notes / 索引一致，仅版本字段变化）。
+
+### 9.4 未覆盖
+
+- 视觉 / UI：本版无 UI 呈现改动 ⇒ 不适用。
+- `test:agents`（`check` + `tsc`）不在 `test:t4:full` 脚本内；其中 `check` 由 `cases/06` 内断言覆盖（本次实测 `check rc=0 · files=100`），`tsc` 未单独跑（本版无 `bin/` 改动）。
+
+### 9.5 发版前置结论
+
+**放行（发版门禁 PASS）**：58 例 / 3709 断言全绿，SKIP=DEGRADE=0，NOTE=17 全白名单；被测内容与已验证的 `bb640e3` 一致，PR #382 只含版本号 + 文档。
