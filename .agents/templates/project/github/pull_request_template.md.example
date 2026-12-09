@@ -2,7 +2,7 @@
 ## 需求
 
 - Issue：Closes #<id>
-- PRD：`docs/prds/<file>.md#<section>`
+- PRD：`docs/<任务号>-<slug>/prd.md#<section>`
 - 验收标准：AC1 / AC2 / …
 
 ## 用户可见变化

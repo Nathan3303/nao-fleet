@@ -1,5 +1,5 @@
-<!-- ADR 骨架单源（T520）：复制为 docs/adr/YYYY-MM-DD-<简短主题>.md 后逐节填空；日期取评审终签日。
-     规范口径 @.agents/checklists/deliverable-docs.md §四 · 模式对照 @.agents/skills/arch-patterns.md · 索引登记 @.agents/templates/adr-index.md.example。 -->
+<!-- ADR 骨架单源（T520）：复制为 docs/<任务号>-<slug>/adr-<topic>.md 后逐节填空；出具日取 docs/README.md「决策时间线」该行日期。
+     规范口径 @.agents/checklists/deliverable-docs.md §四 · 模式对照 @.agents/skills/arch-patterns.md · 索引登记 docs/README.md「决策时间线」（骨架 @.agents/templates/task/adr-index.md.example）。 -->
 
 <!-- 禁写下沉清单（一律另存）：实施闸门 · 接线清单 · 交接实现 · 判定式全文 · 用例集。 -->
 
