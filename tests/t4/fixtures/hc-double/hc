@@ -23,6 +23,13 @@
 #     ready=never     run 后**永不上报** status（就绪门超时分支）
 #     status_app=X    默认 pi      status_state=X 默认 idle
 #     run_fail=1      run 返回 error（失败分支）
+#     run_exit_after_ms=N `run` 后先 live + pi/working（非 idle），**启动后满 N 毫秒**翻成 finished +
+#                     `exit_code`，并落 `flip_ns`（纳秒时间戳）供用例量「检测延迟」（T635）
+#     run_exit_code=N   配合 run_exit_after_ms 的退出码（默认 1）
+#     run_exit_keep_live=1  同上但**不翻 finished**：只置 `exit_code`（state 仍 live、status 仍 working）——
+#                     用来单独覆盖就绪门「`exit_code` 非空」那半条析取（T635 P3-4）
+#     run_screen        run 时把它的内容落成该终端的 `screen`（`hc read` 原样回放，给“屏幕末尾”断言）
+#     hc read <addr>    打印 screen（T635 新增；真 hc 打印屏幕+历史）
 #     allow_dup       允许重名（**偏离真机**：真 hc 名字 per-core 全局唯一；仅历史用例逃生阀）
 #     name_taken_once 下一次 run 返回 name_taken（只一次）⇒ 复现并发竞态，验「让号重试」
 #     get_order=real  `get` 的键序按**真 hc 0.1.22 实测**输（foreground 在顶层 name **之前**）——
@@ -95,8 +102,11 @@ _term_json() { # <addr>
     printf ',"foreground":{"name":"%s","cwd":"%s","argv":["%s","--name","%s"]}' \
       "$(_esc "${fgname:-}")" "$(_esc "${_fgcwd:-}")" "$(_esc "${fgname:-}")" "$(_esc "${argv_name:-}")"
   fi
-  printf ',"name":"%s","cwd":"%s","state":"%s","parent":"%s"' \
-    "$(_esc "$name")" "$(_esc "$cwd")" "$state" "$(_esc "$par")"
+  printf ',"name":"%s","cwd":"%s","state":"%s"' \
+    "$(_esc "$name")" "$(_esc "$cwd")" "$state"
+  local _ec; _ec="$(_field "$a" exit_code)"
+  [ -n "$_ec" ] && printf ',"exit_code":%s' "$_ec"
+  printf ',"parent":"%s"' "$(_esc "$par")"
   if [ ! -f "$ST/bare_labels" ]; then
     printf ',"labels":{"herdr.space":"%s","herdr.tab":"%s"' "$(_esc "$space")" "$(_esc "$tab")"
     [ -n "$nao_name" ] && printf ',"nao.name":"%s"' "$(_esc "$nao_name")"
@@ -153,7 +163,32 @@ case "$cmd" in
       printf '{"error":{"code":"not-found","message":"terminal not found: %s"}}\n' "$a" >&2
       exit 3
     fi
+    # T635：启动即退出演练（时间驱动）—— 启动后满 `run_exit_after_ms` 毫秒即翻 finished，
+    #   与「第几次 get」解耦（否则 phase 1 的快照读也会吃掉计数，翻得太早量不准）。
+    if [ -n "$(_field "$a" spawn_ns)" ] && [ -n "$(_field "$a" pending_exit_ms)" ]; then
+      _sp="$(_field "$a" spawn_ns)"; _pe="$(_field "$a" pending_exit_ms)"
+      _now="$(date +%s%N)"
+      if [ $(( (_now - _sp) / 1000000 )) -ge "$_pe" ]; then
+        _put "$a" exit_code "$(_cfg run_exit_code 1)"
+        _put "$a" flip_ns "$_now"
+        # P3-4：`run_exit_keep_live` ⇒ 只给 exit_code（state 仍 live、status 仍 working）
+        #   —— 真机难造，纯 defensiveness：验证「`exit_code` 非空」那半条不会静默失效。
+        if [ -f "$ST/run_exit_keep_live" ]; then
+          :
+        else
+          _put "$a" state finished
+          _put "$a" app ""; _put "$a" stt ""; _put "$a" reported 0
+        fi
+        rm -f "$ST/t/$a/pending_exit_ms"
+      fi
+    fi
     _term_json "$a" ;;
+
+  read)
+    a="${1:-}"
+    _addr_ok "$a" || { printf '{"error":{"code":"not-found","message":"terminal not found: %s"}}\n' "$a" >&2; exit 3; }
+    [ -f "$ST/t/$a/screen" ] && cat "$ST/t/$a/screen"
+    ;;
 
   run)
     # 参数解析（只认被测脚本用到的形态；未知标志 fail loud，防替身悄悄放宽契约）
@@ -268,6 +303,14 @@ case "$cmd" in
     # 状态机：默认立即上报 pi/idle（ready=never ⇒ 永不上报）
     if [ "$(_cfg ready yes)" != "never" ]; then
       _put "$a" app "$(_cfg status_app pi)"; _put "$a" stt "$(_cfg status_state idle)"; _put "$a" reported 1
+    fi
+    # T635：启动即退出演练 —— 先 live + pi/working（非 idle，就绪门不会一读就绿），
+    #   启动后满 `run_exit_after_ms` 毫秒在 `get` 里翻成 finished + exit_code；屏幕内容落 `screen`。
+    if [ -f "$ST/run_exit_after_ms" ]; then
+      _put "$a" app "$(_cfg status_app pi)"; _put "$a" stt working; _put "$a" reported 1
+      _put "$a" spawn_ns "$(date +%s%N)"
+      _put "$a" pending_exit_ms "$(_cfg run_exit_after_ms 1200)"
+      [ -f "$ST/run_screen" ] && cp "$ST/run_screen" "$ST/t/$a/screen"
     fi
     printf '{"address":"%s"}\n' "$a" ;;
 

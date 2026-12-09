@@ -617,15 +617,15 @@ cmd_start() {
   rm -f "$rep"
   term_require
   load_manifest
-  # AC3：pm 已在线 ⇒ 不重复起。不能用「再 ensure 一次」当判据 —— 常驻角色重复 ensure 会递增槽位
-  #   （pm2；ensure 的 dedupe 对常驻名的 liveness 证据在本后端下不稳），故在 start 层用**快照 + 仓归属**判定：
-  #   同名且状态非 unknown、cwd 落在本仓 ⇒ 视为在线，打印跳过并直接给下一步提示。
-  local pm_cwd pm_live=""
-  while IFS=$'\t' read -r pm_name pm_state pm_cwd _rest; do
-    [[ "$pm_name" == "pm" && "$pm_state" != "unknown" && "$pm_cwd" != "-" && -n "$pm_cwd" ]] || continue
-    if repo_contains_path "$(nao_phys_path "$PWD")" "$(nao_phys_path "$pm_cwd")"; then pm_live=1; break; fi
-  done < <(term_snapshot 2>/dev/null || true)
-  if [[ -n "$pm_live" ]]; then
+  # AC3/T635（Issue #379）：pm **真在线** ⇒ 才不重复起。判据 = `term_liveness` 的 verdict（单源阶梯：
+  #   absent/ghost/dead/mismatch/unknown 都不是在线），**不能再读快照第 2 列** —— 已退出的残留窗口在
+  #   app 后端恒投影为 `alive`（只剩 shell），旧判据据此打印「PM 已在线」而机器上根本没有 PM。
+  #   数据通道：verdict 走 `term_liveness` 的 stdout（首列），捕获到局部变量；不靠全局/导出变量。
+  #   取不到 verdict（后端不可用/空输出）⇒ 一律不跳过，交给 ensure 自己 fail loud（不静默成功）。
+  local pm_live pm_verdict
+  pm_live="$(term_liveness pm "$PWD" 2>/dev/null || true)"
+  pm_verdict="${pm_live%%$'\t'*}"
+  if [[ "$pm_verdict" == "online" ]]; then
     printf '[fleet] PM 已在线（pm @ %s）⇒ 跳过拉起（幂等）\n' "$PWD"
     printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
     return 0
