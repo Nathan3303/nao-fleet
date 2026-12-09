@@ -1843,3 +1843,13 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **QA 独立验收：放行**。AC4 零漂移（`06` 398/0 · `01` 24/0 · `14` 72/0，且 `06` 完整输出逐字 diff 仅路径/pid 噪声）· 对抗三态**可区分**（AC2 场景「读数不可信」命中 0 ⇒ ②/③ 不与 ① 互相顶替）· marker 并发成立（先退出者只删自己、目录空才收、SIGKILL 后留陈旧标记）· T524 三态契约未破（成功即清 / rc≠0 保留 / 用户传入不删；rc 在 0/0/1/137 四路径均对）· 全量 rc=0（56/56 · 3561/0 · SKIP=1 app · NOTE=17 全白名单）。
 - **变异自证（QA 亲自复现）**：M1 关 ① ⇒「读数不可信」命中 0、由 ③ 兜住；**M3 关 ③ ⇒ 日志全丢变 `RESULT: PASS · rc=0`**——12-04 假绿原形被完整复现 ⇒ ③ 承重。
 - **范围外发现（均已立队列项）**：`M20261207-t4-fast-broken`（`--fast` 因缺 `case 67` 登记而直接报错，base 上复现、来源 `e7bceff`，非本单）· `M20261207-t4-cwd-artifact`（缓存目录消失时旧路径在 cwd 造出以报错文本命名的目录）· `M20261207-t4-sweep-residue`（`cases/27` 在真实父目录建兄弟目录、中断留残留）。
+
+<a id="M20261209-reflow-rules"></a>
+## M20261209-reflow-rules（流程补闸：评审改范围回流 + 八阶段角色参与点）
+
+- ✅ **已合并（2026-12-09 · `fix` 通道 · 降级批次无 Issue · PR [#385](https://github.com/Nathan3303/nao-fleet/pull/385) squash）**：纯机制文档改动 `+3` 行，无运行时代码。
+- **起因**：上一批遗留两个流程缺口 —— ① 架构 / 设计评审若改变 AC、范围或 NFR 基线，原机制没有回流闸，PM 可能静默改范围直接派 RD；② 八阶段表只能看到阶段主责，看不出 `arch-designer` / `uiux-designer` / `rd-infra` 何时上场、QA 先行用例排在哪。
+- **交付**：① `pm-operations.md §一` 新增「评审结论回流闸」—— 评审改范围 ⇒ PM 先更新 PRD 并在 `kickoff.md` 追加变更记录，回用户确认后才可派 RD 或进入验收，未确认不得静默改范围；② `github-flow.md` 八阶段表下新增「角色参与点」—— `arch-designer` 只在架构 / NFR / 选型评审、`uiux-designer` 只在设计类、`rd-infra` 只在工程基座类，`qa` 是全流程唯一测试执行者，QA 先行用例排在阶段 2 之后、阶段 4 之前。
+- **门禁**：`npm run test:agents` → exit=0 · `check: OK · roles=7 · files=100` · tsc 无错误（无新增机制文件，`files` 计数不变）。
+- **交叉引用核对**：新增文案指向的 `@.agents/skills/pm-routing.md`、开工卡「角色链」字段、`pm-operations.md §二 建议顺序` 均真实存在，未引入悬空引用。
+- **无任务目录（M 类惯例）**：按本仓既有口径，维护型 `M<YYYYMMDD>-<slug>` 单走归档段 + 批次索引行，不建 `docs/<任务号>-<slug>/`（先例 `M20261204-t4-cache-wipe`；`check` 的目录探针只认 `T<编号>` 形态的任务目录）。
