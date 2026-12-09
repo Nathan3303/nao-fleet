@@ -45,6 +45,8 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 | 7 | 发布 | PM | 版本号 + tag + Release notes（优先 `gh`） | Release 记录 + notes 落**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行，批间收尾事实随发布提交带走 |
 | 8 | 复盘 | PM | 监控指标、关 Issue、归档 PRD | 复盘 + 归档（随发布提交或**下一任务 PR**） |
 
+> **角色参与点**：R1–R8 是流程骨架，不等于每个角色都全程在场；具体谁上场按 @.agents/skills/pm-routing.md 与开工确认卡「角色链」决定 —— `arch-designer` 只在架构 / NFR / 选型评审，`uiux-designer` 只在设计类需求，`rd-infra` 只在工程基座类，`qa` 是全流程唯一测试执行者。QA 先行用例建议排在阶段 2（拆分排期）之后、阶段 4（开发提交）之前（与 @.agents/skills/pm-operations.md §二「建议顺序」同源）。
+
 ## 非范围（显式 out-of-scope）
 
 **生产部署 / 灰度发布 / 线上监控与告警 / 线上回滚执行 / MTTR / SLA 不归舰队**。舰队只负责「问题 → 分流 → 修 → PR → 验收 → 合并 → 发版」；线上暴露的问题仅作为 **Issue 输入源**进来（记受影响版本 tag、`fix` 分支从该 tag 切出、修完回合 main），其观测与回滚阈值不在本机制内。
