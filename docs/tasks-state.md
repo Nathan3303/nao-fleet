@@ -15,6 +15,7 @@
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
 - **进行中**：无（T635 已合并）。
+- **流程收口（2026-12-09）**：**M20261209-reflow-rules**（`fix` 通道 · 无 Issue · 降级分支 `nao/2026-12-09-reflow-rules` · PR #385 squash）—— 补「评审改范围回流闸」+ 八阶段表「角色参与点」，纯机制文档 +3 行，无运行时代码。
 - **最新合并（2026-12-09）**：**T635**（`fix` 通道 · Issue #379 已 CLOSED · PR #380 squash `bb640e3`）—— `start` 判据改 `term_liveness` verdict（残留窗口不再算在线）· 就绪门识别 `state=finished`/`exit_code` 并打 `hc read` 末 10 行（检测 93ms）· `_term_app_reclaim` 候选按仓锚过滤。用例 69：修前 36/24 红 → 修后 56/0（M1–M4 四条变异实跑变红）。**未发版**（v0.46.1 待裁）。
 - **未决决策**：v0.46.1 PATCH 是否发（下游六仓仍 0.44.0；不发则本修复仅本仓生效，下游要等下次发版）。
 - **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ ~~v0.45.0 发版链~~ **已收口（2026-12-06）**：发版合并 `d0162ec` · QA 在最终 main 跑 `test:t4:full`（**用户真实 herdr TUI 实测** `RESULT: PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单）· tag `v0.45.0`（annotated → `d0162ec`）· `npm publish` 由用户执行 · **核验通过** `latest=0.45.0` + integrity 与本地 tarball 逐字节一致（`sha512-Nj4p…K2qUw==` · 387,811 B） ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
@@ -30,6 +31,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| M20261209-reflow-rules | `docs/tasks-archive.md#M20261209-reflow-rules` | 已合并 | 2026-12-09 |
 | T635 | `docs/tasks-archive.md#T635` | 已合并 | 2026-12-09 |
 | T634 | `docs/tasks-archive.md#T634` | 已发布 | 2026-12-08 |
 | T633 | `docs/tasks-archive.md#T633` | 已发布 | 2026-12-08 |
