@@ -2,9 +2,7 @@
 
 ## Tasks
 
-- T644 · 项目运行配置 · 进行中 · pm · feat/644-fleet-config · tasks/T644-fleet-config/
-- T645 · 任务模型收敛 · 进行中 · pm · feat/645-task-model · tasks/T645-task-model/
-- T646 · 本仓切换 .nao-fleet · 进行中 · pm · feat/646-nao-fleet-adoption · tasks/T646-nao-fleet-adoption/
+- T647 · worktree 任务工作区 · 进行中 · pm · feat/647-worktree · tasks/T647-worktree/
 
 ## Epics
 

@@ -318,7 +318,7 @@ cmd_ensure() {
   local trust="$trust_arg"
   case "${NAO_TRUST_NEW_REPO:-}" in 1|true|yes|TRUE|YES) trust=true ;; esac
   local i spec role repo key seen k card_arg card_as disp role_id scope_name=""
-  local chk_name chk_p vrd _rmr=""
+  local chk_name chk_p vrd _rmr="" _wt=""
   local _res_ok="" pout_tmp="" _p_kind="" _p_role="" _p_task=""
   local MN="" MANIFEST_ROOT="" MANIFEST_OK=0 rres="" rkind="" base_label="" place="" slot="" wsid="" _t_model=""
   local -a cg_done=() t_names=() t_repos=() t_keys=() t_cards=() t_roles=() t_prompts=() t_nums=() t_kinds=() t_labels=() t_disps=()
@@ -367,9 +367,9 @@ cmd_ensure() {
   # ==== 相位 1b：全量解析 + 校验（BR11 两相执行；失败必在建 pane 之前）====
   for i in "${!TARGETS[@]}"; do
     spec="${TARGETS[$i]}"; card_arg="${TARGET_CARD[$i]:-}"; card_as="${TARGET_AS[$i]:-}"
-    role=""; repo=""; rkind=""
+    role=""; repo=""; rkind=""; explicit_repo=0
     if [[ "$spec" == *"@"* ]]; then
-      role="${spec%%@*}"; repo="${spec#*@}"
+      role="${spec%%@*}"; repo="${spec#*@}"; explicit_repo=1
     else
       role="$spec"
     fi
@@ -468,6 +468,10 @@ cmd_ensure() {
           repo="${ROLE_WS[$NAME]:-$PWD}"
           repo="$(_fleet_phys "$repo")"
         fi
+      fi
+      if (( ! explicit_repo )) && [[ -n "$task" ]]; then
+        _wt="$(worktree_task_path "$task" 2>/dev/null || true)"
+        [[ -n "$_wt" ]] && repo="$_wt"
       fi
       [[ -d "$repo" ]] || die "ensure 中止：目标仓不存在（$repo）"
       _dep_warn_scope_file "$repo"

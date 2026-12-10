@@ -1,3 +1,7 @@
 # 已完成任务/Epic/讨论索引（layout 1）
 
 > 一行一条；正文留在原目录，不复制。
+
+- T644 · 项目运行配置 · 已合并 · 2026-12-10 · tasks/T644-fleet-config/
+- T645 · 任务模型收敛 · 已合并 · 2026-12-10 · tasks/T645-task-model/
+- T646 · 本仓切换 .nao-fleet · 已合并 · 2026-12-10 · tasks/T646-nao-fleet-adoption/
