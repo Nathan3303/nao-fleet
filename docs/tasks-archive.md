@@ -1908,3 +1908,19 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **交付**：`support-matrix.md`（`supported` / `experimental` / `unsupported` + 10 行能力矩阵）· `cases/76`（矩阵完整性 / 证据用例已登记 / pi 契约冒烟 / 未知宿主 fail loud）· README / INSTALL 双轨。
 - **门禁**：`check` rc=0（`roles=7 · files=107`）· `--case 76/06/62/75` PASS · `npm run test:agents` rc=0。
 - **已知边界**：非 pi 全部 `unsupported`；`resume` 标 `experimental`（能力位 native，未暴露 `ensure --resume`）。
+
+<a id="T642"></a>
+## T642 · fleet-form（理清舰队形态）
+
+- ✅ **已合并（2026-12-10 · `docs` 通道 · Issue [#406](https://github.com/Nathan3303/nao-fleet/issues/406) 已 CLOSED · PR [#407](https://github.com/Nathan3303/nao-fleet/pull/407) squash `01cb5a8`）**：**未发版**。
+- **目标**：把「一个仓库 = 一支舰队」写成产品第一概念，首页与仓库文档统一口径。
+- **交付**：首页 `#form` 形态段（7 角色 tab + 四条数据流）· README / 术语表 / 拉队开工 / 任务旅程 / FAQ / 架构总览同步 · 安装页修正 pin 为「本机声明」· dev 固定 `NODE_ENV=development`。
+- **门禁**：`check` rc=0（当时 files=107）· 文档站 `check:types` / `check:links` / `build` 全过。
+
+<a id="T643"></a>
+## T643 · host-plugins（插件管理下沉宿主层）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#408](https://github.com/Nathan3303/nao-fleet/issues/408) 已 CLOSED · PR [#410](https://github.com/Nathan3303/nao-fleet/pull/410) squash `7e9dfc3`；#409 因 base 分支删除关闭，已替代）**：**未发版**。
+- **目标**：核心只声明能力，插件清单/安装/检查归 pi 适配器；通用文档不出现 pi 包名。
+- **交付**：`hosts.yaml` capabilities · `.agents/hosts/pi/plugins.tsv`（5 插件单源）· `host.sh` / `host-pi.sh` 分派 · CLI 读清单 · 文档「宿主与能力」+「pi 插件（宿主准备）」· 用例 `77`；06/18/76 同步。
+- **门禁**：`check` rc=0（`roles=7 · files=108`）· `--case 77/06/18/70/71/72/74/75/76` PASS · 文档站三检 + `test:agents` 通过。
