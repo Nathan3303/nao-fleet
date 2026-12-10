@@ -293,10 +293,9 @@ home:
         - pi install --local npm:nao-fleet
         - npx nao-fleet init
     - num: '03'
-      title: 装协作插件，拉队开工
-      body: 插件负责多会话派活；体检 exit 0 就能拉动 7 个常驻会话。
+      title: 准备宿主能力，拉队开工
+      body: 舰队只要求能力：结构化回执、审批、联网、代码索引、子代理。当前唯一支持的 pi 在「pi 插件」页补齐；其他宿主按各自方式，见「宿主与能力」。体检 exit 0 后拉起 7 个常驻会话。
       code:
-        - npx nao-fleet plugins install-all
         - .pi/nao-fleet.sh check
         - .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux
   faqKicker: 常见问题

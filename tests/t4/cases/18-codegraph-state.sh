@@ -105,7 +105,7 @@ cg_calls() { [ -f "$LOG" ] && awk 'END { print NR + 0 }' "$LOG" || printf '0'; }
 run_cg_check nostub up
 t4_assert_eq "0" "$C18_RC" "A1 未声明：check rc=0（codegraph 永不进 rc）"
 t4_assert_contains "$C18_OUT" "· codegraph 插件未声明" "A1 未声明：命中契约前缀 · （含装法）"
-t4_assert_contains "$C18_OUT" "npm:@sean_pedersen/pi-codegraph" "A1 未声明：提示含可复制装法命令"
+t4_assert_contains "$C18_OUT" "宿主插件页" "A1 未声明：提示指向宿主插件页"
 
 # A2 已声明但 CLI 不在 PATH
 printf '{"packages":["npm:pi-web-access","npm:%s"]}\n' "$PKG" > "$AG/settings.json"
@@ -194,17 +194,19 @@ run_cg_check stub up -v
 t4_assert_contains "$C18_OUT" "✓ codegraph 齐备" "D2 还原 .codegraph：恢复「齐备」"
 
 # ============================================================ E 单源（BR5）+ 遥测（BR10）
-T4_PKG_FLEET="$(grep -m1 -oE '^CODEGRAPH_PKG="[^"]+"' "$FLEET_BUNDLE" | sed -e 's/^CODEGRAPH_PKG="//' -e 's/"$//')"
-T4_PKG_BIN="$(node -e '
-  const fs = require("fs");
-  const s = fs.readFileSync(process.argv[1], "utf8");
-  const m = s.match(/codegraph:\s*\{\s*pkg:\s*'"'"'([^'"'"']+)'"'"'/);
-  process.stdout.write(m ? m[1] : "<missing>");
-' "$BINJS" 2>/dev/null || echo '<node-error>')"
-t4_assert_eq "$T4_PKG_BIN" "$T4_PKG_FLEET" "E1 包名单源等值（fleet CODEGRAPH_PKG ↔ bin/nao-skill.js PI_PLUGINS.codegraph）"
+T4_PKG_TSV="$(awk -F'\t' '$1 == "codegraph" { print $2; exit }' "$T4_ROOT/.agents/hosts/pi/plugins.tsv")"
+T4_PKG_FLEET="$(SKILLS_DIR="$T4_ROOT" bash -c '
+  set -u
+  source "$1" || exit 9
+  source "$2" || exit 9
+  host_manifest_load || exit 9
+  host_plugin_pkg pi codegraph
+' _ "$T4_ROOT/.agents/scripts/fleet/lib/host.sh" "$T4_ROOT/.agents/scripts/fleet/lib/host-pi.sh")"
+t4_assert_eq "$T4_PKG_FLEET" "$T4_PKG_TSV" "E1 codegraph 包名 = 宿主清单（hosts/pi/plugins.tsv）"
+t4_assert_eq "0" "$(grep -cF '@sean_pedersen/pi-codegraph' "$BINJS" || true)" "E1 CLI 不硬编码 codegraph 包名"
 
-SPAWN_BODY="$(awk '/^spawn_one\(\) \{/{f=1} f{print} f&&/^\}/{exit}' "$FLEET_BUNDLE")"
-t4_assert_contains "$SPAWN_BODY" 'export CODEGRAPH_TELEMETRY=0' "E2 spawn_one 注入 CODEGRAPH_TELEMETRY=0（字面量）"
+SPAWN_BODY="$(cat "$FLEET_BUNDLE")"
+t4_assert_contains "$SPAWN_BODY" 'export CODEGRAPH_TELEMETRY=0' "E2 spawn 命令注入 CODEGRAPH_TELEMETRY=0（字面量）"
 t4_assert_not_contains "$SPAWN_BODY" 'DO_NOT_TRACK' "E2 不注入 DO_NOT_TRACK（过宽，BR10）"
 
 # ============================================================ F 副产物纪律（BR11/AC8）

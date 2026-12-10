@@ -47,8 +47,11 @@ const sidebar = [
     ],
   },
   {
-    text: '插件选择',
-    items: [{ text: '内置 5 个', link: '/plugins' }],
+    text: '宿主与插件',
+    items: [
+      { text: '宿主与能力', link: '/host' },
+      { text: 'pi 插件', link: '/plugins' },
+    ],
   },
   {
     text: '进阶用法',

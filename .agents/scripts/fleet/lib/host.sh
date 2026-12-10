@@ -46,7 +46,7 @@ host_manifest_load() {
       if (cur != "" && $0 ~ /^    [a-z_]+:[[:space:]]*[^[:space:]][^[:space:]]*[[:space:]]*$/) {
         key = $0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val = $0; sub(/^    [a-z_]+:[[:space:]]*/, "", val); sub(/[[:space:]]*$/, "", val)
-        if (key !~ /^(kind|binary|integration|system_prompt|structured_reply|resume|skills|hook_authority|name_evidence)$/) {
+        if (key !~ /^(kind|binary|integration|system_prompt|structured_reply|resume|skills|hook_authority|name_evidence|capabilities)$/) {
           err(FNR, cur " 未知字段: " key); next
         }
         if ((cur, key) in cap) { err(FNR, cur "." key " 重复"); next }
@@ -72,6 +72,7 @@ host_manifest_load() {
         if (cap[h, "skills"] != "" && cap[h, "skills"] !~ /^(native|none)$/) { print "ERR\t0\t" h ".skills 非法: " cap[h, "skills"]; bad = 1 }
         if (cap[h, "hook_authority"] != "" && cap[h, "hook_authority"] !~ /^(true|false)$/) { print "ERR\t0\t" h ".hook_authority 非法: " cap[h, "hook_authority"]; bad = 1 }
         if (cap[h, "name_evidence"] != "" && cap[h, "name_evidence"] !~ /^(argv|none)$/) { print "ERR\t0\t" h ".name_evidence 非法: " cap[h, "name_evidence"]; bad = 1 }
+        if (cap[h, "capabilities"] != "" && cap[h, "capabilities"] !~ /^[a-z_]+(,[a-z_]+)*$/) { print "ERR\t0\t" h ".capabilities 非法: " cap[h, "capabilities"]; bad = 1 }
       }
       if (bad) exit 1
       print "DEFAULT\t" def
@@ -84,7 +85,8 @@ host_manifest_load() {
           "\t" (cap[h, "resume"] == "" ? "none" : cap[h, "resume"]) \
           "\t" (cap[h, "skills"] == "" ? "none" : cap[h, "skills"]) \
           "\t" (cap[h, "hook_authority"] == "" ? "false" : cap[h, "hook_authority"]) \
-          "\t" (cap[h, "name_evidence"] == "" ? "none" : cap[h, "name_evidence"])
+          "\t" (cap[h, "name_evidence"] == "" ? "none" : cap[h, "name_evidence"]) \
+          "\t" (cap[h, "capabilities"] == "" ? "-" : cap[h, "capabilities"])
       }
     }
   ' "$f")" || {
@@ -97,7 +99,7 @@ host_manifest_load() {
 
   HOST_ORDER=(); HOST_DEFAULT=""; HOST_CAP=()
   local hname
-  while IFS=$'\t' read -r tag hname a b c d e g h i j; do
+  while IFS=$'\t' read -r tag hname a b c d e g h i j k; do
     case "$tag" in
       DEFAULT) HOST_DEFAULT="$hname" ;;
       HOST)
@@ -111,6 +113,7 @@ host_manifest_load() {
         HOST_CAP["$hname.skills"]="$h"
         HOST_CAP["$hname.hook_authority"]="$i"
         HOST_CAP["$hname.name_evidence"]="$j"
+        HOST_CAP["$hname.capabilities"]="$k"
         ;;
     esac
   done <<< "$out"
@@ -123,7 +126,7 @@ host_manifest_load() {
 host_caps() {
   local h="${1-}" k
   [[ -n "${HOST_CAP["$h.kind"]+x}" ]] || { printf '未知宿主: %s（.agents/hosts.yaml）\n' "$h" >&2; return 1; }
-  for k in kind binary integration system_prompt structured_reply resume skills hook_authority name_evidence; do
+  for k in kind binary integration system_prompt structured_reply resume skills hook_authority name_evidence capabilities; do
     printf 'cap\t%s\t%s\n' "$k" "${HOST_CAP["$h.$k"]}"
   done
 }
@@ -173,6 +176,24 @@ host_probe() {
   local fn="_host_${h//-/_}_probe"
   declare -F "$fn" >/dev/null 2>&1 \
     || { printf '宿主适配缺失：%s（需要 %s）\n' "$h" "$fn" >&2; return 1; }
+  "$fn" "$@"
+}
+
+# 能力对应的插件包名（适配器分派）：输出包名；宿主无此能力 ⇒ 空输出 + 1。
+host_plugin_pkg() {
+  local h="${1-}"; shift
+  local fn="_host_${h//-/_}_plugin_pkg"
+  declare -F "$fn" >/dev/null 2>&1 \
+    || { printf '宿主适配缺失：%s（需要 %s）\n' "$h" "$fn" >&2; return 1; }
+  "$fn" "$@"
+}
+
+# 宿主插件体检（适配器分派）：只打印提示行，永不计入 rc。
+host_check_plugins() {
+  local h="${1-}"; shift
+  local fn="_host_${h//-/_}_check_plugins"
+  declare -F "$fn" >/dev/null 2>&1 \
+    || { printf '  · 宿主 %s 无插件体检（按宿主文档准备能力）\n' "$h"; return 0; }
   "$fn" "$@"
 }
 

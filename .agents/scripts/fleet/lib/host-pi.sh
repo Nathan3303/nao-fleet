@@ -42,3 +42,28 @@ _host_pi_probe() {
   v="$(pi --version 2>/dev/null | head -1 || true)"
   printf 'ok\t%s\n' "${v:-unknown}"
 }
+
+# <capability> → 插件包名（清单：hosts/pi/plugins.tsv；无此能力 ⇒ 空 + 1）
+_host_pi_plugin_pkg() {
+  local cap="${1-}" tsv="$SKILLS_DIR/.agents/hosts/pi/plugins.tsv" pkg
+  [[ -n "$cap" && -f "$tsv" ]] || return 1
+  pkg="$(awk -F'\t' -v cap="$cap" '$1 !~ /^#/ && NF >= 5 && $3 == cap { print $2; exit }' "$tsv")"
+  [[ -n "$pkg" ]] || return 1
+  printf '%s\n' "$pkg"
+}
+
+# 插件体检（T643）：只查 web 调研能力，提示行不计 rc。
+_host_pi_check_plugins() {
+  local piset="$PI_AGENT_DIR/settings.json" pkg
+  pkg="$(_host_pi_plugin_pkg web 2>/dev/null || true)"
+  [[ -n "$pkg" ]] || { printf '  · pi 插件清单无 web 能力（跳过）\n'; return 0; }
+  if [[ -f "$piset" ]]; then
+    if grep -qF -- "$pkg" "$piset" 2>/dev/null; then
+      printf '  · %s ✓ 已装（PM/arch 业界调研可用）\n' "$pkg"
+    else
+      printf '  ! %s 未装（业界调研不可用；nao-fleet plugins install web-access）\n' "$pkg"
+    fi
+  else
+    printf '  · 未找到 %s（跳过插件检测）\n' "$piset"
+  fi
+}

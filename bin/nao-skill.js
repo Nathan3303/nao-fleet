@@ -96,14 +96,40 @@ function syncTree(src, dst, { mode, force, verbose }) {
   return stats;
 }
 
-// 已知 pi 插件（nao 舰队生态），name → npm 包
-const PI_PLUGINS = {
-  intercom:   { pkg: 'pi-intercom',            desc: '多会话协作（舰队机制核心依赖）' },
-  'ask-me':   { pkg: 'pi-ask-me',              desc: '提问/访谈工具' },
-  subagents:  { pkg: 'pi-subagents',           desc: '子代理委派' },
-  'web-access': { pkg: 'pi-web-access',        desc: '网页访问' },
-  codegraph:  { pkg: '@sean_pedersen/pi-codegraph', desc: 'CodeGraph 代码定位（pi 集成）' },
-};
+// pi 宿主插件清单（T643）：包名/能力只在这里出现；核心 CLI 不硬编码宿主包名。
+const PI_PLUGINS_TSV = join(SRC, 'hosts', 'pi', 'plugins.tsv');
+
+function readPiPlugins() {
+  let text;
+  try {
+    text = readFileSync(PI_PLUGINS_TSV, 'utf8');
+  } catch {
+    warn(`pi 宿主插件清单缺失：${PI_PLUGINS_TSV}（发布物损坏？）`);
+    process.exit(2);
+  }
+  const out = {};
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || line.startsWith('#')) continue;
+    const cols = line.split('\t');
+    if (cols.length < 5) {
+      warn(`pi 宿主插件清单第 ${i + 1} 行列数不足（应为 5 列）: ${line}`);
+      process.exit(2);
+    }
+    const [name, pkg, capability, required, desc] = cols;
+    if (!name || !pkg || !capability || !/^(true|false)$/.test(required)) {
+      warn(`pi 宿主插件清单第 ${i + 1} 行字段非法: ${line}`);
+      process.exit(2);
+    }
+    out[name] = { pkg, capability, required: required === 'true', desc };
+  }
+  if (!Object.keys(out).length) {
+    warn(`pi 宿主插件清单为空：${PI_PLUGINS_TSV}`);
+    process.exit(2);
+  }
+  return out;
+}
 
 function piSettingsPath() {
   return join(process.env.HOME || process.env.USERPROFILE || '', '.pi', 'agent', 'settings.json');
@@ -118,31 +144,34 @@ function readPackages() {
   }
 }
 
-function installedPlugins() {
+function installedPlugins(plugins) {
   const pkgs = readPackages();
   const out = {};
-  for (const [name, { pkg }] of Object.entries(PI_PLUGINS)) {
+  for (const [name, { pkg }] of Object.entries(plugins)) {
     out[name] = pkgs.includes(`npm:${pkg}`) || pkgs.includes(pkg);
   }
   return out;
 }
 
 function pluginsList() {
-  const installed = installedPlugins();
-  log(`pi 插件状态（settings: ${piSettingsPath()}）`);
-  for (const [name, { pkg, desc }] of Object.entries(PI_PLUGINS)) {
+  const plugins = readPiPlugins();
+  const installed = installedPlugins(plugins);
+  log(`pi 宿主插件状态（清单: ${relative(PKG_ROOT, PI_PLUGINS_TSV)} · settings: ${piSettingsPath()}）`);
+  for (const [name, { pkg, desc }] of Object.entries(plugins)) {
     console.log(`  ${installed[name] ? '✓' : '·'} ${name.padEnd(11)} ${pkg.padEnd(26)} ${desc}${installed[name] ? '' : '（缺失）'}`);
   }
-  console.log('\n安装: nao-skill plugins install <name...> | plugins install-all');
+  console.log('\n安装: nao-fleet plugins install <name...> | plugins install-all');
 }
 
 function pluginsInstall(names, all = false) {
-  const targets = all ? Object.keys(PI_PLUGINS) : names;
+  const plugins = readPiPlugins();
+  const targets = all ? Object.keys(plugins) : names;
   const todo = [];
+  const installed = installedPlugins(plugins);
   for (const n of targets) {
-    const p = PI_PLUGINS[n];
-    if (!p) { warn(`未知插件: ${n}（可用: ${Object.keys(PI_PLUGINS).join(', ')}）`); continue; }
-    if (installedPlugins()[n]) { log(`已安装: ${n}`); continue; }
+    const p = plugins[n];
+    if (!p) { warn(`未知插件: ${n}（可用: ${Object.keys(plugins).join(', ')}）`); continue; }
+    if (installed[n]) { log(`已安装: ${n}`); continue; }
     todo.push([n, p]);
   }
   if (!todo.length) { log('全部插件已就绪。'); return; }
@@ -711,9 +740,9 @@ function help() {
   nao-fleet init [dir] [-v] [--dry-run] [--entry|--no-entry]     干净项目：建 .pi/nao-fleet.sh 入口 + AGENTS.md
   nao-fleet migrate [dir] [-v] [--dry-run] [--entry|--no-entry]  迁移旧布局：删 .agents/scripts/nao-fleet.sh + .nao-version 并建入口
   nao-fleet exec <参数...>            转发给包内 nao-fleet.sh（CI/脚本用；NAO_FLEET=包根，NAO_SKILLS 兼容）
-  nao-fleet plugins list              列出已知 pi 插件与安装状态
+  nao-fleet plugins list              列出 pi 宿主插件（清单 hosts/pi/plugins.tsv）与安装状态
   nao-fleet plugins install <名...>   安装指定插件（intercom/ask-me/subagents/web-access/codegraph）
-  nao-fleet plugins install-all       安装全部舰队插件
+  nao-fleet plugins install-all       安装 pi 宿主的全部插件
   nao-fleet --version                 显示版本
   nao-fleet --help                    显示本帮助
 
