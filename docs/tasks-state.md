@@ -196,7 +196,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T636 | 进行中 | rd-infra | 无 | `feat/386-host-adapter-b` |
 
-> 交付记录：Issue [#386](https://github.com/Nathan3303/nao-fleet/issues/386) · P0a PR [#387](https://github.com/Nathan3303/nao-fleet/pull/387)（已合并 `4e9de8c`）· P0b 进行中 · PRD `docs/T636-host-adapter/prd.md` · 路线 `roadmap.md` · ADR `adr-host-adapter.md`（提议）。P0a / P0b 两个 PR 独立回滚。
+> 交付记录：Issue [#386](https://github.com/Nathan3303/nao-fleet/issues/386) · P0a PR [#387](https://github.com/Nathan3303/nao-fleet/pull/387)（已合并 `4e9de8c`）· P0b PR [#388](https://github.com/Nathan3303/nao-fleet/pull/388)（Draft）· PRD `docs/T636-host-adapter/prd.md` · 路线 `roadmap.md` · ADR `adr-host-adapter.md`（提议）。P0a / P0b 两个 PR 独立回滚。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
