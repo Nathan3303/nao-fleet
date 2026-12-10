@@ -97,6 +97,13 @@ git rm --cached .pi/settings.json         # 仅当它此前已被跟踪（check 
 - **派生会话**：由 `ensure` 在 herdr 里新拉起的会话（例如 `ensure --task T1 rd-be`），任务结束即可回收。
 - **回执**：worker 做完任务后必须发回的结构化结果（`[编号] done(lite|full)`），PM 按它验收。
 
+## 宿主清单（`.agents/hosts.yaml`）
+
+- **位置**：机制包内 `.agents/hosts.yaml`，随包分发；项目里不铺副本。
+- **P0 范围**：只声明默认宿主 pi（`kind` / `binary` / `integration` / 能力位）；编排层通过 `fleet/lib/host.sh` 读能力位，业务层不出现宿主名。
+- **当前只读**：本文件改在包内会被升级覆盖；项目级覆盖与逐角色 `agent` / `model` 属后续阶段（P3）。
+- **失败行为**：解析失败 ⇒ 命令 fail loud（`hosts.yaml:<行>: <原因>`），不静默回落；`check` 会点名缺字段 / 枚举越界。
+
 ## 可选增强：CodeGraph
 
 不装也能干活。装了以后角色多一个「一次拿到相关代码块」的原生入口，比 grep + 读全文省一个数量级。

@@ -80,15 +80,12 @@ spawn_one() {
 
   # 前提已由入口 term_require 硬校验（HERDR_ENV / HERDR_SESSION / protocol 22）；
   #   此处只走唯一路径（BR1/BR3）。
-  prompt_file="$(build_system_prompt "$card")"
-  inner="cd $(printf %q "$repo") && export CODEGRAPH_TELEMETRY=0 && exec pi --name $(printf %q "$name")"
-  # T586-B/Issue #248：`--trust-project`（或 NAO_TRUST_NEW_REPO=1）⇒ 只给**本次**的 pi 加 `--approve`：
-  #   pi 在未信任目录首启会停在 `Trust project folder?`（T584 已在就绪门点名）；本开关让无人值守能自己过门。
-  #   边界：**不写任何持久配置**（不碰 ~/.pi/agent/settings.json、不碰项目 .pi/）；默认不带 ⇒ 行为与旧版逐字一致。
-  [[ "$trust" == true ]] && inner+=" --approve"
-  [[ -n "$model" ]] && inner+=" --model $(printf %q "$model")"
-  inner+=" --append-system-prompt $(printf %q "$prompt_file")"
-  inner+=" --session-dir $(printf %q "$session_dir")"
+  prompt_file="$(host_system_prompt_file "$(host_default)" "$card")" \
+    || die "宿主 $(host_default) 无法生成系统提示（模式=$(host_system_prompt_mode "$(host_default)" 2>/dev/null || echo '?')）"
+  [[ -n "$prompt_file" ]] \
+    || die "宿主 $(host_default) 的 system_prompt 模式不支持注入（见 .agents/hosts.yaml）"
+  inner="$(host_spawn_cmd "$(host_default)" "$role_id" "$card" "$model" "$repo" "$name" "$prompt_file" "$session_dir" "$trust")" \
+    || die "宿主 $(host_default) 无法生成启动命令（见 .agents/hosts.yaml 与 host-<kind>.sh）"
   # T548/Issue #140：自检**不再**拼进 argv（那会把「要 pi 干活」放在「等 pi 空闲」的就绪门之前 ⇒
   #   就绪门恒超时，rc=1 假失败）。改为 spawn 成功后由 term_deliver 投递（见下方 SPAWN_RC_OK 分支）；
   #   开关关/非 pm ⇒ 整段不执行 ⇒ 命令行与本缺陷前逐字等价（AC3）。
@@ -327,6 +324,8 @@ cmd_ensure() {
   local -a cg_done=() t_names=() t_repos=() t_keys=() t_cards=() t_roles=() t_prompts=() t_nums=() t_kinds=() t_labels=() t_disps=()
   # BR8：parse 的角色事实表（常驻 id）。ensure 不读卡集（不为判重引入额外 glob 与 CARD_SET_MAX 告警）
   fleet_roles_init
+  host_manifest_load \
+    || die "ensure 中止：$SKILLS_DIR/.agents/hosts.yaml 非法（见上；按报错的文件:行号修字段）"
   [[ ${#TARGETS[@]} -gt 0 ]] || die "ensure 需要至少一个角色，如: nao-fleet.sh ensure arch rd-fe rd-infra"
   _T_RSV_WS=(); _T_RSV_NAME=(); _T_RSV_ROLE=(); _T_RSV_NUM=(); _DEP_SCOPE_WARNED=()
 
