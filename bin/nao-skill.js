@@ -444,6 +444,41 @@ function applyShim(target, decision, verbose) {
 // ---------------------------------------------------------------------------
 // init：干净项目 —— 建入口 `.pi/nao-fleet.sh` + AGENTS.md（不复制机制；机制在 .pi/npm 包内）
 // ---------------------------------------------------------------------------
+const NAO_FLEET_TPL = join(SRC, 'templates', 'nao-fleet');
+
+function ensureNaoFleet(target, { dryRun = false, verbose = false } = {}) {
+  const root = join(target, '.nao-fleet');
+  const files = [
+    ['README.md.example', 'README.md'],
+    ['task-idx.md.example', 'task-idx.md'],
+    ['task-archive.md.example', 'task-archive.md'],
+  ];
+  const dirs = ['tasks', 'epics', 'discussions', 'local'];
+  if (dryRun) {
+    log(`  将会：${existsSync(root) ? '保留' : '创建'} .nao-fleet/（索引 + tasks/epics/discussions/local）`);
+    return;
+  }
+  mkdirSync(root, { recursive: true });
+  for (const d of dirs) mkdirSync(join(root, d), { recursive: true });
+  for (const [srcName, dstName] of files) {
+    const dst = join(root, dstName);
+    if (existsSync(dst)) continue;
+    const src = join(NAO_FLEET_TPL, srcName);
+    if (!existsSync(src)) { warn(`模板缺失：${src}`); continue; }
+    writeFileSync(dst, readFileSync(src, 'utf8'));
+    if (verbose) log(`  创建 .nao-fleet/${dstName}`);
+  }
+  // 只忽略 local/，不忽略整个 .nao-fleet（索引/任务文档要随 Git 提交）
+  const gi = join(target, '.gitignore');
+  const line = '.nao-fleet/local/';
+  let body = existsSync(gi) ? readFileSync(gi, 'utf8') : '';
+  if (!body.split(/\r?\n/).includes(line)) {
+    if (body && !body.endsWith('\n')) body += '\n';
+    writeFileSync(gi, body + line + '\n');
+    if (verbose) log(`  .gitignore += ${line}`);
+  }
+}
+
 function init(target, force, verbose, shimMode = 'entry', decision = null, dryRun = false) {
   const noEntry = shimMode === 'no-shim';
   const legacy = detectLegacyAssets(target);
@@ -462,6 +497,7 @@ function init(target, force, verbose, shimMode = 'entry', decision = null, dryRu
     log('预演（--dry-run，不写盘）：未发现旧版 .agents/ 机制文件（无可移除项），按 init 处理。');
     installEntry(target, { noEntry, dryRun: true });
     ensurePiGitignore(target, { dryRun: true });
+    ensureNaoFleet(target, { dryRun: true });
     log(`  将会：${existsSync(agentsMd) ? '保留既有 AGENTS.md（不覆盖）' : '生成 AGENTS.md（模板）'}`);
     if (!hasNaoPackageDeclared(target)) warn(`（预演）未在 .pi/settings.json 发现 npm:${PKG.name} 声明；真跑时会提示先 pi install。`);
     log('预演完成：盘面未改动。');
@@ -483,6 +519,7 @@ function init(target, force, verbose, shimMode = 'entry', decision = null, dryRu
   }
   installEntry(target, { noEntry });
   ensurePiGitignore(target, { verbose });
+  ensureNaoFleet(target, { verbose });
 
   const agentsMd = join(target, 'AGENTS.md');
   if (!existsSync(agentsMd)) {

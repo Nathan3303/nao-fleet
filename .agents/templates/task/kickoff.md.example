@@ -29,3 +29,13 @@
 | :--- | :--- | :--- | :--- |
 | pm | pi | <模型 id 或「默认」> | 与开工确认同批确认 |
 | rd-be | pi | <模型 id 或「默认」> | 按任务复杂度选择 |
+
+## 执行路线（可选 · 多角色）
+
+> 角色链 ≥3 个角色或跨 ≥2 道闸门时填写；一行一阶段，不写状态、不打勾。状态只在 `.nao-fleet/task-idx.md`（legacy：`docs/tasks-state.md`）。
+
+1. `pm` → PRD / AC / 开工卡 → 用户确认
+2. `arch-designer` → 契约 / ADR → PM 接受
+3. `rd-fe` + `rd-be`（并行）→ 实现 + 自测 → 自测绿
+4. `qa` → qa-verify.md → AC 全过
+5. `pm` 验收 → `rd-infra` 合并 → 合并闸门
