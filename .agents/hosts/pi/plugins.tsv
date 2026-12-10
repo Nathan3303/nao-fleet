@@ -1,0 +1,8 @@
+# pi 宿主插件清单（T643）—— 宿主层单一事实，核心不得硬编码这些包名
+# 列：name<TAB>package<TAB>capability<TAB>required<TAB>description
+# capability 与 .agents/hosts.yaml 的 capabilities 位对齐；required=true 表示缺了舰队核心不可用
+intercom	pi-intercom	structured_reply	true	多会话协作（派活 / 回执）
+ask-me	pi-ask-me	approval	false	结构化拍板
+subagents	pi-subagents	subagents	false	会话内并行子代理
+web-access	pi-web-access	web	false	联网调研
+codegraph	@sean_pedersen/pi-codegraph	codegraph	false	代码定位与影响面

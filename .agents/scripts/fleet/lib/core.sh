@@ -59,9 +59,7 @@ TASKS_STATE="${NAO_TASKS_STATE:-docs/tasks-state.md}"
 TASKS_HDR_BOARD='| 任务号 | 状态 | 持有者 | 卡点 | 分支 |'
 
 # ---- CodeGraph（T532 · BR1/BR2）：四态检测全 warn，**永不计入 rc** ----
-# 包名单源（BR5）：与 bin/nao-skill.js 的 PI_PLUGINS.codegraph 各一处，由 tests/t4/cases/18 等值断言兜住。
-# 运行时**不**跨语言抽取（sed 抽空 ⇒ 静默假「未声明」，且 shim-only 安装可能无 bin/）。
-CODEGRAPH_PKG="@sean_pedersen/pi-codegraph"
+# 包名从宿主插件清单取（T643）：核心不再硬编码 pi 包名；清单缺失 ⇒ 视为未声明，不静默猜。
 
 # ---- ensure pm：下游机制包版本自检（M20261103 · PRD 2026-11-03-ensure-pm-update-check R1–R6）----
 # 注入文本是**常量**（R3 六要素齐备，grep 可自证）：fleet 进程内零外部命令、零网络（NFR），
@@ -91,7 +89,7 @@ update_check_enabled() {
   return 0
 }
 # 状态文案单点（CG_MSG_*）：用例断言只认**固定前缀 + 命令子串**，不断言整行（防文案微调误伤）。
-CG_MSG_UNDECLARED='codegraph 插件未声明（装法：pi install npm:@sean_pedersen/pi-codegraph；定位回退 grep）'
+CG_MSG_UNDECLARED='codegraph 插件未声明（装法见宿主插件页；定位回退 grep）'
 CG_MSG_NO_CLI='codegraph 插件已声明但 CLI 不在 PATH（装：npm i -g @colbymchenry/codegraph；回退 grep -rn + 行段）'
 CG_MSG_NO_INDEX='codegraph 已就绪但当前仓无索引（codegraph init；索引后每会话约 +70–90MB PSS）'
 CG_MSG_READY='codegraph 齐备（生效还依赖插件未被过滤/禁用）'

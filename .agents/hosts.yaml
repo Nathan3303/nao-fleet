@@ -20,6 +20,7 @@
 #   resume           native | none
 #   skills           native | none
 #   hook_authority   true | false（P0b：agent_session + screen_detection_skipped 是否权威）
+#   capabilities     逗号分隔的能力位（T643：核心只认能力，插件包名归宿主清单 hosts/<kind>/plugins.tsv）
 
 version: 1
 default: pi
@@ -35,3 +36,4 @@ hosts:
     skills: native
     hook_authority: true
     name_evidence: argv
+    capabilities: system_prompt,structured_reply,resume,skills,approval,web,codegraph,subagents

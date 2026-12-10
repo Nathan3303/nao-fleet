@@ -85,11 +85,12 @@ run_host() {
 }
 
 CAPS="$(run_host host_caps pi 2>&1)"
-t4_assert_eq "9" "$(printf '%s\n' "$CAPS" | grep -c '^cap')" "④ host_caps pi 恰 9 项"
+t4_assert_eq "10" "$(printf '%s\n' "$CAPS" | grep -c '^cap')" "④ host_caps pi 恰 10 项"
 t4_assert_contains "$CAPS" $'cap\tkind\tpi' "④ kind=pi"
 t4_assert_contains "$CAPS" $'cap\tsystem_prompt\tnative' "④ system_prompt=native"
 t4_assert_contains "$CAPS" $'cap\tstructured_reply\tnative' "④ structured_reply=native"
 t4_assert_contains "$CAPS" $'cap\tskills\tnative' "④ skills=native"
+t4_assert_contains "$CAPS" $'cap\tcapabilities\tsystem_prompt,structured_reply' "④ capabilities 能力位"
 t4_assert_eq "native" "$(run_host host_system_prompt_mode pi 2>&1)" "④ system_prompt_mode pi"
 
 PROBE="$(run_host host_probe pi 2>&1)"; RC=$?

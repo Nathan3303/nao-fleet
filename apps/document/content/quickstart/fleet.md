@@ -22,8 +22,10 @@ title: 拉队开工
 
 ## 三步
 
+以下按 pi 宿主写；其他宿主先看[宿主与能力](/host)。
+
 ```bash
-npx nao-fleet plugins install-all        # 1. 装协作插件（多会话派活必需）
+npx nao-fleet plugins install-all        # 1. pi 宿主：补齐协作能力（见 /plugins）
 .pi/nao-fleet.sh check                 # 2. 体检，返回 0 才能开工
 .pi/nao-fleet.sh start                 # 3. 只想先起 PM 就用它（先体检，通过后只拉起 pm）
 .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux   # 或一次拉起 7 个会话
