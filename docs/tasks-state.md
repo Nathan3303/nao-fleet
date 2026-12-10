@@ -4,7 +4,6 @@
 > 历史见 `docs/tasks-archive.md`；权威来源 = `docs/prds/` 与 `docs/releases/`；本文件只记**运行时**状态，保持精简。
 > 归档动作 = 从「进行中」**删除** + 归档墙**新增**（同一 id 同时出现在两处会因 `arch` 优先被判 **`closed`**，`close` 闸门保护静默消失）。
 
-
 > **结构（T629 起）**：`## 批次索引` 一行对应一条归档批次；**活批次**各自一个 `## <任务号> · <slug>` 段，内含 5 列看板表（`| 任务号 | 状态 | 持有者 | 卡点 | 分支 |`）；任务进入 `已合并`/`已发布`/`已关闭` ⇒ **完成即收**：删看板行，只留索引一行（`kickoff.md` 本体保留）。
 > **台账不存可派生事实**：sha / ahead 数 / 最后提交时间一律现算（`nao-fleet.sh tasks status`），不写进表格。
 > 正文（字段集 / 表头 / 状态值域 / 完成即收 / 归档规则）单源：`.agents/checklists/deliverable-docs.md` §十一；`check` 台账探针 warn-only，「删一行必须红」由 `tests/t4/cases/54` 承载，`tasks` 三子命令由 `tests/t4/cases/67` 承载。
@@ -14,7 +13,7 @@
 - **当前阶段**：**v0.47.0 待发布**（2026-12-10）——发版材料已合入（宿主适配层 P0 + 文件邮箱 P1）；tag / Release 后由用户执行 `npm publish`。上一版：**v0.46.1 已发布并核验**（2026-12-09）——tag `v0.46.1` → main `6007f76`。更早：**v0.46.0 已发布并核验**（2026-12-08）——tag `v0.46.0` → main `83b2b64` · Release 已建 · `latest = 0.46.0` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-KiykkCQ…Bbg==` · 389,293 B）。本版内容 = **T634**（新命令 `start`：先 `check` 红即停，再 `ensure pm`；固定只起 pm）+ **T633**（t4 基建五件修复 + runner 认 `BLOCKED`）+ 删除「上下文超 40% 重开」触发点。QA 门禁 full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单；full-1 唯一红（`cases/32` ⑧）已判环境假红并登记观察项 `M20261208-t4-homepath-flake`。本批收口（状态行回填 + 归档 + 索引 + 观察项）**已在工作区未提交**（本机 ssh-agent 失效，SSH push 不通；改用 HTTPS 同步）。**未做**：下游六仓未升版；Issue #373/#375 待发布节点关闭。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
-- **进行中**：**T642**（`docs` 通道 · Issue #406）—— 理清舰队形态：文档站首页 + 仓库文档口径统一。
+- **进行中**：**T642**（`docs` 通道 · Issue #406）—— 理清舰队形态：文档站首页 + 仓库文档口径统一；**T643**（`feat` 通道 · Issue #408）—— 插件管理下沉到宿主层。
 - **流程收口（2026-12-09）**：**M20261209-reflow-rules**（`fix` 通道 · 无 Issue · 降级分支 `nao/2026-12-09-reflow-rules` · PR #385 squash）—— 补「评审改范围回流闸」+ 八阶段表「角色参与点」，纯机制文档 +3 行，无运行时代码。
 - **最新合并（2026-12-10）**：**T641**（`feat` 通道 · Issue #403 已 CLOSED · PR #404 squash `41b4a29`）—— P5 支持级别与测试矩阵（pi-only）：三档定义 + 10 行证据矩阵 + 未支持宿主显式拒绝。**未发版**。
 - **上一合并（2026-12-10）**：**T640**（`feat` 通道 · Issue #400 已 CLOSED · PR #401 squash `f8dc700`）—— P4 知识层 SKILL 化（pi-only）：协议入口 SKILL + 首条读卡降级脚本 + 宿主接入指南。**未发版**。
@@ -203,6 +202,14 @@
 
 > 交付记录：Issue [#406](https://github.com/Nathan3303/nao-fleet/issues/406) · PR [#407](https://github.com/Nathan3303/nao-fleet/pull/407)（Draft）· PRD `docs/T642-fleet-form/prd.md` · 首页形态段 `#form` · 相关文档 README / 术语表 / 拉队开工 / 架构总览 / FAQ。
 
+## T643 · host-plugins
+
+| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
+| :--- | :--- | :--- | :--- | :--- |
+| T643 | 进行中 | rd-infra | 无 | `feat/643-host-plugins` |
+
+> 交付记录：Issue [#408](https://github.com/Nathan3303/nao-fleet/issues/408) · PR [#409](https://github.com/Nathan3303/nao-fleet/pull/409)（Draft · base T642）· PRD `docs/T643-host-plugins/prd.md` · 能力位 `hosts.yaml` · 插件清单 `.agents/hosts/pi/plugins.tsv` · 用例 `77`。
+
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
 - 待用户裁量的后续项（均不阻塞、**未开单**）：① **O1** nao-todo `AGENTS.md:131` 仍把 `.nao-migrated` 列为「0.12.0 起入库面」→ 收敛 ② ✅ **B8 接受（2026-11-25 · 不改）** —— `close` 同名跨仓不可定向：现状已是 fail-closed + 指路，T551/T552 已明确裁定「同名多仓不猜」是**设计**；加定向会推翻既定决策，收益仅「少复制一条命令」⇒ 维持现状，靠使用纪律（仓级唯一任务号）覆盖③ **D6** `failWarn` 文案措辞（PRD §8.1）④ ✅ **B1 已做（2026-11-25）** —— 迁移/初始化新增 `--dry-run` 预演（清单逐条 + 盘面零写入 + 与 `--force` 互斥 + 清单==真跑动作）；仍按目录名判定，`docs/INSTALL.md` 已写已知边界⑤ 三仓 `.agents/.nao-version` 仍 `0.12.0`（0.13.0 无读取方，版本权威 = pin）⑥ ✅ **已收口（T525 / v0.18.3）** —— `subagent-*` 已显式排除：`status` 只汇总计数（不列名）· `close subagent-*` 显式拒绝且不触 pane（父 pane 存活）· E2 孤儿 pane 告警回归 · `check` 保留前缀校验 · 新增用例 15（T1–T10）。⑦ ✅ **已收口（T526 / v0.18.4）** —— nao 版桥指令模板 + 协议「会话内子代理（授权与回执归属）」小节 + 只读探针 `cases/16`。**关键更正**：T512「自动桥整条死」的前提**在 pi-subagents 0.78.0 已过期**（零配置下 `bridge: active` · `mode: always` · target = 父会话名；`subagent_supervisor`/`contact_supervisor` 均不依赖 pi-intercom）⇒ 本批实际补的是 **G1 回执归属 / G2 身份禁令 / G3 证据契约** 三个语义差距。⑧ ✅ **T512-③ 已收口（0.18.5）** —— `.agents/extensions/nao-role-agents.mjs` 在 `session_start` 注册 6 张角色卡为 `nao-<role-id>` agent（nao-todo AGENTS.md 同记）⑨ **T512 附录** pi-subagents 引入目标流程 A/B —— **无动作**（报告附录已标「候选 · 未立项 · 未落地」）⑩ **宿主检测 ⇒ 已交付（T513 / 0.14.0，见上）**；原问题：`detect_host` 不识别 foot / Hyprland；用户 2026-10-12 拍 **D1–D5**（D1 默认开可见窗口 · D2 非 tmux 宿主 close 支持 / status turn 判定明确降级 · D3 tmux 内仍优先 · D4 无图形会话必须显式 `--background` 否则 exit 2 · **D5 tmux 可用但当前不在 tmux 时可用 tmux，但必须前台可见、禁静默后台会话**）。**D5 使阶梯③保留完整 tmux 句柄 ⇒ 回归面大幅缩小**。P3/P4 已实测（127 裸中断 / rc0 假成功）。PRD：`docs/prds/2026-10-12-non-tmux-host-spawn.md`。⑪ ✅ **npm 发布已执行（2026-10-13）**：只发 `0.16.0`（`latest → 0.16.0`，不补发 0.12.1–0.15.0）· 用户执行 · 已验 tarball sha512 与 dist.integrity 一致。 ⑫ **`nao-fleet.sh` 体量与职责混装**（**`4326` 行 / `136` 函数 / `cmd_check` 281 行**（as-of 2026-11-15 · 本批 HEAD 实测；⚠️ **数字必漂 ⇒ 一律以命令为准**：`wc -l < .agents/scripts/nao-fleet.sh` · `grep -cE '^[a-zA-Z_][A-Za-z0-9_]*\(\) *\{' .agents/scripts/nao-fleet.sh` · `awk '/^cmd_check\(\)/{s=NR} s&&/^}$/{print NR-s+1; exit}' .agents/scripts/nao-fleet.sh`（现 281）；历史：1874/72/228（2026-10）· 4298/135/277（`705fd69`），均过期） · 占机制文本 58.6%）—— **「`tests/t4` 未接入 `npm test`」半条已收口（T522 / v0.18.0）**：t4 已串入 `npm test` + 默认严格 + `test:t4:full` 发布前置（见 `docs/releases/v0.18.0.md`）；**脚本拆分/减重半条保留**（仍未立项，待 arch 评审后再议）。**新增待裁量项**：⑭ ✅ **已收口（T523 / v0.18.1）** —— `close` 末段「无法确认在线状态」静默语义已有回归护栏（新增用例 13 · 6 组 15 条双侧断言 · 三变异均被拦）；⑮ ✅ **已收口（T524 / v0.18.2）** —— `/tmp/nao-t4.*` 存量 129 → **0**，且新增自洽生命周期（成功即清 / 失败保留 / 用户目录永不删 / 只读命令不建目录 / `mktemp` 失败非 0）。· ⑯ ✅ **已收口（T524 / v0.18.2）** —— `nao-fleet.sh:1676` 已删净「或用 `--force` 跳过闸门」（用例 13 双向断言钉住）。· ⑰ ✅ **npm 0.18.2 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.18.2` + `dist.integrity` 与本地 `npm pack` tarball **逐字节一致**（`sha512-pXgAgzq…` · 129,985 B）—— 发布→元数据可见约 2 分钟延迟、tarball 再延约 2–3 分钟（本次实测），**早于此刻的 404 属预期**。⑲ ✅ **npm 0.18.3 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.3` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-UjGFdSG…` · 131,465 B）—— 节奏同前（元数据约 2 分钟、tarball 随后）。⑳ ✅ **npm 0.18.4 重发已核验（2026-10-14 · 用户执行）**：`latest = 0.18.4` + `dist.integrity` 与本地 tarball **逐字节一致**（`sha512-rzP9tuEu…` · 134,484 B）—— 本次实测**落地很快**（元数据与 tarball 首次查询即得，无延迟）。**观察项 O-1（非缺陷）**：连续跑批可能出现**负载性 SKIP**（用例 02 真 `pi` 启动 rc=124 超时 · 用例 07 registry 不可达；该次 rc=0 · 用例 13 仍 PASS，空载单独复跑均 PASS）⇒ **发布判据须空载跑 `npm run test:t4:full``。**观察项 O-2（T526 发布期实测 · 非缺陷）**：v0.18.4 发布前置闸门首跑出现 **case 11（T513 冻结实体）AC12 F1- 两条断言 FAIL**（`rc=1（期望 0；正常路径被 F1 闸门误伤）` + `未命中 %42`），**同环境立即单跑 `--case 11` rc=0**、**空载重跑全量 rc=0**（1m34s）⇒ 属**负载/时序偶发**（夹具会话/ pane 定位竞态），非回归；失败证据保留于 `/tmp/nao-t4.KFffxp`（已引用入台账，可清理）。**口径**：发布前置闸门遇 FAIL 必须**先复现单例再重跑全量**，不得直接放行。 ⑬ ✅ **npm 0.17.3 重发已核验（2026-10-14 · 用户执行）**：`dist-tags.latest = 0.17.3` + `dist.integrity` 与本地 `npm pack` tarball 逐字节一致（`sha512-xKitNAZbPhphS+…`）。
@@ -276,17 +283,10 @@
 
 **本批关闭（三出口 = 关闭，2026-11-09 · `M20261109-queue-slim`）**：`T535-O2` —— 早已由 T536 B 项修好（`t4_cli_supports` 现用 here-string，`grep -n 'printf .*| *grep' tests/t4/lib.sh` = 0），台账行陈旧 ⇒ 关闭 · `T536-O2` —— 纪律本已存在（`AGENTS.md:23` 改卡必须 bump `version`+`updated`），本批补「无同批例外」半句 ⇒ 关闭 · `T529-D3` —— 本批交付（`MIN_PI_VERSION` 单一事实）⇒ 关闭 · `M20261102-F3` —— 早已标注关闭却仍占行 ⇒ 删除。
 
-
 ## 已回执待验收
 
 | 任务编号 | 回执摘要（≤150字） | 详情路径 | 待办 |
 | :--- | :--- | :--- | :--- |
-
-
-
-
-
-
 
 ## 挂起（被抢占 / 降级）
 

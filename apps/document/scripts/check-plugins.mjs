@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * AC4 自助断言：插件页 ↔ `bin/nao-skill.js` 的 `PI_PLUGINS` 单一事实。
+ * AC4 自助断言：插件页 ↔ pi 宿主插件清单（`.agents/hosts/pi/plugins.tsv`）单一事实。
  *
  * 判据（PRD AC4 / QA D2）：
- *   1. `PI_PLUGINS` 的每个 `pkg` 在**渲染产物**（dist/plugins.html）里出现 ≥1 次；
- *   2. 渲染文本里不得出现 `PI_PLUGINS` 清单外的插件包名；
+ *   1. 清单的每个 `package` 在**渲染产物**（dist/plugins.html）里出现 ≥1 次；
+ *   2. 渲染文本里不得出现清单外的插件包名；
  *   3. 每个插件的分节（`<h3>` 段）内有「缺了（会）失去什么」一句。
  *
- * 守卫（防假绿，与 D8 同族）：dist 缺失或比 `content/plugins.md` / `bin/nao-skill.js` 旧 ⇒ 直接红，
+ * 守卫（防假绿，与 D8 同族）：dist 缺失或比 `content/plugins.md` / 插件清单旧 ⇒ 直接红，
  * 提示先 `npm run docs:build`。
  *
  * 用法：node scripts/check-plugins.mjs（rc=0 = 通过；失败点名到包名）
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DOCS_ROOT = path.resolve(HERE, '..')
 const REPO_ROOT = path.resolve(DOCS_ROOT, '..', '..')
-const BIN_FILE = path.join(REPO_ROOT, 'bin', 'nao-skill.js')
+const MANIFEST_FILE = path.join(REPO_ROOT, '.agents', 'hosts', 'pi', 'plugins.tsv')
 const CONTENT_FILE = path.join(DOCS_ROOT, 'content', 'plugins.md')
 const PAGE_FILE = path.join(DOCS_ROOT, '.vitepress', 'dist', 'plugins.html')
 
@@ -29,25 +29,25 @@ function fail(message) {
   problems.push(message)
 }
 
-/** 从 bin/nao-skill.js 抠出 PI_PLUGINS（name → pkg）。抠不到即红，避免静默失守。 */
+/** 从宿主 TSV 读 name → package。缺文件/缺列即红，避免静默失守。 */
 function readPluginTable() {
-  if (!fs.existsSync(BIN_FILE)) {
-    fail(`找不到插件清单源：${BIN_FILE}`)
+  if (!fs.existsSync(MANIFEST_FILE)) {
+    fail(`找不到插件清单源：${MANIFEST_FILE}`)
     return []
   }
-  const source = fs.readFileSync(BIN_FILE, 'utf8')
-  const block = /const PI_PLUGINS\s*=\s*\{([\s\S]*?)\n\};/.exec(source)
-  if (!block) {
-    fail('bin/nao-skill.js 里没找到 `const PI_PLUGINS = { ... };`（结构变了，断言需同步）')
-    return []
-  }
-
+  const lines = fs.readFileSync(MANIFEST_FILE, 'utf8').split(/\r?\n/)
   const entries = []
-  const entry = /(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*\{\s*pkg:\s*'([^']+)'/g
-  for (const match of block[1].matchAll(entry)) {
-    entries.push({ name: match[1] ?? match[2] ?? match[3], pkg: match[4] })
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (!line || line.startsWith('#')) continue
+    const cols = line.split('\t')
+    if (cols.length < 5) {
+      fail(`插件清单第 ${i + 1} 行列数不足（应为 5 列）：${line}`)
+      continue
+    }
+    entries.push({ name: cols[0], pkg: cols[1] })
   }
-  if (!entries.length) fail('PI_PLUGINS 解析出 0 个条目（结构变了，断言需同步）')
+  if (!entries.length) fail('插件清单解析出 0 个条目')
   return entries
 }
 
@@ -73,7 +73,7 @@ if (!fs.existsSync(PAGE_FILE)) {
 }
 
 const distMtime = fs.statSync(PAGE_FILE).mtimeMs
-for (const source of [CONTENT_FILE, BIN_FILE]) {
+for (const source of [CONTENT_FILE, MANIFEST_FILE]) {
   if (fs.existsSync(source) && fs.statSync(source).mtimeMs > distMtime) {
     console.error(`✗ 产物比源文件旧：${path.relative(REPO_ROOT, source)}（先跑 npm run docs:build）`)
     process.exit(1)
@@ -108,7 +108,7 @@ const pageTokens = tokensOf(text)
 
 for (const { name, pkg } of plugins) {
   if (!pageTokens.has(pkg)) {
-    fail(`渲染产物里没有包名 ${pkg}（PI_PLUGINS.${name}）`)
+    fail(`渲染产物里没有包名 ${pkg}（清单条目 ${name}）`)
     continue
   }
   const section = sections.find((chunk) => tokensOf(chunk).has(pkg))
@@ -126,7 +126,7 @@ for (const token of [...pageTokens].sort()) {
   if (knownPkgs.has(token)) continue
   // 允许页面用不带 scope 的短名指代带 scope 的包
   if ([...knownPkgs].some((pkg) => pkg.endsWith(`/${token}`))) continue
-  fail(`出现清单外的插件包名：${token}（不在 bin/nao-skill.js 的 PI_PLUGINS 里）`)
+  fail(`出现清单外的插件包名：${token}（不在 .agents/hosts/pi/plugins.tsv 里）`)
 }
 
 if (problems.length) {
@@ -136,7 +136,7 @@ if (problems.length) {
 }
 
 console.log(
-  `✓ AC4 通过：${plugins.length} 个插件与 PI_PLUGINS 逐字一致（${plugins
+  `✓ AC4 通过：${plugins.length} 个插件与宿主清单逐字一致（${plugins
     .map((plugin) => plugin.pkg)
     .join(' / ')}）· 清单外包名 0 · 每条含「缺了失去什么」`,
 )

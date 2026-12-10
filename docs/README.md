@@ -50,6 +50,7 @@
 | T640 | `docs/T640-skill-packaging/` | 知识层 SKILL 化（P4 · pi-only）：协议入口 + 首条读卡降级 + 宿主指南 | [#400](https://github.com/Nathan3303/nao-fleet/issues/400) · [#401](https://github.com/Nathan3303/nao-fleet/pull/401) |
 | T641 | `docs/T641-test-matrix/` | 支持级别与测试矩阵（P5 · pi-only）：三档定义 + pi 证据矩阵 + 未支持宿主拒绝 | [#403](https://github.com/Nathan3303/nao-fleet/issues/403) · [#404](https://github.com/Nathan3303/nao-fleet/pull/404) |
 | T642 | `docs/T642-fleet-form/` | 理清舰队形态：文档站首页 + 仓库文档口径统一（一仓一支队 / 7 个常驻会话 / PM 唯一调度） | [#406](https://github.com/Nathan3303/nao-fleet/issues/406) · [#407](https://github.com/Nathan3303/nao-fleet/pull/407) |
+| T643 | `docs/T643-host-plugins/` | 插件管理下沉到宿主层：能力需求进 hosts.yaml，pi 插件清单/安装/检查归适配器 | [#408](https://github.com/Nathan3303/nao-fleet/issues/408) · [#409](https://github.com/Nathan3303/nao-fleet/pull/409) |
 | T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本

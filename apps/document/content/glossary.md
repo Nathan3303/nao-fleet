@@ -33,7 +33,7 @@ title: 术语表
 - scope（已弃用）：旧版用来区分仓库的会话名后缀（rd-be@api）。现在放置键恒为仓基键（每个仓一个 workspace）；--scope、--fleet 或 .agents/fleet-scope 写了只打一行提示，然后被忽略。
 - 终端后端：装角色会话的容器，只有 herdr。同一个会话就是一个 herdr 标签页（旧 tmux 后端已在 0.28.0 移除）。
 - 体检（check）：静态自检命令，返回 0 才能开工。
-- 插件：给 pi 加能力的 npm 包。舰队要 5 个，其中 pi-intercom 是必需的那个。
+- 插件：宿主用来补齐能力的包。pi 的 5 个插件与安装命令见 [pi 插件](/plugins)；舰队核心只声明能力，不绑定包名。
 - 机制包：npm 包 nao-fleet，角色卡、清单、技能、协议都在里面；项目里只有一个转发入口。
 - 随包技能：机制包里带的可被 `pi` 自动加载的技能（如 `grill-me`、`frontend-design`、`api-designer`、`webapp-testing`）。装上包即可用，不用往项目里放文件。
 - pin：`.pi/settings.json` 里记的机制包版本。**0.42.0 起它只在你本机**（被 `.pi/.gitignore` 挡住，不进仓库），团队各装同一版即可；不进仓库的代价是 clone 后要自己装一次。

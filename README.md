@@ -86,7 +86,7 @@ pi --version && node -v && git --version && herdr --version
 
    只想跟最新版就省略版本号：`pi install --local npm:nao-fleet`。
 
-3. **装协作插件**（多会话派活必需）：
+3. **pi 宿主：装协作插件补齐能力**（其他宿主见文档站「宿主与能力」）：
 
    ```bash
    npx nao-fleet plugins install-all

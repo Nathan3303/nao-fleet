@@ -956,13 +956,13 @@ check_roles_indent() {
 check_alias_resolution() {
   local rc=0 ga gr
   local -A owner=()
-  # T525 BR6/AC7：`subagent-` 前缀保留给 pi-subagents 子代理会话 —— canonical id 与 alias **都不得占用**
+  # T525 BR6/AC7：`subagent-` 前缀保留给子代理会话（宿主插件管理）—— canonical id 与 alias **都不得占用**
   # （否则 status/close 的排除面会吃掉该角色）。折入本函数（唯一枚举点，避第二处遍历漂移），
   # 与缩进/别名唯一性各自累积 rc。
   while IFS=$'\t' read -r ga gr; do
     [[ -n "$ga" && -n "$gr" ]] || continue
     if [[ "$ga" == subagent-* ]]; then
-      printf '  ✗ 角色 id/别名 %s 以 subagent- 开头（该前缀保留给 pi-subagents 子代理会话，nao 不接管）\n' "$ga"; rc=1
+      printf '  ✗ 角色 id/别名 %s 以 subagent- 开头（该前缀保留给子代理会话，nao 不接管）\n' "$ga"; rc=1
     fi
     if [[ -n "${owner[$ga]:-}" && "${owner[$ga]}" != "$gr" ]]; then
       printf '  ✗ 别名 %s 跨角色重名：%s 与 %s\n' "$ga" "${owner[$ga]}" "$gr"; rc=1
@@ -981,7 +981,7 @@ check_alias_resolution() {
       }' "$MANIFEST")
   for gr in "${ROLE_ORDER[@]}"; do
     if [[ "$gr" == subagent-* ]]; then
-      printf '  ✗ 角色 id/别名 %s 以 subagent- 开头（该前缀保留给 pi-subagents 子代理会话，nao 不接管）\n' "$gr"; rc=1
+      printf '  ✗ 角色 id/别名 %s 以 subagent- 开头（该前缀保留给子代理会话，nao 不接管）\n' "$gr"; rc=1
     fi
     if [[ "${owner[$gr]:-}" != "$gr" ]]; then
       printf '  ✗ 角色 %s 的 canonical id 未登记于 aliases（BR2：canonical 须可解析为自身）\n' "$gr"; rc=1
@@ -1002,13 +1002,16 @@ check_alias_resolution() {
 #   full=1（check -v / ensure）：每仓一次 `codegraph status`（实测 0.37–0.42s，不进派发热路径）
 #   契约前缀：· 未声明 / ! 已声明但 CLI 不在 PATH / ! 无索引 / ✓ 齐备 / ! pending / ! 不可解析
 codegraph_state() {
-  local repo="$1" full="${2:-0}" name="${3:-}" f declared=0 pre="" st
+  local repo="$1" full="${2:-0}" name="${3:-}" f declared=0 pre="" st cgpkg
+  cgpkg="$(host_plugin_pkg "$(host_default)" codegraph 2>/dev/null || true)"
   local -a sets=("$PI_AGENT_DIR/settings.json" "$repo/.pi/settings.json")
   [[ -n "$name" ]] && pre="[$name] "
-  for f in "${sets[@]}"; do
-    [[ -f "$f" ]] || continue
-    if grep -qF -- "$CODEGRAPH_PKG" "$f" 2>/dev/null; then declared=1; break; fi
-  done
+  if [[ -n "$cgpkg" ]]; then
+    for f in "${sets[@]}"; do
+      [[ -f "$f" ]] || continue
+      if grep -qF -- "$cgpkg" "$f" 2>/dev/null; then declared=1; break; fi
+    done
+  fi
   if (( ! declared )); then
     printf '  · %s%s\n' "$pre" "$CG_MSG_UNDECLARED"; return 0
   fi
@@ -1316,17 +1319,8 @@ cmd_check() {
   if $VERBOSE; then cgfull=1; fi
   codegraph_state "$PWD" "$cgfull"
 
-  echo "== pi 插件（业界调研能力）=="
-  local piset="$PI_AGENT_DIR/settings.json"
-  if [[ -f "$piset" ]]; then
-    if grep -q 'pi-web-access' "$piset" 2>/dev/null; then
-      echo '  · pi-web-access ✓ 已装（PM/arch 业界调研可用）'
-    else
-      echo '  ! pi-web-access 未装（业界调研不可用；nao-skill plugins install web-access）'
-    fi
-  else
-    echo "  · 未找到 $piset（跳过插件检测）"
-  fi
+  echo "== 宿主插件（能力补齐）=="
+  host_check_plugins "$(host_default)"
 
   echo "== 模型白名单 =="
   if [[ -z "$MODEL_WHITELIST" ]]; then
@@ -1486,7 +1480,7 @@ check_downstream_cards() {
     (( bytes <= CARD_MAX_BYTES )) \
       || printf '  ! %s %s 字节 > %s（256 KiB；建议拆到 skills/）\n' "$base" "$bytes" "$CARD_MAX_BYTES"
     [[ -z "$(card_field "$f" name)" ]] \
-      || printf '  ! %s 含 name: —— 同时被 pi-subagents 视作 agent（其路径无 ## 环境锚点，@.agents 引用不可解析）\n' "$base"
+      || printf '  ! %s 含 name: —— 同时被宿主子代理机制视作 agent（其路径无 ## 环境锚点，@.agents 引用不可解析）\n' "$base"
     if ! why="$(card_name_problem "$role")"; then
       printf '  ✗ %s role=%s 不可用：%s（运行期 ensure --card 必拒 ⇒ 闸门提前红）\n' "$base" "$role" "$why"
       rc=1
