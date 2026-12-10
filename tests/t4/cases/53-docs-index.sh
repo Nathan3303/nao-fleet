@@ -144,7 +144,7 @@ REF="$T4_CACHE_DIR/lab53-ref-$$"
 mkdir -p "$REF" && cp -r "$T4_ROOT/.agents" "$REF/.agents" || t4_bad "⑦ 夹具：复制 .agents 失败"
 REF_CHECK="$(t4_fleet_file_for "$REF/.agents/scripts" cmd_check)"
 t4_assert_ne "" "${REF_CHECK:-}" "⑦ 夹具：定位到 cmd_check 所在模块"
-sed -i '/^  check_docs_index || true$/d' "$REF_CHECK"
+sed -i '/^[[:space:]]*check_docs_index || true$/d' "$REF_CHECK"
 t4_assert_eq "0" "$(grep -c 'check_docs_index || true' "$REF_CHECK" || true)" \
   "⑦ 负控锚点：副本已删掉探针调用（自证变异生效）"
 OUT_REAL="$( cd "$T4_ROOT" && env -u NAO_STASH_ROOT bash "$FLEET_REAL" check 2>&1 )"

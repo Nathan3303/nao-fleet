@@ -32,7 +32,7 @@ description: 按需技能——PM 规格生产与决策方法（成熟需求直�
 2. **列接缝候选 → 请 QA 确认**（§二）。
 3. **综合上下文成稿**：按 §四 映射把已有讨论填进 9 模块；只综合已知，不重新盘问。
 4. **缺口检查**（§五）：缺口未清空不得出稿。
-5. **自核路径无关判据**（§六）→ 落 `docs/<任务号>-<slug>/prd.md` + 在 `docs/README.md` 任务批次段加一行（约定见 @.agents/checklists/deliverable-docs.md §十）。
+5. **自核路径无关判据**（§六）→ 落 `.nao-fleet/tasks/<任务号>-<slug>/prd.md` + 在 `.nao-fleet/task-idx.md`加一行（约定见 @.agents/checklists/deliverable-docs.md §十）。
 
 ## 四、上游 7 节 → 9 模块映射（列表，非表格）
 
@@ -71,8 +71,8 @@ description: 按需技能——PM 规格生产与决策方法（成熟需求直�
 - 战略筛子 + RICE 结论在
 - 正文无表格
 - ≤150 行
-- 落 `docs/<任务号>-<slug>/prd.md` 且 `docs/README.md` 任务批次段更新
-- Issue 只有摘要 + 指针（正文在任务目录 `docs/<任务号>-<slug>/`）
+- 落 `.nao-fleet/tasks/<任务号>-<slug>/prd.md` 且 `.nao-fleet/task-idx.md`更新
+- Issue 只有摘要 + 指针（正文在任务目录 `.nao-fleet/tasks/<任务号>-<slug>/`）
 
 > 判据与 @.agents/checklists/deliverable-docs.md §三、@.agents/checklists/pm.md 一致；模板见 @.agents/templates/task/prd.md.example。
 

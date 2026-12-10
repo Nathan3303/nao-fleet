@@ -1304,12 +1304,15 @@ cmd_check() {
   # M20261118：PRD 结构探针（warn-only ⇒ 不计 warn、不改 rc；无新 PRD / 结构合格 ⇒ 零输出）
   check_prd_structure || true
 
-  # T579：docs 一级索引一致性探针（warn-only ⇒ 不计 warn、不改 rc；老仓 / 一致 ⇒ 零输出）
-  check_docs_index || true
-
-  # T580：台账 / 开工卡结构探针（warn-only ⇒ 不计 warn、不改 rc；无台账 / 结构齐 ⇒ 零输出）
-  check_ledger_structure || true
-  check_tasks_index || rc=1
+  if [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
+    # T646：新布局以 .nao-fleet 为准；docs 任务表已冻结，不再要求旧台账同步。
+    check_tasks_index || rc=1
+  else
+    # T579：docs 一级索引一致性探针（warn-only ⇒ 不计 warn、不改 rc；老仓 / 一致 ⇒ 零输出）
+    check_docs_index || true
+    # T580：台账 / 开工卡结构探针（warn-only ⇒ 不计 warn、不改 rc；无台账 / 结构齐 ⇒ 零输出）
+    check_ledger_structure || true
+  fi
 
   # T583-C（Issue #299）：清单计数 / ADR 结构 / release notes 编号三探针
   #   （warn-only ⇒ 不计 warn、不改 rc；一致 / 追溯面外 ⇒ 零输出）

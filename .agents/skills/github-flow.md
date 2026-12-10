@@ -27,7 +27,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 
 | 触发 | 动作 | 产出 |
 | :--- | :--- | :--- |
-| ① 用户明确要求「看 Issue」；② PM 被指向具体 Issue 号；③ 对话中用户直接报障 | 一条 `gh issue list` 或 `gh issue view <n>`；按 triage 三问判定；摘录成 `docs/tasks-state.md` 任务条目并**以 Issue 号回链** | 通道判定（`fix` / `feat`）+ 台账条目 |
+| ① 用户明确要求「看 Issue」；② PM 被指向具体 Issue 号；③ 对话中用户直接报障 | 一条 `gh issue list` 或 `gh issue view <n>`；按 triage 三问判定；摘录成 `.nao-fleet/task-idx.md` 任务条目并**以 Issue 号回链** | 通道判定（`fix` / `feat`）+ 台账条目 |
 
 - **triage 三问**：① 能否写出「期望 vs 实际」且可复现？② 来源是哪（用户 / QA / 线上 / 自查）？③ 是否影响已发布版本（影响则记版本 tag，`fix` 分支从该 tag 切出）？任一不能判定 ⇒ **挂起并回问用户，不猜**。
 - **被动义务（硬约束）**：**不轮询、不常驻、不建后台任务、不做标签自动化**；只在上述三种时机执行。无 `gh` / 离线时降级为用户口述 Issue 内容并留痕。
@@ -37,7 +37,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 | # | 阶段 | 主责 | 动作 | 产出 |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | 立项 | PM | 建 Issue（用户故事 / AC / 优先级 / 里程碑）+ PRD 正文落任务目录 `prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十） | 可追踪 Issue + **PRD 定稿 + 索引一行（随本 PR）** |
-| 2 | 拆分排期 | PM | 拆任务、定 PR owner / Reviewer / 分支名 | 开工确认卡 + **`docs/tasks-state.md` 登记（随本 PR）** |
+| 2 | 拆分排期 | PM | 拆任务、定 PR owner / Reviewer / 分支名 | 开工确认卡 + **`.nao-fleet/task-idx.md` 登记（随本 PR）** |
 | 3 | 起分支 | RD | 从 main 拉 `feat/<issue-id>-<slug>`，开 **Draft PR** | Draft PR + CI（+ 立项摘要，唯一例外） |
 | 4 | 开发提交 | RD | 小步 `wip(<编号>):` 提交，push 触发 CI | 增量代码 + CI 结果 + 阶段文档（ADR / 报告，**随本 PR**） |
 | 5 | 评审测试 | RD / QA / Reviewer | 填 PR 模板、**QA 跑门禁**（分工见 @.agents/common/output-format.md「测试执行只归 QA」）、预览环境验证 | Review 通过 + QA 报告 / 用户验收清单（**任务目录内 `qa-verify.md` / `user-acceptance.md`**，随本 PR） |
@@ -55,7 +55,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 
 **一个任务 PR = 该任务全量改动**（BR1）：文档与台账不另立载体，`docs/` 改动一律随该任务的 PR 进 main。
 
-- **BR1 全量（一 PR 含全部改动）**：任务 PR 必须包含该任务**全部文件改动** —— 实现 / 测试 / 任务目录内文档（`prd.md` · `arch-review.md` · `adr-*.md` · `impl-<role>.md` · `qa-verify.md` · `followups.md` · 发版说明）/ `docs/tasks-state.md` / **`docs/README.md` 索引**（任务段 + 版本段 + 决策时间线）。验收读 PR diff 即见文档变化；回滚 `git revert` 单条即整需求。目录与索引文法见 @.agents/checklists/deliverable-docs.md §十。
+- **BR1 全量（一 PR 含全部改动）**：任务 PR 必须包含该任务**全部文件改动** —— 实现 / 测试 / 任务目录内文档（`prd.md` · `arch-review.md` · `adr-*.md` · `impl-<role>.md` · `qa-verify.md` · `followups.md` · 发版说明）/ `.nao-fleet/task-idx.md` / **`docs/README.md` 索引**（任务段 + 版本段 + 决策时间线）。验收读 PR diff 即见文档变化；回滚 `git revert` 单条即整需求。目录与索引文法见 @.agents/checklists/deliverable-docs.md §十。
 - **BR2 禁令**：① 禁止为文档 / 台账**单开 PR**；② 禁止任务期文档作为**独立提交直落 main**（唯一例外见 BR3）。发布提交（阶段 7）承载批间收尾事实，不计入本禁令。
 - **BR3 立项例外（三条件同时满足才可用）**：① **仅用于**建 Issue / 定分支名所需的最小摘要；② 内容上限 = **最小摘要三要素**（TL;DR + AC 编号 + PRD 路径指针），正文仍留 `docs/`，**禁抄正文**；③ **单条** `docs(<编号>):` 提交、只含该摘要文件、**不与其它改动混提**。**降级批次（无 Issue）无此例外**。
 - **BR4 谁提交**：PM 在需求分支做**路径级**提交（`git add <具体路径>`，`docs(<编号>):` 前缀，**禁 `-A`**、禁 push main）；RD 最终 squash 时一并带入。同 worktree 并行时，提交方**只暂存自己的路径**。
@@ -63,7 +63,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 - **BR6 可读性不变**：PR 标题与 `gh pr merge --squash --subject` 仍须用户可读（禁纯编号 / 类名 / 路径）；文档改动不降低该要求。
 - **自查三条（可执行）**：main 上本任务提交数（`git log --oneline main | grep -c '(<编号>)'`）· 本 PR diff 是否含 `docs/` 路径（`git diff --name-only main...HEAD | grep '^docs/'`）· 工作区干净（`git status --porcelain` 为空）。
 - **验证接缝**：文本口径由一次性只读探针核（跑完即删，或作为报告附件留在任务目录内），不进 `tests/`。
-- **BR7 引用纪律（易变载体禁裸行号）**：引用 `docs/tasks-state.md` 这类**高频编辑**文件须写「**条目 ID + as-of `<sha>` + locator**」，**禁裸行号** —— 同一命中行实测在 `fa87517`→`ce94b5b`→`929b51d` 三次台账编辑中由 `:430` 漂到 `:433`→`:434`。locator 必须**唯一**且可自证（`grep -c` = 1）：用行首锚定形 `^| \*\*T543\*\* |`；非锚定 / 正文短语均不可用（实测 @ `f0f533b`：`grep -c 'O2 转办 2026-12-31'` = 4、`| **T543** |` 因被正文引述 = 2 —— 数字随台账编辑漂移，**引用前先 `grep -c` 自证**；引述 locator 自身也会自伤）。
+- **BR7 引用纪律（易变载体禁裸行号）**：引用 `.nao-fleet/task-idx.md` 这类**高频编辑**文件须写「**条目 ID + as-of `<sha>` + locator**」，**禁裸行号** —— 同一命中行实测在 `fa87517`→`ce94b5b`→`929b51d` 三次台账编辑中由 `:430` 漂到 `:433`→`:434`。locator 必须**唯一**且可自证（`grep -c` = 1）：用行首锚定形 `^| \*\*T543\*\* |`；非锚定 / 正文短语均不可用（实测 @ `f0f533b`：`grep -c 'O2 转办 2026-12-31'` = 4、`| **T543** |` 因被正文引述 = 2 —— 数字随台账编辑漂移，**引用前先 `grep -c` 自证**；引述 locator 自身也会自伤）。
 - **稳定载体（角色卡 / 清单 / 脚本 / ADR）仍可用行号**：低频改动，行号可按 as-of sha 复核；易变与稳定混引时整段按易变处理。
 - **读侧校验（as-of）**：以 `git show <sha>:<path>` 为准；台账已变（as-of 过期）⇒ 用条目 ID + locator 重新定位，**不跟随行号**（行号只作该 sha 下的辅助位标）。
 
@@ -81,7 +81,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 ## 分支与提交
 
 - 命名：`fix/<issue-id>-<slug>`（缺陷修复）｜`feat/<issue-id>-<slug>`（新能力 / 行为变更）；无 Issue 时统一降级 `nao/<批次-slug>`；线上补丁用 `hotfix/<issue-id>`，且**从受影响版本 tag 切出**（tag 作为基线的唯一场景）。
-- **起分支后、开 PR 前：先 `git fetch origin && git rebase origin/main`**（无冲突则一条命令；有冲突按补丁语义解，禁「--ours/--theirs 一刀切」）。**为何**：分支若基于「随后被 squash 的分支」，会继承那些原提交（内容已在 main、历史不在）—— 两边又同时改 `docs/tasks-state.md` 这类高频文件 ⇒ PR 被 GitHub 判 `CONFLICTING` 且文件数虚高（实测 PR #149：`files=13`、3-way 冲突；`rebase` 后 `files=5`、内容零变化）。
+- **起分支后、开 PR 前：先 `git fetch origin && git rebase origin/main`**（无冲突则一条命令；有冲突按补丁语义解，禁「--ours/--theirs 一刀切」）。**为何**：分支若基于「随后被 squash 的分支」，会继承那些原提交（内容已在 main、历史不在）—— 两边又同时改 `.nao-fleet/task-idx.md` 这类高频文件 ⇒ PR 被 GitHub 判 `CONFLICTING` 且文件数虚高（实测 PR #149：`files=13`、3-way 冲突；`rebase` 后 `files=5`、内容零变化）。
 - **禁止** `git push` 到 main、**禁止绕过 PR 合并**；feature 分支允许 `--force-with-lease`（改基 / 压缩历史时）。
 - 提交规范、`wip()` 前缀、路径级暂存、可读性：见 @.agents/skills/commit.md。
 - **squash 后 main 上的提交信息 = PR 标题 + PR 正文** → **可读性硬性落在 PR 标题**（用户可见行为，禁纯编号/类名/路径）。
@@ -100,7 +100,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 ## Issue 与状态（避免双源）
 
 - **一句判据（区分两侧，互不冲突）**：**输入侧 = 别人交来的报障原文，留平台（它是证据，不是规格）；输出侧 = PM 立项摘要，不抄正文（正文在 `docs/`）**。
-- **输入侧（外部 Issue / 线上转来）**：原始报告正文**留在平台**，不搬进仓库；PM 在阶段 0 triage 后**摘录成 `docs/tasks-state.md` 任务条目并以 Issue 号回链**；凡进入任务目录 `prd.md` 的规格正文仍**只写一处**（规格在 `docs/`，证据在平台）。原文里的**规格建议不算证据** —— 被采纳 ⇒ 写入任务目录 `prd.md`（规格唯一权威）并在 Issue 回帖指针、**原帖不改**；未采纳 ⇒ 只在 `tasks-state` 记一行决策。
+- **输入侧（外部 Issue / 线上转来）**：原始报告正文**留在平台**，不搬进仓库；PM 在阶段 0 triage 后**摘录成 `.nao-fleet/task-idx.md` 任务条目并以 Issue 号回链**；凡进入任务目录 `prd.md` 的规格正文仍**只写一处**（规格在 `docs/`，证据在平台）。原文里的**规格建议不算证据** —— 被采纳 ⇒ 写入任务目录 `prd.md`（规格唯一权威）并在 Issue 回帖指针、**原帖不改**；未采纳 ⇒ 只在 `tasks-state` 记一行决策。
 - **输出侧（PM 立项）**：**Issue = 入口 / 摘要 + 指针**：body 只放 TL;DR、AC 编号、优先级、`docs/<任务目录>/prd.md`（或等价的仓内相对路径）指针。
 - **`docs/` = 正文权威**（PRD 全文、`tasks-state.md` 运行时状态）：离线可用、会话重开读本地。
 - **同步时机（仅 5 个节点）**：立项、派发、验收通过、合并、发布——其余不动 Issue，省 gh 往返。
@@ -120,7 +120,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 - **文档同步闸门（用户可见面）**：发布前核对用户可见文档与本版行为一致 —— ① `README.md`（存在则核）② 文档站（存在站点工程则核：本仓 `apps/document/`，其它仓以有无 `.vitepress/` 或站点 `package.json` 为准）。**站点不存在则跳过**，但必须在发布准备 PR 的「文档同步」一节写明「无站点，跳过 + 理由」—— 静默跳过等于没有这道闸。
 - **发布准备 PR 必含「文档同步」一节**：列本次更新的用户可见文档路径（README / 站点页面 / 前置环境段 / 安装步骤），或写「无需更新 + 理由」。PM 验收时按此节核对，不另设流程。
 
-- **优先 `gh`**：`gh release create <tag> --title "vX.Y.Z" --notes-file docs/<归属任务目录>/release-notes-v<X.Y.Z>.md`（**标题口径（强约束）：@.agents/common/release-notes.md** —— 标题仅裸版本号，描述进正文首段）。
+- **优先 `gh`**：`gh release create <tag> --title "vX.Y.Z" --notes-file .nao-fleet/tasks/<归属任务目录>/release-notes-v<X.Y.Z>.md`（**标题口径（强约束）：@.agents/common/release-notes.md** —— 标题仅裸版本号，描述进正文首段）。
 - **`gh release create <tag> --target <短 sha>` 不可用（两次实测：v0.21.0 / v0.21.1）**：会报 `tag_name is not a valid tag` / `target_commitish is invalid`。正确路径 = 先 `git tag -a <tag> -m "<说明>"` → `git push origin <tag>` → `gh release create <tag> --title <裸版本号> --notes-file <file> --verify-tag`（**不要**用 `--target` 指向未 push 的短 sha）。
 - 探测：`gh auth status` 按 **exit code** 判定（`keyring` 警告但 exit 0 **仍可用**，可 `gh api user` 复核）；**不自动 `gh auth login`**（涉用户凭证）。
 - release notes 落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md`（路径与索引登记见 @.agents/checklists/deliverable-docs.md §十；**写作规范（强约束）：@.agents/common/release-notes.md** —— 面向用户「本次更新」置顶、内部编号 / 文件名 / 属性名一律下沉「技术细节」、正文不用表格；骨架见 @.agents/templates/task/release-notes.md.example）。
@@ -151,7 +151,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 
 > 依据：`#90`（推送被网络阻断 ⇒ 如实报阻塞 + 给处置选项，未静默重试、未破坏流程）。
 
-- **降级用载体（无 PR 对象时）**：`fix` 通道的「书面理由」（>3 文件）与「复核 / 自审留痕」两个载体均默认落在 PR；降级模式（无远端 / 无 `gh`，无 PR 可写）⇒ 改为**任务目录内 `review.md`**（或 `docs/tasks-state.md` 该任务条目相邻行），内容不变（理由 + 日期 + 自审声明），「>3 文件须写书面理由」同落此处。
+- **降级用载体（无 PR 对象时）**：`fix` 通道的「书面理由」（>3 文件）与「复核 / 自审留痕」两个载体均默认落在 PR；降级模式（无远端 / 无 `gh`，无 PR 可写）⇒ 改为**任务目录内 `review.md`**（或 `.nao-fleet/task-idx.md` 该任务条目相邻行），内容不变（理由 + 日期 + 自审声明），「>3 文件须写书面理由」同落此处。
 
 ## 红线
 

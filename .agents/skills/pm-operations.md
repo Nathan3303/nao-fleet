@@ -14,7 +14,7 @@ description: 按需技能——PM 运行手册（调度细则 / 开工确认卡 
 - **舰队启动**：不在线先拉起再 `list` 验证（`ask` 仅对在线会话）：`bash .pi/nao-fleet.sh ensure <别名>[@<repo目录>]`；项目独立于 nao-fleet 仓库时用 `bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" ...`。**端前提**：唯一后端 = **herdr**（须在其 pane 内、`HERDR_SESSION` 有效、protocol 22），需 `pi ≥1.4.0`；旧值（含 tmux 回退）⇒ `exit 2` 用法守卫，前提不满足 ⇒ `exit 3`（不自动回落）。细节见 `README.md`「前置环境」与 `docs/INSTALL.md`「herdr 后端」。
 - **环境自检（开工确认后、派发前）**：`bash .pi/nao-fleet.sh check`——默认 2–3 行摘要（摘要行 + codegraph 状态行；herdr 后端另加「生效后端」行；完整报告不进 PM 上下文），`warn>0` 或失败加 `-v`；**exit code 非 0（硬错误）→ 停止派发**（白名单 / CodeGraph 处置见 intercom-protocol「开工前自检」）。
 - **架构评审闸门**：PRD 涉及架构/NFR/选型时，开工确认后、派发前 `send` arch-designer 评审。纯 CRUD 跳过。
-- **评审结论回流闸**：架构 / 设计评审结论若**改变 AC、范围或 NFR 基线** ⇒ PM 先更新 PRD，并在 `docs/<任务号>-<slug>/kickoff.md` 追加「变更记录（日期 · 改了什么 · 谁同意的）」，回用户确认后才可派 RD 或进入验收；未确认不得静默改范围。
+- **评审结论回流闸**：架构 / 设计评审结论若**改变 AC、范围或 NFR 基线** ⇒ PM 先更新 PRD，并在 `.nao-fleet/tasks/<任务号>-<slug>/kickoff.md` 追加「变更记录（日期 · 改了什么 · 谁同意的）」，回用户确认后才可派 RD 或进入验收；未确认不得静默改范围。
 - **派发协议（省 token）**：一条消息给 `编号 + 范围 + 引用路径（docs/...md#section）+ AC 编号 + 回执级别 + 需求分支（feat/<issue-id>-<slug>）`；**设计类任务的开工卡另须写明「设计稿验收模型」**（未出图同样必问；不答 = 用户本人确认，形状见 §二）；**不贴 PRD/方案全文、不用 `attachments` 传全文**（worker 自己读文件，PM 上下文不留副本）；worker `ask` → PM `reply`。
 - **派单末句（固定 · 逐字照抄，T585）**：每条派单消息**末行**写 —— `回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。` 交付时刻由 PM `ask` 拉一次（`ask` 语义 / 单 pending / 10 分钟上限 / 答复须自足见 @.agents/common/intercom-protocol.md §终态回执）；拉不到即按**未交付**追讨，不等 worker 主动 `send`。
 - **投递寻址（多仓同名 ⇒ 协议层是唯一防线）**：`to` **一律用会话 id**（`list` 括号里的短 id，**≥8 位**十六进制 —— 长度由冲突决定，以 `list` 现值为准，别假设恒 8 位）**，或 `to` + `cwd` 同给**；**禁裸名跨仓投递**。PM→worker 派单与 worker→PM 终态回执**同规**。
@@ -32,9 +32,9 @@ description: 按需技能——PM 运行手册（调度细则 / 开工确认卡 
   - **① 数据通道**：凡「让 A 拿到 B 的数据」必须点明通道（**文件 / 参数 / 返回值**），**禁靠全局变量**（`#84` P1：用例在子 shell 里调护栏、再插值全局 ⇒ `set -u` 下中止，SKIP 变 FAIL，网络正常时看不出、会静默进 main）。
   - **② 各态 wired 断言**：**成功 / 失败有输出 / 失败无输出 / 无凭据 / 超时** 五态各一条「必须 SKIP 或 PASS，**不得 FAIL/中止**」（`#86` P1：`SKIP=0` 全绿 ≠ 安全）。
   - **③ 作用域 + 变异自证**：断言文本必须写明**作用域**（整段 / 某行 / 某字段），并配「改空 / 改错 ⇒ 必红」的**变异自证**（`#86` P3-1 与 `#88` P3-③：两次「声明比判据强」——文案说收紧了、实测仍是整段匹配）。
-- **忙闲闸门**：`list` 见目标在线**且 `idle`** 才派完整任务；忙碌（`thinking`/`tool:*`）→ **不投递任务内容**，记入待派发队列（`docs/tasks-state.md`），转 `idle` 再派；**紧急**才抢占（交互会话可 steer 注入并注明 `紧急抢占：…回执须报告挂起任务状态`；非交互会话只能排队）。
+- **忙闲闸门**：`list` 见目标在线**且 `idle`** 才派完整任务；忙碌（`thinking`/`tool:*`）→ **不投递任务内容**，记入待派发队列（`.nao-fleet/task-idx.md`），转 `idle` 再派；**紧急**才抢占（交互会话可 steer 注入并注明 `紧急抢占：…回执须报告挂起任务状态`；非交互会话只能排队）。
 - **任务派生会话（并行隔离）**：`ensure --task <编号> <角色>[@<仓>]` → 名字 `<角色>[<N>]`（如 `rd-be`；task 只进元数据，同 `(role,task)` 已在 ⇒ 复用该名，否则取空闲槽位 `rd-be2`…）；**验收通过后回收**：`nao-fleet.sh close --task <编号> <别名>`（按元数据匹配；工具内置「在跑 turn / tasks-state 未推进」双闸门，后者防验收未过就回收丢返工上下文）；回执 role 写会话名与 task。
-- **状态外部化 + 接续快照（可恢复）**：任务状态落盘 `docs/tasks-state.md`（五栏 + 顶部「PM 接续快照」；骨架见 @.agents/templates/project/tasks-state.md.example），每次派发/回执/验收/抢占后更新；重开后**先读该文件重建状态**，不依赖历史消息。
+- **状态外部化 + 接续快照（可恢复）**：任务状态落盘 `.nao-fleet/task-idx.md`（五栏 + 顶部「PM 接续快照」；骨架见 @.agents/templates/project/tasks-state.md.example），每次派发/回执/验收/抢占后更新；重开后**先读该文件重建状态**，不依赖历史消息。
 - **终态回执闸门**：每次派发（含架构评审）必须收到 `[编号] done` 回执（两级：默认 `done(lite)`；有阻塞/风险/需决策 `done(full)`，模板见 @.agents/checklists/comm-templates.md）；未见回执（含 arch 静默）→ 主动追讨，必要时上报用户，**不默认成功**。
 - **残留自检**：`nao-fleet.sh status` 标出派生会话残留（tasks-state 已归档 / 无记录）；发现即核对状态并 `close --task <编号> <别名>` 回收。判据按 pane 实际工作目录定归属 ⇒ **他仓会话单列、勿在本仓回收**（`~ <名>（他仓 @ <仓名>）` 行不含可执行命令；归属不可判定 ⇒ 人工核对）。
 - **会话回收与收窗**：派生会话验收通过即 `close`；**常驻会话不回收**（保留复用，上下文变长时 `ensure --force` 重开）；手工关窗前按 checklists/pm.md「会话回收 / 收窗核对」逐项核对（工具不替代回执与产物核对）。
@@ -67,7 +67,7 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 
 > **不再按上下文占用率重开**（用户 2026-12-08 拍板删除原第 3 条「contextTokens 超 40%」）：占用率高不是重开的充分理由——重开本身就要丢上下文，且 40% 是一个拍脑袋阈值。需要重开时由用户或 PM 按批次边界决定；自动压缩仍只作兜底。
 
-- **重开前**：更新 `docs/tasks-state.md` 顶部「PM 接续快照」（当前阶段 / 当前 PRD / 未决决策 / 待用户回答 / 下次唤醒条件 / 会话体检）。
+- **重开前**：更新 `.nao-fleet/task-idx.md` 顶部「PM 接续快照」（当前阶段 / 当前 PRD / 未决决策 / 待用户回答 / 下次唤醒条件 / 会话体检）。
 - **重开后**：读 tasks-state（含接续快照）+ `docs/README.md` 索引 → **向用户回读确认 3 行**（当前阶段 · 未决决策 · 口头约束），确认后方可调度；**禁止凭残缺记忆调度**。
 - **自动压缩只作兜底**：LLM 摘要**有损且不可审计**（决策点最易丢）、额外花 token、禁用该次 prompt-cache 写——它救的是溢出，不是记忆。
 
@@ -116,10 +116,10 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 ## 五、交付归档
 
 - 时机：PRD 完成且交付闭环后**当日**归档。
-- 落盘：`docs/<任务号>-<slug>/prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十）。
+- 落盘：`.nao-fleet/tasks/<任务号>-<slug>/prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十）。
 - 内容：背景(5 Whys 摘要) → 目标指标与埋点 → 9 模块要点 → 决策留痕(RICE/取舍/回滚) → 参考来源(任务目录内的 `research.md` / `<topic>-调研.md` 路径) → 派发记录（含需求分支、PR 编号、main 合并 commit hash） → 验收结果 → 变更记录 → 遗留项。
-- 归档时在 `docs/README.md` 任务批次段登记一行（任务号 | 目录 | 一句话 | Issue/PR）。
-- 归档同时：更新 `docs/tasks-state.md` 接续快照；「派发记录」末行记**会话体检**（`contextTokens / 压缩次数 / cacheRead 占比`，取自 `/session`）；随后按本文件 §三「PM 会话生命周期」重开 PM 会话（归档 = 批次终态）。
+- 归档时在 `.nao-fleet/task-idx.md`登记一行（任务号 | 目录 | 一句话 | Issue/PR）。
+- 归档同时：更新 `.nao-fleet/task-idx.md` 接续快照；「派发记录」末行记**会话体检**（`contextTokens / 压缩次数 / cacheRead 占比`，取自 `/session`）；随后按本文件 §三「PM 会话生命周期」重开 PM 会话（归档 = 批次终态）。
 
 ## 六、机制包版本自检（`ensure pm` 注入，仅提示不自动升级）
 

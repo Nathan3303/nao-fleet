@@ -38,13 +38,13 @@ description: 按需技能——用例设计、缺陷管理、性能安全、DDD 
 
 - **最低覆盖集**（按需求范围取用，不适用写「不适用 + 理由」）：视觉一致性（tokens/组件库）· 四态 · 响应式断点 · 键盘可达（focus 可见、可 Tab）· 对比度 · `prefers-reduced-motion` · AI 默认样式抽查（frontend-design calibration 7 类）。
 - **每项四要素**：编号 · 对应 AC · 测什么 · 怎么操作 · 预期结果。
-- **落与移交**：落 `docs/<任务号>-<slug>/user-acceptance.md`，QA 回执附路径；PM 安排用户执行（无人值守留盘待取）。
+- **落与移交**：落 `.nao-fleet/tasks/<任务号>-<slug>/user-acceptance.md`，QA 回执附路径；PM 安排用户执行（无人值守留盘待取）。
 - **回填闭环**：用户逐项回填 通过 / 不通过（附理由或截图）→ QA 据回填关闭缺陷或 Reopen/新增 → 走既有缺陷生命周期。
 - **边界**：功能/交互 E2E（Playwright / Cypress）自动化**保留**；`ui-tokens-check.sh` 属 rd-fe 代码级自查，不在本节。
 
 ## 缺陷管理
 
-- **落点（入库）**：缺陷全量落 `docs/<任务号>-<slug>/defects.md`（编号 = 任务编号，与测试报告同批次）；项目已有缺陷平台（如 GitHub Issues 标签）时用平台，报告内只留指针。
+- **落点（入库）**：缺陷全量落 `.nao-fleet/tasks/<任务号>-<slug>/defects.md`（编号 = 任务编号，与测试报告同批次）；项目已有缺陷平台（如 GitHub Issues 标签）时用平台，报告内只留指针。
 - 生命周期：New → Open → Fixed → Verify → Closed / Reopen
 - 严重度：致命 / 严重 / 一般 / 轻微
 - 优先级：P0 / P1 / P2 / P3
@@ -54,7 +54,7 @@ description: 按需技能——用例设计、缺陷管理、性能安全、DDD 
 ## 测试报告（≤80 行）
 
 - 结构：范围 / 不测 → 环境与命令 → 结果（用例数/通过/失败/exit code）→ 缺陷表 → 未覆盖与风险 → 发布建议
-- **用例集单列文件**（`docs/<任务号>-<slug>/cases.md`）；报告只放汇总与失败项，通过项不罗列（`未过：无` 即可）
+- **用例集单列文件**（`.nao-fleet/tasks/<任务号>-<slug>/cases.md`）；报告只放汇总与失败项，通过项不罗列（`未过：无` 即可）
 - 完整骨架与必写/可省/禁写见 @.agents/checklists/deliverable-docs.md §五
 
 ## 自动化与 CI/CD
