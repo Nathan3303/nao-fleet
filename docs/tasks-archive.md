@@ -1890,3 +1890,12 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **交付**：`roles.yaml` 可选 `model`（解析 + `check` 白名单校验）；`ensure --role-model <角色>=<模型>`（可重复；按角色 > 全局 `-m` > `roles.yaml` > 宿主默认）；未知角色 / 白名单不命中 fail loud；开工卡与规范新增「角色派驻」4 列表（agent 固定 `pi`）；帮助增一行；新增 `cases/74`。
 - **门禁**：`check` rc=0（`roles=7 · files=105`）· `--case 74/62/06/54` PASS · `npm run test:agents` rc=0。
 - **已知边界**：agent 固定 pi（P2 观察项）；项目级 roles overlay 与 agent-per-role 待后续；`start` 仍不接受 `-m`。
+
+<a id="T640"></a>
+## T640 · skill-packaging（P4 · pi-only 知识层 SKILL 化）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#400](https://github.com/Nathan3303/nao-fleet/issues/400) 已 CLOSED · PR [#401](https://github.com/Nathan3303/nao-fleet/pull/401) squash `f8dc700`）**：**未发版**。
+- **目标**：给舰队一个宿主无关的协议入口，明确身份 / 协议 / 知识三层；提供无 system prompt 注入时的首条读卡降级。
+- **交付**：`nao-fleet-protocol` SKILL（只做路由；注册 `pi.skills` 9→10）· `nao-role-prompt.sh`（卡路径 + 版本 + 不变量）· 宿主接入指南（pi 已验证；claude/codex/opencode/commandcode 待验证）· `cases/02` 10 · `cases/06` files 107 · 新增 `cases/75`。
+- **门禁**：`check` rc=0（`roles=7 · files=107`）· `--case 75/02/06/62` PASS · `npm run test:agents` rc=0。
+- **已知边界**：角色卡仍由 `prompts/` + `--append-system-prompt` 注入，不迁成 skill；非 pi 宿主仍「待验证」（P2 观察项）。
