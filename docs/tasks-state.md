@@ -14,17 +14,18 @@
 - **当前阶段**：**v0.47.0 待发布**（2026-12-10）——发版材料已合入（宿主适配层 P0 + 文件邮箱 P1）；tag / Release 后由用户执行 `npm publish`。上一版：**v0.46.1 已发布并核验**（2026-12-09）——tag `v0.46.1` → main `6007f76`。更早：**v0.46.0 已发布并核验**（2026-12-08）——tag `v0.46.0` → main `83b2b64` · Release 已建 · `latest = 0.46.0` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-KiykkCQ…Bbg==` · 389,293 B）。本版内容 = **T634**（新命令 `start`：先 `check` 红即停，再 `ensure pm`；固定只起 pm）+ **T633**（t4 基建五件修复 + runner 认 `BLOCKED`）+ 删除「上下文超 40% 重开」触发点。QA 门禁 full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单；full-1 唯一红（`cases/32` ⑧）已判环境假红并登记观察项 `M20261208-t4-homepath-flake`。本批收口（状态行回填 + 归档 + 索引 + 观察项）**已在工作区未提交**（本机 ssh-agent 失效，SSH push 不通；改用 HTTPS 同步）。**未做**：下游六仓未升版；Issue #373/#375 待发布节点关闭。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
-- **进行中**：**T640**（`feat` 通道 · Issue #400）—— 知识层 SKILL 化（P4 · pi-only）：协议入口 + 首条读卡降级 + 宿主指南。
+- **进行中**：无（T640 已合并 · Issue #400 已 CLOSED）。
 - **流程收口（2026-12-09）**：**M20261209-reflow-rules**（`fix` 通道 · 无 Issue · 降级分支 `nao/2026-12-09-reflow-rules` · PR #385 squash）—— 补「评审改范围回流闸」+ 八阶段表「角色参与点」，纯机制文档 +3 行，无运行时代码。
-- **最新合并（2026-12-10）**：**T639**（`feat` 通道 · Issue #397 已 CLOSED · PR #398 squash `dd570a6`）—— P3 按角色模型（pi-only）：`roles.yaml.model` + `--role-model`（按角色 > 全局 `-m` > roles.yaml）+ 开工卡「角色派驻」表。**未发版**。
-- **上一合并（2026-12-10）**：**T638**（`fix` 通道 · Issue #381 已 CLOSED · PR #395 squash `a9c2afb`）—— T4 夹具同时清 `NAO_FLEET` / `NAO_SKILLS`（单点数组 + 回归用例 73）；顺手修 `cases/65` 路径名假红。**未发版**。
+- **最新合并（2026-12-10）**：**T640**（`feat` 通道 · Issue #400 已 CLOSED · PR #401 squash `f8dc700`）—— P4 知识层 SKILL 化（pi-only）：协议入口 SKILL + 首条读卡降级脚本 + 宿主接入指南。**未发版**。
+- **上一合并（2026-12-10）**：**T639**（`feat` 通道 · Issue #397 已 CLOSED · PR #398 squash `dd570a6`）—— P3 按角色模型（pi-only）：`roles.yaml.model` + `--role-model`（按角色 > 全局 `-m` > roles.yaml）+ 开工卡「角色派驻」表。**未发版**。
+- **更早合并（2026-12-10）**：**T638**（`fix` 通道 · Issue #381 已 CLOSED · PR #395 squash `a9c2afb`）—— T4 夹具同时清 `NAO_FLEET` / `NAO_SKILLS`（单点数组 + 回归用例 73）；顺手修 `cases/65` 路径名假红。**未发版**。
 - **更早合并（2026-12-10）**：**T637**（`feat` 通道 · Issue #390 · PR #391 squash `36fbb09`）—— 文件邮箱基线（P1）：`nao-mail.sh` + 协议 + 用例 72；无唤醒、需轮询。**未发版**。
 - **更早合并（2026-12-10）**：**T636**（`feat` 通道 · Issue #386 · P0a PR #387 squash `4e9de8c` · P0b PR #388 squash `0195444`）—— 宿主适配层：`hosts.yaml` 能力位 + spawn/prompt/logs 抽取 + 就绪判据去 pi 化 + 双档降级。**未发版**。
 - **更早合并（2026-12-09）**：**T635**（`fix` 通道 · Issue #379 已 CLOSED · PR #380 squash `bb640e3`）—— `start` 判据改 `term_liveness` verdict（残留窗口不再算在线）· 就绪门识别 `state=finished`/`exit_code` 并打 `hc read` 末 10 行（检测 93ms）· `_term_app_reclaim` 候选按仓锚过滤。用例 69：修前 36/24 红 → 修后 56/0（M1–M4 四条变异实跑变红）。**未发版**（v0.46.1 待裁）。
 - **未决决策**：v0.47.0 npm 发布（用户执行）；发布后回填 integrity 并升级下游六仓。
 - **支持级别（2026-12-10 已拍）**：**pi 已验证**（唯一支持宿主）；其他 agent（claude / codex / opencode / commandcode / …）一律**待验证**，未接入、不承诺兼容；**P2 转观察项**，P3–P5 基于 pi 继续（P3 先做 model-only，`agent` 固定 pi）。
 - **待办（发版后）**：① `M20261204-t4-cache-wipe`（t4 长跑缓存被清空的诊断）待派 ② `待立项-A`（`ensure --resume`）与 **`待立项-B`（`logs` 作接续/审计入口）** 等用户决定是否立项 ③ ~~v0.45.0 发版链~~ **已收口（2026-12-06）**：发版合并 `d0162ec` · QA 在最终 main 跑 `test:t4:full`（**用户真实 herdr TUI 实测** `RESULT: PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单）· tag `v0.45.0`（annotated → `d0162ec`）· `npm publish` 由用户执行 · **核验通过** `latest=0.45.0` + integrity 与本地 tarball 逐字节一致（`sha512-Nj4p…K2qUw==` · 387,811 B） ④ 观察项 `M20261204-t4-sim-residual`（相邻未清 `HERDR_*` 的仿真入口）到期回看 ⑤ GitHub #357 对应 T630 已发版但仍 OPEN，收尾漏关。
-- **下次唤醒条件**：用户执行 v0.47.0 `npm publish` 并回填核验；或要推 P4 SKILL / `T632` / `T598` / `待立项-A–D`。
+- **下次唤醒条件**：用户执行 v0.47.0 `npm publish` 并回填核验；或要推 `T632` / `T598` / `待立项-A–D` / P5 测试矩阵。
 - **收工记录（2026-12-08）**：本批已收口 —— v0.46.0 发布并核验 · 收口合并 `6832d32` · 远端分支清零 · 本轮关 Issue 3 个（#373 / #375 / #370）；**会话已回收**（`qa` / `rd-infra`，用户指示，非「常驻不回收」口径）。**台账收口仍有未提交改动**（收工后工作区保留，随下个任务 PR 入库）。**环境**：`ssh.github.com:443` 首轮连接易失败、次轮成（VPN 下稳定）；若想摆脱 ssh-agent 可用 `gh auth setup-git` 改走 token。Open Issue 只剩 #303。
 - **本批拍板留痕（2026-12-04）**：① 下游升级**暂不做**（用户）② PM 会话**不重开** —— 批次终态默认重开这条本次记「不执行 + 理由：上下文仍低，重开收益低于打断成本」③ `docs/T628-mechanism-feedback/`（PRD + 开工卡）**不单独开 PR**，随任务 PR 入库 —— **已于 2026-12-06 随 T628 分支入库**（`272e1ad`）。
 - **本批拍板留痕（2026-12-06）**：**台账外置方案放弃** —— 用户「如果网络出现问题，没法干活了」⇒ 台账保持「本地 md + git」为唯一事实源、**零网络依赖**（与 T629 拒「状态文件 + 渲染器」同源理由：断电/服务不可用时必须仍能读出「干到哪」）。NaoTodo 侧候选 `C20261031-agent-access` 未经处理，属**那个仓**的候选区，不在本仓推进。
@@ -36,6 +37,7 @@
 
 | 任务号 | 归档锚点 | 状态 | 完成日期 |
 | :--- | :--- | :--- | :--- |
+| T640 | `docs/tasks-archive.md#T640` | 已合并 | 2026-12-10 |
 | T639 | `docs/tasks-archive.md#T639` | 已合并 | 2026-12-10 |
 | T638 | `docs/tasks-archive.md#T638` | 已合并 | 2026-12-10 |
 | T637 | `docs/tasks-archive.md#T637` | 已合并 | 2026-12-10 |
@@ -198,14 +200,6 @@
 
 
 
-
-## T640 · skill-packaging
-
-| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
-| :--- | :--- | :--- | :--- | :--- |
-| T640 | 进行中 | rd-infra | 无 | `feat/640-skill-packaging` |
-
-> 交付记录：Issue [#400](https://github.com/Nathan3303/nao-fleet/issues/400) · PR [#401](https://github.com/Nathan3303/nao-fleet/pull/401)（Draft）· PRD `docs/T640-skill-packaging/prd.md` · 宿主指南 `host-integration.md` · 用例 `75`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
