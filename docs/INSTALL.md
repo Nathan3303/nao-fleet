@@ -231,6 +231,26 @@ docs:
 - 模板：`.agents/templates/project/fleet.config.yaml.example`。
 - 边界：不替代 `.pi/settings.json`（pin）、`.agents/fleet.yaml`（联动仓）、`AGENTS.md`（项目约定）。
 
+## 任务目录（`.nao-fleet/`，T646 起）
+
+新任务的文档不再写进项目 `docs/`，统一放仓库根 `.nao-fleet/`，随 Git 提交：
+
+```text
+.nao-fleet/
+├── task-idx.md          # 活跃索引：Tasks / Epics / Discussions，一行一条
+├── task-archive.md      # 已完成索引，一行一条
+├── tasks/T<号>-<slug>/  # 任务产物（kickoff / prd / impl / qa / release notes）
+├── epics/E<号>-<slug>/  # Epic：目标 / 子任务 / 依赖 / 发布归属
+├── discussions/D<号>-<slug>/  # 待立项讨论
+└── local/               # 本机状态（worktree 映射 / sidecar），gitignore
+```
+
+- `npx nao-fleet init` 会生成骨架；`.gitignore` 只挡 `.nao-fleet/local/`。
+- 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
+- 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
+- 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
+- 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
+
 ## 联动仓 manifest（`.agents/fleet.yaml`）
 
 单仓不需要它（不写 = 与以前完全一致）。要让角色能被派到**其它仓**干活、但仍住同一个 workspace，在**主仓根**写：

@@ -38,6 +38,7 @@ tasks_index_parse() { # [file]
       next
     }
     /^#/ { next }
+    /^[[:space:]]*>/ { next }
     /^[[:space:]]*$/ { next }
     {
       if (sec == "") { err(FNR, "索引行不在 Tasks/Epics/Discussions 段内"); next }
@@ -74,7 +75,7 @@ tasks_index_parse_archive() { # [file]
     function err(n, m) { printf "E\t%d\t%s\n", n, m; bad = 1 }
     /^[[:space:]]*```/ { fence = !fence; next }
     fence { next }
-    /^[[:space:]]*$/ || /^#/ { next }
+    /^[[:space:]]*$/ || /^#/ || /^[[:space:]]*>/ { next }
     {
       if ($0 !~ /^- /) { err(FNR, "归档行须以 `- ` 开头"); next }
       row = $0; sub(/^- /, "", row)

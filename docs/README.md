@@ -5,6 +5,7 @@
 ## 一、任务批次
 
 > 规则：2026-11-27（T579）起，每个任务一个目录 `docs/<任务号>-<slug>/`，产物扁放其中。
+> **历史冻结（T646）**：本表只保留已迁移前的历史任务；新任务见 `.nao-fleet/task-idx.md`，不再在此加行。
 > 新任务在此表**加一行**；目录与表行必须一一对应（缺一行或多一行都算异常）。
 
 | 任务号 | 目录 | 一句话 | Issue/PR |
@@ -51,8 +52,6 @@
 | T641 | `docs/T641-test-matrix/` | 支持级别与测试矩阵（P5 · pi-only）：三档定义 + pi 证据矩阵 + 未支持宿主拒绝 | [#403](https://github.com/Nathan3303/nao-fleet/issues/403) · [#404](https://github.com/Nathan3303/nao-fleet/pull/404) |
 | T642 | `docs/T642-fleet-form/` | 理清舰队形态：文档站首页 + 仓库文档口径统一（一仓一支队 / 7 个常驻会话 / PM 唯一调度） | [#406](https://github.com/Nathan3303/nao-fleet/issues/406) · [#407](https://github.com/Nathan3303/nao-fleet/pull/407) |
 | T643 | `docs/T643-host-plugins/` | 插件管理下沉到宿主层：能力需求进 hosts.yaml，pi 插件清单/安装/检查归适配器 | [#408](https://github.com/Nathan3303/nao-fleet/issues/408) · [#410](https://github.com/Nathan3303/nao-fleet/pull/410) |
-| T644 | `docs/T644-fleet-config/` | 项目级运行配置 v1：roles.enabled/aliases/models · layout.start · ready_timeout · tasks_state | [#412](https://github.com/Nathan3303/nao-fleet/issues/412) · [#413](https://github.com/Nathan3303/nao-fleet/pull/413) |
-| T645 | `docs/T645-task-model/` | 任务模型收敛：`.nao-fleet` 任务层 + T/E/D 索引 + 可选执行路线 | [#414](https://github.com/Nathan3303/nao-fleet/issues/414) · [#415](https://github.com/Nathan3303/nao-fleet/pull/415) |
 | T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本
