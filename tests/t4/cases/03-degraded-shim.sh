@@ -32,7 +32,7 @@ t4_require_shim "$fx"
 # --- 3a 未物化（隔离空 HOME，排除 ~/.pi/agent/npm 兜底） ---------------------
 empty_home="$(mktemp -d "$T4_CACHE_DIR/home.XXXXXX")"
 rm -rf "$fx/.pi/npm/node_modules"
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED -u PI_CODING_AGENT_DIR "HOME=$empty_home"
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED -u PI_CODING_AGENT_DIR "HOME=$empty_home"
 t4_info "3a rc=$T4_RC"
 assert_degraded "3a 未物化"
 t4_assert_not_contains "$T4_OUT$T4_ERR" "check: OK" "3a 不得静默成功"
@@ -41,7 +41,7 @@ t4_assert_not_contains "$T4_OUT$T4_ERR" "check: OK" "3a 不得静默成功"
 t4_materialize "$fx" >/dev/null 2>&1
 
 # --- 3b marker env 命中 -----------------------------------------------------
-t4_run_shim "$fx" -u NAO_SKILLS -u PI_CODING_AGENT_DIR NAO_SHIM_ENTERED=1
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u PI_CODING_AGENT_DIR NAO_SHIM_ENTERED=1
 t4_info "3b rc=$T4_RC"
 assert_degraded "3b marker 防重入"
 
@@ -72,7 +72,7 @@ rm -rf "$fx/.pi/npm/node_modules"           # 去掉 tier-2
 home_ok="$(mktemp -d "$T4_CACHE_DIR/homeok.XXXXXX")"
 mkdir -p "$home_ok/.pi/agent/npm/node_modules/@nathan33"
 cp -a "$alt" "$home_ok/.pi/agent/npm/node_modules/nao-fleet"
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED \
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED \
   "HOME=$home_ok" "PI_CODING_AGENT_DIR=$home_ok/.pi/agent"
 t4_info "3e-ok rc=$T4_RC"
 t4_assert_eq "0" "$T4_RC" "3e 全局兜底版本==pin：check exit=0（D6 第 3 优先级）"
@@ -85,7 +85,7 @@ const fs=require("fs"),p=process.argv[1];
 const j=JSON.parse(fs.readFileSync(p,"utf8"));j.version="0.0.1";
 fs.writeFileSync(p,JSON.stringify(j,null,2));
 ' "$home_bad/.pi/agent/npm/node_modules/nao-fleet/package.json"
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED \
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED \
   "HOME=$home_bad" "PI_CODING_AGENT_DIR=$home_bad/.pi/agent"
 t4_info "3e-bad rc=$T4_RC"
 assert_degraded "3e 全局兜底版本!=pin"
@@ -94,7 +94,7 @@ assert_degraded "3e 全局兜底版本!=pin"
 #   作用：证明 tier-3 真的以 `PI_CODING_AGENT_DIR` 为准（上面两条绿不是「碰巧 HOME 生效」），
 #   也把「四件私有 env 必须成对设置」这条纪律钉成判据。
 home_decoy="$(mktemp -d "$T4_CACHE_DIR/homedecoy.XXXXXX")"
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED \
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED \
   "HOME=$home_ok" "PI_CODING_AGENT_DIR=$home_decoy/.pi/agent"
 t4_info "3e-decoy rc=$T4_RC"
 assert_degraded "3e 负控：HOME 有包但 PI_CODING_AGENT_DIR 指向别处 ⇒ DEGRADED（override 优先，判据非空转）"

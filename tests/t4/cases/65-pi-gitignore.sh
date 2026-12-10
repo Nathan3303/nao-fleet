@@ -24,9 +24,12 @@ c65_run() { # <dir> <args...> → T4_RC/T4_OUT/T4_ERR
 }
 c65_check() { # <dir> → T4_RC/T4_OUT/T4_ERR（跑仓库机制 check，cwd=夹具）
   local d="$1"; shift
-  t4_run_in_dir "$d" env -u NAO_STASH_ROOT -u NAO_SKILLS bash "$T4_ROOT/.agents/scripts/nao-fleet.sh" check -v "$@"
+  t4_run_in_dir "$d" env -u NAO_STASH_ROOT "${T4_NAO_UNSET_ARGS[@]}" bash "$T4_ROOT/.agents/scripts/nao-fleet.sh" check -v "$@"
 }
 both() { printf '%s\n%s' "$T4_OUT" "$T4_ERR"; }
+# check -v 会打印包根绝对路径；本仓目录名就叫 nao-fleet ⇒ A10e/f 的「无机制字样」断言
+#   在路径层面恒红（与 #381 的 env 渗漏无关）。断言前把包根路径换成占位。
+c65_scrub() { local s; s="$(both)"; printf '%s' "${s//$T4_ROOT/<pkg>}"; }
 pi_warn_n() { printf '%s\n' "$(both)" | grep -cE '^  ! \.pi/' || true; }
 pi_warn_missing() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 缺失' || true; }
 pi_warn_uncovered() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 未覆盖' || true; }
@@ -187,12 +190,12 @@ t4_assert_eq "0" "$(pi_warn_n)" "A10d/AC3 正常态 ⇒ .pi warn 恰 0 条"
 fxf="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxf/.pi"; printf '*.log\n' > "$fxf/.pi/.gitignore"
 c65_check "$fxf"
 t4_assert_eq "0" "$(pi_warn_n)" "A10f/AC3 仅编辑器 .pi/.gitignore ⇒ .pi warn 0 条"
-t4_assert_eq "0" "$(printf '%s\n' "$(both)" | grep -c 'nao-fleet' || true)" "A10f 全文不得出现 nao-fleet"
+t4_assert_eq "0" "$(printf '%s\n' "$(c65_scrub)" | grep -c 'nao-fleet' || true)" "A10f 全文不得出现 nao-fleet"
 
 # A10e 非舰队仓 ⇒ 零输出（防噪音 AC3）
 fxe="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; mkdir -p "$fxe/docs"; printf '# plain\n' > "$fxe/README.md"
 c65_check "$fxe"
 t4_assert_eq "0" "$(pi_warn_n)" "A10e/AC3 非舰队仓 ⇒ .pi warn 0 条（零输出）"
-t4_assert_not_contains "$(both)" "nao-fleet" "A10e 非舰队仓不得出现机制包字样"
+t4_assert_not_contains "$(c65_scrub)" "nao-fleet" "A10e 非舰队仓不得出现机制包字样"
 
 t4_exit

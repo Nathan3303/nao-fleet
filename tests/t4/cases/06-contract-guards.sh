@@ -35,7 +35,7 @@ t4_assert_ge 1 "$(t4_fleet_count '--append-system-prompt' "$T4_ROOT/.agents/scri
 
 # --- AC6（机制侧）：check 交叉引用 + 引用一致性 ------------------------------
 of="$(mktemp)"; ef="$(mktemp)"
-( cd "$T4_ROOT" && env -u NAO_SKILLS NAO_STASH_ROOT="$C6_STASH_NONE" timeout 120 bash .agents/scripts/nao-fleet.sh check ) >"$of" 2>"$ef"
+( cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_STASH_ROOT="$C6_STASH_NONE" timeout 120 bash .agents/scripts/nao-fleet.sh check ) >"$of" 2>"$ef"
 rc=$?; out="$(cat "$of")"; err="$(cat "$ef")"; rm -f "$of" "$ef"
 t4_info "check rc=$rc · $(printf '%s' "$out" | head -1)"
 t4_assert_eq "0" "$rc" "AC6: 机制 check（含交叉引用校验）exit=0"
@@ -554,7 +554,7 @@ mkdir -p "$LABVER/bin"
 printf '#!/usr/bin/env bash\n[ "${1:-}" = "--version" ] && { echo "%s"; exit 0; }\nexit 0\n' "$MINPI" > "$LABVER/bin/pi"
 chmod +x "$LABVER/bin/pi"
 LABFLEET="$(t4_fleet_file_with "$LABVER/.agents/scripts" 'MIN_PI_VERSION="')"   # T567-A：常量在 core.sh
-lab_check() { local root="$1"; ( cd "$root" && env -u NAO_STASH_ROOT -u NAO_SKILLS PATH="$root/bin:$PATH" timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 ); }
+lab_check() { local root="$1"; ( cd "$root" && env -u NAO_STASH_ROOT "${T4_NAO_UNSET_ARGS[@]}" PATH="$root/bin:$PATH" timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 ); }
 lab_line()  { printf '%s\n' "$1" | grep -E '✗ pi 版本' | head -1 | sed 's/^ *//'; }
 out_pos="$(lab_check "$LABVER")"
 rc_pos=$?
@@ -886,7 +886,7 @@ t4_assert_ne "" "${REAL_TMUX_B1:-}" "B1④ 真 tmux 可用（桩要转发）"
 # P2-1（QA 第二轮）：HERDR_SOCKET_PATH 必须落在**目标根**（${XDG_CONFIG_HOME}/herdr/sessions/<名>/）下
 B1_CFG="$T4_CACHE_DIR/b1-cfg-$$"
 mkdir -p "$T4_CACHE_DIR/b1-pi-empty"
-B1_ENV=(env -u NAO_SKILLS NAO_TERMINAL=herdr HERDR_ENV=1 HERDR_SESSION=nao-b1-check \
+B1_ENV=(env "${T4_NAO_UNSET_ARGS[@]}" NAO_TERMINAL=herdr HERDR_ENV=1 HERDR_SESSION=nao-b1-check \
   XDG_CONFIG_HOME="$B1_CFG" HERDR_SOCKET_PATH="$B1_CFG/herdr/sessions/nao-b1-check/herdr.sock" \
   PI_CODING_AGENT_DIR="$T4_CACHE_DIR/b1-pi-empty" PATH="$B1BIN:$PATH" NAO_STASH_ROOT="$C6_STASH_NONE")
 # cleanup 不要求 pane 内 env（拆场是外部动作）：只给后端 + 私有根 + PATH 桩
@@ -906,7 +906,7 @@ t4_assert_eq "0" "$(grep -c '^tmux ' "$B1_LOG" || true)" "B1④ herdr 模式 che
 # T555（D2/D5）：旧后端变量从「可用回退通道」变为**用法守卫**（rc=2 + 单行 stderr，命令未执行）——
 #   原「=tmux check 与旧 golden 逐字等价 / 零 NAO_TERMINAL 字样」两条断言随后端退役（无对照对象），
 #   改钉 fail loud 契约本身 + 零副作用（桩 herdr/tmux 均 0 命中）。
-OUT_B1_TMUX_CHECK="$(cd "$T4_ROOT" && env -u NAO_SKILLS NAO_TERMINAL=tmux PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"
+OUT_B1_TMUX_CHECK="$(cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_TERMINAL=tmux PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"
 rc=$?
 t4_assert_eq "2" "$rc" "B1④ 旧后端变量 check ⇒ rc=2（用法守卫，命令未执行 —— D2）"
 t4_assert_match "$OUT_B1_TMUX_CHECK" '已移除 tmux 后端.*herdr' "B1④ stderr 点名「已移除」+ herdr 指路（D2 文案）"
@@ -917,7 +917,7 @@ t4_assert_eq "0" "$(grep -cE '^(herdr|tmux) ' "$B1_LOG" || true)" "B1④ 守卫�
 #   行数 = 3（摘要 + codegraph 态 + 生效后端行）。
 c6_check() { # <NAO_STASH_ROOT> [check 参数...] · 在真仓跑（**herdr 默认**：不再注入旧后端变量）
   local root="$1"; shift
-  ( cd "$T4_ROOT" && env -u NAO_SKILLS PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" \
+  ( cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" \
       NAO_STASH_ROOT="$root" bash .agents/scripts/nao-fleet.sh check "$@" 2>&1 )
 }
 OUT_B1_BASE_CHECK="$(c6_check "$C6_STASH_NONE")"
@@ -983,7 +983,7 @@ t4_assert_not_contains "$OUT_POPPED" "warn=" "P2-1④ pop 掉 ⇒ warn 消失（
 
 # >>> default-value-probe BEGIN（#96 P2：验「默认值」的探针段 —— 全仓唯一允许 unset 的位置）
 : > "$B1_LOG"
-out="$(cd "$T4_ROOT" && env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u NAO_SKILLS PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
+out="$(cd "$T4_ROOT" && env -u NAO_TERMINAL -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET "${T4_NAO_UNSET_ARGS[@]}" PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
 t4_assert_eq "0" "$rc" "P2① 未设 NAO_TERMINAL（默认）check rc=0"
 t4_assert_contains "$out" "生效后端 NAO_TERMINAL=herdr" \
   "P2① 未设 ⇒ herdr（默认已翻；B1 的「仅 herdr 模式加行」靠本行反向验）"
@@ -1067,7 +1067,7 @@ t4_assert_contains "$err" "NAO_TERMINAL=bogus 非法" "B1④ 非法后端回显�
 # P3-2（PM 拍板）：`NAO_TERMINAL=`（空串）= 未设（`:-` 是 shell 标准语义）⇒ **herdr** 默认（三期 P2 改写：
 #   空串仍不是错配，但默认已不是 tmux）；大小写敏感：`=TMUX` 仍 rc=2。两条一起钉住「空串放过、拼错不放」。
 # >>> default-value-probe BEGIN（#96 P2：空串探针 —— 全仓唯一允许空串的位置）
-out="$(cd "$T4_ROOT" && env -u NAO_SKILLS -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET NAO_TERMINAL= PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
+out="$(cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET NAO_TERMINAL= PATH="$B1BIN:$PATH" REAL_TMUX_B1="$REAL_TMUX_B1" NAO_STASH_ROOT="$C6_STASH_NONE" bash .agents/scripts/nao-fleet.sh check 2>&1)"; rc=$?
 t4_assert_eq "0" "$rc" "P2① NAO_TERMINAL=（空串）= 未设 ⇒ 按 **herdr** 默认跑（rc=0）"
 t4_assert_contains "$out" "生效后端 NAO_TERMINAL=herdr" \
   "P2① 空串 ⇒ herdr（:- 语义；不是 tmux、也不是非法）"
@@ -1233,7 +1233,7 @@ for f in "$T4_ROOT"/.agents/prompts/*.md; do
   n="$(wc -l < "$f" | tr -d ' ')"
   if [ "$n" -gt "$E1_REAL_MAX" ]; then E1_REAL_MAX="$n"; E1_REAL_NAME="$(basename "$f")"; fi
 done
-E1_REAL_OUT="$( cd "$T4_ROOT" && env -u NAO_SKILLS NAO_STASH_ROOT="$C6_STASH_NONE" timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
+E1_REAL_OUT="$( cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_STASH_ROOT="$C6_STASH_NONE" timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 E1_REAL_RC=$?
 t4_assert_eq "0" "$E1_REAL_RC" "E1: 真仓 check -v rc=0（基线不改 rc）"
 E1_LINE="$(printf '%s\n' "$E1_REAL_OUT" | grep -m1 '卡预算基线' || true)"
@@ -1257,7 +1257,7 @@ chmod +x "$E1_BIN/pi"
 # P3-1（#132）：夹具 check 一律清 `NAO_SKILLS` —— 否则宿主 `export NAO_SKILLS=<真仓>` 会让夹具去读
 #   真仓的 `.agents`（`nao-fleet.sh:125 SKILLS_DIR="${NAO_SKILLS:-<脚本>/../..}"`）⇒ 假红/假绿。
 #   `E1_ENV_LEAK` = **故意不清**的镜像（负控专用：证明 `-u` 承重，不是为了绕过判据）。
-E1_ENV=(env -u NAO_STASH_ROOT -u NAO_SKILLS PATH="$E1_BIN:$PATH")
+E1_ENV=(env -u NAO_STASH_ROOT "${T4_NAO_UNSET_ARGS[@]}" PATH="$E1_BIN:$PATH")
 E1_ENV_LEAK=(env -u NAO_STASH_ROOT PATH="$E1_BIN:$PATH")
 E1_TARGET="$E1_LAB/.agents/prompts/$E1_REAL_NAME"
 E1_HAVE="$(wc -l < "$E1_TARGET" | tr -d ' ')"
@@ -1296,7 +1296,7 @@ t4_assert_eq "0" "$E1_MUT_HIT" "E1 变异：移除基线实现 ⇒ 同一判据�
 E1_POISON_OUT="$( cd "$E1_LAB" && NAO_SKILLS="$T4_ROOT" "${E1_ENV[@]}" \
   timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_contains "$E1_POISON_OUT" "最大 $E1_LAB_NAME $E1_LAB_MAX 行" \
-  "P3-1 正控：宿主 NAO_SKILLS=<真仓> ⇒ 夹具仍读**夹具**的 .agents（\`-u NAO_SKILLS\` 承重）"
+  "P3-1 正控：宿主 NAO_SKILLS=<真仓> ⇒ 夹具仍读**夹具**的 .agents（\`"${T4_NAO_UNSET_ARGS[@]}"\` 承重）"
 E1_LEAK_OUT="$( cd "$E1_LAB" && NAO_SKILLS="$T4_ROOT" "${E1_ENV_LEAK[@]}" \
   timeout 120 bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_not_contains "$E1_LEAK_OUT" "最大 $E1_LAB_NAME $E1_LAB_MAX 行" \
@@ -1304,22 +1304,23 @@ t4_assert_not_contains "$E1_LEAK_OUT" "最大 $E1_LAB_NAME $E1_LAB_MAX 行" \
 t4_assert_ne "$E1_POISON_OUT" "$E1_LEAK_OUT" \
   "P3-1 正负控输出必不同（否则「清了但没用」也会绿）"
 
-# 静态审计：本用例**每处** `nao-fleet.sh check` 调用都必须在同一代码块内清/给 `NAO_SKILLS`
+# 静态审计：本用例**每处** `nao-fleet.sh check` 调用都必须在同一代码块内清/给
+#   `NAO_SKILLS`，或使用单点数组 `T4_NAO_UNSET_ARGS`（#381：同时清 NAO_FLEET / NAO_SKILLS）。
 #   （窗口 = 向上 40 行，覆盖 `env` 数组与调用分离的写法；粗判据 + 上面的行为正负控共同兜底）
-c6_check_sites_without_skills() { # <脚本> → 未清 NAO_SKILLS 的 check 调用行号
+c6_check_sites_without_skills() { # <脚本> → 未清 NAO_SKILLS / T4_NAO_UNSET_ARGS 的 check 调用行号
   awk '
     { line[NR] = $0 }
     END {
       for (i = 1; i <= NR; i++) {
         if (line[i] !~ /nao-fleet\.sh check/) continue
         ok = 0
-        for (j = i - 40; j <= i; j++) if (j >= 1 && line[j] ~ /NAO_SKILLS/) ok = 1
+        for (j = i - 40; j <= i; j++) if (j >= 1 && (line[j] ~ /NAO_SKILLS/ || line[j] ~ /T4_NAO_UNSET_ARGS/)) ok = 1
         if (!ok) printf "%d\n", i
       }
     }' "$1"
 }
 t4_assert_eq "" "$(c6_check_sites_without_skills "$T4_ROOT/tests/t4/cases/06-contract-guards.sh")" \
-  "P3-1 静态审计：本用例全部 check 调用点都已清/给 NAO_SKILLS（新增未清点必红）"
+  "P3-1 静态审计：本用例全部 check 调用点都已清/给 NAO_SKILLS 或 T4_NAO_UNSET_ARGS（新增未清点必红）"
 C6_AUD="$T4_CACHE_DIR/c6-audit-$$.sh"
 printf '#!/usr/bin/env bash\nbash .agents/scripts/nao-fleet.sh check\n' > "$C6_AUD"
 t4_assert_eq "2" "$(c6_check_sites_without_skills "$C6_AUD")" \
@@ -1327,6 +1328,9 @@ t4_assert_eq "2" "$(c6_check_sites_without_skills "$C6_AUD")" \
 printf '#!/usr/bin/env bash\n# NAO_SKILLS 由调用方清\nbash .agents/scripts/nao-fleet.sh check\n' > "$C6_AUD"
 t4_assert_eq "" "$(c6_check_sites_without_skills "$C6_AUD")" \
   "P3-1 审计正控：同块内出现 NAO_SKILLS ⇒ 放过（白名单生效，否则真用例全红）"
+printf '#!/usr/bin/env bash\nenv "${T4_NAO_UNSET_ARGS[@]}" bash .agents/scripts/nao-fleet.sh check\n' > "$C6_AUD"
+t4_assert_eq "" "$(c6_check_sites_without_skills "$C6_AUD")" \
+  "P3-1 审计正控②：同块内使用 T4_NAO_UNSET_ARGS ⇒ 放过（#381 单点形态）"
 rm -f "$C6_AUD"
 rm -rf "$E1_LAB" "$E1_MUT" "$E1_BIN"
 
@@ -1480,7 +1484,7 @@ E2_HERM="$T4_CACHE_DIR/e2-2-repo-$$"; mkdir -p "$E2_HERM"; cp -r "$T4_ROOT/.agen
 ( cd "$E2_HERM" && git init -q ) || t4_bad "E2-2 夹具：hermetic 副本 git init 失败"
 t4_assert_eq "0" "$(git -C "$E2_HERM" stash list 2>/dev/null | grep -c . || true)" \
   "E2-2/AC2 夹具自证：hermetic 副本无 stash（基线不依赖宿主仓状态）"
-E2_HERM_DIRECT="$( cd "$E2_HERM" && env -u NAO_SKILLS -u NAO_STASH_ROOT "${E2_ENV[@]}" \
+E2_HERM_DIRECT="$( cd "$E2_HERM" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_STASH_ROOT "${E2_ENV[@]}" \
   bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_eq "0" "$(printf '%s\n' "$E2_HERM_DIRECT" | grep -c '^  ! git stash' || true)" \
   "E2-2/AC2 副本直连（无 stash）：恰 0 条 stash warn（宿主无 stash 时也成立）"
@@ -1488,7 +1492,7 @@ e2_stash_n()  { printf '%s\n' "$1" | grep -c '^  ! git stash' || true; }   # 仅
 e2_warn_n()   { local w; w="$(printf '%s\n' "$1" | grep -oE 'warn=[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"; printf '%s' "${w:-0}"; }
 
 # ---- ① 直连旁证（-v）：注入根有效 ⇒ 恰 1 条 stash warn ----
-E2_DIRECT="$( cd "$T4_ROOT" && env -u NAO_SKILLS NAO_STASH_ROOT="$C6_GIT" "${E2_ENV[@]}" \
+E2_DIRECT="$( cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_STASH_ROOT="$C6_GIT" "${E2_ENV[@]}" \
   bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_eq "1" "$(e2_stash_n "$E2_DIRECT")" \
   "E2-2② 旁证（直连脚本 -v）：注入根 + 阈值 0 ⇒ 恰 1 条 stash warn（闸门活着、根注入本来生效）"
@@ -1538,7 +1542,7 @@ E2_L2_NEED=$(( E1_CARD_MAX + 1 - E2_L2_MAX ))
 if [ "$E2_L2_NEED" -gt 0 ]; then
   for ((_i = 0; _i < E2_L2_NEED; _i++)); do printf -- '- E2-2 padding\n' >> "$E2_LAB2/.agents/prompts/$E2_L2_NAME"; done
 fi
-E2_LAB2_DIRECT="$( cd "$E2_LAB2" && env -u NAO_SKILLS -u NAO_STASH_ROOT "${E2_ENV[@]}" \
+E2_LAB2_DIRECT="$( cd "$E2_LAB2" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_STASH_ROOT "${E2_ENV[@]}" \
   bash .agents/scripts/nao-fleet.sh check -v 2>&1 )"
 t4_assert_contains "$E2_LAB2_DIRECT" "! $E2_L2_NAME" \
   "E2-2 解耦夹具自证：该夹具确有**非 stash** 的 warn（$E2_L2_NAME 超卡预算）"
@@ -1666,7 +1670,7 @@ cp -r "$T4_ROOT/.agents" "$RM_LAB/.agents"
 # 用「加一个无关文本文件」而不是删文件来区分母数（删模板会破交叉引用 ⇒ rc=1、无摘要行）
 printf 'T594 env probe\n' > "$RM_LAB/.agents/t594-env-probe.txt"
 rm_lab_files() { # <env 赋值...> → files 数字（摘要行或完整报告的「N 个文本文件全 LF」都认）
-  ( cd "$T4_ROOT" && env -u NAO_SKILLS -u NAO_FLEET "$@" bash .agents/scripts/nao-fleet.sh check 2>/dev/null \
+  ( cd "$T4_ROOT" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_FLEET "$@" bash .agents/scripts/nao-fleet.sh check 2>/dev/null \
       | sed -n -e 's/.*files=\([0-9]*\).*/\1/p' -e 's/^  ✓ \([0-9]*\) 个文本文件全 LF$/\1/p' | head -1 )
 }
 REAL_FILES="$(rm_lab_files)"

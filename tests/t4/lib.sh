@@ -229,6 +229,15 @@ T4_HERDR_UNSET_ARGS=()
 for _t4_hv in "${T4_HERDR_ENV_VARS[@]}"; do T4_HERDR_UNSET_ARGS+=(-u "$_t4_hv"); done
 unset _t4_hv
 
+# ---------------------------------------------------------------- 包根环境变量：NAO_FLEET / NAO_SKILLS（**单源**）
+# 背景（#381）：core.sh 的包根解析是 `NAO_FLEET` 优先、`NAO_SKILLS` 回退。宿主按文档导出
+#   `NAO_FLEET` 时，夹具若只清 `NAO_SKILLS`，仍会读真仓 ⇒ 假红 / 假绿（同 #111 / #351 渗漏族）。
+# 形态：`T4_NAO_UNSET_ARGS` 是唯一清除参数数组；夹具调用点只许用它，禁再手写变量名。
+# 默认：本套件启动时中和宿主继承的 `NAO_FLEET`，保证隐式子进程也是 hermetic；
+#   需要测优先级 / 兼容层的用例显式 `env NAO_FLEET=…` 即可。
+T4_NAO_UNSET_ARGS=(-u NAO_FLEET -u NAO_SKILLS)
+unset NAO_FLEET
+
 # ---------------------------------------------------------------- 输出 / 断言
 t4_log()  { printf '%s\n' "$*"; }
 t4_ok()   { printf '  [PASS] %s\n' "$*"; }

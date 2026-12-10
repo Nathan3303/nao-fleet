@@ -58,7 +58,7 @@ done
 t4_require_shim "$fx"
 
 # --- 旧入口仍可用 -----------------------------------------------------------
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED
 t4_info "迁移后 check rc=$T4_RC · out=$(printf '%s' "$T4_OUT" | head -1)"
 t4_assert_eq "0" "$T4_RC" "迁移后 .pi/nao-fleet.sh check exit=0（新入口可用）"
 
