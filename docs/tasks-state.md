@@ -212,7 +212,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T645 | 进行中 | rd-infra | 无 | `feat/645-task-model` |
 
-> 交付记录：Issue [#414](https://github.com/Nathan3303/nao-fleet/issues/414) · PRD `docs/T645-task-model/prd.md` · `.nao-fleet` 解析/校验 · 用例 `79`。
+> 交付记录：Issue [#414](https://github.com/Nathan3303/nao-fleet/issues/414) · PR [#415](https://github.com/Nathan3303/nao-fleet/pull/415)（Draft · base T644）· PRD `docs/T645-task-model/prd.md` · `.nao-fleet` 解析/校验 · 用例 `79`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
