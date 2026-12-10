@@ -43,7 +43,7 @@
 | T595 | `docs/T595-multirepo-naming/` | 多仓同名解阻塞（方案 F · A 步）+ 设计（本版发版说明在此） | [#273](https://github.com/Nathan3303/nao-fleet/issues/273) |
 | T634 | `docs/T634-fleet-start/` | 新增 `start` 命令：先 check（红即停）→ ensure pm（本版发版说明在此） | [#375](https://github.com/Nathan3303/nao-fleet/issues/375) |
 | T635 | `docs/T635-start-ghost-false-online/` | `start` 假在线（残留窗口）+ 就绪门不识别进程已退出 + `close` 同名歧义不按仓过滤 | [#379](https://github.com/Nathan3303/nao-fleet/issues/379) |
-| T636 | `docs/T636-host-adapter/` | 宿主适配层 P0：能力契约 + 就绪判据去 pi 化（完整路线与 ADR 同目录） | [#386](https://github.com/Nathan3303/nao-fleet/issues/386) |
+| T636 | `docs/T636-host-adapter/` | 宿主适配层 P0：能力契约 + 就绪判据去 pi 化（完整路线与 ADR 同目录） | [#386](https://github.com/Nathan3303/nao-fleet/issues/386) · [#387](https://github.com/Nathan3303/nao-fleet/pull/387) |
 | T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本
