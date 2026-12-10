@@ -183,6 +183,7 @@ git rm --cached .pi/settings.json    # 仅移出 Git 索引，文件仍在本地
 装上机制包后，除了 7 个角色，还随包带这批技能（`pi` 按需自动加载，不用手动放文件）：
 
 - **`nao-fleet`** / **`user-guide-writing`**：舰队自身的用法与面向普通用户的文案规范
+- **`nao-fleet-protocol`**：宿主无关协议入口（角色 / 闭环 / 指针）；无 system prompt 注入的宿主用 `nao-role-prompt.sh` 首条读卡
 - **`frontend-design`** / **`brand-guidelines`**：前端视觉方向与品牌规范
 - **`grill-me`**：开工前把需求拷问到边界清楚（一次一个问题）
 - **`doc-coauthoring`**：文档协作（先对齐结论再落笔）
