@@ -1872,3 +1872,12 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **交付**：`.agents/scripts/nao-mail.sh`（`send` / `list` / `read` / `ack` / `purge`；原子写、幂等 ack、repo/role 隔离、按 mtime 清理、零网络）· `.agents/common/mailbox-protocol.md` · `intercom-protocol.md` 降级指针 · `cases/72` · `cases/06` files 103→105。独立入口，不动 `nao-fleet.sh` 一级命令表。
 - **门禁**：`check` rc=0（`roles=7 · files=105`）· `--case 06/72` PASS · `npm run test:agents` rc=0。
 - **已知边界**：无唤醒（PM 轮询）、无 ask 线程/取消、跨机不可用；非 pi 的真实接入属 P2。
+
+<a id="T638"></a>
+## T638 · t4-nao-fleet（T4 夹具同时清 NAO_FLEET / NAO_SKILLS）
+
+- ✅ **已合并（2026-12-10 · `fix` 通道 · Issue [#381](https://github.com/Nathan3303/nao-fleet/issues/381) 已 CLOSED · PR [#395](https://github.com/Nathan3303/nao-fleet/pull/395) squash `a9c2afb`）**：**未发版**。
+- **现象**：宿主导出 `NAO_FLEET` 时 `cases/06` 7 红、`63` 2 红；同族还有假绿风险（夹具读到真仓）。
+- **根因**：`core.sh` 包根解析 `NAO_FLEET` 优先、`NAO_SKILLS` 回退；夹具大多只清后者。
+- **交付**：`lib.sh` 单点 `T4_NAO_UNSET_ARGS=(-u NAO_FLEET -u NAO_SKILLS)` + 启动 `unset NAO_FLEET`；`01/03/04/05/06/08/63/64/65` 改用数组；`cases/06` 审计接受数组形态并补正控②；新增 `cases/73`（单点 / 无裸 `-u` / 数组中和宿主值 / 正控读夹具 + 负控读真仓）；顺手修 `cases/65` A10e/f 的路径名假红。
+- **门禁**：带 `NAO_FLEET` 时 `06/63/65` 与 `01/03/04/05/08/64` PASS；正常模式 `06/63/73` PASS；`check` rc=0（`roles=7 · files=105`）；`test:agents` rc=0。
