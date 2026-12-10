@@ -182,8 +182,8 @@ _term_herdr_facts() {
     while IFS=$'\t' read -r pname avline; do
       [[ -n "$pname" ]] || continue
       [[ -n "$fg" ]] || fg="$pname"
-      if [[ "$pname" == "pi" ]]; then
-        fg="pi"; avname="$(_term_argv_name "$avline")"; break
+      if _host_kind_matches "$(host_default)" "" "$pname"; then
+        fg="$pname"; avname="$(_term_argv_name "$avline")"; break
       fi
     done < <(_term_herdr_argv "$pid")
     st="${ag_stat[$pid]:-}"; [[ -n "$st" ]] || st="${astat:--}"
@@ -200,7 +200,7 @@ _term_herdr_project5() {
     [[ -n "$name" ]] || continue
     c="$cwd"; [[ "$c" == "-" || -z "$c" ]] && c="$fgcwd"
     if [[ "$seq" == "-" ]]; then status=alive
-    elif [[ "$fg" != "pi" ]]; then status=alive
+    elif ! _host_kind_matches "$(host_default)" "" "$fg"; then status=alive
     elif [[ -n "$avname" && "$avname" != "-" && "$avname" != "$name" ]]; then status=alive
     elif [[ -z "$sess" || "$sess" == "-" || "$hook" != "1" ]]; then status=alive
     else
@@ -248,7 +248,7 @@ _term_herdr_liveness() {  # <name> [repo] → verdict/state/seq/hook（只读快
     # 阶梯（定序）：ghost（label 在、agent 条目无）→ dead（前台非 pi）→ mismatch（argv --name 不符）
     #             → integration-missing（会话身份/钩子权威缺）→ online
     if [[ "$seq" == "-" ]]; then rv="ghost"
-    elif [[ "$fg" != "pi" ]]; then rv="dead"
+    elif ! _host_kind_matches "$(host_default)" "" "$fg"; then rv="dead"
     elif [[ -n "$avname" && "$avname" != "-" && "$avname" != "$name" ]]; then rv="mismatch"
     elif [[ -z "$sess" || "$sess" == "-" || "$hook" != "1" ]]; then rv="integration-missing"
     else rv="online"; fi
@@ -370,7 +370,7 @@ _term_herdr_row_verdict() {  # <name> <row>
   local name="${1-}" line="${2-}" fg="" astat="" seq="" sess="" avname="" hook=""
   IFS=$'\t' read -r _ _ _ _ _ fg astat seq sess avname hook _ws _task _repo <<< "$line"
   if [[ "$seq" == "-" ]]; then printf 'ghost\n'
-  elif [[ "$fg" != "pi" ]]; then printf 'dead\n'
+  elif ! _host_kind_matches "$(host_default)" "" "$fg"; then printf 'dead\n'
   elif [[ -n "$avname" && "$avname" != "-" && "$avname" != "$name" ]]; then printf 'mismatch\n'
   elif [[ -z "$sess" || "$sess" == "-" || "$hook" != "1" ]]; then printf 'integration-missing\n'
   else printf 'online\n'; fi
@@ -1215,8 +1215,8 @@ _term_herdr_deliver() {  # <pane_id> <message> → 0 已投递 / 1 失败（stdo
 
 # 就绪探针（单次）：七条件全与 ⇒ 0；结果落 _TR_* 供超时时**逐条**报缺。
 _term_herdr_ready_state() {  # <pane_id> <expected name>
-  local pid="${1-}" want="${2-}" al="" js="" obj av nm sess stat seq skip
-  _TR_PANE=0; _TR_FG=""; _TR_ARGV=""; _TR_SESS=0; _TR_STAT=""; _TR_SEQ=0; _TR_SKIP=0
+  local pid="${1-}" want="${2-}" al="" js="" obj av nm sess stat seq skip kind="" host=""
+  _TR_PANE=0; _TR_FG=""; _TR_ARGV=""; _TR_KIND=""; _TR_SESS=0; _TR_STAT=""; _TR_SEQ=0; _TR_SKIP=0; _TR_LENIENT=0
   [[ -n "$pid" ]] || return 1
   # T554：不再 per-poll `pane list`（ensure ≤1 次 pane list）—— pane 存在性由 process-info 承担
   #   （pane 已消失 ⇒ process-info 失败 ⇒ 下面七条件不满足 ⇒ 超时 fail loud，诊断行仍点名）。
@@ -1228,8 +1228,8 @@ _term_herdr_ready_state() {  # <pane_id> <expected name>
     nm="$(_term_json_str "$obj" name)"
     [[ -n "$nm" ]] || continue
     [[ -n "$_TR_FG" ]] || _TR_FG="$nm"
-    if [[ "$nm" == "pi" ]]; then
-      _TR_FG="pi"
+    if _host_kind_matches "$(host_default)" "" "$nm"; then
+      _TR_FG="$nm"
       av="$(sed -n 's/.*"argv":\[\([^]]*\)\].*/\1/p' <<< "$obj" | tr -d '"' | sed 's/,/ /g')"
       _TR_ARGV="$(_term_argv_name "$av")"
       break
@@ -1238,18 +1238,29 @@ _term_herdr_ready_state() {  # <pane_id> <expected name>
   al="$(_term_herdr_exec agent list 2>/dev/null)" || al=""
   while IFS= read -r obj; do
     [[ "$(_term_json_str "$obj" pane_id)" == "$pid" ]] || continue
-    [[ "$obj" == *'"agent_session":{'* ]] && sess="$(_term_json_str "$obj" value)" || sess=""
+    if [[ "$obj" == *'"agent_session":{'* ]]; then
+      sess="$(_term_json_str "$obj" value)"
+      kind="$(_term_json_str "$obj" agent)"
+    else
+      sess=""; kind=""
+    fi
     stat="$(_term_json_str "$obj" agent_status)"
     seq="$(_term_json_raw "$obj" state_change_seq)"
     skip="$(_term_json_raw "$obj" screen_detection_skipped)"
     [[ -n "$sess" ]] && _TR_SESS=1
+    _TR_KIND="${kind:-}"
     _TR_STAT="${stat:--}"; _TR_SEQ="${seq:-0}"
     [[ "$skip" == "true" ]] && _TR_SKIP=1
     break
   done < <(_term_json_objs <<< "$al")
-  [[ "$_TR_FG" == "pi" && "$_TR_ARGV" == "$want" && "$_TR_SESS" == "1" && "$_TR_STAT" == "idle" ]] || return 1
+  host="$(host_default)"
+  _host_kind_matches "$host" "$_TR_KIND" "$_TR_FG" || return 1
+  _host_name_evidence "$host" "$_TR_ARGV" "$want" || return 1
+  [[ "$_TR_STAT" == "idle" ]] || return 1
   [[ "$_TR_SEQ" =~ ^[0-9]+$ ]] || return 1
   (( _TR_SEQ >= 1 )) || return 1
+  if _host_ready_lenient_enabled; then _TR_LENIENT=1; return 0; fi
+  [[ "$_TR_SESS" == "1" ]] || return 1
   [[ "$_TR_SKIP" == "1" ]] || return 1
   return 0
 }
@@ -1270,32 +1281,51 @@ _term_herdr_trust_hint() {  # <pane_id> → 0 命中 / 1 未命中（读不到�
 
 _term_herdr_wait_ready() {  # <pane_id> <name> → 0 就绪 / 1 超时（逐条报缺 + 指路）
   local pid="${1-}" want="${2-}" i max="${TERM_READY_POLL_MAX:-50}" int="${TERM_READY_POLL_INT:-0.1}"
-  local budget="${TERM_READY_TIMEOUT_MS:-5000}" start_ms now_ms elapsed
+  local budget="${TERM_READY_TIMEOUT_MS:-5000}" start_ms now_ms elapsed host=""
   # wall-clock 上限（不是「50×0.1s 睡眠」—— 每轮含 3 次 CLI 调用，只数睡眠会 name-only 5s）
   start_ms="$(date +%s%N)"
   elapsed=0
   for ((i = 1; i <= max; i++)); do
-    _term_herdr_ready_state "$pid" "$want" && return 0
+    if _term_herdr_ready_state "$pid" "$want"; then
+      if (( _TR_LENIENT )); then
+        warn "就绪门降级（NAO_READY_LENIENT=1）：$want（pane=$pid）无 hook 权威，判据 = kind + idle + seq≥1（可能假在线，风险自担）"
+      fi
+      return 0
+    fi
     now_ms="$(date +%s%N)"
     elapsed=$(( (now_ms - start_ms) / 1000000 ))
     (( elapsed >= budget )) && break
     sleep "$int"
   done
   now_ms="$(date +%s%N)"; elapsed=$(( (now_ms - start_ms) / 1000000 ))
+  host="$(host_default)"
   warn "就绪门超时（wall-clock 上限 ${budget}ms / ≤${max} 轮 × ${int}s，实际 ${elapsed}ms）：$want（pane=$pid）未满足以下条件："
   (( _TR_PANE )) || warn "  · pane 存在：pane list 无 $pid"
-  [[ "$_TR_FG" == "pi" ]] || warn "  · 前台进程 name==pi：实际 ${_TR_FG:-<无前台进程>}"
-  [[ "$_TR_ARGV" == "$want" ]] || warn "  · argv --name == $want：实际 ${_TR_ARGV:-<空>}（进程未起或 --name 不同）"
-  (( _TR_SESS )) || warn "  · agent_session != null：agent list 无该 pane 的会话身份（pi-intercom/herdr 集成缺失？）"
+  # 保留 pi 的旧诊断字面量（cases/29 的「逐条可点名」按源码 grep 钉住）；非 pi 宿主不输出这一行。
+  if [[ "${HOST_CAP["$host.kind"]:-pi}" == "pi" ]]; then
+    [[ "$_TR_FG" == "pi" ]] || warn "  · 前台进程 name==pi：实际 ${_TR_FG:-<无前台进程>}"
+  fi
+  _host_kind_matches "$host" "$_TR_KIND" "$_TR_FG" \
+    || warn "  · 前台/agent kind == ${HOST_CAP["$host.kind"]:-pi}：实际 fg=${_TR_FG:-<无前台进程>} agent=${_TR_KIND:-<无 agent_session>}"
+  case "${HOST_CAP["$host.name_evidence"]:-argv}" in
+    argv) [[ "$_TR_ARGV" == "$want" ]] || warn "  · argv --name == $want：实际 ${_TR_ARGV:-<空>}（进程未起或 --name 不同）" ;;
+  esac
+  if ! _host_ready_lenient_enabled; then
+    (( _TR_SESS )) || warn "  · agent_session != null：agent list 无该 pane 的会话身份（herdr integration install ${HOST_CAP["$host.integration"]:-$host} 缺失？）"
+    [[ "$_TR_SKIP" == "1" ]] || warn "  · screen_detection_skipped == true：实际 false（状态来自屏幕启发式，不可作就绪判据）"
+  fi
   [[ "$_TR_STAT" == "idle" ]] || warn "  · agent_status == idle：实际 ${_TR_STAT:-<无条目>}"
   { [[ "$_TR_SEQ" =~ ^[0-9]+$ ]] && (( _TR_SEQ >= 1 )); } || warn "  · state_change_seq ≥ 1：实际 ${_TR_SEQ:-0}（未观测到状态迁移）"
-  [[ "$_TR_SKIP" == "1" ]] || warn "  · screen_detection_skipped == true：实际 false（状态来自屏幕启发式，不可作就绪判据）"
-  # T584：停在信任提示时单列一条人话指路（不是新条件、不改判据：判据仍是那七条）
-  if _term_herdr_trust_hint "$pid"; then
-    warn "  · 该 pane 停在 pi 的「Trust project folder?」提示（首启信任门）⇒ 扩展不加载、hook 信号恒缺：在 pane 内按 Enter 选 Trust 一次即可；无人值守场景请在 agent-dir settings 预置 defaultProjectTrust=always（见 docs/INSTALL「无人值守与信任提示」）"
+  # T584：停在信任提示时单列一条人话指路（不是新条件、不改判据）；仅 pi 有该提示
+  if [[ "${HOST_CAP["$host.kind"]:-pi}" == "pi" ]]; then
+    if _term_herdr_trust_hint "$pid"; then
+      warn "  · 该 pane 停在 pi 的「Trust project folder?」提示（首启信任门）⇒ 扩展不加载、hook 信号恒缺：在 pane 内按 Enter 选 Trust 一次即可；无人值守场景请在 agent-dir settings 预置 defaultProjectTrust=always（见 docs/INSTALL「无人值守与信任提示」）"
+    fi
   fi
   warn "  · 诊断指路：herdr --session ${HERDR_SESSION:-<session>} agent explain $pid"
-  warn "  · 若 pi 首次启动停在 What's New / 信任提示（如 lastChangelogVersion 落后于 pi 版本），先手工关闭再重试"
+  if [[ "${HOST_CAP["$host.kind"]:-pi}" == "pi" ]]; then
+    warn "  · 若 pi 首次启动停在 What's New / 信任提示（如 lastChangelogVersion 落后于 pi 版本），先手工关闭再重试"
+  fi
   return 1
 }
 

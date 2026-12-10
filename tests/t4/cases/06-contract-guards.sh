@@ -717,15 +717,15 @@ t4_assert_file "$LEDGER_B1" "B1: 门面台账存在（tests/t4/fixtures/term-leg
 
 # ---- T567-A：函数锚三向断言（ADR D3「174 函数锚怎么迁」；T567-B 起 176 = 174 + status --json 两函数；Step 2 门面中性化 200 = 185 + 15；T573 起 231 = 200 + sessions.sh 30 + _need_logs；T574 起 232；T579 起 233 = 232 + check_docs_index；T580 起 234 = 233 + check_ledger_structure；T594 起 235 = 234 + check_env_alias；T584 起 236 = 235 + _term_herdr_trust_hint；T595-A 修② 起 239 = 238 + _term_app_label_state；T595-B 起 241 = 239 + term_repo_label_rows + _status_repo_verdict；T595-F 起 243 = 241 + term_tab_label + _term_app_tab_rename；T601 起 246 = 243 + _ensure_dedupe_name + _term_app_tab_converge_name + term_tab_converge）----
 #   判据：① 各模块顶层函数并集 == 清单（无漏登记 / 无重名 / 无孤儿）② 归属模块一致
-#   ③ 总数守恒（清单行数 == 头 total == 实际并集 = 294；T604 +9 · T605 +2 · T612 +3 · T613 +1 · T629 +16 · T636 +13 host 适配层）
+#   ③ 总数守恒（清单行数 == 头 total == 实际并集 = 297；T604 +9 · T605 +2 · T612 +3 · T613 +1 · T629 +16 · T636-P0a +13 · T636-P0b +3）
 #   锚在**清单**（functions.txt 一处 diff）：新增函数必须同行加一行 + 改头 total，否则本组必红。
 FN_MANIFEST="$T4_ROOT/.agents/scripts/fleet/functions.txt"
 t4_assert_file "$FN_MANIFEST" "T567-A: functions.txt 存在（函数锚的唯一清单）"
 t4_assert_eq "" "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MANIFEST")" \
-  "T567-A: 294 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
-t4_assert_eq "294" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 294（249 + T604 九个 + T605 两个 + T612 三个 + T613 一个 + T629 十六个 + T634 一个 + T636 十三个）"
-t4_assert_eq "294" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
-  "T567-A: 各模块顶层函数并集 == 294（数量守恒）"
+  "T567-A: 297 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
+t4_assert_eq "297" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 297（249 + T604 九个 + T605 两个 + T612 三个 + T613 一个 + T629 十六个 + T634 一个 + T636-P0a 十三个 + T636-P0b 三个）"
+t4_assert_eq "297" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
+  "T567-A: 各模块顶层函数并集 == 297（数量守恒）"
 # 失败演练（判据必须承重，不能空转）：三种变异各自必红
 FN_MUT="$T4_CACHE_DIR/fn-manifest-$$.mut"
 grep -v $'\tcmd_check$' "$FN_MANIFEST" > "$FN_MUT"
@@ -734,10 +734,10 @@ t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" | grep 
 sed 's#^fleet/lib/check.sh\tcmd_check$#fleet/lib/core.sh\tcmd_check#' "$FN_MANIFEST" > "$FN_MUT"
 t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)" "归属不符" \
   "T567-A 负控②：模块归属写错 ⇒ 必红"
-sed 's/^# total: 294.*$/# total: 293/' "$FN_MANIFEST" > "$FN_MUT"
+sed 's/^# total: 297.*$/# total: 296/' "$FN_MANIFEST" > "$FN_MUT"
 out="$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)"
 t4_assert_contains "$out" "总数不符" "T567-A 负控③：头 total 与并集不符 ⇒ 必红"
-t4_assert_contains "$out" "清单行数 294 ≠ 头 total 293" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
+t4_assert_contains "$out" "清单行数 297 ≠ 头 total 296" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
 
 # ---- T572：业务层后端词静态闸（双向负控 + 判据存在 + 演练）----
 t4_assert_eq "1" "$(type t4_scan_business_backend_words >/dev/null 2>&1 && echo 1 || echo 0)" \

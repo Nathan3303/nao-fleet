@@ -326,6 +326,11 @@ cmd_ensure() {
   fleet_roles_init
   host_manifest_load \
     || die "ensure 中止：$SKILLS_DIR/.agents/hosts.yaml 非法（见上；按报错的文件:行号修字段）"
+  local _fleet_host
+  _fleet_host="$(host_default)"
+  if [[ "${HOST_CAP["$_fleet_host.hook_authority"]:-true}" != "true" ]] && ! _host_ready_lenient_enabled; then
+    die "宿主 $_fleet_host 声明 hook_authority=false（无生命周期钩子权威）：必须显式 NAO_READY_LENIENT=1 才能拉起（就绪降级，可能假在线）"
+  fi
   [[ ${#TARGETS[@]} -gt 0 ]] || die "ensure 需要至少一个角色，如: nao-fleet.sh ensure arch rd-fe rd-infra"
   _T_RSV_WS=(); _T_RSV_NAME=(); _T_RSV_ROLE=(); _T_RSV_NUM=(); _DEP_SCOPE_WARNED=()
 

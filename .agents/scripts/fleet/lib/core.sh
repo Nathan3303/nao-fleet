@@ -48,8 +48,8 @@ SPAWN_RC_FAIL=3
 # check 输出契约：默认摘要 2–3 行（摘要行 + codegraph 状态行，herdr 后端另加「生效后端」行；四态之一），
 #   -v 展开完整报告（六态全展开）；失败始终展开
 VERBOSE=false
-# close 的在跑 turn 判定（pi 默认状态行：Working (esc to interrupt) / Thinking... / Retrying / Compacting）
-CLOSE_BUSY_PATTERN="${NAO_CLOSE_BUSY_PATTERN:-Working \(|Thinking\.\.\.|to interrupt|to cancel|Retrying \(|Compacting|Summarizing branch}"
+# close 的在跑 turn 判定由宿主状态（agent_status）承担；旧的 pi 状态行正则（NAO_CLOSE_BUSY_PATTERN）
+#   在 T636 删除（只定义未引用，且文案写死 pi）。
 # 任务状态文件（相对当前目录；供残留检测与回收闸门）
 TASKS_STATE="${NAO_TASKS_STATE:-docs/tasks-state.md}"
 # T629：台账「活批次看板」表头逐字（解析器唯一常量；check 探针与 tasks 读取器共用）。
