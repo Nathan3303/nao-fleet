@@ -198,7 +198,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T637 | 进行中 | rd-infra | 无 | `feat/390-mailbox` |
 
-> 交付记录：Issue [#390](https://github.com/Nathan3303/nao-fleet/issues/390) · PRD `docs/T637-mailbox/prd.md` · ADR `adr-mailbox.md`（提议）· 独立入口 `nao-mail.sh` · 用例 `72`。
+> 交付记录：Issue [#390](https://github.com/Nathan3303/nao-fleet/issues/390) · PR [#391](https://github.com/Nathan3303/nao-fleet/pull/391)（Draft）· PRD `docs/T637-mailbox/prd.md` · ADR `adr-mailbox.md`（提议）· 独立入口 `nao-mail.sh` · 用例 `72`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
