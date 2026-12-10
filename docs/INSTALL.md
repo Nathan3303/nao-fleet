@@ -14,6 +14,7 @@
 > **模型可选，但有推荐**：舰队推荐配合 **`deepseek-v4.1-flash`**（7 个常驻会话 + 长链路交接，长上下文稳定性与单轮成本更省心）。这不是硬依赖——换成别的模型也能跑，差异在纪律遵守与回执质量。
 
 - **pi（≥ 1.4.0）**：唯一的运行宿主。本机制**只支持 pi**，不为其他编程 Agent（Claude Code / Codex / Cursor 等）提供适配或支持承诺。
+- **支持级别（三档）**：`supported`（已验证）· `experimental`（实验，可能不兼容）· `unsupported`（不支持，显式拒绝）。当前 pi = `supported`，其他 = `unsupported`；矩阵与弃用节奏见 [`docs/T641-test-matrix/support-matrix.md`](T641-test-matrix/support-matrix.md)。
 - **终端后端 = herdr（≥ 0.9.1，唯一后端）**：7 个会话落在 herdr 的专用 session 里，每个角色一个 tab。装法见 [herdr.dev](https://herdr.dev)；装完还要 **`herdr integration install pi`**（舰队靠它判「会话是否就绪」）。
 - **旧 tmux 后端已在 v0.28.0 移除**：`NAO_TERMINAL=tmux` ⇒ `rc=2` + 一行指路，不静默回退（迁移逐条见下方「herdr 后端」一节，退路 = pin 回 `0.27.x`）。
 - **Node.js（≥ 18）**：`nao-skill` CLI 与 `nao-fleet.sh` 的转发入口都是 Node 脚本。

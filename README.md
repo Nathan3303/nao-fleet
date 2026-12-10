@@ -27,6 +27,8 @@ nao-fleet 给你的项目装一支由 AI 组成的开发小队：**角色卡 + �
 
 nao **只验证 pi**。它不为其他编程 Agent（Claude Code / Codex / OpenCode / Cursor 等）做适配，也不承诺在那类工具里能用——这些一律标为**待验证**：机制里已留宿主适配缝，但未接入、不承诺兼容；需要时按「新增宿主」立项。多会话派活、回执、回收整套机制都建立在 pi 之上。
 
+**支持级别（三档）**：`supported`（已验证，契约测试 + 真机冒烟）· `experimental`（实验，可能不兼容）· `unsupported`（不支持，显式拒绝）。当前：pi = `supported`；其他 = `unsupported`（未接入）。完整矩阵与弃用节奏见 [`docs/T641-test-matrix/support-matrix.md`](docs/T641-test-matrix/support-matrix.md)。
+
 除 pi 之外还需要：
 
 - **pi ≥ 1.4.0**。舰队依赖它的多会话能力，版本低了体检直接报红。
