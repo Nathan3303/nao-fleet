@@ -299,6 +299,10 @@ fleet_effective_task() {  # <name> → task（无 ⇒ 空）
 # 边界：先按非 [A-Za-z0-9_-] 切词再比较，避免 T15 命中 T155。
 task_state_class() {
   local id="$1"
+  if [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
+    [[ -f "$TASKS_STATE" ]] || { echo nofile; return; }
+    task_state_class_index "$id"; return
+  fi
   [[ -f "$TASKS_STATE" ]] || { echo nofile; return; }
   awk -v id="$id" '
     function norm(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); gsub(/`/, "", s); gsub(/\*\*/, "", s); return s }

@@ -289,6 +289,22 @@ check_prd_structure() {
   return 0
 }
 
+# 任务索引（T645，新布局）：`.nao-fleet/task-idx.md` 与目录/archive/Epic 双向一致。
+#   新布局下索引是唯一发现入口 ⇒ 不一致直接 rc=1（不再 warn-only）；legacy 仍走旧探针。
+check_tasks_index() {
+  [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]] || return 0
+  local out cnt
+  out="$(tasks_index_validate 2>&1)" || true
+  if [[ -z "$out" ]]; then
+    $VERBOSE && printf '  ✓ 任务索引：task-idx.md 与目录/archive 一致\n'
+    return 0
+  fi
+  cnt="$(printf '%s\n' "$out" | grep -c . || true)"
+  printf '  ✗ 任务索引：%s 项不一致\n' "$cnt"
+  printf '%s\n' "$out" | sed 's/^/  · 任务索引：/'
+  return 1
+}
+
 # docs 一级索引一致性探针（T579 · **warn-only**：只提示，**不进 warn 计数、不改 rc**）。
 #   动机：一任务一目录（ADR 2026-11-27）后 `docs/README.md` 是唯一发现入口 ⇒ 目录 / 版本 / ADR 与表格行
 #     必须**双向**一致：忘加一行 = 全仓不可发现；幽灵行 = 指向已删目录；重复版本 = 双源。
@@ -1293,6 +1309,7 @@ cmd_check() {
 
   # T580：台账 / 开工卡结构探针（warn-only ⇒ 不计 warn、不改 rc；无台账 / 结构齐 ⇒ 零输出）
   check_ledger_structure || true
+  check_tasks_index || rc=1
 
   # T583-C（Issue #299）：清单计数 / ADR 结构 / release notes 编号三探针
   #   （warn-only ⇒ 不计 warn、不改 rc；一致 / 追溯面外 ⇒ 零输出）
