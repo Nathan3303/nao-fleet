@@ -148,6 +148,7 @@ EOF
   nao-fleet.sh ensure <别名>[@<仓>] [更多...]        可一次给多个目标
   nao-fleet.sh ensure --task <编号> <别名>           任务派生：名字 <别名>[N]，任务号只进元数据
   nao-fleet.sh ensure -m <模型> <别名>...            显式模型（须命中白名单）
+  nao-fleet.sh ensure --role-model <角色>=<模型> ... 按角色指定（优先于 -m 与 roles.yaml）
   nao-fleet.sh ensure --card <卡路径> [--as <名>]    下游仓自定义角色（一次性）
   常用开关：--force（忽略「已在运行」判重）· --trust-project（本次启动带免确认）
   --trust-project 等价环境变量 NAO_TRUST_NEW_REPO=1（只影响本次 spawn，不写持久配置）

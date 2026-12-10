@@ -1147,6 +1147,15 @@ cmd_check() {
   load_manifest
   printf '  ✓ 解析成功，%d 个角色: %s\n' "${#ROLE_ORDER[@]}" "${ROLE_ORDER[*]}"
   check_alias_resolution || rc=1
+  # P3（pi-only）：roles.yaml 的每角色默认模型；白名单未设时不校验（模型合法性由 ensure 兜底）。
+  local _rm _rv
+  for _rm in "${ROLE_ORDER[@]}"; do
+    _rv="${ROLE_MODEL[$_rm]:-}"
+    [[ -n "$_rv" ]] || continue
+    if [[ -n "$MODEL_WHITELIST" ]] && ! check_model "$_rv"; then
+      printf '  ✗ %s.model=%s 不在白名单（NAO_MODEL_WHITELIST）\n' "$_rm" "$_rv"; rc=1
+    fi
+  done
 
   # D4（T554 迁移）：`.agents/fleet-scope` 只给**弃用信息行**（本版忽略、下一 MINOR 移除）。
   #   文件存在仍是合法状态 ⇒ **不计 warn、不改 rc**（T4 计数口径不变）。

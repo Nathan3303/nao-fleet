@@ -160,6 +160,16 @@ while [[ $# -gt 0 ]]; do
       [[ -n "$MODEL" ]] || die "-m 需要模型参数"
       check_model "$MODEL" || die "模型 '$MODEL' 不在白名单内。允许: $MODEL_WHITELIST（可通过 NAO_MODEL_WHITELIST 覆盖）"
       shift 2 ;;
+    # P3（pi-only）：按角色指定模型；可重复。优先级：本项 > 全局 -m > roles.yaml 的 model。
+    --role-model)
+      _need_ensure "--role-model"
+      _rm="${2:-}"
+      [[ "$_rm" == *=* ]] || die "--role-model 需要 <角色>=<模型>（如 rd-be=deepseek-v4.1-flash；$FLEET_HELP_HINT）"
+      _rr="${_rm%%=*}"; _mm="${_rm#*=}"
+      [[ -n "$_rr" && -n "$_mm" ]] || die "--role-model 的角色与模型都不能为空"
+      check_model "$_mm" || die "模型 '$_mm' 不在白名单内。允许: $MODEL_WHITELIST（可通过 NAO_MODEL_WHITELIST 覆盖）"
+      ROLE_MODEL_CLI["$_rr"]="$_mm"
+      shift 2 ;;
     # T586-B/Issue #248：显式信任开关 —— **只影响本次 spawn 的 pi**（传 `--approve`），不写任何持久配置
     --trust-project) _need_ensure "--trust-project"; TRUST_PROJECT=true; shift ;;
     --force)  FORCE=true;  shift ;;

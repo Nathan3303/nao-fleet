@@ -46,6 +46,7 @@
 | T636 | `docs/T636-host-adapter/` | 宿主适配层 P0：能力契约 + 就绪判据去 pi 化（完整路线与 ADR 同目录） | [#386](https://github.com/Nathan3303/nao-fleet/issues/386) · [#387](https://github.com/Nathan3303/nao-fleet/pull/387) · [#388](https://github.com/Nathan3303/nao-fleet/pull/388) |
 | T637 | `docs/T637-mailbox/` | 宿主无关回执基线：文件邮箱（P1） | [#390](https://github.com/Nathan3303/nao-fleet/issues/390) · [#391](https://github.com/Nathan3303/nao-fleet/pull/391) |
 | T638 | `docs/T638-t4-nao-fleet/` | T4 夹具同时清 `NAO_FLEET` / `NAO_SKILLS`（单点数组 + 回归用例） | [#381](https://github.com/Nathan3303/nao-fleet/issues/381) · [#395](https://github.com/Nathan3303/nao-fleet/pull/395) |
+| T639 | `docs/T639-role-models/` | 按角色模型（P3 · pi-only）：roles.yaml 默认 + `--role-model` + 开工卡派驻表 | [#397](https://github.com/Nathan3303/nao-fleet/issues/397) |
 | T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本

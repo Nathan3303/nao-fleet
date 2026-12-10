@@ -318,9 +318,9 @@ cmd_ensure() {
   local trust="$trust_arg"
   case "${NAO_TRUST_NEW_REPO:-}" in 1|true|yes|TRUE|YES) trust=true ;; esac
   local i spec role repo key seen k card_arg card_as disp role_id scope_name=""
-  local chk_name chk_p vrd
+  local chk_name chk_p vrd _rmr=""
   local _res_ok="" pout_tmp="" _p_kind="" _p_role="" _p_task=""
-  local MN="" MANIFEST_ROOT="" MANIFEST_OK=0 rres="" rkind="" base_label="" place="" slot="" wsid=""
+  local MN="" MANIFEST_ROOT="" MANIFEST_OK=0 rres="" rkind="" base_label="" place="" slot="" wsid="" _t_model=""
   local -a cg_done=() t_names=() t_repos=() t_keys=() t_cards=() t_roles=() t_prompts=() t_nums=() t_kinds=() t_labels=() t_disps=()
   # BR8：parse 的角色事实表（常驻 id）。ensure 不读卡集（不为判重引入额外 glob 与 CARD_SET_MAX 告警）
   fleet_roles_init
@@ -328,6 +328,10 @@ cmd_ensure() {
     || die "ensure 中止：$SKILLS_DIR/.agents/hosts.yaml 非法（见上；按报错的文件:行号修字段）"
   local _fleet_host
   _fleet_host="$(host_default)"
+  for _rmr in "${!ROLE_MODEL_CLI[@]}"; do
+    [[ " ${ROLE_ORDER[*]} " == *" $_rmr "* ]] \
+      || die "--role-model 未知角色: $_rmr（可用: ${ROLE_ORDER[*]}）"
+  done
   if [[ "${HOST_CAP["$_fleet_host.hook_authority"]:-true}" != "true" ]] && ! _host_ready_lenient_enabled; then
     die "宿主 $_fleet_host 声明 hook_authority=false（无生命周期钩子权威）：必须显式 NAO_READY_LENIENT=1 才能拉起（就绪降级，可能假在线）"
   fi
@@ -572,7 +576,8 @@ cmd_ensure() {
         continue
       fi
     fi
-    _spawn_try "$disp" "$repo" "$model" "${t_cards[$i]:-}" "${t_roles[$i]:-}" "${t_prompts[$i]:-}" "$force" "${t_labels[$i]}" "$task" "$trust" "${t_keys[$i]:-}"
+    _t_model="${ROLE_MODEL_CLI[${t_roles[$i]}]:-${MODEL:-${ROLE_MODEL[${t_roles[$i]}]:-}}}"
+    _spawn_try "$disp" "$repo" "$_t_model" "${t_cards[$i]:-}" "${t_roles[$i]:-}" "${t_prompts[$i]:-}" "$force" "${t_labels[$i]}" "$task" "$trust" "${t_keys[$i]:-}"
   done
   term_place_end
   # T573：顺手清理过期会话记录（幂等；失败只 warn、不改 rc；真删了才打一行）
