@@ -201,7 +201,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T638 | 进行中 | rd-infra | 无 | `fix/381-t4-nao-fleet` |
 
-> 交付记录：Issue [#381](https://github.com/Nathan3303/nao-fleet/issues/381) · 报告 `docs/T638-t4-nao-fleet/impl-rd-infra.md` · 用例 `73`。
+> 交付记录：Issue [#381](https://github.com/Nathan3303/nao-fleet/issues/381) · PR [#395](https://github.com/Nathan3303/nao-fleet/pull/395)（Draft）· 报告 `docs/T638-t4-nao-fleet/impl-rd-infra.md` · 用例 `73`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
