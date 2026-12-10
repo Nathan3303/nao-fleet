@@ -204,7 +204,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T644 | 进行中 | rd-infra | 无 | `feat/644-fleet-config` |
 
-> 交付记录：Issue [#412](https://github.com/Nathan3303/nao-fleet/issues/412) · PRD `docs/T644-fleet-config/prd.md` · 解析器 `fleet/lib/config.sh` · 用例 `78`。
+> 交付记录：Issue [#412](https://github.com/Nathan3303/nao-fleet/issues/412) · PR [#413](https://github.com/Nathan3303/nao-fleet/pull/413)（Draft）· PRD `docs/T644-fleet-config/prd.md` · 解析器 `fleet/lib/config.sh` · 用例 `78`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
