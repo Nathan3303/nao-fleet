@@ -208,7 +208,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T643 | 进行中 | rd-infra | 无 | `feat/643-host-plugins` |
 
-> 交付记录：Issue [#408](https://github.com/Nathan3303/nao-fleet/issues/408) · PRD `docs/T643-host-plugins/prd.md` · 能力位 `hosts.yaml` · 插件清单 `.agents/hosts/pi/plugins.tsv` · 用例 `77`。
+> 交付记录：Issue [#408](https://github.com/Nathan3303/nao-fleet/issues/408) · PR [#409](https://github.com/Nathan3303/nao-fleet/pull/409)（Draft · base T642）· PRD `docs/T643-host-plugins/prd.md` · 能力位 `hosts.yaml` · 插件清单 `.agents/hosts/pi/plugins.tsv` · 用例 `77`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
