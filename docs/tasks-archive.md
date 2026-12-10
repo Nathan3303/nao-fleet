@@ -1853,3 +1853,13 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **门禁**：`npm run test:agents` → exit=0 · `check: OK · roles=7 · files=100` · tsc 无错误（无新增机制文件，`files` 计数不变）。
 - **交叉引用核对**：新增文案指向的 `@.agents/skills/pm-routing.md`、开工卡「角色链」字段、`pm-operations.md §二 建议顺序` 均真实存在，未引入悬空引用。
 - **无任务目录（M 类惯例）**：按本仓既有口径，维护型 `M<YYYYMMDD>-<slug>` 单走归档段 + 批次索引行，不建 `docs/<任务号>-<slug>/`（先例 `M20261204-t4-cache-wipe`；`check` 的目录探针只认 `T<编号>` 形态的任务目录）。
+
+<a id="T636"></a>
+## T636 · host-adapter（宿主适配层 P0a/P0b）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#386](https://github.com/Nathan3303/nao-fleet/issues/386)）**：P0a PR [#387](https://github.com/Nathan3303/nao-fleet/pull/387) squash `4e9de8c` · P0b PR [#388](https://github.com/Nathan3303/nao-fleet/pull/388) squash `0195444`。**未发版**。
+- **目标**：插入宿主适配层，把 pi 收成第一个实现，行为零漂移；只留缝，不接第二个宿主。
+- **P0a 交付**：`.agents/hosts.yaml` 能力位 · `fleet/lib/host.sh` 严格子集解析 + 8 个分派 · `fleet/lib/host-pi.sh`（spawn / 系统提示 / 日志根 / probe）· `ensure` / `sessions` / `check` 接线 · `functions.txt` 281→294 · `cases/06` files 100→103 · 新增 `cases/70`（spawn 命令逐字节 golden + 非法清单 fail loud）。
+- **P0b 交付**：就绪判据改为 `agent_session.agent` 优先匹配宿主 kind；双档（`NAO_READY_LENIENT` 只放松 hook 权威，**不放松** `state_change_seq ≥ 1`）；`hook_authority=false` 未开 lenient ⇒ `ensure` 拒绝；`term-herdr` / `term-app` 去掉 `== "pi"` 硬判据；删除未使用的 `CLOSE_BUSY_PATTERN`；夹具新增 `agent_kind`；`functions.txt` 294→297；新增 `cases/71`。
+- **门禁**：`check` rc=0（`roles=7 · files=103`）· `--case 06/29/30/31/41/45/51/68/69/70/71` 全 PASS · `npm run test:agents` rc=0。
+- **已知边界**：非 pi 的 `name_evidence` 暂为 `none`（无 argv 交叉校验，label 方案留 P2）；真实第二宿主接入属 P2；产品定位与支持级别仍待拍，ADR 保持「提议」。
