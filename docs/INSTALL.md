@@ -190,6 +190,13 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
   默认作用域 = **当前仓**（`git rev-parse --show-toplevel` → 仓基键）；`--repo <仓名>` 看/清指定仓，`--repo all` 看/清全部。无记录 ⇒ `rc=0` + 一行提示（不是错误）。
 - **不做长期归档**：Pi session 会被 compaction 截断、单条可达数 MB 且 90% 是 thinking/工具输出。真档案 = `docs/reports/` + intercom 回执 + `docs/tasks-state.md`（原队列工具 `nao-queue` 与 `docs/queue.jsonl` 已随编排器于 2026-11-26 下线，台账回到手写）。
 
+## 文件邮箱（P1 基线 · 无唤醒）
+
+- 用途：`hosts.yaml` 声明 `structured_reply: none` 的宿主，用文件邮箱做回执基线；pi 仍走 intercom 快路径。
+- 入口：`bash .agents/scripts/nao-mail.sh -h`（`send` / `list` / `read` / `ack` / `purge`）。
+- 位置：`${NAO_FLEET_META_DIR:-~/.local/state}/nao-fleet/mailbox/<repo-key>/<role>/`；不写业务仓。
+- 边界：**无唤醒**，PM 必须按任务边界轮询；跨机不可用。协议与信封见 `.agents/common/mailbox-protocol.md`。
+
 ## 联动仓 manifest（`.agents/fleet.yaml`）
 
 单仓不需要它（不写 = 与以前完全一致）。要让角色能被派到**其它仓**干活、但仍住同一个 workspace，在**主仓根**写：

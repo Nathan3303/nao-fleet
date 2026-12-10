@@ -44,6 +44,7 @@
 | T634 | `docs/T634-fleet-start/` | 新增 `start` 命令：先 check（红即停）→ ensure pm（本版发版说明在此） | [#375](https://github.com/Nathan3303/nao-fleet/issues/375) |
 | T635 | `docs/T635-start-ghost-false-online/` | `start` 假在线（残留窗口）+ 就绪门不识别进程已退出 + `close` 同名歧义不按仓过滤 | [#379](https://github.com/Nathan3303/nao-fleet/issues/379) |
 | T636 | `docs/T636-host-adapter/` | 宿主适配层 P0：能力契约 + 就绪判据去 pi 化（完整路线与 ADR 同目录） | [#386](https://github.com/Nathan3303/nao-fleet/issues/386) · [#387](https://github.com/Nathan3303/nao-fleet/pull/387) · [#388](https://github.com/Nathan3303/nao-fleet/pull/388) |
+| T637 | `docs/T637-mailbox/` | 宿主无关回执基线：文件邮箱（P1） | [#390](https://github.com/Nathan3303/nao-fleet/issues/390) · [#391](https://github.com/Nathan3303/nao-fleet/pull/391) |
 | T631 | `docs/T631-t4-gate-app-form/` | app 形态下 t4 发版闸门不可达：用例 27 判据由「形态」改「端点可判定」（本版发版说明在此） | [#364](https://github.com/Nathan3303/nao-fleet/issues/364) |
 
 ## 二、版本
@@ -76,6 +77,7 @@
 
 | 日期 | 决策 | 任务号 | 状态 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-10 | [文件邮箱作为宿主无关回执基线](T637-mailbox/adr-mailbox.md) | T637 | 提议 |
 | 2026-12-09 | [宿主适配层与能力契约](T636-host-adapter/adr-host-adapter.md) | T636 | 提议 |
 | 2026-12-01 | [后端形态自判：身份键推断 · TUI 优先](T612-auto-backend/adr-auto-backend-detection.md) | T612 | 已接受（待落地） |
 | 2026-11-27 | [docs 按任务分割 + 一级索引](T579-docs-per-task/adr-docs-per-task.md) | T579 | 已接受（待落地） |

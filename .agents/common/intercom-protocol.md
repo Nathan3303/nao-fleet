@@ -80,6 +80,7 @@ bash .pi/nao-fleet.sh check
 - **离线检测与恢复**：`list` 发现已派发目标从在线变离线（会话死亡/关闭）→ 任务标记「挂起（离线）」入 tasks-state → `ensure --force` 重拉该角色 → `send` 询问进度或按挂起快照重派。
 - **队列唤醒（不单独轮询）**：每次收到回执/汇报/用户输入时，顺带 `list` 检查待派发队列目标是否 `idle`，是则派发——避免排队任务因无人唤醒而悬置。
 - **降级回流**：降级交付（intercom 不可用）的结果经用户转交后，PM 补登记 tasks-state 与归档（`docs/`），标注「降级回流」，恢复状态机一致性。
+- **无结构化回执的宿主**（`hosts.yaml` 的 `structured_reply: none`）⇒ 用 @.agents/common/mailbox-protocol.md 的文件邮箱基线（无唤醒、需轮询）；不在本协议范围内。
 - **单 PM 纪律**：同一项目同一时刻**仅一个 PM 调度会话**（判重 = 目标 workspace 内 pane label 的 core `pm` 在线 ⇒ `ensure` 跳过并 warn；`pm2` 是**另一个槽位的另一个 PM**，不是替身，别两处同时调度），避免双头调度互相覆盖 tasks-state。
 
 ## 终态回执（硬性闸门，所有角色适用）
