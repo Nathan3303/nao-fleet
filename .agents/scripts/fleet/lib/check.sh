@@ -278,7 +278,7 @@ check_prd_structure() {
 #   反例防护：已有 `docs/<任务号>-*/` 且含契约产物（prd.md / arch-review.md / qa-verify.md）却没有齐三段
 #     ⇒ 单条「半启用」提示（否则「删掉一段索引标题」即静默免责）。
 #   断言（三处双向 + 一级唯一）：目录↔行 · 版本↔文件（同版本唯一 / basename 固定 / 文件须在）· ADR↔时间线 ·
-#     `docs/*.md` ⊆ {README, tasks-state, tasks-archive, INSTALL, ARCHITECTURE}。
+#     `docs/*.md` ⊆ {README, tasks-state, tasks-archive, INSTALL, ARCHITECTURE, design-preferences}。
 #   解析：**先剥 ``` 围栏**再认表（否则示例表会误报）；逐字表头 / 列数固定 / 单元格禁 `|`，不给 markdown 变体容错。
 #   输出：违反项聚合**恰一条** `  ! 索引…`（`-v` 逐项展开）；一致时默认零输出，`-v` 给一行计数 ✓。
 check_docs_index() {
@@ -351,7 +351,7 @@ check_docs_index() {
       nN = (notes == "" ? 0 : split(notes, NL, "\t"))
       nA = (adrs  == "" ? 0 : split(adrs,  AL, "\t"))
       nT = (topmd == "" ? 0 : split(topmd, TL, "\t"))
-      split("README.md tasks-state.md tasks-archive.md INSTALL.md ARCHITECTURE.md", OK, " ")
+      split("README.md tasks-state.md tasks-archive.md INSTALL.md ARCHITECTURE.md design-preferences.md", OK, " ")
     }
     { if ($0 ~ /^[ \t]*```/) { fence = !fence; next } }
     fence { next }
@@ -416,8 +416,8 @@ check_docs_index() {
       # ---- 一级唯一索引：docs/*.md 白名单
       for (j = 1; j <= nT; j++) {
         ok = 0
-        for (k = 1; k <= 5; k++) if (OK[k] == TL[j]) ok = 1
-        if (!ok) report("docs/" TL[j] " 不是允许的一级文件（一级只留 README / tasks-state / tasks-archive / INSTALL / ARCHITECTURE）")
+        for (k = 1; k <= 6; k++) if (OK[k] == TL[j]) ok = 1
+        if (!ok) report("docs/" TL[j] " 不是允许的一级文件（一级只留 README / tasks-state / tasks-archive / INSTALL / ARCHITECTURE / design-preferences）")
       }
       printf "SUMMARY\t%d\t%d\t%d\n", nt, nv, na
       for (i = 1; i <= np; i++) print P[i]
@@ -602,11 +602,11 @@ check_checklist_counts() {
   return 0
 }
 
-#   G2 ADR 结构闸：docs/adr/YYYY-MM-DD-*.md —— 文件名过滤（adr-index.md.example 是 11 行骨架，
-#     不按该模式 ⇒ 不误判）。判据：≤60 行 / 必写 5 节（背景/决策/理由/对照过的备选模式/后果与风险）
-#     / 状态行 4 值域（提议 · 已接受（待落地）· 已接受（已落地 vX.Y.Z）· 已废弃（被 <slug> 取代））。
-#     trace 面同 PRD 探针：文件名日期 < NAO_ADR_STRUCT_SINCE（默认 2026-11-26）不追溯 —— 存量 26 篇
-#     多为旧骨架（缺节 / 状态行格式各异 / 超 60 行），追溯会永久刷屏且无修复价值。
+#   G2 ADR 结构闸：两处同判 —— ① 历史 docs/adr/YYYY-MM-DD-*.md（文件名过滤 + 日期追溯面）；
+#     ② 新布局任务目录 docs/*/adr-*.md（无日期前缀，全部纳入）。判据：≤60 行 / 必写 5 节
+#     （背景/决策/理由/对照过的备选模式/后果与风险）/ 状态行 4 值域（提议 · 已接受（待落地）·
+#     已接受（已落地 vX.Y.Z）· 已废弃（被 <slug> 取代））。历史侧 trace 面同 PRD 探针：文件名日期
+#     < NAO_ADR_STRUCT_SINCE（默认 2026-11-26）不追溯 —— 存量多为旧骨架，追溯会永久刷屏。
 check_adr_structure() {
   local root="$PWD" since="${NAO_ADR_STRUCT_SINCE:-2026-11-26}" f d
   [[ "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] \
@@ -617,6 +617,11 @@ check_adr_structure() {
     [[ "$(basename "$f")" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})- ]] || continue
     d="${BASH_REMATCH[1]}"
     [[ "$d" < "$since" ]] && continue
+    files+=("$f")
+  done
+  # 新布局：任务目录 adr-*.md（无日期前缀 ⇒ 全部纳入；docs/adr/ 已在上面按日期过滤）
+  for f in "$root"/docs/*/adr-*.md; do
+    [[ "$f" == "$root"/docs/adr/* ]] && continue
     files+=("$f")
   done
   shopt -u nullglob
@@ -645,7 +650,7 @@ check_adr_structure() {
       $VERBOSE && printf '  ! ADR 结构：%s %s\n' "$(basename "$f")" "$miss"
     fi
   done
-  (( bad > 0 )) && printf '  ! ADR 结构：docs/adr/ 追溯面内 %d 份缺结构（首份 %s；明细 -v）\n' "$bad" "$first"
+  (( bad > 0 )) && printf '  ! ADR 结构：追溯面内（docs/adr/ + 任务目录 adr-*.md）%d 份缺结构（首份 %s；明细 -v）\n' "$bad" "$first"
   return 0
 }
 
