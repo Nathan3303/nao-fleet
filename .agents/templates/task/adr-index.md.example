@@ -1,11 +1,10 @@
-<!-- ADR 索引骨架单源（T520）：复制为 docs/adr/README.md 后逐行追加；决策单元格 ≤20 字（短结论，细节留在各 ADR 正文）。 -->
+<!-- 决策时间线骨架（T520）：新 ADR 落任务目录 adr-<topic>.md，并在 docs/README.md「三、决策时间线」恰 1 行追加。
+     表头逐字：| 日期 | 决策 | 任务号 | 状态 |；决策格 ≤20 字且用 [决策](adr-<topic>.md) 相对链接。 -->
 
-# ADR 索引（架构决策记录）
+> 约定见 @.agents/checklists/deliverable-docs.md §十：`adr-<topic>.md` 进任务目录，索引只在 `docs/README.md` 决策时间线段登记；
+> `docs/adr/README.md` 为历史索引，冻结不追加。
+> 每篇 ADR 必含 `参考来源`（链接 + 访问日期）与 `对照过的备选模式`（含不采纳理由）。
 
-> 约定见 @.agents/prompts/architecture-designer.md §十一：落盘 `docs/adr/YYYY-MM-DD-<简短主题>.md`（日期取评审终签日）；
-> 每篇必含 `参考来源`（链接 + 访问日期）与 `对照过的备选模式`（含不采纳理由）。
-> 本文件是**索引**，不是条款出处；机制条款以 `.agents/` 为准（单一事实来源）。
-
-| 日期 | 主题 | 决策 | 状态 |
+| 日期 | 决策 | 任务号 | 状态 |
 | :--- | :--- | :--- | :--- |
-| YYYY-MM-DD | [<简短主题>](YYYY-MM-DD-<slug>.md) | <≤20 字短结论> | <状态值域其一> |
+| YYYY-MM-DD | [<≤20 字短结论>](adr-<topic>.md) | T<编号> | <提议 / 已接受 / 已废弃> |

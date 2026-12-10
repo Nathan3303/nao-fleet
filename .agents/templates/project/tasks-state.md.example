@@ -1,7 +1,7 @@
 # 任务状态（PM 维护，运行时事实）
 
 > 每次派发 / 回执 / 验收 / 抢占后更新本文件；PM 会话重开（`ensure --force`）后**先读本文件重建状态**再继续调度。
-> 归档后的历史见 `docs/prds/` 与 `docs/adr/`；本文件只记**运行时**任务状态，保持精简。
+> 归档后的历史见 `docs/tasks-archive.md`；2026-11-27 前的 `docs/{prds,adr,reports,designs,research,releases}/` 冻结只读。本文件只记**运行时**任务状态，保持精简。
 > **结构**：`## 批次索引` 一行对应一条归档批次；活批次各自一个 `## <任务号> · <slug>` 段，段内一张 5 列看板表（`| 任务号 | 状态 | 持有者 | 卡点 | 分支 |`）。**台账不存可派生事实**（sha / ahead / 最后提交时间一律用 `nao-fleet.sh tasks status` 现算）。
 > 正文（表头 / 值域 / 完成即收）单源：`.agents/checklists/deliverable-docs.md` §十一。
 
@@ -10,7 +10,7 @@
 > 本区是 PM 的**悬空状态**（任务状态见下方五栏）。每次重开前更新；重开后逐行回读确认（当前阶段 · 未决决策 · 口头约束）。
 
 - 当前阶段：<澄清 / PRD / 派发中 / 验收中 / 已归档待重开>
-- 当前 PRD：`docs/prds/YYYY-MM-DD-<主题>.md`（状态：<草稿 / 待用户确认开工 / 已开工 / 已归档>）
+- 当前 PRD：`docs/<任务号>-<slug>/prd.md`（状态：<草稿 / 待用户确认开工 / 已开工 / 已归档>）
 - 未决决策点：<等谁拍板 → 事项；无则写「无」>
 - 待用户回答：<Q1 → 问题；无则写「无」>
 - 未派发队列：见下方「待派发队列」（共 N 项）
@@ -23,7 +23,7 @@
 
 > 细则见 `@.agents/skills/github-flow.md`；本区只记**运行时**状态。
 
-- Issue：<#123 / 「降级：无 Issue，摘要见 docs/prds/…」>
+- Issue：<#123 / 「降级：无 Issue，摘要见 docs/<任务号>-<slug>/prd.md」>
 - 需求分支：`feat/<issue-id>-<slug>`（降级 `nao/<批次-slug>`）
 - PR owner / Reviewer：<角色> / <arch-designer / 无>
 - PR：<#45（Draft / Ready / 已合并）> · 预览环境：<URL / 无>
@@ -62,7 +62,7 @@
 
 | 任务编号 | 回执摘要（≤150字） | 详情路径 | 待办 |
 | :--- | :--- | :--- | :--- |
-| T1 | 创建 todo 链路完成 | docs/reports/T1.md | 核 AC 五覆盖 |
+| T1 | 创建 todo 链路完成 | docs/T1-<slug>/qa-verify.md | 核 AC 五覆盖 |
 
 ## 挂起（被抢占 / 降级）
 
