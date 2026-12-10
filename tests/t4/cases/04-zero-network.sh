@@ -53,7 +53,7 @@ fi
 empty_home="$(mktemp -d "$T4_CACHE_DIR/home.XXXXXX")"
 rm -rf "$fx/.pi/npm/node_modules"
 of="$(mktemp)"; ef="$(mktemp)"
-( cd "$fx" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED -u NAO_STASH_ROOT "HOME=$empty_home" \
+( cd "$fx" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED -u NAO_STASH_ROOT "HOME=$empty_home" \
       timeout 60 bash .pi/nao-fleet.sh check ) >"$of" 2>"$ef"
 rc=$?; out="$(cat "$of")"; err="$(cat "$ef")"; rm -f "$of" "$ef"
 joined="$(printf '%s\n%s\n' "$out" "$err")"

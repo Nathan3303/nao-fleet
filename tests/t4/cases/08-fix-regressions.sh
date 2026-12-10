@@ -93,7 +93,7 @@ t4_assert_absent "$fx2/.agents/skills/frontend-design" "F2: 无 .agents/skills/f
 t4_assert_dir "$fx2/.agents/skills/nue-ui-dev" "F2: 共享 skill 目录保留"
 t4_assert_dir "$fx2/.agents/.nao-obsolete" "F2: 旧资产已备份 .nao-obsolete"
 t4_require_shim "$fx2"
-t4_run_shim "$fx2" -u NAO_SKILLS -u NAO_SHIM_ENTERED
+t4_run_shim "$fx2" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED
 t4_assert_eq "0" "$T4_RC" "F2: 迁移后 shim check exit=0（无混装）"
 
 t4_exit

@@ -71,7 +71,7 @@ t4_assert_not_contains "$(cat "$fx/.gitignore" 2>/dev/null)" "nao-fleet.sh" "tra
 t4_assert_contains "$(cat "$fx/.git/info/exclude" 2>/dev/null)" "/.pi/nao-fleet.sh" ".git/info/exclude 含 /.pi/nao-fleet.sh"
 
 # --- check 走 shim，exit=0 --------------------------------------------------
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED
 t4_info "check rc=$T4_RC · out=$(printf '%s' "$T4_OUT" | head -1)"
 t4_assert_eq "0" "$T4_RC" "shim check exit=0"
 t4_assert_contains "$T4_OUT" "check: OK" "check 输出含 'check: OK'"

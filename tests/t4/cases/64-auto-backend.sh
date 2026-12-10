@@ -26,7 +26,7 @@ C64_NONE="$T4_CACHE_DIR/c64-stash-none"; mkdir -p "$C64_NONE"
 # 环境清洗单点：两族证据 + NAO_TERMINAL 全清（宿主可能是 app/TUI 任一形态）
 #   HERDR_* 一律走 tests/t4/lib.sh 的单源派生（cases/06 D2③：禁手写清理参数）；
 #   HC_* 是本单新增的 app 族身份键，单独清。
-C64_U=(-u NAO_TERMINAL "${T4_HERDR_UNSET_ARGS[@]}" -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u NAO_SKILLS -u NAO_SHIM_ENTERED)
+C64_U=(-u NAO_TERMINAL "${T4_HERDR_UNSET_ARGS[@]}" -u HC_SCOPE -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED)
 
 c64_run() { # <label> [KEY=VAL...] → T4_RC/T4_OUT/T4_ERR
   local _label="$1"; shift

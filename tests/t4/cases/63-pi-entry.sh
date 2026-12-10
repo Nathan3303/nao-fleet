@@ -45,13 +45,13 @@ t4_assert_contains "$tgt" "npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh" "
 t4_assert_not_contains "$tgt" "$PKG_VERSION" "E1/BR3: 目标路径不含版本号"
 t4_assert_eq "" "$(cd "$fx" && git status --porcelain -- .pi/nao-fleet.sh 2>/dev/null)" "E1/BR6: 入口不被 git 跟踪（info/exclude 生效）"
 
-t4_run_shim "$fx" -u NAO_SKILLS -u NAO_SHIM_ENTERED
+t4_run_shim "$fx" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED
 t4_assert_eq "0" "$T4_RC" "E1: .pi/nao-fleet.sh check exit=0（AC1 第二证据）"
 t4_assert_contains "$T4_OUT" "check: OK" "E1: check 输出 OK"
 
 # ---------------------------------------------------------------- E2 子目录
 ( cd "$fx/docs" 2>/dev/null || mkdir -p "$fx/docs" )
-out_sub="$(cd "$fx/docs" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash ../.pi/nao-fleet.sh check 2>&1)"; rc_sub=$?
+out_sub="$(cd "$fx/docs" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash ../.pi/nao-fleet.sh check 2>&1)"; rc_sub=$?
 t4_assert_eq "0" "$rc_sub" "E2: 子目录执行 rc=0（AC2）"
 t4_assert_contains "$out_sub" "check: OK" "E2: 子目录执行输出与根一致（含 check: OK）"
 
@@ -77,7 +77,7 @@ t4_assert_eq "dangling" "$( [ -L "$entry" ] && { [ -e "$entry" ] && echo ok || e
 run_init "$fx"
 t4_assert_eq "0" "$T4_RC" "E4: init 重建 exit=0"
 t4_assert_eq "$l0" "$(readlink "$entry")" "E4: 悬空软链被重建为正确目标（AC7）"
-t4_assert_eq "0" "$(cd "$fx" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check >/dev/null 2>&1; echo $?)" "E4: 重建后 check rc=0"
+t4_assert_eq "0" "$(cd "$fx" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check >/dev/null 2>&1; echo $?)" "E4: 重建后 check rc=0"
 
 # ---------------------------------------------------------------- E5 包装回落
 fxw="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxw"
@@ -87,13 +87,13 @@ entryw="$fxw/$ENTRY_REL"
 t4_assert_eq "file" "$( [ -L "$entryw" ] && echo symlink || { [ -f "$entryw" ] && echo file || echo other; } )" "E5: 入口为包装文件（AC6 回落路径）"
 t4_assert_contains "$(cat "$entryw" 2>/dev/null)" "exec bash" "E5: 包装含 exec bash"
 t4_assert_not_contains "$(cat "$entryw" 2>/dev/null)" "NAO_SHIM_ENTERED=1" "E5/BR2: 包装不含机制逻辑"
-t4_run_shim "$fxw" -u NAO_SKILLS -u NAO_SHIM_ENTERED
+t4_run_shim "$fxw" "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED
 t4_assert_eq "0" "$T4_RC" "E5: 包装入口 check rc=0（AC6）"
 
 # ---------------------------------------------------------------- E6 包装 + 目标缺失（AC10）
 before_md5="$(md5sum "$entryw" 2>/dev/null | awk '{print $1}')"
 rm -rf "$fxw/.pi/npm/node_modules"
-T4_OUT="$(cd "$fxw" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED -u PI_CODING_AGENT_DIR HOME="$(mktemp -d "$T4_CACHE_DIR/emptyhome.XXXXXX")" timeout 5 bash .pi/nao-fleet.sh check 2>/tmp/t609-e6-err.$$)"
+T4_OUT="$(cd "$fxw" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED -u PI_CODING_AGENT_DIR HOME="$(mktemp -d "$T4_CACHE_DIR/emptyhome.XXXXXX")" timeout 5 bash .pi/nao-fleet.sh check 2>/tmp/t609-e6-err.$$)"
 T4_RC=$?
 T4_ERR="$(cat /tmp/t609-e6-err.$$ 2>/dev/null; rm -f /tmp/t609-e6-err.$$)"
 joined_e6="$(printf '%s\n%s' "$T4_OUT" "$T4_ERR")"
@@ -141,7 +141,7 @@ t4_assert_eq '{"action":"skip","warn":0}' "$off_out" "E9: 零动作且零 warn�
 # ---------------------------------------------------------------- E10 pin 不符（AC12）
 fxp="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxp"; run_init "$fxp" >/dev/null 2>&1
 node -e 'const fs=require("fs");const p=process.argv[1];const j=JSON.parse(fs.readFileSync(p,"utf8"));j.packages=["npm:nao-fleet@0.0.1"];fs.writeFileSync(p,JSON.stringify(j,null,2));' "$fxp/.pi/settings.json"
-T4_OUT="$(cd "$fxp" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>/tmp/t609-e10-err.$$)"
+T4_OUT="$(cd "$fxp" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>/tmp/t609-e10-err.$$)"
 T4_RC=$?
 T4_ERR="$(cat /tmp/t609-e10-err.$$ 2>/dev/null; rm -f /tmp/t609-e10-err.$$)"
 joined_e10="$(printf '%s\n%s' "$T4_OUT" "$T4_ERR")"
@@ -151,38 +151,38 @@ t4_assert_contains "$joined_e10" "机制包版本不符" "E10: 点名版本不�
 # ---------------------------------------------------------------- E11 check 探针（AC14）
 fxq="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; t4_materialize "$fxq"; run_init "$fxq" >/dev/null 2>&1
 # 正常仓（无残留）⇒ 入口形态行 + rc=0、无残留 warn
-out_q="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q=$?
+out_q="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q=$?
 t4_assert_eq "0" "$rc_q" "E11: 正常仓 check rc=0"
 t4_assert_contains "$out_q" "入口形态 .pi/nao-fleet.sh：symlink→" "E11: 输出入口形态一行（AC14）"
 t4_assert_not_contains "$out_q" "活文档残留旧路径" "E11: 无残留时零输出"
 # P3 负控：tests/ 里的旧路径**不计入**（下游仓 tests 极可能有历史引用，不得永久 warn）
 mkdir -p "$fxq/tests"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/tests/history.md"
-out_qt="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qt=$?
+out_qt="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qt=$?
 t4_assert_eq "0" "$rc_qt" "E11/P3: tests/ 残留时 rc=0"
 t4_assert_not_contains "$out_qt" "活文档残留旧路径" "E11/P3: tests/ 残留不计数（无噪音）"
 # 归档任务目录 docs/T* 同样排除
 mkdir -p "$fxq/docs/T999-synthetic"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/T999-synthetic/README.md"
-out_qa="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qa=$?
+out_qa="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_qa=$?
 t4_assert_eq "0" "$rc_qa" "E11/P3: docs/T* 残留时 rc=0"
 t4_assert_not_contains "$out_qa" "活文档残留旧路径" "E11/P3: docs/T* 归档残留不计数"
 # T611：docs/archive/ 与「迁移说明句」均不计数（命令形态才计数）
 mkdir -p "$fxq/docs/archive"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/archive/old.md"
 printf '旧的 `.agents/scripts/nao-fleet.sh` 已移除，入口改 `.pi/nao-fleet.sh`。\n' > "$fxq/AGENTS.md"
-out_q611="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q611=$?
+out_q611="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q611=$?
 t4_assert_eq "0" "$rc_q611" "E11/T611: archive + 叙述句时 rc=0"
 t4_assert_not_contains "$out_q611" "活文档残留旧路径" "E11/T611: archive 与叙述句不计数（只认命令形态）"
 # 造活文档残留 ⇒ warn 出现但 rc 仍 0（warn-only）
 mkdir -p "$fxq/docs"
 printf 'bash .agents/scripts/nao-fleet.sh check\n' > "$fxq/docs/README.md"
-out_q2="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q2=$?
+out_q2="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q2=$?
 t4_assert_eq "0" "$rc_q2" "E11: 残留时 rc 仍 0（warn-only 不改 rc）"
 t4_assert_contains "$out_q2" "活文档残留旧路径" "E11: 活文档残留命中（AC14）"
 t4_assert_eq "1" "$(printf '%s\n' "$out_q2" | grep -oE '活文档残留旧路径：[0-9]+' | grep -oE '[0-9]+' | head -1)" "E11/P3: 仅活文档计入（1 处，tests 未计）"
 # 逃生阀
-out_q3="$(cd "$fxq" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED NAO_ENTRY_PROBE=off timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q3=$?
+out_q3="$(cd "$fxq" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED NAO_ENTRY_PROBE=off timeout 60 bash .pi/nao-fleet.sh check 2>&1)"; rc_q3=$?
 t4_assert_eq "0" "$rc_q3" "E11: 探针关闭 rc=0"
 t4_assert_not_contains "$out_q3" "入口形态" "E11: NAO_ENTRY_PROBE=off 关闭探针"
 
@@ -198,7 +198,7 @@ else
 fi
 # M2：入口缺失 ⇒ 形态检测必命中 missing（探针不空转；入口已删，直接调包内 shim）
 rm -f "$fxm/$ENTRY_REL"
-out_m2="$(cd "$fxm" && env -u NAO_SKILLS -u NAO_SHIM_ENTERED timeout 60 bash ".pi/npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh" check 2>&1)"
+out_m2="$(cd "$fxm" && env "${T4_NAO_UNSET_ARGS[@]}" -u NAO_SHIM_ENTERED timeout 60 bash ".pi/npm/node_modules/${PKG_NAME}/bin/shim/nao-fleet.sh" check 2>&1)"
 t4_assert_contains "$out_m2" "入口形态 .pi/nao-fleet.sh：missing" "M2: 缺失入口被探针点名（missing）"
 
 t4_exit

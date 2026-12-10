@@ -14,7 +14,7 @@
 - **当前阶段**：**v0.47.0 待发布**（2026-12-10）——发版材料已合入（宿主适配层 P0 + 文件邮箱 P1）；tag / Release 后由用户执行 `npm publish`。上一版：**v0.46.1 已发布并核验**（2026-12-09）——tag `v0.46.1` → main `6007f76`。更早：**v0.46.0 已发布并核验**（2026-12-08）——tag `v0.46.0` → main `83b2b64` · Release 已建 · `latest = 0.46.0` · `dist.integrity` 与本地 tarball 逐字节一致（`sha512-KiykkCQ…Bbg==` · 389,293 B）。本版内容 = **T634**（新命令 `start`：先 `check` 红即停，再 `ensure pm`；固定只起 pm）+ **T633**（t4 基建五件修复 + runner 认 `BLOCKED`）+ 删除「上下文超 40% 重开」触发点。QA 门禁 full-2 `PASS · SKIP=0 · DEGRADE=0 · NOTE=17` 全白名单；full-1 唯一红（`cases/32` ⑧）已判环境假红并登记观察项 `M20261208-t4-homepath-flake`。本批收口（状态行回填 + 归档 + 索引 + 观察项）**已在工作区未提交**（本机 ssh-agent 失效，SSH push 不通；改用 HTTPS 同步）。**未做**：下游六仓未升版；Issue #373/#375 待发布节点关闭。上一版 **v0.45.0 已发布并核验**（tag → `d0162ec` · `latest=0.45.0` · integrity 与本地 tarball 逐字节一致 `sha512-Nj4p…K2qUw==` · 387,811 B）。**2026-12-07 会话全灭一次**（RD 进程被杀），本快照已按 git 重建。上一版：**v0.44.0 已发布并核验**（tag `v0.44.0` → main `19c164b`；`dist-tags.latest = 0.44.0`；`dist.integrity` 与本地 tarball **逐字节一致** · `sha512-zSOVbQ…Wjw==` · 387,749 B）。本版两单：**T629** 台账收窄为 5 列看板 + 只读 `tasks` 命令（git 作进度证据层）+ 断电战况重建规程；**T630** 修 t4 仿真 app 形态未清宿主 `HERDR_*`（默认后端下发布闸门此前不可达）。
 - **下游仓**：**六仓已于 2026-12-06 升至 0.44.0**（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-poker` / `nao-todo` / `nao-todo-server` / `nue-ui`；走 `pi install -l npm:nao-fleet@0.44.0`，pin 在 `.pi/.gitignore` 覆盖内 ⇒ **零提交**；六仓 `check` 全 rc=0）。**`nao-poker`（5 会话）与 `nao-todo`（1 会话）仍是旧卡**，重开才载入 0.44。同日清掉 3 个空壳 `.agents/`（`nao-guesthouse` / `nao-omarchy-plugins` / `nao-todo-server`）；`nao-todo` 与 `nue-ui` 的 `.agents/` 是项目自有技能，**不得删**。
 - **当前 PRD**：无进行中。
-- **进行中**：无（T637 已合并）。
+- **进行中**：**T638**（`fix` 通道 · Issue #381）—— T4 夹具同时清 `NAO_FLEET` / `NAO_SKILLS`（单点数组 + 回归用例 73）。
 - **流程收口（2026-12-09）**：**M20261209-reflow-rules**（`fix` 通道 · 无 Issue · 降级分支 `nao/2026-12-09-reflow-rules` · PR #385 squash）—— 补「评审改范围回流闸」+ 八阶段表「角色参与点」，纯机制文档 +3 行，无运行时代码。
 - **最新合并（2026-12-10）**：**T637**（`feat` 通道 · Issue #390 · PR #391 squash `36fbb09`）—— 文件邮箱基线（P1）：`nao-mail.sh` + 协议 + 用例 72；无唤醒、需轮询。**未发版**。
 - **上一合并（2026-12-10）**：**T636**（`feat` 通道 · Issue #386 · P0a PR #387 squash `4e9de8c` · P0b PR #388 squash `0195444`）—— 宿主适配层：`hosts.yaml` 能力位 + spawn/prompt/logs 抽取 + 就绪判据去 pi 化 + 双档降级。**未发版**。
@@ -194,6 +194,14 @@
 
 
 
+
+## T638 · t4-nao-fleet
+
+| 任务号 | 状态 | 持有者 | 卡点 | 分支 |
+| :--- | :--- | :--- | :--- | :--- |
+| T638 | 进行中 | rd-infra | 无 | `fix/381-t4-nao-fleet` |
+
+> 交付记录：Issue [#381](https://github.com/Nathan3303/nao-fleet/issues/381) · 报告 `docs/T638-t4-nao-fleet/impl-rd-infra.md` · 用例 `73`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
