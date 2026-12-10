@@ -53,6 +53,7 @@
 
 | 版本 | 权威路径 | 发布日期 |
 | :--- | :--- | :--- |
+| v0.47.0 | `docs/T636-host-adapter/release-notes-v0.47.0.md` | 2026-12-10 |
 | v0.46.1 | `docs/T635-start-ghost-false-online/release-notes-v0.46.1.md` | 2026-12-09 |
 | v0.46.0 | `docs/T634-fleet-start/release-notes-v0.46.0.md` | 2026-12-08 |
 | v0.45.1 | `docs/T631-t4-gate-app-form/release-notes-v0.45.1.md` | 2026-12-07 |
