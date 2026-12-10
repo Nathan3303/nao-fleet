@@ -1863,3 +1863,12 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **P0b 交付**：就绪判据改为 `agent_session.agent` 优先匹配宿主 kind；双档（`NAO_READY_LENIENT` 只放松 hook 权威，**不放松** `state_change_seq ≥ 1`）；`hook_authority=false` 未开 lenient ⇒ `ensure` 拒绝；`term-herdr` / `term-app` 去掉 `== "pi"` 硬判据；删除未使用的 `CLOSE_BUSY_PATTERN`；夹具新增 `agent_kind`；`functions.txt` 294→297；新增 `cases/71`。
 - **门禁**：`check` rc=0（`roles=7 · files=103`）· `--case 06/29/30/31/41/45/51/68/69/70/71` 全 PASS · `npm run test:agents` rc=0。
 - **已知边界**：非 pi 的 `name_evidence` 暂为 `none`（无 argv 交叉校验，label 方案留 P2）；真实第二宿主接入属 P2；产品定位与支持级别仍待拍，ADR 保持「提议」。
+
+<a id="T637"></a>
+## T637 · mailbox（宿主无关回执基线 · P1）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#390](https://github.com/Nathan3303/nao-fleet/issues/390) · PR [#391](https://github.com/Nathan3303/nao-fleet/pull/391) squash `36fbb09`）**：**未发版**。
+- **目标**：为没有结构化回执能力的宿主提供文件邮箱基线；pi 仍走 intercom 快路径。
+- **交付**：`.agents/scripts/nao-mail.sh`（`send` / `list` / `read` / `ack` / `purge`；原子写、幂等 ack、repo/role 隔离、按 mtime 清理、零网络）· `.agents/common/mailbox-protocol.md` · `intercom-protocol.md` 降级指针 · `cases/72` · `cases/06` files 103→105。独立入口，不动 `nao-fleet.sh` 一级命令表。
+- **门禁**：`check` rc=0（`roles=7 · files=105`）· `--case 06/72` PASS · `npm run test:agents` rc=0。
+- **已知边界**：无唤醒（PM 轮询）、无 ask 线程/取消、跨机不可用；非 pi 的真实接入属 P2。

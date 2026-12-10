@@ -77,7 +77,7 @@
 
 | 日期 | 决策 | 任务号 | 状态 |
 | :--- | :--- | :--- | :--- |
-| 2026-12-10 | [文件邮箱作为宿主无关回执基线](T637-mailbox/adr-mailbox.md) | T637 | 提议 |
+| 2026-12-10 | [文件邮箱作为宿主无关回执基线](T637-mailbox/adr-mailbox.md) | T637 | 已接受 |
 | 2026-12-09 | [宿主适配层与能力契约](T636-host-adapter/adr-host-adapter.md) | T636 | 提议 |
 | 2026-12-01 | [后端形态自判：身份键推断 · TUI 优先](T612-auto-backend/adr-auto-backend-detection.md) | T612 | 已接受（待落地） |
 | 2026-11-27 | [docs 按任务分割 + 一级索引](T579-docs-per-task/adr-docs-per-task.md) | T579 | 已接受（待落地） |
