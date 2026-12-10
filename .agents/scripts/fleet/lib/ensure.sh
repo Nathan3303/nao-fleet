@@ -326,6 +326,7 @@ cmd_ensure() {
   fleet_roles_init
   host_manifest_load \
     || die "ensure 中止：$SKILLS_DIR/.agents/hosts.yaml 非法（见上；按报错的文件:行号修字段）"
+  config_assert_host
   local _fleet_host
   _fleet_host="$(host_default)"
   for _rmr in "${!ROLE_MODEL_CLI[@]}"; do
@@ -443,6 +444,8 @@ cmd_ensure() {
         "OK resident,"*) IFS=',' read -r _spk _spr _spt forced_num <<< "${_sp#OK }"; role="$_spr" ;;
       esac
       resolve_role "$role"
+      config_role_enabled "$NAME" \
+        || die "角色 $NAME 未在 .agents/fleet.config.yaml 的 roles.enabled 中启用"
       scope_name=""
       if (( MANIFEST_OK )); then
         if [[ -n "$repo" ]]; then
@@ -626,20 +629,23 @@ cmd_start() {
   rm -f "$rep"
   term_require
   load_manifest
-  # AC3/T635（Issue #379）：pm **真在线** ⇒ 才不重复起。判据 = `term_liveness` 的 verdict（单源阶梯：
-  #   absent/ghost/dead/mismatch/unknown 都不是在线），**不能再读快照第 2 列** —— 已退出的残留窗口在
-  #   app 后端恒投影为 `alive`（只剩 shell），旧判据据此打印「PM 已在线」而机器上根本没有 PM。
-  #   数据通道：verdict 走 `term_liveness` 的 stdout（首列），捕获到局部变量；不靠全局/导出变量。
-  #   取不到 verdict（后端不可用/空输出）⇒ 一律不跳过，交给 ensure 自己 fail loud（不静默成功）。
-  local pm_live pm_verdict
-  pm_live="$(term_liveness pm "$PWD" 2>/dev/null || true)"
-  pm_verdict="${pm_live%%$'\t'*}"
-  if [[ "$pm_verdict" == "online" ]]; then
-    printf '[fleet] PM 已在线（pm @ %s）⇒ 跳过拉起（幂等）\n' "$PWD"
+  local -a start_roles=()
+  mapfile -t start_roles < <(config_start_roles)
+  # AC3/T635（Issue #379）：全部 start 角色**真在线** ⇒ 才不重复起。判据 = `term_liveness` 的 verdict
+  #   （absent/ghost/dead/mismatch/unknown 都不是在线）。部分在线时交给 ensure 跳过在线项、补齐缺失项。
+  local all_live=1 r pm_live pm_verdict
+  for r in "${start_roles[@]}"; do
+    pm_live="$(term_liveness "$r" "$PWD" 2>/dev/null || true)"
+    pm_verdict="${pm_live%%$'\t'*}"
+    [[ "$pm_verdict" == "online" ]] || all_live=0
+  done
+  if (( all_live )); then
+    printf '[fleet] start 档案已在线（%s @ %s）⇒ 跳过拉起（幂等）\n' "${start_roles[*]}" "$PWD"
     printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
     return 0
   fi
-  TARGETS=(pm); TARGET_CARD=(""); TARGET_AS=("")
+  TARGETS=("${start_roles[@]}"); TARGET_CARD=(); TARGET_AS=()
+  for r in "${start_roles[@]}"; do TARGET_CARD+=(""); TARGET_AS+=(""); done
   cmd_ensure false "" "" false
   printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
 }

@@ -472,7 +472,8 @@ check_docs_index() {
 #     ⑦ 卡缺字段：kickoff.md 表头逐字 + 10 字段齐（缺哪项点名哪项）
 #   局限（可接受）：只认逐字表头与固定段名；markdown 变体判「结构非法」，不给容错。
 check_ledger_structure() {
-  local root="$PWD" ledger="${NAO_TASKS_STATE:-$PWD/docs/tasks-state.md}" archive="$PWD/docs/tasks-archive.md"
+  local root="$PWD" ledger="${NAO_TASKS_STATE:-${TASKS_STATE:-$PWD/docs/tasks-state.md}}" archive="$PWD/docs/tasks-archive.md"
+  [[ "$ledger" == /* ]] || ledger="$PWD/$ledger"
   [[ -r "$ledger" ]] || return 0            # 无台账（下游仓 / 纯文档仓）⇒ 零输出
   local -a kdirs=() anchors=()
   local f base anchor line
@@ -1136,6 +1137,7 @@ cmd_check() {
   check_eol || rc=1
   check_env_alias || rc=1
   check_hosts_manifest || rc=1
+  config_assert_host
   # T612（AC14 前置）：默认后端单点 —— 具名常量 + 赋值行引用自判函数。
   #   这条是「#124 文档一致性守卫不静默关掉」的机械证据（解析点已改指常量；赋值行漏挂函数 ⇒ 常量成摆设）。
   if grep -qx 'NAO_TERMINAL="\${NAO_TERMINAL:-$(_term_detect_form)}"' "$SELF_SH" 2>/dev/null \
@@ -1149,6 +1151,7 @@ cmd_check() {
   echo "== 角色清单 roles.yaml =="
   load_manifest
   printf '  ✓ 解析成功，%d 个角色: %s\n' "${#ROLE_ORDER[@]}" "${ROLE_ORDER[*]}"
+  $VERBOSE && config_summary
   check_alias_resolution || rc=1
   # P3（pi-only）：roles.yaml 的每角色默认模型；白名单未设时不校验（模型合法性由 ensure 兜底）。
   local _rm _rv

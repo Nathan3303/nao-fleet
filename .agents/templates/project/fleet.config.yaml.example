@@ -1,0 +1,26 @@
+# 项目级运行配置（T644）—— 复制为 <仓根>/.agents/fleet.config.yaml 后生效。
+# 优先级：CLI > 环境变量 > 本文件 > 包内默认；删除本文件 = 回到默认。
+version: 1
+host: pi
+
+roles:
+  # 只启用这些常驻角色；不写 = 全部 7 个。ensure 未启用角色会 fail loud。
+  enabled: [pm, rd-be, qa]
+  # 额外别名（不能与现有角色/别名冲突）。
+  aliases:
+    be: rd-be
+  # 按角色默认模型；CLI --role-model / -m 仍优先。
+  models:
+    pm: deepseek-v4.1-flash
+
+layout:
+  # start 拉起的角色集；不写 = [pm]。必须是已启用角色。
+  start: [pm, rd-be]
+
+runtime:
+  # 宿主就绪等待上限（毫秒）；环境变量 NAO_HERDR_READY_TIMEOUT_MS 优先。
+  ready_timeout_ms: 20000
+
+docs:
+  # 任务台账路径；环境变量 NAO_TASKS_STATE 优先。
+  tasks_state: docs/tasks-state.md

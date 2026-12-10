@@ -717,15 +717,15 @@ t4_assert_file "$LEDGER_B1" "B1: 门面台账存在（tests/t4/fixtures/term-leg
 
 # ---- T567-A：函数锚三向断言（ADR D3「174 函数锚怎么迁」；T567-B 起 176 = 174 + status --json 两函数；Step 2 门面中性化 200 = 185 + 15；T573 起 231 = 200 + sessions.sh 30 + _need_logs；T574 起 232；T579 起 233 = 232 + check_docs_index；T580 起 234 = 233 + check_ledger_structure；T594 起 235 = 234 + check_env_alias；T584 起 236 = 235 + _term_herdr_trust_hint；T595-A 修② 起 239 = 238 + _term_app_label_state；T595-B 起 241 = 239 + term_repo_label_rows + _status_repo_verdict；T595-F 起 243 = 241 + term_tab_label + _term_app_tab_rename；T601 起 246 = 243 + _ensure_dedupe_name + _term_app_tab_converge_name + term_tab_converge）----
 #   判据：① 各模块顶层函数并集 == 清单（无漏登记 / 无重名 / 无孤儿）② 归属模块一致
-#   ③ 总数守恒（清单行数 == 头 total == 实际并集 = 301；T604 +9 · T605 +2 · T612 +3 · T613 +1 · T629 +16 · T636-P0a +13 · T636-P0b +3 · T643 +4）
+#   ③ 总数守恒（清单行数 == 头 total == 实际并集 = 307；T604 +9 · T605 +2 · T612 +3 · T613 +1 · T629 +16 · T636-P0a +13 · T636-P0b +3 · T643 +4 · T644 +6）
 #   锚在**清单**（functions.txt 一处 diff）：新增函数必须同行加一行 + 改头 total，否则本组必红。
 FN_MANIFEST="$T4_ROOT/.agents/scripts/fleet/functions.txt"
 t4_assert_file "$FN_MANIFEST" "T567-A: functions.txt 存在（函数锚的唯一清单）"
 t4_assert_eq "" "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MANIFEST")" \
-  "T567-A: 301 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
-t4_assert_eq "301" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 301（249 + T604 九个 + T605 两个 + T612 三个 + T613 一个 + T629 十六个 + T634 一个 + T636-P0a 十三个 + T636-P0b 三个 + T643 四个）"
-t4_assert_eq "301" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
-  "T567-A: 各模块顶层函数并集 == 301（数量守恒）"
+  "T567-A: 307 三向守恒（无漏登记/无孤儿/归属一致/总数==total）"
+t4_assert_eq "307" "$(grep -vcE '^[[:space:]]*(#|$)' "$FN_MANIFEST")" "T567-A: 清单行数 == 307（249 + T604 九个 + T605 两个 + T612 三个 + T613 一个 + T629 十六个 + T634 一个 + T636-P0a 十三个 + T636-P0b 三个 + T643 四个 + T644 六个）"
+t4_assert_eq "307" "$(t4_fleet_count '^[A-Za-z_][A-Za-z0-9_]*\(\)[[:space:]]*\{' "$FLEET_B1")" \
+  "T567-A: 各模块顶层函数并集 == 307（数量守恒）"
 # 失败演练（判据必须承重，不能空转）：三种变异各自必红
 FN_MUT="$T4_CACHE_DIR/fn-manifest-$$.mut"
 grep -v $'\tcmd_check$' "$FN_MANIFEST" > "$FN_MUT"
@@ -734,10 +734,10 @@ t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" | grep 
 sed 's#^fleet/lib/check.sh\tcmd_check$#fleet/lib/core.sh\tcmd_check#' "$FN_MANIFEST" > "$FN_MUT"
 t4_assert_contains "$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)" "归属不符" \
   "T567-A 负控②：模块归属写错 ⇒ 必红"
-sed 's/^# total: 301.*$/# total: 300/' "$FN_MANIFEST" > "$FN_MUT"
+sed 's/^# total: 307.*$/# total: 306/' "$FN_MANIFEST" > "$FN_MUT"
 out="$(t4_verify_functions_manifest "$FLEET_B1" "$FN_MUT" || true)"
 t4_assert_contains "$out" "总数不符" "T567-A 负控③：头 total 与并集不符 ⇒ 必红"
-t4_assert_contains "$out" "清单行数 301 ≠ 头 total 300" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
+t4_assert_contains "$out" "清单行数 307 ≠ 头 total 306" "T567-A 负控③b：只改 total 不改行数 ⇒ 同样必红"
 
 # ---- T572：业务层后端词静态闸（双向负控 + 判据存在 + 演练）----
 t4_assert_eq "1" "$(type t4_scan_business_backend_words >/dev/null 2>&1 && echo 1 || echo 0)" \
@@ -921,10 +921,10 @@ c6_check() { # <NAO_STASH_ROOT> [check 参数...] · 在真仓跑（**herdr 默�
       NAO_STASH_ROOT="$root" bash .agents/scripts/nao-fleet.sh check "$@" 2>&1 )
 }
 OUT_B1_BASE_CHECK="$(c6_check "$C6_STASH_NONE")"
-CHECK_GOLD_LINE='check: OK · roles=7 · files=108'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（task-docs 旧布局，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；T605：+fleet/lib/help.sh（73 → 74，帮助分级七篇文案 + 命令清单单一事实）；T609：+extensions/nao-entry.mjs（74 → 75，入口铺设扩展）；T616：+common/engineering-defaults.md（75 → 76）；T617：+6 个外部技能目录（含 scripts/examples/references 与 LICENSE，76 → 99）；T621：+`.agents/README.md`（100 → 101）；T622：删 templates/prd+release-notes 旧代（101 → 99）；T629：+fleet/lib/tasks.sh（99 → 100）；T636：+hosts.yaml / fleet/lib/host.sh / fleet/lib/host-pi.sh（100 → 103）；T637：+scripts/nao-mail.sh / common/mailbox-protocol.md（103 → 105）；T640：+skills/nao-fleet-protocol/SKILL.md / scripts/nao-role-prompt.sh（105 → 107）；T643：+hosts/pi/plugins.tsv（107 → 108）；改机制文件数须同步本行
+CHECK_GOLD_LINE='check: OK · roles=7 · files=110'   # T567-A：脚本拆 11 模块 + functions.txt（53 → 65，+12）；T567-B：+2 systemd 单元模板（65 → 67）；T573：+fleet/lib/sessions.sh（67 → 68）；skills/user-guide-writing（68 → 69，#211）；T578：编排器下线 −2 systemd 模板（69 → 67）；T579：+3 任务文档模板（task-docs 旧布局，67 → 70）；T580：+kickoff 模板（70 → 71）；T600：+skills/parallel-dev.md（71 → 72，main 侧补正 deca3d4 漏跑本用例）；T583-C：+checklists/uiux-designer.md（72 → 73）；T605：+fleet/lib/help.sh（73 → 74，帮助分级七篇文案 + 命令清单单一事实）；T609：+extensions/nao-entry.mjs（74 → 75，入口铺设扩展）；T616：+common/engineering-defaults.md（75 → 76）；T617：+6 个外部技能目录（含 scripts/examples/references 与 LICENSE，76 → 99）；T621：+`.agents/README.md`（100 → 101）；T622：删 templates/prd+release-notes 旧代（101 → 99）；T629：+fleet/lib/tasks.sh（99 → 100）；T636：+hosts.yaml / fleet/lib/host.sh / fleet/lib/host-pi.sh（100 → 103）；T637：+scripts/nao-mail.sh / common/mailbox-protocol.md（103 → 105）；T640：+skills/nao-fleet-protocol/SKILL.md / scripts/nao-role-prompt.sh（105 → 107）；T643：+hosts/pi/plugins.tsv（107 → 108）；T644：+fleet/lib/config.sh / templates/project/fleet.config.yaml.example（108 → 110）；改机制文件数须同步本行
 # 判据形态（T595-F · PM 裁）：**含子串**而非整行等值 —— 整行等值会把发版门禁耦合到
 #   「desktop app 窗口是否在跑」（窗口没开时 `check` 尾部多 `· warn=1（-v 看详情）` ⇒ 静默假红）。
-#   `files=108` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。
+#   `files=110` 仍**精确锁定**（这正是抓「新增文件没登记」的那条），只是不锁尾部环境后缀。
 t4_assert_contains "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | head -1)" "$CHECK_GOLD_LINE" \
   "P2④ herdr 摘要首行含 roles/files 计数（layout= 字段随 tmux 布局删除 —— D3；尾部环境后缀不锁）"
 t4_assert_eq "3" "$(printf '%s\n' "$OUT_B1_BASE_CHECK" | grep -c . || true)" \
