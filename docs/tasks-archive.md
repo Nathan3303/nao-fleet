@@ -1899,3 +1899,12 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **交付**：`nao-fleet-protocol` SKILL（只做路由；注册 `pi.skills` 9→10）· `nao-role-prompt.sh`（卡路径 + 版本 + 不变量）· 宿主接入指南（pi 已验证；claude/codex/opencode/commandcode 待验证）· `cases/02` 10 · `cases/06` files 107 · 新增 `cases/75`。
 - **门禁**：`check` rc=0（`roles=7 · files=107`）· `--case 75/02/06/62` PASS · `npm run test:agents` rc=0。
 - **已知边界**：角色卡仍由 `prompts/` + `--append-system-prompt` 注入，不迁成 skill；非 pi 宿主仍「待验证」（P2 观察项）。
+
+<a id="T641"></a>
+## T641 · test-matrix（P5 · pi-only 支持级别与测试矩阵）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#403](https://github.com/Nathan3303/nao-fleet/issues/403) 已 CLOSED · PR [#404](https://github.com/Nathan3303/nao-fleet/pull/404) squash `41b4a29`）**：**未发版**。
+- **目标**：把「支持」写成三档 + pi 可跑矩阵，并用契约测试钉住未支持宿主的显式拒绝。
+- **交付**：`support-matrix.md`（`supported` / `experimental` / `unsupported` + 10 行能力矩阵）· `cases/76`（矩阵完整性 / 证据用例已登记 / pi 契约冒烟 / 未知宿主 fail loud）· README / INSTALL 双轨。
+- **门禁**：`check` rc=0（`roles=7 · files=107`）· `--case 76/06/62/75` PASS · `npm run test:agents` rc=0。
+- **已知边界**：非 pi 全部 `unsupported`；`resume` 标 `experimental`（能力位 native，未暴露 `ensure --resume`）。
