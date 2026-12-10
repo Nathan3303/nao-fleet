@@ -136,7 +136,9 @@ tasks_index_validate() {
     [[ -d "$d" ]] || continue
     rel="${d#"$root"/}"; rel="${rel%/}/"
     n="$(printf '%s\n' "$active_paths" | grep -cxF -- "$rel" || true)"
-    [[ "$n" == "1" ]] || printf '%s:1: 目录未在 task-idx.md 恰登记 1 行: %s\n' "$root" "$rel"
+    if [[ "$n" != "1" ]] && ! grep -qF -- "$rel" "$arch" 2>/dev/null; then
+      printf '%s:1: 目录未在 task-idx.md/task-archive.md 登记: %s\n' "$root" "$rel"
+    fi
   done
 
   # 归档行：目录存在；不得与 active ID 重复

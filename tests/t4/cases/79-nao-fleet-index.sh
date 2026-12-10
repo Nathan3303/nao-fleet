@@ -72,7 +72,7 @@ cat > "$FX/.nao-fleet/task-idx.md" <<'EOF'
 ## Discussions
 EOF
 OUT="$(run_idx tasks_index_validate 2>&1)"
-t4_assert_contains "$OUT" "目录未在 task-idx.md 恰登记 1 行: discussions/D1-demo/" "② 目录无索引行点名"
+t4_assert_contains "$OUT" "目录未在 task-idx.md/task-archive.md 登记: discussions/D1-demo/" "② 目录无索引行点名"
 
 cat > "$FX/.nao-fleet/epics/E1-demo/epic.md" <<'EOF'
 # Epic

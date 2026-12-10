@@ -249,6 +249,7 @@ docs:
 - 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
+- worktree 任务工作区：`bash .agents/scripts/nao-worktree.sh create <T>`；`remove` 脏目录默认拒绝，`--force` 才删。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
 ## 联动仓 manifest（`.agents/fleet.yaml`）
