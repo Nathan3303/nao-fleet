@@ -1881,3 +1881,12 @@ PR [#148](https://github.com/Nathan3303/nao-fleet/pull/148) squash 合并 · 六
 - **根因**：`core.sh` 包根解析 `NAO_FLEET` 优先、`NAO_SKILLS` 回退；夹具大多只清后者。
 - **交付**：`lib.sh` 单点 `T4_NAO_UNSET_ARGS=(-u NAO_FLEET -u NAO_SKILLS)` + 启动 `unset NAO_FLEET`；`01/03/04/05/06/08/63/64/65` 改用数组；`cases/06` 审计接受数组形态并补正控②；新增 `cases/73`（单点 / 无裸 `-u` / 数组中和宿主值 / 正控读夹具 + 负控读真仓）；顺手修 `cases/65` A10e/f 的路径名假红。
 - **门禁**：带 `NAO_FLEET` 时 `06/63/65` 与 `01/03/04/05/08/64` PASS；正常模式 `06/63/73` PASS；`check` rc=0（`roles=7 · files=105`）；`test:agents` rc=0。
+
+<a id="T639"></a>
+## T639 · role-models（P3 · pi-only 按角色模型）
+
+- ✅ **已合并（2026-12-10 · `feat` 通道 · Issue [#397](https://github.com/Nathan3303/nao-fleet/issues/397) 已 CLOSED · PR [#398](https://github.com/Nathan3303/nao-fleet/pull/398) squash `dd570a6`）**：**未发版**。
+- **目标**：pi 单宿主下按角色选模型；开工卡用表格留痕，用户可逐角色修改。
+- **交付**：`roles.yaml` 可选 `model`（解析 + `check` 白名单校验）；`ensure --role-model <角色>=<模型>`（可重复；按角色 > 全局 `-m` > `roles.yaml` > 宿主默认）；未知角色 / 白名单不命中 fail loud；开工卡与规范新增「角色派驻」4 列表（agent 固定 `pi`）；帮助增一行；新增 `cases/74`。
+- **门禁**：`check` rc=0（`roles=7 · files=105`）· `--case 74/62/06/54` PASS · `npm run test:agents` rc=0。
+- **已知边界**：agent 固定 pi（P2 观察项）；项目级 roles overlay 与 agent-per-role 待后续；`start` 仍不接受 `-m`。
