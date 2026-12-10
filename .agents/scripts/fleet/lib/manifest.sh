@@ -28,13 +28,14 @@ load_manifest() {
       if ($0 ~ /^  [^ ][^:]*:[[:space:]]*$/) {
         cur=$0; sub(/^  /, "", cur); sub(/:[[:space:]]*$/, "", cur)
         if (cur !~ /^[a-z0-9][a-z0-9-]*$/) { die("非法角色 id: " cur); next }
-        card[cur]=""; ws[cur]="."; na[cur]=0; order[++n]=cur; next
+        card[cur]=""; ws[cur]="."; model[cur]=""; na[cur]=0; order[++n]=cur; next
       }
       if (cur != "" && $0 ~ /^    [a-z_]+:[[:space:]]/) {
         key=$0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val=$0; sub(/^    [a-z_]+:[[:space:]]*/, "", val)
         if      (key=="card")      { card[cur]=val }
         else if (key=="workspace") { ws[cur]=val }
+        else if (key=="model")     { model[cur]=val }
         else if (key=="aliases") {
           if (val !~ /^\[[^]]*\]$/) { die(cur ".aliases 须为 [a, b] 列表: " $0); next }
           gsub(/^\[|\]$/, "", val); m=split(val, arr, /,/)
@@ -51,13 +52,14 @@ load_manifest() {
       if (!in_roles) { print "ERR: 缺少 roles: 顶层键"; exit 1 }
       for (i=1; i<=n; i++) { c=order[i]; if (card[c]=="") { print "ERR: " c " 缺少 card"; bad=1 } if (na[c]==0) { print "ERR: " c " 缺少 aliases"; bad=1 } }
       if (bad) exit 1
-      for (i=1; i<=n; i++) { c=order[i]; print "ROLE\t" c "\t" card[c] "\t" ws[c]; for (j=1; j<=na[c]; j++) print "ALIAS\t" c "\t" alias[c,j] }
+      for (i=1; i<=n; i++) { c=order[i]; print "ROLE\t" c "\t" card[c] "\t" ws[c]; for (j=1; j<=na[c]; j++) print "ALIAS\t" c "\t" alias[c,j]; if (model[c] != "") print "MODEL\t" c "\t" model[c] }
     }
   ' "$f")" || { printf '%s\n' "$out" >&2; die "roles.yaml 解析失败: $f"; }
   local k v w rest
   while IFS=$'\t' read -r k v w rest; do
     case "$k" in
       ROLE)  ROLE_ORDER+=("$v"); ROLE_CARDS["$v"]="$w"; ROLE_WS["$v"]="$rest" ;;
+      MODEL) ROLE_MODEL["$v"]="$w" ;;
       ALIAS) ALIAS_ROLE["$w"]="$v" ;;   # 别名 → 角色 id（消费方 resolve_role/close 按此方向取值）
     esac
   done <<< "$out"

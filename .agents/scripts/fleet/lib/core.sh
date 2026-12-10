@@ -33,7 +33,9 @@ CARD_SET_MAX=30                          # 卡集上限（锚根 ≤2）：超�
 CARD_RESERVED_PREFIXES="subagent- nao-"  # T525/T527 保留前缀（命中 ⇒ 会话拉起即失联）
 ROLE_ORDER=()
 NAME=""; PROMPT=""
-declare -A ROLE_CARDS ROLE_WS ALIAS_ROLE
+declare -A ROLE_CARDS ROLE_WS ALIAS_ROLE ROLE_MODEL
+# P3（pi-only）：CLI `--role-model <角色>=<模型>` 的按角色覆盖（优先于全局 -m 与 roles.yaml 默认）
+declare -A ROLE_MODEL_CLI
 MODEL_WHITELIST="${NAO_MODEL_WHITELIST:-}"
 # T536：本轮真正创建成功的 pane 数（>0 ⇒ ensure 收尾打印**恰一行**就绪提示；跳过/失败分支恒 0，BR3/AC4）
 # T539：三态计数（成功 / 跳过 / 失败）—— 每个 ensure 目标恰落一类，合计 = 目标数（BR3 计数守恒）

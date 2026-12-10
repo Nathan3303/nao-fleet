@@ -11,6 +11,7 @@
 #     aliases: [a, b]          # 命令行可用别名；首个为默认
 #     card: <file>.md          # .agents/prompts/ 下文件名
 #     workspace: .             # ensure 未带 @repo 时的默认工作区
+#     model: <pi 模型 id>      # 可选；不写 = 宿主默认。白名单存在时由 check 校验（P3 · pi-only）
 #
 # 注意：角色卡版本不在此维护（避免与卡片 frontmatter 重复）——
 #       version 以 .agents/prompts/<card>.md 的 frontmatter 为准。
