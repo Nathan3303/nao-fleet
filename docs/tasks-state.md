@@ -205,7 +205,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T640 | 进行中 | rd-infra | 无 | `feat/640-skill-packaging` |
 
-> 交付记录：Issue [#400](https://github.com/Nathan3303/nao-fleet/issues/400) · PRD `docs/T640-skill-packaging/prd.md` · 宿主指南 `host-integration.md` · 用例 `75`。
+> 交付记录：Issue [#400](https://github.com/Nathan3303/nao-fleet/issues/400) · PR [#401](https://github.com/Nathan3303/nao-fleet/pull/401)（Draft）· PRD `docs/T640-skill-packaging/prd.md` · 宿主指南 `host-integration.md` · 用例 `75`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
