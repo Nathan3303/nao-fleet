@@ -38,11 +38,11 @@ git worktree add --detach /tmp/wt-qa<编号> origin/<branch>
 | `node_modules/` | 本仓**不需要**：`bin/*.js` 零依赖，`devDependencies` 只用于类型检查 | 不用 `npm install`；需要 `tsc` 时才装 |
 | 独立的 `docs/` | 每个 worktree 是**副本** ⇒ 台账/索引改动一旦两边都改，合并必冲突 | 见 §四 |
 
-## 四、冲突热点：`docs/tasks-state.md` 与 `docs/README.md`
+## 四、冲突热点：`.nao-fleet/task-idx.md` 与 `docs/README.md`
 
 > 并行 PR 最贵的冲突不是源码，是**这两个高频文件**：每个任务都想写自己那行。
 
-- **规则（硬）**：同一批在飞的多个 PR 中，**只有一个**碰 `docs/tasks-state.md` 与 `docs/README.md`（称「文档承运 PR」，由 PM 指定，通常是本批第一个落地的）
+- **规则（硬）**：同一批在飞的多个 PR 中，**只有一个**碰 `.nao-fleet/task-idx.md` 与 `docs/README.md`（称「文档承运 PR」，由 PM 指定，通常是本批第一个落地的）
 - 其余任务**只写自己 `docs/<编号>-<slug>/` 内**的文件 —— 任务目录互不相交，天然无冲突
 - 顺序建议：**文档承运 PR 先合**，其余 PR 再 `git rebase origin/main`（否则台账行会反复冲突）
 - 台账/Batches 的事实由 PM 在承运 PR 里写；RD 不代写（避免同一行两个作者）

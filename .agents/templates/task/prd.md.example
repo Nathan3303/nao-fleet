@@ -1,4 +1,4 @@
-# PRD · <主题>（骨架 · 复制为 `docs/<任务号>-<slug>/prd.md`）
+# PRD · <主题>（骨架 · 复制为 `.nao-fleet/tasks/<任务号>-<slug>/prd.md`）
 
 > 用法：复制本文件到任务目录的 `prd.md`，逐节填空；每节 ≤3 句（不适用写「不适用：<理由>」）。
 > 结构契约（9 模块 / AC 五覆盖 / ≤150 行）见 @.agents/checklists/deliverable-docs.md §三；目录与索引约定见 @.agents/checklists/deliverable-docs.md §十。
@@ -64,7 +64,7 @@
 
 - **发布节奏**：PATCH / MINOR / MAJOR —— 理由：<一行>
 - **回滚**：`git revert <sha>` 单条 —— 回退后 <判定回到未启用>
-- **台账 / 索引**：`docs/tasks-state.md` 本批行 + `docs/README.md` 任务段一行
+- **台账 / 索引**：`.nao-fleet/task-idx.md` 本批行 + `docs/README.md` 任务段一行
 
 ## 九、变更治理
 
