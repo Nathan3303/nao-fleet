@@ -87,6 +87,18 @@ tasks_parse_ledger() { # <file>
   printf '%s\n' "$out" | awk -F'\t' -v OFS='\t' '$1 == "B" || $1 == "I"'
 }
 
+# 台账记录（T645）：新布局从 task-idx.md 取 T 行，映射成看板 B 记录（卡点固定 —）。
+tasks_read_records() { # <file>
+  if [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
+    local out
+    out="$(tasks_index_parse "$1")" || return 1
+    printf '%s
+' "$out" | awk -F'\t' '$1 == "T" { print "B\t"$2"\t"$3"\t"$4"\t"$5"\t—\t"$6 }'
+  else
+    tasks_parse_ledger "$1"
+  fi
+}
+
 # ---------------------------------------------------------------- git 证据层（只读本地 ref）
 tasks_git_available() { git rev-parse --git-dir >/dev/null 2>&1; }
 tasks_origin_configured() { git remote get-url origin >/dev/null 2>&1; }
@@ -235,7 +247,7 @@ tasks_status() { # [<任务号>]
     fi
     return 0
   fi
-  recs="$(tasks_parse_ledger "$ledger")" || return 1
+  recs="$(tasks_read_records "$ledger")" || return 1
   state="$(tasks_evidence_state)"
   printf '台账：%s\n' "$ledger"
   tasks_print_evidence_banner "$state"
@@ -250,7 +262,7 @@ tasks_stale() {
     printf '结论：证据层不可用（无台账），不能判定账实相符（rc=1）\n'
     return 1
   fi
-  recs="$(tasks_parse_ledger "$ledger")" || return 1
+  recs="$(tasks_read_records "$ledger")" || return 1
   state="$(tasks_evidence_state)"
   printf '台账：%s\n' "$ledger"
   tasks_print_evidence_banner "$state"

@@ -52,8 +52,23 @@ SPAWN_RC_FAIL=3
 VERBOSE=false
 # close 的在跑 turn 判定由宿主状态（agent_status）承担；旧的 pi 状态行正则（NAO_CLOSE_BUSY_PATTERN）
 #   在 T636 删除（只定义未引用，且文案写死 pi）。
-# 任务状态文件（相对当前目录；供残留检测与回收闸门）
-TASKS_STATE="${NAO_TASKS_STATE:-docs/tasks-state.md}"
+# 任务层（T645）：`.nao-fleet/task-idx.md` 存在 ⇒ 新布局；否则 legacy `docs/tasks-state.md`。
+#   NAO_TASKS_STATE 显式给文件时按其 basename 判定；NAO_TASKS_ROOT 可改新布局根（默认 .nao-fleet）。
+TASKS_LAYOUT=legacy
+if [[ -n "${NAO_TASKS_STATE:-}" ]]; then
+  TASKS_STATE="$NAO_TASKS_STATE"
+  [[ "$(basename "$TASKS_STATE")" == "task-idx.md" ]] && TASKS_LAYOUT=nao-fleet
+else
+  _tasks_root="${NAO_TASKS_ROOT:-.nao-fleet}"
+  [[ "$_tasks_root" == /* ]] || _tasks_root="$PWD/$_tasks_root"
+  _tasks_root="${_tasks_root%/}"
+  if [[ -r "$_tasks_root/task-idx.md" ]]; then
+    TASKS_STATE="$_tasks_root/task-idx.md"; TASKS_LAYOUT=nao-fleet
+  else
+    TASKS_STATE="docs/tasks-state.md"
+  fi
+  unset _tasks_root
+fi
 # T629：台账「活批次看板」表头逐字（解析器唯一常量；check 探针与 tasks 读取器共用）。
 #   结构正文（列义 / 值域 / 完成即收）= checklists/deliverable-docs.md §十一（仓内只此一处正文）。
 TASKS_HDR_BOARD='| 任务号 | 状态 | 持有者 | 卡点 | 分支 |'

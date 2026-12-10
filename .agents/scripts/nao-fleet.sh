@@ -64,6 +64,7 @@
 FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/fleet" && pwd)"
 source "$FLEET_DIR/lib/core.sh"
 source "$FLEET_DIR/lib/config.sh"
+source "$FLEET_DIR/lib/tasks-index.sh"
 source "$FLEET_DIR/lib/term.sh"
 source "$FLEET_DIR/lib/term-herdr.sh"
 source "$FLEET_DIR/lib/term-app.sh"
@@ -276,7 +277,7 @@ case "$CMD" in
       # T579：docs 索引一致性探针同理**不计入**（`  ! 索引` 单列，同上）。
       # T580：台账/开工卡结构探针同理**不计入**（`  ! 台账` 单列，同上）。
       # T604：载体三闸（载体标注 / 指针触发 / 判据字段）同理**不计入** warn=（各自单列回显）。
-      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' | grep -c . || true)"
+      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' | grep -c . || true)"
       ROLES_N="$(grep -oE '解析成功，[0-9]+ 个角色' "$REPFILE" | grep -oE '[0-9]+' | head -1 || true)"
       FILES_N="$(grep -oE '[0-9]+ 个文本文件全 LF' "$REPFILE" | grep -oE '^[0-9]+' | head -1 || true)"
       if (( WARNS > 0 )); then

@@ -1,0 +1,15 @@
+# 任务/Epic/讨论索引（layout 1）
+
+> 一行一条；正文进各自目录。状态/负责人/分支只由 PM 更新。
+
+## Tasks
+
+- T<编号> · <短标题> · 待开工 · pm · <分支或 —> · tasks/T<编号>-<slug>/
+
+## Epics
+
+- E<编号> · <短标题> · 进行中 · pm · — · epics/E<编号>-<slug>/
+
+## Discussions
+
+- D<编号> · <短标题> · open · pm · — · discussions/D<编号>-<slug>/
