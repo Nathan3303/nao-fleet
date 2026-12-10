@@ -1,0 +1,33 @@
+# nao 宿主能力清单 —— 单一事实来源（T636 · Issue #386）
+#
+# 消费方：.agents/scripts/fleet/lib/host.sh
+#   - host_manifest_load ：严格子集解析（2 空格宿主导 / 4 空格字段 / 禁 Tab / 未知键报错）
+#   - host_caps          ：按宿主输出能力记录（供 check 与编排层判定）
+#   - host_spawn_cmd     ：由 host-<kind>.sh 生成启动命令
+#
+# 契约：编排层只依赖能力位，不得直接出现宿主名；缺能力必须显式降级，不做静默回落。
+# 边界（P0）：本文件为**包内只读**；项目级 overlay 与逐角色 agent/model 属 P3。
+#
+# 字段：
+#   kind             宿主标识（与 herdr agent_session.agent 对齐）
+#   binary           可执行名（就绪/探测用）
+#   integration      herdr integration 名（status / hook 前置）
+#   system_prompt    native | config | mod | message（P0 只用 native）
+#   structured_reply native | none（P1 消费）
+#   resume           native | none
+#   skills           native | none
+#   hook_authority   true | false（P0b：agent_session + screen_detection_skipped 是否权威）
+
+version: 1
+default: pi
+
+hosts:
+  pi:
+    kind: pi
+    binary: pi
+    integration: pi
+    system_prompt: native
+    structured_reply: native
+    resume: native
+    skills: native
+    hook_authority: true

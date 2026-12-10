@@ -27,6 +27,9 @@
 ├──────────────────────────────────────────────────────────────────┤
 │ 工具层    nao-fleet.sh + 项目转发 shim + nao-skill CLI(init/exec/migrate)│
 ├──────────────────────────────────────────────────────────────────┤
+│ 宿主层    hosts.yaml（能力位）+ host.sh（分派）+ host-<kind>.sh    │
+│          spawn / 系统提示 / 日志根 / 探测；编排层只依赖能力位      │
+├──────────────────────────────────────────────────────────────────┤
 │ 外部能力  CodeGraph 索引（代码定位，替代 grep 全文扫描）           │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -41,6 +44,7 @@
 | **常驻层** | 7 张角色卡（63–188 行）+ 2 份 common 规范——每轮每会话计费，**刻意保持最小** | 最贵，最小化 |
 | **按需层** | skills + checklists + templates：只有 description 常驻，完整指令按需读取（Agent Skills 标准渐进式披露）；`checklists/` 与 `skills/` 内聚，只要置于**含 `SKILL.md` 的 skill 目录之下**就不会被注册为独立 skill | 常态零成本 |
 | **工具层** | fleet 拉起/体检/状态（含残留检测）/回收；ui-tokens-check 硬编码色值扫描（可接 CI） | 一次性执行 |
+| **宿主层** | `hosts.yaml` 声明能力位；`host.sh` 解析与分派；`host-<kind>.sh` 实现 spawn / 系统提示 / 日志根 / 探测。P0 只接 pi，编排层不得出现宿主名（T636） | 无 token 成本 |
 
 **工具层 · 运行前提（v0.19.0）**：`nao-fleet.sh` 只有一条路径——**tmux 会话内**（`$TMUX` 非空且 `tmux` 可用）+ **pi ≥ 1.4.0**；以派生宿主窗口（调用者 pane 所在 window）显式 `-t @<window_id>` 分屏拉起，句柄优先级 = tmux pane 标题 > 名册 `tmuxPane` > 本仓未认领 pi pane 唯一兜底。非 tmux ⇒ `ensure`/`status`/`close` 一律 `exit 3` + 单行提示（零副作用）；`close` 无「无法判定在线」分支（tmux 下必有句柄）。细则见 ADR `2026-10-27-strict-tmux-pi` 与 `2026-10-13-derived-pane-window-addressing`。
 

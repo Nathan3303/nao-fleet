@@ -46,11 +46,12 @@ _fleet_sessions_dir_name() {  # <repo 物理路径> → Pi 默认布局同款目
   printf -- '--%s--\n' "$(printf '%s' "${p#/}" | sed -e 's#[/\\:]#-#g')"
 }
 
-fleet_sessions_dir() {  # [repo] → <root>/<编码 cwd>（默认当前仓）
-  local p="${1:-$PWD}"
+fleet_sessions_dir() {  # [repo] → <root>/<编码 cwd>（默认当前仓；root 由宿主适配层给出）
+  local p="${1:-$PWD}" root=""
   p="$(nao_phys_path "$p")"
   [[ -n "$p" ]] || p="$PWD"
-  printf '%s/%s\n' "$FLEET_SESSIONS_ROOT" "$(_fleet_sessions_dir_name "$p")"
+  root="$(host_logs_root "$(host_default)" "$p")" || return 1
+  printf '%s/%s\n' "$root" "$(_fleet_sessions_dir_name "$p")"
 }
 
 fleet_sessions_prepare() {  # <dir> → 0 = 已存在/已建；1 = 不可建（调用方 fail loud）
@@ -507,6 +508,8 @@ _fleet_logs_list() {  # <file> → 一行：仓 + 日期 + 角色 + 大小 + 路
 
 cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端、零网络）
   local role_arg="${TARGETS[0]:-}" role="" repo="" files=() f
+  host_manifest_load \
+    || die "logs 中止：$SKILLS_DIR/.agents/hosts.yaml 非法（见上；按报错的文件:行号修字段）"
   (( ${#TARGETS[@]} > 1 )) \
     && die "logs 只接受一个角色参数（得到 ${#TARGETS[@]} 个：${TARGETS[*]}；如 nao-fleet.sh logs rd-infra）"
   $LOGS_LIST && $LOGS_PURGE && die "logs：--list 与 --purge 不可同时使用"

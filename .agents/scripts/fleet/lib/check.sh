@@ -50,6 +50,26 @@ check_eol() {
   return $rc
 }
 
+# 宿主能力清单探针（T636 · Issue #386）：hosts.yaml 存在且可解析；能力位枚举合法。
+#   失败 ⇒ `  ✗` 并 rc=1（与 roles.yaml 同口径）；成功默认零输出，`-v` 给一行计数。
+#   零业务调用：只解析文件与能力位，不探测可执行、不起会话。
+check_hosts_manifest() {
+  local f="$SKILLS_DIR/.agents/hosts.yaml" h mode
+  [[ -f "$f" ]] || { printf '  ✗ hosts.yaml 缺失: %s\n' "$f"; return 1; }
+  if ! host_manifest_load; then
+    printf '  ✗ hosts.yaml 解析失败: %s（见上；按文件:行号修字段）\n' "$f"
+    return 1
+  fi
+  $VERBOSE && printf '  ✓ hosts.yaml：%d 个宿主 · default=%s\n' "${#HOST_ORDER[@]}" "$(host_default)"
+  for h in "${HOST_ORDER[@]}"; do
+    mode="$(host_system_prompt_mode "$h" 2>/dev/null || echo '?')"
+    if [[ "$mode" != "native" ]]; then
+      $VERBOSE && printf '  · 宿主 %s：system_prompt=%s（P0 仅 native 实测；其余模式属 P2）\n' "$h" "$mode"
+    fi
+  done
+  return 0
+}
+
 # 端前提声明一致性（#124 · AC5/AC6；上游 #118 §八 D4 裁定 = **不加新闸门**，改单点 warn）
 #   比对面：机制文本声明的「默认后端」（`.agents/common/intercom-protocol.md` + `AGENTS.md`）
 #   vs 实现默认（`NAO_TERMINAL` 唯一赋值点，从本脚本源码解析 —— 不在此重述默认值字面量）。
@@ -1112,6 +1132,7 @@ cmd_check() {
   fi
   check_eol || rc=1
   check_env_alias || rc=1
+  check_hosts_manifest || rc=1
   # T612（AC14 前置）：默认后端单点 —— 具名常量 + 赋值行引用自判函数。
   #   这条是「#124 文档一致性守卫不静默关掉」的机械证据（解析点已改指常量；赋值行漏挂函数 ⇒ 常量成摆设）。
   if grep -qx 'NAO_TERMINAL="\${NAO_TERMINAL:-$(_term_detect_form)}"' "$SELF_SH" 2>/dev/null \
