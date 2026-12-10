@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T647 · worktree 任务工作区 · 进行中 · pm · feat/647-worktree · tasks/T647-worktree/
 
 ## Epics
 
