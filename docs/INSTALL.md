@@ -197,6 +197,12 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 - 位置：`${NAO_FLEET_META_DIR:-~/.local/state}/nao-fleet/mailbox/<repo-key>/<role>/`；不写业务仓。
 - 边界：**无唤醒**，PM 必须按任务边界轮询；跨机不可用。协议与信封见 `.agents/common/mailbox-protocol.md`。
 
+## 协议入口与首条读卡（P4 · pi-only）
+
+- 协议入口：`nao-fleet-protocol` 技能（随包注册）；只做路由，正文见角色卡与按需文档。
+- 无 system prompt 注入的宿主：`bash .agents/scripts/nao-role-prompt.sh <角色>` 生成首条读卡消息（卡路径 + 版本 + 不变量）。
+- 支持级别：pi 已验证；其他宿主「待验证」，见 `docs/T640-skill-packaging/host-integration.md`。
+
 ## 联动仓 manifest（`.agents/fleet.yaml`）
 
 单仓不需要它（不写 = 与以前完全一致）。要让角色能被派到**其它仓**干活、但仍住同一个 workspace，在**主仓根**写：

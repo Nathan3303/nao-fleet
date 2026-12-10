@@ -33,7 +33,8 @@
       "./.agents/skills/webapp-testing/SKILL.md",
       "./.agents/skills/architecture/SKILL.md",
       "./.agents/skills/api-designer/SKILL.md",
-      "./.agents/skills/user-guide-writing/SKILL.md"
+      "./.agents/skills/user-guide-writing/SKILL.md",
+      "./.agents/skills/nao-fleet-protocol/SKILL.md"
     ],
     "extensions": [
       "./.agents/extensions/nao-role-agents.mjs",
