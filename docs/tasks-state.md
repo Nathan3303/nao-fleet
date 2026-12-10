@@ -203,7 +203,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T639 | 进行中 | rd-infra | 无 | `feat/639-role-models` |
 
-> 交付记录：Issue [#397](https://github.com/Nathan3303/nao-fleet/issues/397) · PRD `docs/T639-role-models/prd.md` · 开工卡（含角色派驻表）· 用例 `74`。
+> 交付记录：Issue [#397](https://github.com/Nathan3303/nao-fleet/issues/397) · PR [#398](https://github.com/Nathan3303/nao-fleet/pull/398)（Draft）· PRD `docs/T639-role-models/prd.md` · 开工卡（含角色派驻表）· 用例 `74`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
