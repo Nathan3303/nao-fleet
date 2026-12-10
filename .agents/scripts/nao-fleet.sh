@@ -63,6 +63,7 @@
 # 入口保留：模块装配 + CLI 解析/分发 + usage 分派（帮助文案 = fleet/lib/help.sh，T605）。
 FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/fleet" && pwd)"
 source "$FLEET_DIR/lib/core.sh"
+source "$FLEET_DIR/lib/config.sh"
 source "$FLEET_DIR/lib/term.sh"
 source "$FLEET_DIR/lib/term-herdr.sh"
 source "$FLEET_DIR/lib/term-app.sh"
@@ -213,6 +214,10 @@ if $JSON_OUT && [[ "$CMD" != "status" ]]; then
 fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi
 if [[ -n "$PEND_AS" ]]; then die "--as 缺少同目标的 --card 与卡路径（该怎么办：ensure --card <卡路径> --as <会话名>）"; fi
+
+# 项目级运行配置（T644）：CLI > 环境变量 > .agents/fleet.config.yaml > 包默认。
+# 无文件 = 全默认；解析失败 fail loud。放在任何后端/清单读取之前，确保超时/台账路径先生效。
+if [[ -n "${CMD:-}" ]]; then config_load; fi
 
 # 后端守卫（fail loud，不静默降级）：非 herdr 的 NAO_TERMINAL ⇒ stderr 1 行 + exit 2（命令未执行）
 term_backend || exit 2

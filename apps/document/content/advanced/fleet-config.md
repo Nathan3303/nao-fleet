@@ -1,0 +1,70 @@
+---
+title: 项目运行配置
+description: 用 .agents/fleet.config.yaml 定义本项目的角色子集、别名、模型、start 档案、就绪超时与台账路径。
+---
+
+# 项目运行配置
+
+`nao-fleet` 的默认行为可以不改。想让舰队按**本项目**的方式跑，在仓库根写：
+
+```text
+.agents/fleet.config.yaml
+```
+
+这份文件随仓库提交，团队 clone 后行为一致；不写 = 与默认完全相同。它不替代 `.pi/settings.json`（版本 pin）、`.agents/fleet.yaml`（联动仓清单）或 `AGENTS.md`（项目约定）。
+
+## 一个例子
+
+```yaml
+version: 1
+host: pi
+
+roles:
+  enabled: [pm, rd-be, qa]
+  aliases:
+    be: rd-be
+  models:
+    pm: deepseek-v4.1-flash
+
+layout:
+  start: [pm, rd-be]
+
+runtime:
+  ready_timeout_ms: 20000
+
+docs:
+  tasks_state: docs/tasks-state.md
+```
+
+## 字段
+
+- `roles.enabled`：本项目的常驻角色子集；不写 = 全部 7 个。`ensure` 未启用角色会直接报错，不静默过滤。
+- `roles.aliases`：额外别名，不能与现有角色/别名冲突。
+- `roles.models`：按角色默认模型；优先级仍是 `--role-model` > `-m` > 本文件 > `roles.yaml` 默认。
+- `layout.start`：`start` 拉起的角色集；不写 = `[pm]`，且必须是已启用角色。
+- `runtime.ready_timeout_ms`：宿主就绪等待上限（1000–600000）；环境变量优先。
+- `docs.tasks_state`：任务台账路径；环境变量优先。
+
+## 优先级
+
+```
+CLI 参数 > 环境变量 > .agents/fleet.config.yaml > 包内默认
+```
+
+所以临时排障可以照旧：
+
+```bash
+NAO_HERDR_READY_TIMEOUT_MS=30000 .pi/nao-fleet.sh ensure rd-be
+```
+
+## 校验与查看
+
+- 配置在**拉起任何会话之前**解析；未知键、Tab、越界值、别名冲突、未启用角色都会 `文件:行: 原因` 报错。
+- `check -v` 会显示一行生效摘要，例如：`fleet.config.yaml：host=pi · roles=3/7 · start=pm,rd-be`。
+- 配置文件只在**调用方仓根**读取；不向上查找，也不读联动仓自己的配置。
+
+## 不放在这里的东西
+
+- 角色卡正文、checklist、PRD 模板 —— 属于内容层，后续用 overlay。
+- 门禁档位（strict/light）—— 单独设计，不能关掉回执、验收、台账。
+- 版本 pin —— 仍在 `.pi/settings.json`。

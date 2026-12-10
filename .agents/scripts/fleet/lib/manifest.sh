@@ -63,6 +63,7 @@ load_manifest() {
       ALIAS) ALIAS_ROLE["$w"]="$v" ;;   # 别名 → 角色 id（消费方 resolve_role/close 按此方向取值）
     esac
   done <<< "$out"
+  config_apply_manifest
 }
 
 # 读取卡片 frontmatter 字段（--- 与 --- 之间）
