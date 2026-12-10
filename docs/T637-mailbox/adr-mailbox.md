@@ -1,6 +1,6 @@
 # ADR：文件邮箱作为宿主无关回执基线
 
-- 状态：提议
+- 状态：已接受（待落地）
 - 更新：2026-12-10
 - Owner：PM
 - 指针：`docs/T637-mailbox/prd.md` · `docs/T636-host-adapter/roadmap.md`
