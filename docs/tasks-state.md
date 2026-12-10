@@ -201,7 +201,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T642 | 进行中 | rd-infra | 无 | `docs/642-fleet-form` |
 
-> 交付记录：Issue [#406](https://github.com/Nathan3303/nao-fleet/issues/406) · PRD `docs/T642-fleet-form/prd.md` · 首页形态段 `#form` · 相关文档 README / 术语表 / 拉队开工 / 架构总览 / FAQ。
+> 交付记录：Issue [#406](https://github.com/Nathan3303/nao-fleet/issues/406) · PR [#407](https://github.com/Nathan3303/nao-fleet/pull/407)（Draft）· PRD `docs/T642-fleet-form/prd.md` · 首页形态段 `#form` · 相关文档 README / 术语表 / 拉队开工 / 架构总览 / FAQ。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
