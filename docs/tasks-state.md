@@ -199,7 +199,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | T641 | 进行中 | rd-infra | 无 | `feat/641-support-matrix` |
 
-> 交付记录：Issue [#403](https://github.com/Nathan3303/nao-fleet/issues/403) · 矩阵 `docs/T641-test-matrix/support-matrix.md` · PRD `docs/T641-test-matrix/prd.md` · 用例 `76`。
+> 交付记录：Issue [#403](https://github.com/Nathan3303/nao-fleet/issues/403) · PR [#404](https://github.com/Nathan3303/nao-fleet/pull/404)（Draft）· 矩阵 `docs/T641-test-matrix/support-matrix.md` · PRD `docs/T641-test-matrix/prd.md` · 用例 `76`。
 
 ## 活约束与遗留跟踪（长期有效 · 不下沉）
 
