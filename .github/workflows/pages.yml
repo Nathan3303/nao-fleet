@@ -20,7 +20,8 @@ on:
       # 角色卡原文与角色清单：构建期注入的来源（不覆盖 = 改卡后线上静默过期）
       - '.agents/prompts/**'
       - '.agents/roles.yaml'
-      # 插件页的比对源：产物不随它变，但「页面 ↔ PI_PLUGINS 漂移」的源头就是它
+      # 插件页的比对源：产物不随它变，但「页面 ↔ 宿主清单」漂移的源头就是它
+      - '.agents/hosts/pi/plugins.tsv'
       - 'bin/nao-skill.js'
       - '.github/workflows/pages.yml'
   pull_request:
@@ -29,7 +30,8 @@ on:
       - 'apps/document/**'
       - '.agents/prompts/**'
       - '.agents/roles.yaml'
-      # 插件页的比对源：产物不随它变，但「页面 ↔ PI_PLUGINS 漂移」的源头就是它
+      # 插件页的比对源：产物不随它变，但「页面 ↔ 宿主清单」漂移的源头就是它
+      - '.agents/hosts/pi/plugins.tsv'
       - 'bin/nao-skill.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -89,8 +91,8 @@ jobs:
       - name: Check external links (AC7)
         run: npm --prefix apps/document run check:links
 
-      # 读 dist/plugins.html + bin/nao-skill.js：同样必须在 Build 之后
-      - name: Check plugins vs PI_PLUGINS (AC4)
+      # 读 dist/plugins.html + .agents/hosts/pi/plugins.tsv：同样必须在 Build 之后
+      - name: Check plugins vs host manifest (AC4)
         run: npm --prefix apps/document run check:plugins
 
       - name: Upload Pages artifact
