@@ -1,11 +1,13 @@
 <!--
-  首页壳：六段结构固定（Hero / 三个毛病 / 七个角色 / 三步装好 / 常见问题 / 页脚），
+  首页壳：固定段序（Hero / Banner / 跳转 / 舰队形态 / 三个毛病 / 七个角色 / 流程 /
+  对比 / 产物 / 三步 / FAQ / 页脚），
   文案全部来自 content/index.md 的 frontmatter.home —— 这里只做包裹与取值（AC2 单一源）。
 -->
 <script setup lang="ts">
 import { useData } from 'vitepress'
 import HomeBanner from './home/HomeBanner.vue'
 import HomeFaq from './home/HomeFaq.vue'
+import HomeFleetForm from './home/HomeFleetForm.vue'
 import HomeFooter from './home/HomeFooter.vue'
 import HomeHero from './home/HomeHero.vue'
 import HomeCompare from './home/HomeCompare.vue'
@@ -30,6 +32,7 @@ if (!home) {
     <HomeHero :home="home" />
     <HomeBanner :banner="home.banner" />
     <JumpNav :items="home.jumpNav" />
+    <HomeFleetForm :form="home.fleetForm" />
     <HomeProblems :home="home" />
     <HomeRoles :home="home" />
     <HomeFlow :flow="home.flow" />

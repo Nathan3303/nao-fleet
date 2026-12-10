@@ -4,12 +4,29 @@ title: 拉队开工
 
 # 拉队开工
 
+## 舰队长什么样
+
+一个仓库一支舰队：在 herdr 里开一个专用会话空间，7 个角色各占一个标签页。你只在 `pm` 标签页里说话；其余 6 个会话由 PM 派活，回执也回到 PM。会话之间不共享上下文，交接靠单号、契约与回执。
+
+```text
+你的仓库
+└─ herdr 会话空间（一仓一个）
+   ├─ pm              ← 你只在这里说话（唯一调度者）
+   ├─ arch-designer
+   ├─ uiux-designer
+   ├─ rd-fe
+   ├─ rd-be
+   ├─ qa
+   └─ rd-infra
+```
+
 ## 三步
 
 ```bash
 npx nao-fleet plugins install-all        # 1. 装协作插件（多会话派活必需）
 .pi/nao-fleet.sh check                 # 2. 体检，返回 0 才能开工
-.pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux   # 3. 拉起 7 个会话
+.pi/nao-fleet.sh start                 # 3. 只想先起 PM 就用它（先体检，通过后只拉起 pm）
+.pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux   # 或一次拉起 7 个会话
 ```
 
 角色名可以写别名：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。
@@ -19,9 +36,9 @@ npx nao-fleet plugins install-all        # 1. 装协作插件（多会话派活�
 ## 体检怎么看
 
 ```
-check: OK · roles=7 · files=67                            ← 摘要行：能开工
+check: OK · roles=7 · files=<随版本>                      ← 摘要行：能开工
   ✓ codegraph 齐备                                        ← 可选增强状态
-  · 生效后端 NAO_TERMINAL=herdr（形态 TUI …）               ← 你实际在用哪个后端
+  · 生效后端 NAO_TERMINAL=<herdr|app>（形态 …）             ← 你实际在用哪个后端
 ```
 
 `files=` 的数字随版本变（装的机制文件多少不同），对不上不算装坏；`roles=7` 才是判据。
@@ -32,7 +49,13 @@ check: OK · roles=7 · files=67                            ← 摘要行：能�
 
 ## 拉起之后
 
-终端里会出现 7 个会话，每个会话的身份就是它的角色（会话名 `pm`、`rd-be`……）。接着在 PM 会话里说需求就行：
+终端里会出现 7 个会话，每个会话的身份就是它的角色（会话名 `pm`、`rd-be`……）。接着在 PM 会话里说需求就行。按角色换模型是可选的：
+
+```bash
+.pi/nao-fleet.sh ensure --role-model qa=<模型> --role-model rd-be=<模型>
+```
+
+优先级：按角色 `--role-model` > 全局 `-m` > `roles.yaml` 默认 > 宿主默认。模型必须在 `roles.yaml` 的白名单里，否则直接报错。
 
 ```text
 你：想加个「导出 CSV」功能

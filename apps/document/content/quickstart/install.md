@@ -14,22 +14,23 @@ pi install --local npm:nao-fleet   # 声明 pin，并把机制包物化到项目
 npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 ```
 
-- 第一条只做两件事：声明依赖，把包下载到项目里。它把版本写进 `.pi/settings.json`，而这个文件进仓库——团队 clone 下来就是同款机制。
-- 第二条才真正落地：写一个转发脚本、生成项目级约定文件。
+- 第一条只做两件事：声明依赖，把包下载到项目里。它把版本写进 `.pi/settings.json`；从 0.42.0 起这是**本机声明**，由 `.pi/.gitignore` 挡住，不进仓库——团队各自装同一版即可。
+- 第二条才真正落地：写一个转发脚本、生成项目级约定文件，并在 `.pi/.gitignore` 不存在时创建它。
 
-想钉版本就写全：`pi install --local npm:nao-fleet@0.37.0`；只想跟最新版就省略 `@版本号`。
+想钉版本就写全：`pi install --local npm:nao-fleet@<版本>`；只想跟最新版就省略 `@版本号`。
 
 ## 你项目里多了什么
 
 ```text
 你的项目/
-├── AGENTS.md                      # 项目级约定（PM 维护，AI 每次会话都会读）
-├── .pi/settings.json               # 机制包的 pin 版本（进仓库）
+├── AGENTS.md                      # 项目级约定（PM 维护，AI 每次会话都会读；进仓库）
+├── .pi/settings.json               # 机制包的 pin 版本（本机声明，不进仓库）
 ├── .pi/npm/                        # pi 自己物化的包（pi 自建 gitignore，不提交）
-└── .pi/nao-fleet.sh    # 转发入口：自动定位包内机制并转发
+├── .pi/nao-fleet.sh               # 转发入口：自动定位包内机制并转发（本机，不进仓库）
+└── .pi/.gitignore                 # 挡住上面两个本机文件
 ```
 
-三个入口，没有第四个。角色卡、清单、技能、协议正文全在依赖包里——升级机制不会在你仓库里留下改动记录。
+项目里多三样东西：`AGENTS.md`、入口 `.pi/nao-fleet.sh`、`.pi/.gitignore`；pin 只在你本机。角色卡、清单、技能、协议正文全在依赖包里——升级机制不会在你仓库里留下改动记录。
 
 ## 已有 AGENTS.md 会怎样
 
@@ -41,6 +42,7 @@ npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 
 - 升级：改 `.pi/settings.json` 里的版本号，再跑 `pi update --extensions`。
 - 卸载：从 `.pi/settings.json` 去掉这一条，删掉 `.pi/nao-fleet.sh`，再把 `AGENTS.md` 里的机制段落自行删掉（不清也无害，只是没人用）。
+- 换机器 / 新 clone：`.pi/settings.json` 不在仓库里，需要重装一次 `pi install --local npm:nao-fleet@<版本>`；缺它时入口仍可跑，但 pi 不加载本包的技能与扩展。
 - 两者都不需要碰你的源码。
 
 下一步：[拉队开工](/quickstart/fleet)。
