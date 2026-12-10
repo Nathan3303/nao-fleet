@@ -108,6 +108,36 @@ export interface HomeBanner {
   fallback: string
 }
 
+export interface HomeFleetMember {
+  /** 会话名 / 角色 id，如 pm */
+  id: string
+  /** 徽标，如「调度中枢」「常驻」 */
+  tag: string
+  /** 一句话职责 */
+  duty: string
+}
+
+export interface HomeFleetFlow {
+  from: string
+  to: string
+  label: string
+}
+
+export interface HomeFleetForm {
+  kicker: string
+  title: string
+  lead: string
+  repo: { label: string; items: string[] }
+  space: {
+    label: string
+    note: string
+    pm: HomeFleetMember
+    members: HomeFleetMember[]
+  }
+  flows: HomeFleetFlow[]
+  notes: string[]
+}
+
 export interface HomeData {
   kicker: string
   title: string[]
@@ -121,6 +151,7 @@ export interface HomeData {
   terminal: TerminalLine[]
   banner: HomeBanner
   jumpNav: { text: string; href: string }[]
+  fleetForm: HomeFleetForm
   problems: HomeProblem[]
   flow: HomeFlow
   compareKicker: string

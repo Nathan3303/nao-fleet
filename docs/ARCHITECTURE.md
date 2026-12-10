@@ -5,6 +5,28 @@
 > 面向：接手维护者、想改机制的人、要写介绍/文章的人。
 > 0.12 起机制单源在 npm 包内 `.agents/`（A′），项目 `.agents/` 仅一个转发 shim；`NAO_SKILLS` 语义 = **机制包根**。
 
+## 部署形态（先看这个）
+
+**一个仓库 = 一支舰队。** 机制包只提供角色卡、流程与工具；舰队实例住在项目侧的 herdr 会话空间里：
+
+```text
+你的仓库
+└─ herdr 会话空间（一仓一个）
+   ├─ pm              ← 你只在这里说话（唯一调度者）
+   ├─ arch-designer
+   ├─ uiux-designer
+   ├─ rd-fe
+   ├─ rd-be
+   ├─ qa
+   └─ rd-infra
+```
+
+- **一仓一支队**：不是全局一支、也不是一个任务一支；角色跨任务复用，任务在队内流转。
+- **一个角色 = 一个常驻会话 = 一个 herdr 标签页**；会话之间不共享上下文。
+- **PM 是唯一调度者**：你只跟 PM 对话；派活、回执、验收都发生在会话之间。
+- **项目侧只落三样**：`AGENTS.md`（项目约定）、`.pi/nao-fleet.sh`（入口）、本机 `.pi/settings.json`（pin）；机制正文随 npm 包走。
+- **产物在 git**：一个需求一条分支、一个 PR、主干一条可读提交；验收记录落 `docs/`。
+
 ## 整体架构
 
 ```text
@@ -46,9 +68,7 @@
 | **工具层** | fleet 拉起/体检/状态（含残留检测）/回收；ui-tokens-check 硬编码色值扫描（可接 CI） | 一次性执行 |
 | **宿主层** | `hosts.yaml` 声明能力位；`host.sh` 解析与分派；`host-<kind>.sh` 实现 spawn / 系统提示 / 日志根 / 探测。P0 只接 pi，编排层不得出现宿主名（T636） | 无 token 成本 |
 
-**工具层 · 运行前提（v0.19.0）**：`nao-fleet.sh` 只有一条路径——**tmux 会话内**（`$TMUX` 非空且 `tmux` 可用）+ **pi ≥ 1.4.0**；以派生宿主窗口（调用者 pane 所在 window）显式 `-t @<window_id>` 分屏拉起，句柄优先级 = tmux pane 标题 > 名册 `tmuxPane` > 本仓未认领 pi pane 唯一兜底。非 tmux ⇒ `ensure`/`status`/`close` 一律 `exit 3` + 单行提示（零副作用）；`close` 无「无法判定在线」分支（tmux 下必有句柄）。细则见 ADR `2026-10-27-strict-tmux-pi` 与 `2026-10-13-derived-pane-window-addressing`。
-
-> 注：v0.23.0 起默认后端为 herdr（`NAO_TERMINAL=tmux` 回退），见 ADR `2026-10-27-strict-tmux-pi` 的取代注记。
+**工具层 · 运行前提**：唯一终端后端是 **herdr**（TUI 默认；desktop app 走 `NAO_TERMINAL=app`），宿主只支持 **pi ≥1.4.0**。编排层只依赖 `hosts.yaml` 能力位，不再有 tmux 路径；`NAO_TERMINAL=tmux` 会显式报错而不是静默回退。宿主能力与支持矩阵见 `hosts.yaml` 与 `docs/T641-test-matrix/support-matrix.md`。
 
 | **外部能力** | CodeGraph：`context` 一次返回相关符号+代码块（实测约 1/17 于 grep+全文） | 查找精准化 |
 

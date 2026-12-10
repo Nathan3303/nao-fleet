@@ -2,16 +2,16 @@
 layout: page
 sidebar: false
 pageClass: page-home
-title: 给你的 pi 配一支开发小队
-description: 7 个 AI 角色分工干活，各管一段：需求、方案、界面、前后端、测试、发布。你只做两件事：回答问题、点确认。一条命令装进你的项目。
+title: 一个仓库，一支 AI 开发舰队
+description: 一个仓库一支舰队：7 个常驻 AI 会话住在 herdr 里，各占一个标签页；PM 接需求、派活、验收，你只跟 PM 说话。
 home:
-  kicker: 角色卡 + 协作规矩 + 小工具
+  kicker: 一个仓库 · 一支舰队 · 7 个常驻会话
   title:
-    - 给你的 pi
-    - 配一支开发小队
+    - 一个仓库
+    - 一支 AI 开发舰队
   lead:
-    - 7 个 AI 角色分工干活，各管一段。
-    - 你只做两件事：回答问题、点确认。
+    - 7 个角色 = 7 个常驻会话，各占 herdr 一个标签页。
+    - PM 是唯一调度者；你只在 PM 里说需求，派活与回执在会话之间完成。
   command: pi install --local npm:nao-fleet
   commandNote: 项目内版本 pin 见
   commandNoteHref: https://github.com/Nathan3303/nao-fleet/blob/main/README.md
@@ -28,7 +28,7 @@ home:
       href: https://www.npmjs.com/package/nao-fleet
       external: true
       style: text
-  trust: MIT 开源 · Node ≥18 · 仅支持 pi
+  trust: MIT 开源 · Node ≥18 · pi 唯一宿主 · herdr 唯一终端后端
   terminal:
     - kind: cmd
       text: nao-fleet.sh check
@@ -49,6 +49,8 @@ home:
   banner:
     fallback: 这段录屏没能加载出来 · 刷新可重试
   jumpNav:
+    - text: 舰队形态
+      href: '#form'
     - text: 三个毛病
       href: '#why'
     - text: 七个角色
@@ -59,6 +61,59 @@ home:
       href: '#install'
     - text: 常见问题
       href: '#faq'
+  fleetForm:
+    kicker: 舰队形态
+    title: 一个仓库，一支舰队
+    lead: 舰队不是一堆窗口，也不是一个更大的模型。它是同一仓库里 7 个有名字、有职责、能互相发消息的常驻会话；PM 是唯一调度者，你只跟 PM 说话。
+    repo:
+      label: 你的项目（一个仓库 = 一支舰队）
+      items:
+        - 入口 .pi/nao-fleet.sh：拉会话、看状态、回收
+        - 角色卡、清单、技能随 npm 包走，不铺进仓库
+        - 产物落在 git：分支、PR、提交、验收记录
+    space:
+      label: herdr 会话空间
+      note: 一仓一个空间；TUI 与 desktop app 不共享会话
+      pm:
+        id: pm
+        tag: 调度中枢
+        duty: 接你的需求，拆单、派活、验收
+      members:
+        - id: arch-designer
+          tag: 常驻
+          duty: 方案与契约
+        - id: uiux-designer
+          tag: 常驻
+          duty: 界面与交互
+        - id: rd-fe
+          tag: 常驻
+          duty: 前端实现
+        - id: rd-be
+          tag: 常驻
+          duty: 后端实现
+        - id: qa
+          tag: 常驻
+          duty: 独立验收
+        - id: rd-infra
+          tag: 常驻
+          duty: 构建、发布、仓库治理
+    flows:
+      - from: 你
+        to: pm
+        label: 说需求
+      - from: pm
+        to: 角色
+        label: 派活（带单号）
+      - from: 角色
+        to: pm
+        label: 回执（结论单）
+      - from: 角色
+        to: 仓库
+        label: 分支 / 提交 / PR
+    notes:
+      - 一个角色 = 一个会话 = 一个标签页；会话之间上下文不共享。
+      - 交接靠单号、契约与回执，不靠复制聊天记录。
+      - 常驻角色跨任务复用；派生会话验收完回收。
   flow:
     kicker: 怎么用
     title: 一句需求，七步走完

@@ -64,8 +64,8 @@ const sidebar = [
 
 // 首页 og 文案与旧门户逐字一致（基线 §八 SEO 条目）；纯静态、无统计
 const HOME_OG = {
-  title: 'nao-fleet · 给你的 pi 配一支开发小队',
-  description: '7 个 AI 角色分工干活，各管一段。你只做两件事：回答问题、点确认。纯静态、零外部依赖。',
+  title: 'nao-fleet · 一个仓库，一支 AI 开发舰队',
+  description: '一个仓库一支舰队：7 个常驻 AI 会话住在 herdr 里，各占一个标签页；PM 接需求、派活、验收，你只跟 PM 说话。纯静态、零外部依赖。',
 }
 
 // 角色页「解说区」包裹：设计 §八 要求两区各自用 <section aria-labelledby> 命名。
@@ -108,7 +108,7 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'nao-fleet',
   titleTemplate: ':title · nao-fleet',
-  description: '给你的 pi 配一支开发小队：7 个 AI 角色分工干活，你只回答问题、点确认。',
+  description: '一个仓库一支舰队：7 个常驻 AI 会话住在 herdr 里，PM 接需求、派活、验收，你只跟 PM 说话。',
   appearance: 'force-auto',
   cleanUrls: true,
   srcDir: 'content',

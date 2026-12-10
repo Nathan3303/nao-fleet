@@ -21,7 +21,12 @@ title: 术语表
 
 ## 舰队词
 
-- 舰队（fleet）：就是 nao-fleet.sh 这个脚本——拉会话、看状态、回收会话都靠它。
+- 舰队（fleet）：一个仓库对应的一支常驻 AI 小队——7 个角色各占 herdr 一个标签页，PM 是唯一调度者，你只跟 PM 对话。不是脚本，也不是单个模型；`nao-fleet.sh` 只是拉起、查看和回收它的工具。
+- 宿主（host）：跑角色会话的编程 Agent。当前只有 pi 是 `supported`；其他 Agent 未接入。
+- 支持级别（support level）：`supported`（已验证，有契约测试与真机冒烟）/ `experimental`（实验，可能不兼容）/ `unsupported`（不支持，调用显式拒绝）。见 `docs/T641-test-matrix/support-matrix.md`。
+- 角色派驻：开工卡里每个角色用哪个 agent 与 model。当前 agent 固定 pi，model 可按角色覆盖。
+- 文件邮箱：宿主无关的回执基线（send / list / read / ack / purge），pi 仍走 intercom 快路径。协议见 `.agents/common/mailbox-protocol.md`。
+- 协议入口（nao-fleet-protocol）：随包技能，只做舰队协议的路由与最小闭环；新成员或非 pi 宿主先读它。
 - 角色卡：一份 Markdown，正文就是那个会话的系统提示。改动角色卡要加版本号。
 - 常驻会话：pm、rd-be 这种，跨任务复用。
 - 派生会话：一个任务开一个，验收完就回收。任务号不进名字，只记在元数据里；要按任务找记录，用 `nao-fleet.sh logs <角色> --task <编号>`。

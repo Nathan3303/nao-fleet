@@ -7,6 +7,12 @@ title: 常见问题
 ## 装之前
 
 <details>
+<summary>舰队是一支，还是一个任务一支？</summary>
+
+一支。一个仓库对应一支常驻舰队（7 个角色），任务在队内流转：PM 接需求、派活、验收，角色跨任务复用。不要给每个任务另起一支舰队——那会丢掉角色记忆和调度关系。任务结束只回收派生会话，常驻角色留着。
+</details>
+
+<details>
 <summary>会改我的代码库吗？</summary>
 
 只会新增三样东西：项目根的 AGENTS.md、`.pi/.gitignore`（把它自己和下面的声明挡在版本控制外），以及 `.pi/nao-fleet.sh` 这个入口软链。版本声明 `.pi/settings.json` 只在你本机、不进仓库。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库，也不碰你原有文件；仓库里已有 AGENTS.md 时是合并追加，不会覆盖。
@@ -15,7 +21,7 @@ title: 常见问题
 <details>
 <summary>除了 pi，能配别的编程 Agent 吗？</summary>
 
-不能。nao 的多会话派活、回执、回收整套机制都建立在 pi 之上，只支持 pi，不为其他编程 Agent 做适配，也不承诺可互换。
+不能。nao 只验证 pi，它是唯一 `supported` 宿主；Claude Code / Codex / OpenCode / Cursor 等一律 `unsupported`——未接入、不承诺兼容，也不会静默回退成 pi。机制里留了宿主适配缝，需要时按「新增宿主」立项。三档定义与证据矩阵见仓库 `docs/T641-test-matrix/support-matrix.md`。
 </details>
 
 <details>
@@ -43,7 +49,7 @@ title: 常见问题
 
 能。舰队不绑模型，但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
 
-换模型后如果回执质量下降、闸门被跳过，多半是模型的问题，不是机制的问题。项目里可以在拉起时用 `ensure -m <模型>` 指定。
+换模型后如果回执质量下降、闸门被跳过，多半是模型的问题，不是机制的问题。项目里可以在拉起时用 `ensure -m <模型>` 指定全局模型，或用 `ensure --role-model qa=<模型>` 按角色覆盖；优先级是 按角色 > 全局 `-m` > `roles.yaml` 默认 > 宿主默认。
 </details>
 
 <details>

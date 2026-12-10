@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "vitepress dev",
+    "dev": "NODE_ENV=development vitepress dev",
     "build": "node scripts/build.mjs",
     "preview": "vitepress preview",
     "check:links": "node scripts/check-links.mjs",
