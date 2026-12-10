@@ -46,7 +46,7 @@ host_manifest_load() {
       if (cur != "" && $0 ~ /^    [a-z_]+:[[:space:]]*[^[:space:]][^[:space:]]*[[:space:]]*$/) {
         key = $0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val = $0; sub(/^    [a-z_]+:[[:space:]]*/, "", val); sub(/[[:space:]]*$/, "", val)
-        if (key !~ /^(kind|binary|integration|system_prompt|structured_reply|resume|skills|hook_authority)$/) {
+        if (key !~ /^(kind|binary|integration|system_prompt|structured_reply|resume|skills|hook_authority|name_evidence)$/) {
           err(FNR, cur " 未知字段: " key); next
         }
         if ((cur, key) in cap) { err(FNR, cur "." key " 重复"); next }
@@ -71,6 +71,7 @@ host_manifest_load() {
         if (cap[h, "resume"] != "" && cap[h, "resume"] !~ /^(native|none)$/) { print "ERR\t0\t" h ".resume 非法: " cap[h, "resume"]; bad = 1 }
         if (cap[h, "skills"] != "" && cap[h, "skills"] !~ /^(native|none)$/) { print "ERR\t0\t" h ".skills 非法: " cap[h, "skills"]; bad = 1 }
         if (cap[h, "hook_authority"] != "" && cap[h, "hook_authority"] !~ /^(true|false)$/) { print "ERR\t0\t" h ".hook_authority 非法: " cap[h, "hook_authority"]; bad = 1 }
+        if (cap[h, "name_evidence"] != "" && cap[h, "name_evidence"] !~ /^(argv|none)$/) { print "ERR\t0\t" h ".name_evidence 非法: " cap[h, "name_evidence"]; bad = 1 }
       }
       if (bad) exit 1
       print "DEFAULT\t" def
@@ -82,7 +83,8 @@ host_manifest_load() {
           "\t" (cap[h, "structured_reply"] == "" ? "none" : cap[h, "structured_reply"]) \
           "\t" (cap[h, "resume"] == "" ? "none" : cap[h, "resume"]) \
           "\t" (cap[h, "skills"] == "" ? "none" : cap[h, "skills"]) \
-          "\t" (cap[h, "hook_authority"] == "" ? "false" : cap[h, "hook_authority"])
+          "\t" (cap[h, "hook_authority"] == "" ? "false" : cap[h, "hook_authority"]) \
+          "\t" (cap[h, "name_evidence"] == "" ? "none" : cap[h, "name_evidence"])
       }
     }
   ' "$f")" || {
@@ -95,7 +97,7 @@ host_manifest_load() {
 
   HOST_ORDER=(); HOST_DEFAULT=""; HOST_CAP=()
   local hname
-  while IFS=$'\t' read -r tag hname a b c d e g h i; do
+  while IFS=$'\t' read -r tag hname a b c d e g h i j; do
     case "$tag" in
       DEFAULT) HOST_DEFAULT="$hname" ;;
       HOST)
@@ -108,6 +110,7 @@ host_manifest_load() {
         HOST_CAP["$hname.resume"]="$g"
         HOST_CAP["$hname.skills"]="$h"
         HOST_CAP["$hname.hook_authority"]="$i"
+        HOST_CAP["$hname.name_evidence"]="$j"
         ;;
     esac
   done <<< "$out"
@@ -120,7 +123,7 @@ host_manifest_load() {
 host_caps() {
   local h="${1-}" k
   [[ -n "${HOST_CAP["$h.kind"]+x}" ]] || { printf '未知宿主: %s（.agents/hosts.yaml）\n' "$h" >&2; return 1; }
-  for k in kind binary integration system_prompt structured_reply resume skills hook_authority; do
+  for k in kind binary integration system_prompt structured_reply resume skills hook_authority name_evidence; do
     printf 'cap\t%s\t%s\n' "$k" "${HOST_CAP["$h.$k"]}"
   done
 }
@@ -171,4 +174,33 @@ host_probe() {
   declare -F "$fn" >/dev/null 2>&1 \
     || { printf '宿主适配缺失：%s（需要 %s）\n' "$h" "$fn" >&2; return 1; }
   "$fn" "$@"
+}
+
+# 本宿主 agent 是否在场：`agent_session.agent` 优先；缺失时回落到前台进程名 == binary。
+_host_kind_matches() {  # <host> <detected_kind> <fg_name>
+  local h="${1-}" det="${2-}" fg="${3-}"
+  local kind="${HOST_CAP["$h.kind"]:-pi}" bin="${HOST_CAP["$h.binary"]:-pi}"
+  if [[ -n "$det" && "$det" != "-" ]]; then
+    [[ "$det" == "$kind" ]]
+  else
+    [[ "$fg" == "$bin" ]]
+  fi
+}
+
+# 身份证据：`name_evidence=argv` ⇒ argv 必须等于期望名；`none` ⇒ 不做额外交叉校验（P2 再评估 label 方案）。
+_host_name_evidence() {  # <host> <argv_name> <expected>
+  local h="${1-}" argv="${2-}" want="${3-}"
+  case "${HOST_CAP["$h.name_evidence"]:-argv}" in
+    argv) [[ -n "$argv" && "$argv" != "-" && "$argv" == "$want" ]] ;;
+    *) return 0 ;;
+  esac
+}
+
+# 显式降级开关：NAO_READY_LENIENT ∈ {1,true,yes} ⇒ 0。
+#   只用于放松 hook 权威（agent_session / screen_detection_skipped），**不**放松 state_change_seq。
+_host_ready_lenient_enabled() {
+  case "${NAO_READY_LENIENT:-}" in
+    1|true|yes|TRUE|YES) return 0 ;;
+    *) return 1 ;;
+  esac
 }

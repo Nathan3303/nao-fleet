@@ -31,3 +31,4 @@ hosts:
     resume: native
     skills: native
     hook_authority: true
+    name_evidence: argv

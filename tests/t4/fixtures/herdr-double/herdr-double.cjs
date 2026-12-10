@@ -51,7 +51,7 @@ if (process.env.HERDR_DOUBLE_SERVER_CWD) {
   try { process.chdir(process.env.HERDR_DOUBLE_SERVER_CWD); } catch (e) { /* 目录不可用 ⇒ 保持调用方 cwd */ }
 }
 
-const DEFAULT_KNOBS = { pi_seq: 1, pi_skip: true, pi_session: true, pi_status: 'idle', term_cols: 120, term_rows: 40 };
+const DEFAULT_KNOBS = { pi_seq: 1, pi_skip: true, pi_session: true, pi_status: 'idle', agent_kind: 'pi', term_cols: 120, term_rows: 40 };
 const emptyState = () => ({
   panes: {},          // pane_id -> {pane_id, terminal_id, workspace_id, tab_id, label, cwd, fg, argv, cmd, shell_pid}
   workspaces: {},     // ws_id  -> {workspace_id, label, order, tab_id}
@@ -228,8 +228,9 @@ function agentObj(p, st) {
   const k = readKnobs(st);
   const pane = st.panes[p];
   if (!pane || pane.fg !== 'pi') return null;
+  const kind = k.agent_kind || 'pi';
   const o = {
-    agent: 'pi',
+    agent: kind,
     agent_status: paneStatus(st, p),
     cwd: pane.cwd,
     foreground_cwd: pane.cwd,
@@ -240,7 +241,7 @@ function agentObj(p, st) {
     terminal_id: pane.terminal_id,
     workspace_id: pane.workspace_id,
   };
-  if (k.pi_session) o.agent_session = { agent: 'pi', kind: 'path', source: 'herdr:pi', value: 'double://' + p };
+  if (k.pi_session) o.agent_session = { agent: kind, kind: 'path', source: 'herdr:' + kind, value: 'double://' + p };
   if (k.pi_skip) o.screen_detection_skipped = true;
   return o;
 }

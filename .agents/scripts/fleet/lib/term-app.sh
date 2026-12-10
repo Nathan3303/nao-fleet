@@ -223,7 +223,7 @@ _term_app_identity() {  # <get-json> → 身份名（无 ⇒ 空）
   case "$nm" in null|null,*|null\}*) nm="" ;; esac
   if [[ -z "$nm" ]]; then
     fg="$(_term_app_fg_name "$g")"
-    if [[ "$fg" == "pi" ]]; then
+    if _host_kind_matches "$(host_default)" "" "$fg"; then
       av="$(sed -n 's/.*"argv":\[\([^]]*\)\].*/\1/p' <<< "$g" | head -1 | tr -d '"' | sed 's/,/ /g')"
       nm="$(_term_argv_name "$av")"
       case "$(fleet_name_parse "$nm")" in
@@ -336,7 +336,7 @@ _term_app_project5() {
     c="$cwd"; [[ "$c" == "-" || -z "$c" ]] && c="$fgcwd"
     if [[ "$sess" != "live" ]]; then status=alive
     elif [[ "$wsid" == "-" ]]; then status=alive
-    elif [[ "$fg" != "pi" ]]; then status=alive
+    elif ! _host_kind_matches "$(host_default)" "" "$fg"; then status=alive
     elif [[ "$hook" != "1" ]]; then status=alive
     else
       case "$astat" in
@@ -651,11 +651,11 @@ _term_app_wait_ready() {  # <addr> <name> → 0 就绪 / 1 失败（终端保留
       return 1
     fi
     st="$(_term_app_status_state "$g")"; app="$(_term_app_status_app "$g")"
-    if [[ "$app" == "pi" && "$st" == "idle" ]]; then return 0; fi
+    if [[ "$st" == "idle" ]] && _host_kind_matches "$(host_default)" "$app" "$app"; then return 0; fi
     sleep 0.1
   done
-  warn "就绪门超时（$name ⇒ $addr：5s 内未见 status.app=pi ∧ state=idle；终端保留，不自动 kill）"
-  warn "  该怎么办：核对 desktop app 内该 tab 的程序是否起在 pi 上；pi 首次启动停在提示框时会一直非 idle"
+  warn "就绪门超时（$name ⇒ $addr：5s 内未见 status.app=$(host_default) ∧ state=idle；终端保留，不自动 kill）"
+  warn "  该怎么办：核对 desktop app 内该 tab 的程序是否起在 $(host_default) 上；宿主首次启动停在提示框时会一直非 idle"
   return 1
 }
 

@@ -1,7 +1,7 @@
 # PRD · 宿主适配层 P0（能力契约 + 就绪判据去 pi 化）
 
 - 任务：T636（Issue [#386](https://github.com/Nathan3303/nao-fleet/issues/386)）· 分支 `feat/386-host-adapter-a` → `-b` · 类型：feat
-- 状态：待确认 · 更新：2026-12-09 · Owner：PM
+- 状态：已定稿 · 更新：2026-12-10 · Owner：PM
 
 ## TL;DR
 
