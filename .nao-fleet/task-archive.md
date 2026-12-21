@@ -6,3 +6,4 @@
 - T645 · 任务模型收敛 · 已合并 · 2026-12-10 · tasks/T645-task-model/
 - T646 · 本仓切换 .nao-fleet · 已合并 · 2026-12-10 · tasks/T646-nao-fleet-adoption/
 - T647 · worktree 任务工作区 · 已合并 · 2026-12-10 · tasks/T647-worktree/
+- T648 · 配置迁入 .nao-fleet · 已合并 · 2026-12-10 · tasks/T648-config-path/
