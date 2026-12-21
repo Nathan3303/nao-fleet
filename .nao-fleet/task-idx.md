@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T648 · 配置迁入 .nao-fleet · 进行中 · pm · feat/648-config-path · tasks/T648-config-path/
+
 
 ## Epics
 

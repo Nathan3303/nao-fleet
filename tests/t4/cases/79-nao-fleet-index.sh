@@ -99,6 +99,7 @@ node "$T4_ROOT/bin/nao-skill.js" init "$LAB" --no-entry >/dev/null 2>&1; RC=$?
 t4_assert_eq "0" "$RC" "④ init rc=0"
 t4_assert_file "$LAB/.nao-fleet/task-idx.md" "④ 生成 task-idx.md"
 t4_assert_file "$LAB/.nao-fleet/task-archive.md" "④ 生成 task-archive.md"
+t4_assert_file "$LAB/.nao-fleet/config.yaml" "④ 生成 config.yaml"
 for d in tasks epics discussions local; do
   t4_assert_eq "1" "$([[ -d "$LAB/.nao-fleet/$d" ]] && echo 1 || echo 0)" "④ 生成 $d/"
 done

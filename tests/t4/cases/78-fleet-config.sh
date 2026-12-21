@@ -12,8 +12,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
 FX="$(mktemp -d)"; trap 'rm -rf "$FX"' EXIT
-mkdir -p "$FX/.agents"
-CFG="$FX/.agents/fleet.config.yaml"
+mkdir -p "$FX/.nao-fleet" "$FX/.agents"
+CFG="$FX/.nao-fleet/config.yaml"
 
 write_cfg() { cat > "$CFG"; }
 
@@ -150,6 +150,35 @@ OUT="$( cd "$FX" && NAO_FLEET="$T4_ROOT" bash -c '
 t4_assert_ne "0" "$RC" "④ 非默认宿主 rc≠0"
 t4_assert_contains "$OUT" "不是当前默认宿主" "④ 非默认宿主点名"
 
+# ---------------------------------------------------------------- ③b 旧路径兼容 + 双路径
+write_cfg <<'EOF'
+version: 1
+host: pi
+roles:
+  enabled: [pm, rd-be, qa]
+  aliases:
+    be: rd-be
+  models:
+    pm: test-model
+layout:
+  start: [pm, rd-be]
+EOF
+mv "$CFG" "$FX/.agents/fleet.config.yaml"
+OUT="$(run_cfg 2>&1)"
+t4_assert_contains "$OUT" "配置路径已迁移" "③b 旧路径仍可读并提示弃用"
+t4_assert_contains "$OUT" "alias_be=rd-be" "③b 旧路径别名生效"
+
+cat > "$CFG" <<'EOF'
+version: 1
+host: pi
+roles:
+  enabled: [pm]
+EOF
+OUT="$(run_cfg 2>&1)"
+t4_assert_contains "$OUT" "以新路径为准" "③b 双路径新路径优先并 warn"
+t4_assert_contains "$OUT" "roles=1/7" "③b 双路径读取新配置"
+rm -f "$FX/.agents/fleet.config.yaml"
+
 # ---------------------------------------------------------------- ⑤ 无文件零变化
 rm -f "$CFG"
 OUT="$( cd "$FX" && NAO_FLEET="$T4_ROOT" bash -c '
@@ -165,6 +194,6 @@ OUT="$( cd "$FX" && NAO_FLEET="$T4_ROOT" bash -c '
 t4_assert_contains "$OUT" "present=0" "⑤ 无文件不启用配置"
 t4_assert_contains "$OUT" "tasks=docs/tasks-state.md" "⑤ 台账保持默认"
 t4_assert_contains "$OUT" "start=pm" "⑤ start 保持 pm"
-t4_assert_contains "$OUT" "未发现 .agents/fleet.config.yaml" "⑤ 摘要说明使用包默认"
+t4_assert_contains "$OUT" "未发现 .nao-fleet/config.yaml" "⑤ 摘要说明使用包默认"
 
 t4_exit

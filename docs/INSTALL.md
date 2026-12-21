@@ -204,9 +204,9 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 - 无 system prompt 注入的宿主：`bash .agents/scripts/nao-role-prompt.sh <角色>` 生成首条读卡消息（卡路径 + 版本 + 不变量）。
 - 支持级别：pi 已验证；其他宿主「待验证」，见 `docs/T640-skill-packaging/host-integration.md`。
 
-## 项目运行配置（`.agents/fleet.config.yaml`）
+## 项目运行配置（`.nao-fleet/config.yaml`）
 
-单仓可选。把本项目的角色子集、别名、按角色模型、`start` 档案、就绪超时与台账路径写进仓库根 `.agents/fleet.config.yaml`；不写 = 全部默认。
+单仓可选。把本项目的角色子集、别名、按角色模型、`start` 档案、就绪超时与台账路径写进仓库根 `.nao-fleet/config.yaml`；不写 = 全部默认。旧 `.agents/fleet.config.yaml` 仍可读（弃用提示），新路径优先。
 
 ```yaml
 version: 1
@@ -228,7 +228,7 @@ docs:
 - 优先级：CLI > 环境变量 > 本文件 > 包内默认。
 - `ensure` 遇到未启用角色直接报错；`start` 按 `layout.start` 拉起。
 - 未知键 / Tab / 越界值 / 别名冲突在拉起任何 pane 前 fail loud；`check -v` 显示生效摘要。
-- 模板：`.agents/templates/project/fleet.config.yaml.example`。
+- 模板：`.agents/templates/nao-fleet/config.yaml.example`。
 - 边界：不替代 `.pi/settings.json`（pin）、`.agents/fleet.yaml`（联动仓）、`AGENTS.md`（项目约定）。
 
 ## 任务目录（`.nao-fleet/`，T646 起）

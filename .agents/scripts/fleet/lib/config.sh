@@ -1,7 +1,8 @@
 # =============================================================================
 # fleet/lib/config.sh — 项目级运行配置（T644 · Issue #412）
 #
-# 文件：<仓根>/.agents/fleet.config.yaml（项目侧，随仓库提交；不写 = 包默认）
+# 文件：<仓根>/.nao-fleet/config.yaml（项目侧，随仓库提交；不写 = 包默认）
+# 兼容：旧 .agents/fleet.config.yaml 仍可读；新路径存在时优先。
 # 优先级：CLI 参数 > 环境变量 > 本文件 > 包内默认
 #
 # 严格子集（禁 Tab）：
@@ -44,8 +45,15 @@ config_load() {
   CFG_ROLE_ENABLED=(); CFG_ALIAS=(); CFG_MODEL=(); CFG_START=()
   CFG_ENABLED_CANON=(); CFG_START_CANON=()
   CFG_LOADED=1
-  local f="$PWD/.agents/fleet.config.yaml" out
-  [[ -f "$f" ]] || return 0
+  local f="$PWD/.nao-fleet/config.yaml" legacy="$PWD/.agents/fleet.config.yaml" out
+  if [[ -f "$f" ]]; then
+    [[ -f "$legacy" ]] && warn "同时存在 .nao-fleet/config.yaml 与 .agents/fleet.config.yaml；以新路径为准（旧文件可删）"
+  elif [[ -f "$legacy" ]]; then
+    f="$legacy"
+    warn "配置路径已迁移：请把 .agents/fleet.config.yaml 移到 .nao-fleet/config.yaml（旧路径下个 MINOR 移除）"
+  else
+    return 0
+  fi
   CFG_PRESENT=1; CFG_FILE="$f"
   out="$(awk -F'\t' '
     function err(line, msg) { print "ERR\t" line "\t" msg; bad = 1 }
@@ -216,10 +224,10 @@ config_summary() {
     (( CFG_HAS_ENABLED )) && enabled="${#CFG_ENABLED_CANON[@]}/${#ROLE_ORDER[@]}"
     for r in "${CFG_START_CANON[@]}"; do start+="${start:+,}$r"; done
     [[ -n "$start" ]] || start="pm"
-    printf '  ✓ fleet.config.yaml：host=%s · roles=%s · start=%s\n' \
-      "${CFG_HOST:-<默认>}" "$enabled" "$start"
+    printf '  ✓ config.yaml（%s）：host=%s · roles=%s · start=%s\n' \
+      "${CFG_FILE#$PWD/}" "${CFG_HOST:-<默认>}" "$enabled" "$start"
   else
-    printf '  · 未发现 .agents/fleet.config.yaml（使用包默认）\n'
+    printf '  · 未发现 .nao-fleet/config.yaml（使用包默认）\n'
   fi
 }
 
