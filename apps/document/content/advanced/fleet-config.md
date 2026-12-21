@@ -1,6 +1,6 @@
 ---
 title: 项目运行配置
-description: 用 .agents/fleet.config.yaml 定义本项目的角色子集、别名、模型、start 档案、就绪超时与台账路径。
+description: 用 .nao-fleet/config.yaml 定义本项目的角色子集、别名、模型、start 档案、就绪超时与台账路径。
 ---
 
 # 项目运行配置
@@ -8,7 +8,7 @@ description: 用 .agents/fleet.config.yaml 定义本项目的角色子集、别�
 `nao-fleet` 的默认行为可以不改。想让舰队按**本项目**的方式跑，在仓库根写：
 
 ```text
-.agents/fleet.config.yaml
+.nao-fleet/config.yaml
 ```
 
 这份文件随仓库提交，团队 clone 后行为一致；不写 = 与默认完全相同。它不替代 `.pi/settings.json`（版本 pin）、`.agents/fleet.yaml`（联动仓清单）或 `AGENTS.md`（项目约定）。
@@ -48,7 +48,7 @@ docs:
 ## 优先级
 
 ```
-CLI 参数 > 环境变量 > .agents/fleet.config.yaml > 包内默认
+CLI 参数 > 环境变量 > .nao-fleet/config.yaml > 包内默认
 ```
 
 所以临时排障可以照旧：
@@ -60,7 +60,7 @@ NAO_HERDR_READY_TIMEOUT_MS=30000 .pi/nao-fleet.sh ensure rd-be
 ## 校验与查看
 
 - 配置在**拉起任何会话之前**解析；未知键、Tab、越界值、别名冲突、未启用角色都会 `文件:行: 原因` 报错。
-- `check -v` 会显示一行生效摘要，例如：`fleet.config.yaml：host=pi · roles=3/7 · start=pm,rd-be`。
+- `check -v` 会显示一行生效摘要，例如：`config.yaml（.nao-fleet/config.yaml）：host=pi · roles=3/7 · start=pm,rd-be`。
 - 配置文件只在**调用方仓根**读取；不向上查找，也不读联动仓自己的配置。
 
 ## 不放在这里的东西

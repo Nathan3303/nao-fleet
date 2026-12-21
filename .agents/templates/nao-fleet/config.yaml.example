@@ -1,4 +1,4 @@
-# 项目级运行配置（T644）—— 复制为 <仓根>/.agents/fleet.config.yaml 后生效。
+# 项目级运行配置（T644）—— 复制为 <仓根>/.nao-fleet/config.yaml 后生效。
 # 优先级：CLI > 环境变量 > 本文件 > 包内默认；删除本文件 = 回到默认。
 version: 1
 host: pi

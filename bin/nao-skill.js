@@ -452,6 +452,7 @@ function ensureNaoFleet(target, { dryRun = false, verbose = false } = {}) {
     ['README.md.example', 'README.md'],
     ['task-idx.md.example', 'task-idx.md'],
     ['task-archive.md.example', 'task-archive.md'],
+    ['config.yaml.example', 'config.yaml'],
   ];
   const dirs = ['tasks', 'epics', 'discussions', 'local'];
   if (dryRun) {

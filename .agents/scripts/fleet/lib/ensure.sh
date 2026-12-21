@@ -445,7 +445,7 @@ cmd_ensure() {
       esac
       resolve_role "$role"
       config_role_enabled "$NAME" \
-        || die "角色 $NAME 未在 .agents/fleet.config.yaml 的 roles.enabled 中启用"
+        || die "角色 $NAME 未在 .nao-fleet/config.yaml 的 roles.enabled 中启用"
       scope_name=""
       if (( MANIFEST_OK )); then
         if [[ -n "$repo" ]]; then

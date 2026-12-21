@@ -217,7 +217,7 @@ fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi
 if [[ -n "$PEND_AS" ]]; then die "--as 缺少同目标的 --card 与卡路径（该怎么办：ensure --card <卡路径> --as <会话名>）"; fi
 
-# 项目级运行配置（T644）：CLI > 环境变量 > .agents/fleet.config.yaml > 包默认。
+# 项目级运行配置（T648）：CLI > 环境变量 > .nao-fleet/config.yaml（legacy .agents/fleet.config.yaml）> 包默认。
 # 无文件 = 全默认；解析失败 fail loud。放在任何后端/清单读取之前，确保超时/台账路径先生效。
 if [[ -n "${CMD:-}" ]]; then config_load; fi
 
