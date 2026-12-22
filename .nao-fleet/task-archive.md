@@ -7,3 +7,4 @@
 - T646 · 本仓切换 .nao-fleet · 已合并 · 2026-12-10 · tasks/T646-nao-fleet-adoption/
 - T647 · worktree 任务工作区 · 已合并 · 2026-12-10 · tasks/T647-worktree/
 - T648 · 配置迁入 .nao-fleet · 已合并 · 2026-12-10 · tasks/T648-config-path/
+- T649 · 准备 v0.48.0 发布 · 已合并 · 2026-12-22 · tasks/T649-release-v0.48.0/
