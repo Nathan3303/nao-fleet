@@ -34,6 +34,11 @@ runtime:
 
 docs:
   tasks_state: docs/tasks-state.md
+
+worktree:
+  setup: npm ci
+  shared_dirs: [node_modules, data]
+  include: [.env]
 ```
 
 ## 字段
@@ -44,6 +49,9 @@ docs:
 - `layout.start`：`start` 拉起的角色集；不写 = `[pm]`，且必须是已启用角色。
 - `runtime.ready_timeout_ms`：宿主就绪等待上限（1000–600000）；环境变量优先。
 - `docs.tasks_state`：任务台账路径；环境变量优先。
+- `worktree.setup`：创建 worktree 后 `nao-worktree.sh setup <T>` 执行的命令（在 worktree 内）。
+- `worktree.shared_dirs`：从主仓软链进 worktree 的目录列表。
+- `worktree.include`：从主仓复制进 worktree 的文件列表（仅目标不存在时复制）。
 
 ## 优先级
 

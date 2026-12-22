@@ -10,5 +10,9 @@
 # ---------------------------------------------------------------------------
 # 拆场入口（B3）：herdr = session stop+delete（实现 `_term_herdr_cleanup`）；显式目标守卫在入口（rc=2）。
 cmd_cleanup() {
+  if [[ "${CLEANUP_WORKTREES:-false}" == true ]]; then
+    worktree_cleanup_all "$FORCE"
+    return $?
+  fi
   term_cleanup "${SESSION_ARG:-}" "$FORCE"
 }

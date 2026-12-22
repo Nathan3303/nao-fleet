@@ -16,3 +16,7 @@ host: pi
 #   ready_timeout_ms: 20000
 # docs:
 #   tasks_state: .nao-fleet/task-idx.md
+# worktree:
+#   setup: npm ci
+#   shared_dirs: [node_modules, data]
+#   include: [.env]

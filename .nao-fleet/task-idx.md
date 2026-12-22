@@ -2,8 +2,7 @@
 
 ## Tasks
 
-- T652 · Fleet outcome eval · 进行中 · pm · feat/652-fleet-outcome-eval · tasks/T652-fleet-outcome-eval/
-- T653 · worktree 生命周期收尾 · 待开工 · pm · — · tasks/T653-worktree-lifecycle/
+- T653 · worktree 生命周期收尾 · 进行中 · pm · feat/653-worktree-lifecycle · tasks/T653-worktree-lifecycle/
 - T654 · 会话槽位扩容 2..99 · 待开工 · pm · — · tasks/T654-session-slots-2-99/
 - T655 · 恢复与续接闭环 · 待开工 · pm · — · tasks/T655-resume-logs-continuity/
 - T656 · 合并收尾队列 · 待开工 · pm · — · tasks/T656-merge-queue/

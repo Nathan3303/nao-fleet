@@ -20,6 +20,10 @@
 #     ready_timeout_ms: 20000
 #   docs:
 #     tasks_state: docs/tasks-state.md
+#   worktree:
+#     setup: <命令>
+#     shared_dirs: [node_modules, data]
+#     include: [.env]
 #
 # 本模块只解析与合并；角色/模型/别名的合法性在 load_manifest 之后由 config_apply_manifest 校验。
 # =============================================================================
@@ -32,6 +36,9 @@ CFG_TIMEOUT=""
 CFG_TASKS_STATE=""
 CFG_HAS_ENABLED=0
 CFG_ROLE_ENABLED=()
+CFG_WORKTREE_SETUP=""
+CFG_WORKTREE_SHARED_DIRS=()
+CFG_WORKTREE_INCLUDE=()
 CFG_START=()
 declare -A CFG_ALIAS CFG_MODEL CFG_ENABLED_CANON
 CFG_ALIAS=()
@@ -44,6 +51,7 @@ config_load() {
   CFG_HAS_ENABLED=0
   CFG_ROLE_ENABLED=(); CFG_ALIAS=(); CFG_MODEL=(); CFG_START=()
   CFG_ENABLED_CANON=(); CFG_START_CANON=()
+  CFG_WORKTREE_SETUP=""; CFG_WORKTREE_SHARED_DIRS=(); CFG_WORKTREE_INCLUDE=()
   CFG_LOADED=1
   local f="$PWD/.nao-fleet/config.yaml" legacy="$PWD/.agents/fleet.config.yaml" out
   if [[ -f "$f" ]]; then
@@ -57,6 +65,18 @@ config_load() {
   CFG_PRESENT=1; CFG_FILE="$f"
   out="$(awk -F'\t' '
     function err(line, msg) { print "ERR\t" line "\t" msg; bad = 1 }
+    function pathlist(line, val, tag,    a, n, i, t) {
+      if (val !~ /^\[[^]]*\]$/) { err(line, tag " 须为 [a, b] 列表"); return }
+      gsub(/^\[|\]$/, "", val); n = split(val, a, /,/)
+      if (n == 0) { err(line, tag " 为空"); return }
+      for (i = 1; i <= n; i++) {
+        t = a[i]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", t)
+        if (t == "") { err(line, tag " 含空条目"); continue }
+        if (t ~ /^\// || t ~ /(^|\/)\.\.($|\/)/) { err(line, tag " 禁止绝对路径/..: " t); continue }
+        if (t !~ /^[A-Za-z0-9._\/-]+$/) { err(line, tag " 条目非法: " t); continue }
+        print tag "\t" t
+      }
+    }
     function list(line, val, tag,    a, n, i, t) {
       if (val !~ /^\[[^]]*\]$/) { err(line, tag " 须为 [a, b] 列表"); return }
       gsub(/^\[|\]$/, "", val); n = split(val, a, /,/)
@@ -88,6 +108,7 @@ config_load() {
         if ($0 ~ /^layout:[[:space:]]*$/) { section = "layout"; next }
         if ($0 ~ /^runtime:[[:space:]]*$/) { section = "runtime"; next }
         if ($0 ~ /^docs:[[:space:]]*$/) { section = "docs"; next }
+        if ($0 ~ /^worktree:[[:space:]]*$/) { section = "worktree"; next }
         err(FNR, "顶层未知键: " $0); next
       }
       if ($0 ~ /^  [^ ]/ && section == "roles") {
@@ -121,6 +142,21 @@ config_load() {
         }
         err(FNR, "docs 下未知键: " $0); next
       }
+      if ($0 ~ /^  [^ ]/ && section == "worktree") {
+        if ($0 ~ /^  setup:[[:space:]]*[^[:space:]]/) {
+          v = $0; sub(/^  setup:[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v)
+          if (v == "") err(FNR, "worktree.setup 为空")
+          else print "WTSETUP\t" v
+          next
+        }
+        if ($0 ~ /^  shared_dirs:[[:space:]]*\[/) {
+          v = $0; sub(/^  shared_dirs:[[:space:]]*/, "", v); pathlist(FNR, v, "WTSHARED"); next
+        }
+        if ($0 ~ /^  include:[[:space:]]*\[/) {
+          v = $0; sub(/^  include:[[:space:]]*/, "", v); pathlist(FNR, v, "WTINCLUDE"); next
+        }
+        err(FNR, "worktree 下未知键: " $0); next
+      }
       if ($0 ~ /^    [a-z0-9][a-z0-9-]*:[[:space:]]*[^[:space:]][^[:space:]]*[[:space:]]*$/ && section == "roles" && subs != "") {
         key = $0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val = $0; sub(/^    [a-z0-9][a-z0-9-]*:[[:space:]]*/, "", val); sub(/[[:space:]]*$/, "", val)
@@ -152,6 +188,9 @@ config_load() {
       ALIAS)   CFG_ALIAS["$a"]="$b" ;;
       MODEL)   CFG_MODEL["$a"]="$b" ;;
       START)   CFG_START+=("$a") ;;
+      WTSETUP) CFG_WORKTREE_SETUP="$a" ;;
+      WTSHARED) CFG_WORKTREE_SHARED_DIRS+=("$a") ;;
+      WTINCLUDE) CFG_WORKTREE_INCLUDE+=("$a") ;;
     esac
   done <<< "$out"
 
