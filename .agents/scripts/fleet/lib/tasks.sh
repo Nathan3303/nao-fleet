@@ -557,6 +557,32 @@ tasks_deps_view() { # <ready|blocked>
   return 0
 }
 
+
+# T657：结构化任务记忆（brief.md 的决策/未决/下一步）；压缩前先保结构。
+tasks_memory() { # <task> [--check]
+  local task="${1:-}" mode="${2:-}" root idx out row line id st owner br path dir d u n missing=""
+  [[ -n "$task" ]] || { printf '[fleet] tasks memory 需要任务号：nao-fleet.sh tasks memory <任务号>\n' >&2; return 2; }
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"
+  out="$(tasks_index_parse "$idx" 2>/dev/null)" || { printf '[fleet] tasks memory：任务索引不可解析\n' >&2; return 1; }
+  row="$(printf '%s\n' "$out" | awk -F'\t' -v t="$task" '$1 == "T" && $3 == t { print; exit }')"
+  [[ -n "$row" ]] || { printf '[fleet] tasks memory：任务不存在或已归档: %s\n' "$task" >&2; return 1; }
+  IFS=$'\t' read -r _ line id st owner br path <<< "$row"
+  dir="$root/${path%/}"; [[ -r "$dir/brief.md" ]] || { printf '[fleet] tasks memory：缺 brief.md（%s）\n' "$path" >&2; return 1; }
+  d="$(_tasks_brief_section "$dir/brief.md" '## 已确认决策')"
+  u="$(_tasks_brief_section "$dir/brief.md" '## 未决问题')"
+  n="$(_tasks_brief_section "$dir/brief.md" '## 下一步')"
+  if [[ "$mode" == "--check" ]]; then
+    [[ -n "$d" ]] || missing+=" 已确认决策"
+    [[ -n "$u" ]] || missing+=" 未决问题"
+    [[ -n "$n" ]] || missing+=" 下一步"
+    [[ -z "$missing" ]] || { printf '[fleet] tasks memory：%s 缺记忆段:%s\n' "$task" "$missing" >&2; return 1; }
+    printf '任务记忆：%s OK（决策/未决/下一步齐）\n' "$task"
+    return 0
+  fi
+  printf '# 任务记忆 · %s\n\n## 已确认决策\n%s\n\n## 未决问题\n%s\n\n## 下一步\n%s\n' \
+    "$task" "${d:-（未记录）}" "${u:-（未记录）}" "${n:-（未记录）}"
+}
+
 # ---------------------------------------------------------------------------
 # T650 任务上下文包（Task Brief）：只读渲染；可选 brief.md 存人工交接字段。
 _tasks_brief_section() { # <file> <exact heading line>
@@ -696,11 +722,13 @@ cmd_tasks() { # <子命令> [<参数>]...
       tasks_deps_view "$sub" ;;
     land)
       tasks_land "$arg" "$extra" "$extra2" ;;
+    memory)
+      tasks_memory "$arg" "$extra" ;;
     "")
       printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked | land <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / ready / blocked / land ...；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / memory <任务号> / ready / blocked / land ...；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }
