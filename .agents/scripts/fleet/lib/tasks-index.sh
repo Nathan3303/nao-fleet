@@ -116,7 +116,7 @@ tasks_index_validate() {
     printf '%s\n' "$out" | awk -F'\t' -v f="$idx" '$1 == "E" { printf "%s:%s: %s\n", f, $2, $3 }'
     return 1
   fi
-  local active_ids="" active_paths="" dup
+  local active_ids="" active_paths="" archive_ids="" dup
   while IFS=$'\t' read -r type line id st owner br path; do
     [[ -n "$id" ]] || continue
     case "$type" in
@@ -149,6 +149,7 @@ tasks_index_validate() {
     fi
     while IFS=$'\t' read -r type line id st d path; do
       [[ -n "$id" ]] || continue
+      archive_ids+="$id"$'\n'
       [[ -d "$root/$path" ]] || printf '%s:%s: 归档目录不存在: %s\n' "$arch" "$line" "$path"
       printf '%s\n' "$active_ids" | grep -qxF -- "$id" && printf '%s:%s: ID 同时出现在 active 与 archive: %s\n' "$arch" "$line" "$id"
     done <<< "$out"
@@ -159,7 +160,8 @@ tasks_index_validate() {
   for e in "$root"/epics/*/epic.md; do
     [[ -f "$e" ]] || continue
     while IFS= read -r t; do
-      printf '%s\n' "$active_ids" | grep -qxF -- "$t" || printf '%s:1: Epic 子任务不存在: %s\n' "${e#"$root"/}" "$t"
+      if printf '%s\n' "$active_ids" | grep -qxF -- "$t"; then continue; fi
+      printf '%s\n' "$archive_ids" | grep -qxF -- "$t" || printf '%s:1: Epic 子任务不存在: %s\n' "${e#"$root"/}" "$t"
     done < <(grep -oE '\bT[0-9]+\b' "$e" | sort -u)
   done
   return 0

@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T651（Issue 待开） |
+| 任务号 | T651（Issue [#436](https://github.com/Nathan3303/nao-fleet/issues/436)） |
 | 目标（一句话） | 在任务元数据里表达 blocked-by/blocks，提供 `tasks ready` 看清并行与阻塞关系。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T651-task-dependency-graph/prd.md` §七 |

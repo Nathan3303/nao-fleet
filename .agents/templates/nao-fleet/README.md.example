@@ -34,6 +34,7 @@
 ## 文件分工
 
 - `tasks/.../kickoff.md`：开工卡（必需）。
+- `tasks/.../deps.md`：任务依赖（可选；`blocked-by` / `blocks`，`tasks ready` / `blocked` 读取）。
 - `tasks/.../prd.md`：feat/docs 必需。
 - `tasks/.../roadmap.md`：复杂多阶段任务可选；简单多角色任务写在 kickoff 的可选「执行路线」。
 - `tasks/.../impl-<role>.md` + `qa-verify.md`：交付前必需。

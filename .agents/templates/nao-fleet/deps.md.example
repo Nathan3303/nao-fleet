@@ -1,0 +1,6 @@
+# 任务依赖
+
+> 一行一条；`blocked-by` = 本任务被谁阻塞，`blocks` = 本任务阻塞谁。任务号须存在于 active/archive。
+
+- blocked-by: T<编号>
+# - blocks: T<编号>

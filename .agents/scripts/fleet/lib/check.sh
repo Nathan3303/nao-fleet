@@ -293,8 +293,15 @@ check_prd_structure() {
 #   新布局下索引是唯一发现入口 ⇒ 不一致直接 rc=1（不再 warn-only）；legacy 仍走旧探针。
 check_tasks_index() {
   [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]] || return 0
-  local out cnt
+  local out cnt dep_out
   out="$(tasks_index_validate 2>&1)" || true
+  dep_out=""
+  if declare -F tasks_deps_validate >/dev/null 2>&1; then
+    dep_out="$(tasks_deps_validate 2>&1)" || true
+  fi
+  if [[ -n "$dep_out" ]]; then
+    if [[ -n "$out" ]]; then out="$out"$'\n'"$dep_out"; else out="$dep_out"; fi
+  fi
   if [[ -z "$out" ]]; then
     $VERBOSE && printf '  ✓ 任务索引：task-idx.md 与目录/archive 一致\n'
     return 0
