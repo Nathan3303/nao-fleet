@@ -454,7 +454,7 @@ t4_assert_eq "1" "$(grep -c '^run ' "$BE_APP_STATE/log" 2>/dev/null || true)" \
 
 # ④ 不回归：占用来源按后端分叉 + 槽位段到 99（静态面，改实现即红）
 PICK_BODY="$(sed -n '/^_ensure_pick_num()/,/^}/p' "$(t4_fleet_file_for "$LAB/.agents/scripts" _ensure_pick_num)")"
-t4_assert_contains "$PICK_BODY" 'for n in "" 2 3 4 5 6 7 8 9' "⑭④ 槽位段仍是 2..9（扩容属命名契约变更，本单不做；改成 99 ⇒ 本条必红）"
+t4_assert_contains "$PICK_BODY" 'for n in "" {2..99}' "⑭④ 槽位段已扩到 2..99（T654）"
 t4_assert_contains "$PICK_BODY" "term_live_peer_names" "⑭④ 占用统计含后端相关来源（app 全局 / herdr 本 ws）"
 APP_LIB="$(t4_fleet_file_for "$LAB/.agents/scripts" term_live_peer_names)"
 t4_assert_contains "$(sed -n '/^term_live_peer_names()/,/^}/p' "$APP_LIB")" '[[ "$(term_label)" == "app" ]] || return 0' \

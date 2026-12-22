@@ -171,7 +171,7 @@ cmd_close() {
       fi
     fi
     if [[ -z "$tgt" && "$is_resident" == "1" ]]; then
-      die "未知角色或会话名: $target（可用角色: ${ROLE_ORDER[*]}；常驻名 = <角色>[N]（N=2..9）；派生名 = <角色>[N]（task 用 --task 元数据匹配；v2 <角色>(<任务号>) / 旧形 <角色>-<任务号> / <角色>@<scope> 只读）；亦可用 close --task <编号> <角色>；下游卡角色需在本仓锚下存在 .agents/prompts/<role>.md）"
+      die "未知角色或会话名: $target（可用角色: ${ROLE_ORDER[*]}；常驻名 = <角色>[N]（N=2..99）；派生名 = <角色>[N]（task 用 --task 元数据匹配；v2 <角色>(<任务号>) / 旧形 <角色>-<任务号> / <角色>@<scope> 只读）；亦可用 close --task <编号> <角色>；下游卡角色需在本仓锚下存在 .agents/prompts/<role>.md）"
     fi
     if [[ "$is_resident" == "1" ]]; then
       resolve_role "$tgt"; role="$NAME"; kindc="resident"

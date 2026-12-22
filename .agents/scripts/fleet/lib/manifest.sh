@@ -141,7 +141,7 @@ place_key_label() {
 }
 
 # ⓪ 名字主体构造（**唯一构造点** · 命名契约 v3）：<role> [<num>] → `<role><num>`
-#   num 空 = 槽位 1（不出现数字）；num 非空必须是单字符 2..9（N>9 结构上不可解析 ⇒ fail loud）。
+#   num 空 = 槽位 1（不出现数字）；num 非空必须是 2..99（1 与 100+ 结构上不可解析 ⇒ fail loud）。
 #   **v3 起不再接受 task**：task 只进元数据（app label / herdr sidecar），严禁编进身份；
 #   多传参数（含空串）即 fail loud —— 不静默忽略（ADR 2026-11-25 决策一）。
 fleet_core_build() {
@@ -154,8 +154,8 @@ fleet_core_build() {
   [[ "$role" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] \
     || { printf 'fleet_core_build：role 含非法字符（仅字母/数字/-/_）：%s\n' "$role" >&2; return 1; }
   if [[ -n "$num" ]]; then
-    [[ "$num" =~ ^[2-9]$ ]] \
-      || { printf 'fleet_core_build：槽位号非法（只接受单字符 2..9；空 = 槽位 1）：%s\n' "$num" >&2; return 1; }
+    [[ "$num" =~ ^([2-9]|[1-9][0-9])$ ]] \
+      || { printf 'fleet_core_build：槽位号非法（只接受 2..99；空 = 槽位 1）：%s\n' "$num" >&2; return 1; }
   fi
   printf '%s%s\n' "$role" "$num"
 }
@@ -184,8 +184,8 @@ fleet_backend_name() {  # <raw> → 合法名（1..32）
   local raw="${1-}" low="" out="" num="" core=""
   low="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]')"
   out="$(printf '%s' "$low" | sed -e 's/[^a-z0-9._-]/-/g')"
-  # 槽位后缀属于**语义**（v3 用槽位区分同 role 多会话）⇒ 截断时保留尾部的单字符 2..9
-  if [[ "$out" =~ ^(.*[^2-9])([2-9])$ ]]; then
+  # 槽位后缀属于**语义**（v3 用槽位区分同 role 多会话）⇒ 截断时保留尾部的 2..99
+  if [[ "$out" =~ ^(.*[^0-9])([2-9]|[1-9][0-9])$ ]]; then
     core="${BASH_REMATCH[1]}"; num="${BASH_REMATCH[2]}"
   else
     core="$out"
@@ -202,7 +202,7 @@ fleet_backend_name() {  # <raw> → 合法名（1..32）
 #   分派顺序：含 `(` ⇒ 新形；否则含 `@` ⇒ legacy scope；否则旧形（`-` 任务分隔）。
 #   角色 = 事实表**最长匹配**；旧形 task 必须由 `-` 引导（故 `pm1` / `pm10` / `pm2x` 均 ERR）。
 fleet_name_parse() {
-  local name="${1-}" pre="" task="" scope="" role="" kind="" best="" bestnum="" num="" rest="" c=""
+  local name="${1-}" pre="" task="" scope="" role="" kind="" best="" bestnum="" num="" rest="" c="" suffix=""
   [[ -n "$name" ]] || { printf 'ERR\n'; return 0; }
   (( ${#name} <= 48 )) || { printf 'ERR\n'; return 0; }        # 总名长预算
 
@@ -221,9 +221,11 @@ fleet_name_parse() {
       if [[ "$pre" == "$c" ]]; then
         [[ -z "$best" ]] || (( ${#c} > ${#best} )) || continue
         best="$c"; bestnum=""
-      elif [[ "$pre" == "$c"[2-9] ]]; then
+      elif [[ "$pre" == "$c"* ]]; then
+        suffix="${pre:${#c}}"
+        [[ "$suffix" =~ ^([2-9]|[1-9][0-9])$ ]] || continue
         [[ -z "$best" ]] || (( ${#c} > ${#best} )) || continue
-        best="$c"; bestnum="${pre:${#c}}"
+        best="$c"; bestnum="$suffix"
       fi
     done
     [[ -n "$best" ]] || { printf 'ERR\n'; return 0; }
@@ -244,9 +246,11 @@ fleet_name_parse() {
       if [[ "$name" == "$c" ]]; then
         [[ -z "$best" ]] || (( ${#c} > ${#best} )) || continue
         best="$c"; bestnum=""
-      elif [[ "$name" == "$c"[2-9] ]]; then
+      elif [[ "$name" == "$c"* ]]; then
+        suffix="${name:${#c}}"
+        [[ "$suffix" =~ ^([2-9]|[1-9][0-9])$ ]] || continue
         [[ -z "$best" ]] || (( ${#c} > ${#best} )) || continue
-        best="$c"; bestnum="${name:${#c}}"
+        best="$c"; bestnum="$suffix"
       fi
     done
     if [[ -n "$best" ]]; then
@@ -538,8 +542,8 @@ card_name_problem() {
     *@*) echo "名字不得含 @（v2 名字不含位置；目标仓用 ensure <role>@<code>）"; return 1 ;;
     *'('*|*')'*) echo "名字不得含括号（派生 task 只走 --task，如 ensure --task T554 <角色>）"; return 1 ;;
   esac
-  # 常驻槽位号：<role><N>（N 单字符 2..9；`pm1`/`pm0`/`pm10` 结构上不可解析）
-  if [[ "$n" =~ ^(.*[^-])([2-9])$ ]]; then core="${BASH_REMATCH[1]}"; num="${BASH_REMATCH[2]}"; fi
+  # 常驻槽位号：<role><N>（N=2..99；`pm1`/`pm0`/`pm100` 结构上不可解析）
+  if [[ "$n" =~ ^(.*[^-])([2-9]|[1-9][0-9])$ ]]; then core="${BASH_REMATCH[1]}"; num="${BASH_REMATCH[2]}"; fi
   (( ${#core} + ${#num} <= 32 )) || { echo "名字过长（role 段 ${#core}+${#num} > 32 字符）"; return 1; }
   [[ "$core" =~ ^[a-z0-9][a-z0-9_-]*$ ]] \
     || { echo "名字含非法字符（只允许小写字母/数字/-/_，且首字符须为字母或数字）"; return 1; }

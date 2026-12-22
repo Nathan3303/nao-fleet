@@ -85,6 +85,8 @@ if [ "${T4_28_C1_CHILD:-0}" = "1" ]; then
   # ---- ① v3 构造：task 不出现 ----
   chk "① build(resident,pm) == pm" "pm" "$(b resident pm)"
   chk "① build(resident,pm,2) == pm2" "pm2" "$(b resident pm 2)"
+  chk "① build(resident,pm,10) == pm10" "pm10" "$(b resident pm 10)"
+  chk "① build(resident,pm,99) == pm99" "pm99" "$(b resident pm 99)"
   chk "① build(derived,rd-be) == rd-be（kind 只是语义标签）" "rd-be" "$(b derived rd-be)"
   chk "① build(card,sec-review,2) == sec-review2" "sec-review2" "$(b card sec-review 2)"
   out="$(fleet_name_build resident pm "" T1 2>&1)"; rc=$?
@@ -97,6 +99,8 @@ if [ "${T4_28_C1_CHILD:-0}" = "1" ]; then
   # ---- ② 解析：v3 新形 + 只读旧形 ----
   chk "② parse(pm)" "OK resident,pm,," "$(p pm)"
   chk "② parse(pm2)" "OK resident,pm,,2" "$(p pm2)"
+  chk "② parse(pm10)" "OK resident,pm,,10" "$(p pm10)"
+  chk "② parse(pm99)" "OK resident,pm,,99" "$(p pm99)"
   chk "② parse(rd-be2)（槽位号不带语义）" "OK resident,rd-be,,2" "$(p rd-be2)"
   chk "② parse(v2 rd-be(T1)) 只读" "OK derived,rd-be,T1," "$(p 'rd-be(T1)')"
   chk "② parse(v2 rd-be2(T553)) 只读" "OK derived,rd-be,T553,2" "$(p 'rd-be2(T553)')"
@@ -111,7 +115,7 @@ if [ "${T4_28_C1_CHILD:-0}" = "1" ]; then
   L49="rd-be-$(printf 'T%.0s' $(seq 1 44))"
   for bad in "" "rd-fe@" "@todo" "rd-fe@@todo" "rd-fe@TODO" "rd-fe@a.b" "rd-fe@$L49" \
              "subagent-x@y" "nao-x@y" "$L49" "rd_fe" "rd-fe@todo!" "rd-fe@-x" "rd-fe@x-" \
-             "rd-fe " " rd-fe" "RD-FE" "unknown-role" "pm1" "pm0" "pm10" "pm2x" \
+             "rd-fe " " rd-fe" "RD-FE" "unknown-role" "pm1" "pm0" "pm100" "pm2x" \
              "arch-designer(T554" "arch-designerT554)" "arch-designer((T554))" "arch-designer(T5)4" \
              "rd-be(T553)2" "rd-be2(T553)@x"; do
     chk "③ 非法输入必须 ERR：[${bad}]" "ERR" "$(p "$bad")"
@@ -126,6 +130,8 @@ if [ "${T4_28_C1_CHILD:-0}" = "1" ]; then
   chk "④ 空名 → session" "session" "$(bn '')"
   long="$(printf 'a%.0s' $(seq 1 40))2"
   chk "④ 截 32 且保留槽位后缀" "$(printf 'a%.0s' $(seq 1 31))2" "$(bn "$long")"
+  long10="$(printf 'a%.0s' $(seq 1 40))10"
+  chk "④ 截 32 且保留双位槽位后缀" "$(printf 'a%.0s' $(seq 1 30))10" "$(bn "$long10")"
   chk "④ 首字符补齐（非字母数字）" "s-_x" "$(bn '_x')"
 
   if [ "$BADN" -gt 0 ]; then printf 'C1_FAIL ok=%d bad=%d\n' "$OKN" "$BADN"; exit 1; fi

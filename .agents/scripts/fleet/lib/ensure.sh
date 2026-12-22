@@ -308,7 +308,7 @@ _ensure_pick_num() {  # <wsid> <role> <task> <kind> → stdout num（空 = 槽�
   done < <(term_live_peer_names)
   # v3：task 不进名字 ⇒ 槽位号只用于区分同 role 多会话，**不得**复用已占槽位
   #   （v2 的「派生复用已有次槽位」会让两个不同 task 撞同一个 `role2` 名）。
-  for n in "" 2 3 4 5 6 7 8 9; do    # 槽位段 2..9（T595-A 回退：扩容属命名契约变更，本单不做）
+  for n in "" {2..99}; do    # T654：槽位段 2..99
     local hit=0
     for i in "${occ[@]:-}"; do [[ "$i" == "${n:-1}" ]] && { hit=1; break; }; done
     (( hit )) && continue
@@ -391,10 +391,10 @@ cmd_ensure() {
         esac
         local why
         if ! why="$(card_name_problem "$card_as")"; then
-          die "--as 不可用：$card_as —— $why（该怎么办：用卡 role、<卡 role><N>（N=2..9）或 <卡 role>-<后缀>）"
+          die "--as 不可用：$card_as —— $why（该怎么办：用卡 role、<卡 role><N>（N=2..99）或 <卡 role>-<后缀>）"
         fi
         # D9（v2）：--as 必须 = 卡 role、以 `<卡 role>-` 为前缀（旧形），或 = `<卡 role><N>`
-        if [[ "$card_as" != "$CARD_ROLE" && "$card_as" != "$CARD_ROLE"-* && ! "$card_as" =~ ^"$CARD_ROLE"[2-9]$ ]]; then
+        if [[ "$card_as" != "$CARD_ROLE" && "$card_as" != "$CARD_ROLE"-* && ! "$card_as" =~ ^"$CARD_ROLE"([2-9]|[1-9][0-9])$ ]]; then
           die "--as 不可用：$card_as 不以卡 role（$CARD_ROLE）为前缀 —— 改名不得脱离卡 role 前缀（fleet 按前缀识别身份），用 <role>-<suffix> 或 <role><N>"
         fi
         disp="$card_as"
@@ -432,7 +432,7 @@ cmd_ensure() {
             disp="$_dd"
           else
             slot="$(_ensure_pick_num "$wsid" "$CARD_ROLE" "$task" "card")" \
-              || die "ensure 中止：角色槽位已满（$CARD_ROLE 的 2..9 全占；该怎么办：先 close 无用会话再重试）"
+              || die "ensure 中止：角色槽位已满（$CARD_ROLE 的 2..99 全占；该怎么办：先 close 无用会话再重试）"
             disp="$(fleet_name_build card "$CARD_ROLE" "$slot")"
           fi
         fi
@@ -498,7 +498,7 @@ cmd_ensure() {
           IFS=',' read -r _p_kind _p_role _p_task slot <<< "${pout_tmp#OK }"
         else
           slot="$(_ensure_pick_num "$wsid" "$NAME" "$task" "derived")" \
-            || die "ensure 中止：角色槽位已满（$NAME 的 2..9 全占；该怎么办：先 close 无用会话再重试）"
+            || die "ensure 中止：角色槽位已满（$NAME 的 2..99 全占；该怎么办：先 close 无用会话再重试）"
           disp="$(fleet_name_build derived "$NAME" "$slot")"
         fi
       else
@@ -514,7 +514,7 @@ cmd_ensure() {
           if $VERBOSE; then log "name=$disp · dedupe 命中（同仓 + 同角色 + live ⇒ 复用，不重算槽位）"; fi
         else
           slot="$(_ensure_pick_num "$wsid" "$NAME" "" "resident")" \
-            || die "ensure 中止：角色槽位已满（$NAME 的 2..9 全占；该怎么办：先 close 无用会话，如 close ${NAME}2）"
+            || die "ensure 中止：角色槽位已满（$NAME 的 2..99 全占；该怎么办：先 close 无用会话，如 close ${NAME}2）"
           disp="$(fleet_name_build resident "$NAME" "$slot")"
         fi
       fi
