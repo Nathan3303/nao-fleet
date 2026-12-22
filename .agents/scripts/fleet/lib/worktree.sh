@@ -42,3 +42,34 @@ worktree_record_del() { # <task>
   tmp="$(mktemp)"
   awk -F'\t' -v t="$1" '$1 != t' "$f" > "$tmp" && mv "$tmp" "$f"
 }
+
+worktree_cleanup_all() { # <force:true|false>
+  local force="${1:-false}" f task path branch base created effect=0 fail=0
+  f="$(worktree_sidecar)"
+  if [[ ! -r "$f" ]]; then
+    printf 'worktree: cleanup 无需清理（无记录）\n'
+    return 0
+  fi
+  while IFS=$'\t' read -r task path branch base created; do
+    [[ -n "$task" ]] || continue
+    if [[ ! -d "$path" ]]; then
+      worktree_record_del "$task"
+      printf 'worktree: cleanup %s（目录不存在，清记录）\n' "$task"
+      effect=$((effect + 1)); continue
+    fi
+    if [[ "$force" == true ]]; then
+      git worktree remove --force "$path" >/dev/null 2>&1 || {
+        printf 'worktree: cleanup 失败 %s（%s）\n' "$task" "$path"; fail=1; continue
+      }
+    else
+      git worktree remove "$path" >/dev/null 2>&1 || {
+        printf 'worktree: cleanup 跳过 %s（有未提交改动/未跟踪文件？用 --force）\n' "$task"; fail=1; continue
+      }
+    fi
+    worktree_record_del "$task"
+    printf 'worktree: cleanup 已移除 %s（%s）\n' "$task" "$path"
+    effect=$((effect + 1))
+  done < "$f"
+  printf 'worktree: cleanup 完成（effect=%d）\n' "$effect"
+  return $fail
+}

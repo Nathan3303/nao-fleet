@@ -208,6 +208,9 @@ EOF
 
 用法
   nao-fleet.sh cleanup --session <名>
+  nao-fleet.sh cleanup --worktrees [--force]
+
+    --worktrees  清理任务 worktree（默认跳过脏 worktree；--force 显式强删）
 
 示例
   nao-fleet.sh cleanup --session nao-fleet

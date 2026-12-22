@@ -395,6 +395,22 @@ cmd_status() {
   local nsub
   nsub="$(subagent_in_field)"
   (( nsub > 0 )) && printf '  · 另有 %d 个子代理会话（subagent-*）· 生命周期由 pi-subagents 管理，nao 不回收\n' "$nsub"
+  # T653：任务 worktree 关联（只在有 sidecar 记录时显示；无记录零输出，不改旧 golden）
+  local _wt_file _wt_task _wt_path _wt_branch _wt_base _wt_created _wt_n=0
+  _wt_file="$(worktree_sidecar 2>/dev/null || true)"
+  if [[ -n "$_wt_file" && -r "$_wt_file" ]]; then
+    while IFS=$'\t' read -r _wt_task _wt_path _wt_branch _wt_base _wt_created; do
+      [[ -n "$_wt_task" ]] && _wt_n=$((_wt_n + 1))
+    done < "$_wt_file"
+    if (( _wt_n > 0 )); then
+      echo '== 任务工作区 =='
+      while IFS=$'\t' read -r _wt_task _wt_path _wt_branch _wt_base _wt_created; do
+        [[ -n "$_wt_task" ]] || continue
+        local _wt_state="missing"; [[ -d "$_wt_path" ]] && _wt_state="ok"
+        printf '  · %s · %s · %s · %s\n' "$_wt_task" "$_wt_state" "$_wt_branch" "$_wt_path"
+      done < "$_wt_file"
+    fi
+  fi
   # 无标签 pi pane：**不列**（herdr 无标题契约、pane 可无 label 且可属用户自己的 agent；幽灵 pane 已单列）
   return 0
 }

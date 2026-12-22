@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T653（Issue 待开） |
+| 任务号 | T653（Issue [#440](https://github.com/Nathan3303/nao-fleet/issues/440)） |
 | 目标（一句话） | 补齐 T647 未完成的 setup/shared_dirs/include、status 展示和 cleanup --worktrees。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T653-worktree-lifecycle/prd.md` §七 |

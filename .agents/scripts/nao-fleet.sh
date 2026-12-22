@@ -96,7 +96,7 @@ usage() { # [<命令>]
 }
 
 # ---- 入口 ----
-CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; CLEANUP_SOCK=""; SESSION_ARG=""; TARGETS=()
+CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
 # T567-B：`status --json`（编排器唯一跨进程契约）。默认关 ⇒ 文本路径逐字不变（AC1）。
 JSON_OUT=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
@@ -129,6 +129,9 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     # B2/B3 · --session：用于 session-start（起 server）/ cleanup（herdr 拆场）
     #   与 -S 同风格：给参但空 ⇒ 拒；缺参 ⇒ 拒
+    --worktrees)
+      [[ "$CMD" == "cleanup" ]] || die "--worktrees 仅用于 cleanup 子命令：nao-fleet.sh cleanup --worktrees [--force]（$FLEET_HELP_HINT）"
+      CLEANUP_WORKTREES=true; shift ;;
     --session)
       case "$CMD" in
         session-start|cleanup) ;;
@@ -253,8 +256,8 @@ if [[ -n "${CLEANUP_SOCK:-}" ]]; then
   exit 2
 fi
 # B3 · 拆场的显式目标守卫（用法守卫 rc=2；在一切后端调用之前）
-if [[ "$CMD" == "cleanup" && -z "${SESSION_ARG:-}" ]]; then
-  printf '[fleet] cleanup 拒绝：须显式 --session <名>（default 已放行，但需 --force；如 --session nao-fleet）\n' >&2
+if [[ "$CMD" == "cleanup" && -z "${SESSION_ARG:-}" && "$CLEANUP_WORKTREES" != true ]]; then
+  printf '[fleet] cleanup 拒绝：须显式 --session <名> 或 --worktrees（default 已放行，但需 --force；如 --session nao-fleet）\n' >&2
   exit 2
 fi
 

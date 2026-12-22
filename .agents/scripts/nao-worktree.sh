@@ -7,17 +7,21 @@
 #   nao-worktree.sh list
 #   nao-worktree.sh path <T号>
 #   nao-worktree.sh remove <T号> [--force]
+#   nao-worktree.sh setup <T号>
+#   nao-worktree.sh cleanup [--force]
 #
 # 边界：只做 git worktree + 本地 sidecar；不建会话、不联网。ensure --task 自动读 path。
 # =============================================================================
 set -uo pipefail
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SELF_DIR/fleet/lib/core.sh"
+source "$SELF_DIR/fleet/lib/config.sh"
 source "$SELF_DIR/fleet/lib/tasks-index.sh"
 source "$SELF_DIR/fleet/lib/manifest.sh"
 source "$SELF_DIR/fleet/lib/worktree.sh"
 
 cmd="${1:-}"; shift || true
+config_load
 
 task_index_path() { # <task> → tasks/T.../（索引路径）
   tasks_index_parse "$(tasks_index_file)" | awk -F'\t' -v t="$1" '$1 == "T" && $3 == t { print $7; exit }'
@@ -75,7 +79,45 @@ case "$cmd" in
     worktree_record_del "$task"
     printf 'worktree: 已移除 %s（%s）\n' "$task" "$path"
     ;;
+  setup)
+    task="${1:-}"; [[ -n "$task" ]] || die "用法: nao-worktree.sh setup <T号>"
+    path="$(worktree_task_path "$task")" || die "worktree: 任务无可用 worktree: $task"
+    main_root="$(git -C "$path" worktree list --porcelain 2>/dev/null | awk '/^worktree /{ print substr($0, 10); exit }')"
+    [[ -n "$main_root" ]] || die "worktree setup: 无法定位主工作区（$path）"
+    changed=0
+    for item in "${CFG_WORKTREE_SHARED_DIRS[@]:-}"; do
+      [[ -n "$item" ]] || continue
+      dest="$path/$item"; src="$main_root/$item"
+      [[ -e "$dest" || -L "$dest" ]] && continue
+      if [[ -e "$src" ]]; then
+        mkdir -p "$(dirname "$dest")"; ln -s "$src" "$dest"
+        changed=$((changed + 1)); printf 'worktree: shared %s → %s\n' "$item" "$src"
+      else
+        printf 'worktree: 跳过共享目录（主仓不存在）%s\n' "$item"
+      fi
+    done
+    for item in "${CFG_WORKTREE_INCLUDE[@]:-}"; do
+      [[ -n "$item" ]] || continue
+      dest="$path/$item"; src="$main_root/$item"
+      [[ -e "$dest" || -L "$dest" ]] && continue
+      if [[ -e "$src" ]]; then
+        mkdir -p "$(dirname "$dest")"; cp -p "$src" "$dest"
+        changed=$((changed + 1)); printf 'worktree: include %s\n' "$item"
+      else
+        printf 'worktree: 跳过 include（主仓不存在）%s\n' "$item"
+      fi
+    done
+    if [[ -n "${CFG_WORKTREE_SETUP:-}" ]]; then
+      ( cd "$path" && bash -lc "$CFG_WORKTREE_SETUP" ) || die "worktree setup: setup 命令失败（$CFG_WORKTREE_SETUP）"
+      printf 'worktree: setup 命令已执行（%s）\n' "$CFG_WORKTREE_SETUP"
+    fi
+    printf 'worktree: setup %s 完成（shared/include 新增 %d 项）\n' "$task" "$changed"
+    ;;
+  cleanup)
+    force=false; [[ "${1:-}" == "--force" ]] && force=true
+    worktree_cleanup_all "$force"
+    ;;
   *)
-    die "用法: nao-worktree.sh create|list|path|remove ..."
+    die "用法: nao-worktree.sh create|list|path|remove|setup|cleanup ..."
     ;;
 esac
