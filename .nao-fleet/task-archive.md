@@ -15,3 +15,6 @@
 - T654 · 会话槽位扩容 2..99 · 已合并 · 2026-12-22 · tasks/T654-session-slots-2-99/
 - T655 · 恢复与续接闭环 · 已合并 · 2026-12-22 · tasks/T655-resume-logs-continuity/
 - T656 · 合并收尾队列 · 已合并 · 2026-12-22 · tasks/T656-merge-queue/
+- T657 · 上下文压缩与结构化记忆 · 已合并 · 2026-12-22 · tasks/T657-context-memory/
+- T659 · herdr agent 语义补强 · 已关闭 · 2026-12-22 · tasks/T659-herdr-agent-semantics/
+- T660 · 舰队边界父目录支持 · 已关闭 · 2026-12-22 · tasks/T660-fleet-boundary-parent-dir/

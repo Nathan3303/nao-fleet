@@ -2,10 +2,7 @@
 
 ## Tasks
 
-- T657 · 上下文压缩与结构化记忆 · 进行中 · pm · feat/657-context-memory · tasks/T657-context-memory/
 - T658 · 角色集/模板/overlay 自定义 · 待开工 · pm · — · tasks/T658-role-customization/
-- T659 · herdr agent 语义补强 · 待开工 · pm · — · tasks/T659-herdr-agent-semantics/
-- T660 · 舰队边界父目录支持 · 待开工 · pm · — · tasks/T660-fleet-boundary-parent-dir/
 
 ## Epics
 
