@@ -96,13 +96,13 @@ usage() { # [<命令>]
 }
 
 # ---- 入口 ----
-CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
+CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; RESUME=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
 # T567-B：`status --json`（编排器唯一跨进程契约）。默认关 ⇒ 文本路径逐字不变（AC1）。
 JSON_OUT=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
 # T573：`logs` 入口开关（只用于 logs；其他子命令带 ⇒ 用法错）
-LOGS_RAW=false; LOGS_LIST=false; LOGS_PURGE=false; LOGS_DAYS=""; LOGS_REPO=""
+LOGS_RAW=false; LOGS_LIST=false; LOGS_PURGE=false; LOGS_AUDIT=false; LOGS_DAYS=""; LOGS_REPO=""
 # 用法错误统一指路（AC4：提示须指路 -h）：单点文案 = help.sh 里的 FLEET_HELP_HINT
 _need_logs() { [[ "$CMD" == "logs" ]] || die "$1 仅用于 logs 子命令：nao-fleet.sh logs <role> [--task <编号>] [--raw|--list|--purge [--days N]]（$FLEET_HELP_HINT）"; }
 # T537：目标级修饰符（--card / --as）的绑定状态 —— 只作用于**其后第一个 positional**（BR11）
@@ -116,6 +116,7 @@ while [[ $# -gt 0 ]]; do
     --raw)   _need_logs "--raw";   LOGS_RAW=true;   shift ;;
     --list)  _need_logs "--list";  LOGS_LIST=true;  shift ;;
     --purge) _need_logs "--purge"; LOGS_PURGE=true; shift ;;
+    --audit) _need_logs "--audit"; LOGS_AUDIT=true; shift ;;
     --days)
       _need_logs "--days"
       LOGS_DAYS="${2:-}"
@@ -178,6 +179,7 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     # T586-B/Issue #248：显式信任开关 —— **只影响本次 spawn 的 pi**（传 `--approve`），不写任何持久配置
     --trust-project) _need_ensure "--trust-project"; TRUST_PROJECT=true; shift ;;
+    --resume) [[ "$CMD" == "ensure" ]] || die "--resume 仅用于 ensure 子命令：nao-fleet.sh ensure --resume --task <编号> <角色>（$FLEET_HELP_HINT）"; RESUME=true; shift ;;
     --force)  FORCE=true;  shift ;;
     --task)   TASK="${2:-}"; [[ -n "$TASK" ]] || die "--task 需要任务编号（如 T1）"; [[ "$TASK" =~ ^[A-Za-z0-9_-]+$ ]] || die "--task 非法: $TASK（仅字母/数字/-/_）"; shift 2 ;;
     # T554/D7 · --fleet：**弃用** —— 给参但空仍是用法错；非空 ⇒ 恰一行 warn 后忽略（不校验、不影响放置）。
@@ -224,6 +226,10 @@ if [[ -n "$PEND_AS" ]]; then die "--as 缺少同目标的 --card 与卡路径（
 # 无文件 = 全默认；解析失败 fail loud。放在任何后端/清单读取之前，确保超时/台账路径先生效。
 if [[ -n "${CMD:-}" ]]; then config_load; fi
 
+if [[ "$CMD" == "ensure" && "$RESUME" == true ]]; then
+  [[ -n "$TASK" ]] || die "ensure --resume 需要 --task <编号>（如 ensure --resume --task T650 rd-infra）"
+  (( ${#TARGETS[@]} == 1 )) || die "ensure --resume 只接受一个角色目标（得到 ${#TARGETS[@]} 个）"
+fi
 # 后端守卫（fail loud，不静默降级）：非 herdr 的 NAO_TERMINAL ⇒ stderr 1 行 + exit 2（命令未执行）
 term_backend || exit 2
 

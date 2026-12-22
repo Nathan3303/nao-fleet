@@ -136,7 +136,7 @@ host_default() {
   printf '%s\n' "${HOST_DEFAULT:-pi}"
 }
 
-# 生成启动命令（适配器分派）。参数：<role> <card> <model> <repo> <name> <prompt_file> <session_dir> <trust>
+# 生成启动命令（适配器分派）。参数：<role> <card> <model> <repo> <name> <prompt_file> <session_dir> <trust> [resume_session_file]
 host_spawn_cmd() {
   local h="${1-}"; shift
   local fn="_host_${h//-/_}_spawn_cmd"

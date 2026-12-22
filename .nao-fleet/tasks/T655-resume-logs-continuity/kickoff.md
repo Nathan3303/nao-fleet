@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T655（Issue 待开） |
+| 任务号 | T655（Issue [#446](https://github.com/Nathan3303/nao-fleet/issues/446)） |
 | 目标（一句话） | 用 `ensure --resume` 与 `logs` 审计入口，让断电/换会话后的任务现场可重建。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T655-resume-logs-continuity/prd.md` §七 |

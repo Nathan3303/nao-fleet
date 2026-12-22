@@ -90,7 +90,7 @@ spawn_one() {
     || die "宿主 $(host_default) 无法生成系统提示（模式=$(host_system_prompt_mode "$(host_default)" 2>/dev/null || echo '?')）"
   [[ -n "$prompt_file" ]] \
     || die "宿主 $(host_default) 的 system_prompt 模式不支持注入（见 .agents/hosts.yaml）"
-  inner="$(host_spawn_cmd "$(host_default)" "$role_id" "$card" "$model" "$repo" "$name" "$prompt_file" "$session_dir" "$trust")" \
+  inner="$(host_spawn_cmd "$(host_default)" "$role_id" "$card" "$model" "$repo" "$name" "$prompt_file" "$session_dir" "$trust" "${ENSURE_RESUME_FILE:-}")" \
     || die "宿主 $(host_default) 无法生成启动命令（见 .agents/hosts.yaml 与 host-<kind>.sh）"
   # T548/Issue #140：自检**不再**拼进 argv（那会把「要 pi 干活」放在「等 pi 空闲」的就绪门之前 ⇒
   #   就绪门恒超时，rc=1 假失败）。改为 spawn 成功后由 term_deliver 投递（见下方 SPAWN_RC_OK 分支）；
@@ -317,8 +317,24 @@ _ensure_pick_num() {  # <wsid> <role> <task> <kind> → stdout num（空 = 槽�
   return 1
 }
 
+ensure_resume_session_file() { # <role> <task> [repo] → 最新会话 jsonl；无记录 rc=1
+  local role="${1-}" task="${2-}" repo="${3:-$PWD}" id files=() f
+  [[ -n "$role" && -n "$task" ]] || { printf 'ensure --resume 需要 role 与 task\n' >&2; return 2; }
+  id="$(_fleet_role_id "$role")"
+  mapfile -t files < <(_fleet_session_files "$id" "$task" "$repo" 2>/dev/null || true)
+  if (( ${#files[@]} == 0 )); then
+    printf 'ensure --resume：无会话记录可恢复（role=%s task=%s repo=%s；先确认曾用 ensure --task 启动且记录未被清理）\n' "$id" "$task" "$repo" >&2
+    return 1
+  fi
+  f="$(ls -1t -- "${files[@]}" 2>/dev/null | head -1)"
+  [[ -n "$f" ]] || { printf 'ensure --resume：会话记录不可读（role=%s task=%s）\n' "$id" "$task" >&2; return 1; }
+  printf '%s\n' "$f"
+}
+
+ENSURE_RESUME_FILE=""
 cmd_ensure() {
   local force="$1" model="$2" task="$3" trust_arg="${4:-false}"
+  ENSURE_RESUME_FILE=""
   # T586-B：等价环境变量 NAO_TRUST_NEW_REPO=1（给无人值守/一次性夹具用）；与 --trust-project 同时给 ⇒
   #   仍然**只传一次** `--approve`（两者是同一个开关的两种写法，不是两个参数）。默认关闭。
   local trust="$trust_arg"
@@ -341,6 +357,10 @@ cmd_ensure() {
   done
   if [[ "${HOST_CAP["$_fleet_host.hook_authority"]:-true}" != "true" ]] && ! _host_ready_lenient_enabled; then
     die "宿主 $_fleet_host 声明 hook_authority=false（无生命周期钩子权威）：必须显式 NAO_READY_LENIENT=1 才能拉起（就绪降级，可能假在线）"
+  fi
+  if [[ "${RESUME:-false}" == true ]]; then
+    [[ "${HOST_CAP["$_fleet_host.resume"]:-none}" == "native" ]] \
+      || die "ensure --resume：宿主 $_fleet_host 不支持 resume（hosts.yaml resume 须为 native）"
   fi
   [[ ${#TARGETS[@]} -gt 0 ]] || die "ensure 需要至少一个角色，如: nao-fleet.sh ensure arch rd-fe rd-infra"
   _T_RSV_WS=(); _T_RSV_NAME=(); _T_RSV_ROLE=(); _T_RSV_NUM=(); _DEP_SCOPE_WARNED=()
@@ -535,6 +555,11 @@ cmd_ensure() {
       die "ensure 中止：目标名不可解析 —— 「$disp」（name ≤48 · role 段含槽位 ≤32（卡）· 于 $( [ -n "$task" ] && printf 'task %s' "$task" || printf '常驻形' )）。该怎么办：缩短 task 编号或改用更短的卡 role"
     fi
   done
+
+  if [[ "${RESUME:-false}" == true ]]; then
+    ENSURE_RESUME_FILE="$(ensure_resume_session_file "${t_roles[0]:-}" "$task" "${t_repos[0]:-}")" \
+      || die "ensure --resume 失败：无可用会话记录（task=${task:-?}；见上）"
+  fi
 
   # ==== 相位 2：拉起（判重 + codegraph + spawn 逐目标）====
   for i in "${!t_names[@]}"; do

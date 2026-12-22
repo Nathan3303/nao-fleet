@@ -506,6 +506,41 @@ _fleet_logs_list() {  # <file> → 一行：仓 + 日期 + 角色 + 大小 + 路
     "$(_fleet_repo_key "$cwd")" "${iso:0:10}" "$(_fleet_session_size "$f")" "${name:--}" "$f"
 }
 
+_fleet_logs_audit() { # <role|""> <task|""> <repo>
+  local role="${1-}" task="${2-}" repo="${3-}" f epoch kind name r t rp iso res scope
+  local rows=()
+  if [[ -d "$FLEET_SESSIONS_ROOT" ]]; then
+    while IFS= read -r f; do
+      [[ -r "$f" ]] || continue
+      while IFS=$'\t' read -r epoch kind name r t rp; do
+        [[ -n "$epoch" ]] || continue
+        [[ -z "$role" || "$r" == "$role" ]] || continue
+        [[ -z "$task" || "$t" == "$task" ]] || continue
+        _fleet_repo_matches "$rp" "$repo" || continue
+        rows+=("$epoch"$'\t'"${r:--}"$'\t'"${t:--}"$'\t'"$kind"$'\t'"${name:--}")
+      done < "$f"
+    done < <(find "$FLEET_SESSIONS_ROOT" -mindepth 2 -maxdepth 2 -type f -name .ledger 2>/dev/null | sort)
+  fi
+  scope="${role:-全部角色} · ${task:-全部任务} · 仓 ${repo:-all}"
+  if (( ${#rows[@]} == 0 )); then
+    log "会话审计：${scope} 无记录"
+    return 0
+  fi
+  log "会话审计：${scope} · ${#rows[@]} 条"
+  while IFS=$'\t' read -r epoch r t kind name; do
+    iso="$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || printf 'epoch:%s' "$epoch")"
+    case "$kind" in
+      spawn) res="启动" ;;
+      done) res="完成" ;;
+      force) res="强制回收" ;;
+      *) res="$kind" ;;
+    esac
+    printf '  · %s · %s · %s · %s · %s\n' "$iso" "$r" "$t" "$res" "$name"
+  done < <(printf '%s\n' "${rows[@]}" | sort -t$'\t' -k1,1nr)
+  log "提示：任务当前状态/下一步用 nao-fleet.sh tasks brief <任务号>（审计摘要不替代 receipts 与台账）"
+  return 0
+}
+
 cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端、零网络）
   local role_arg="${TARGETS[0]:-}" role="" repo="" files=() f
   host_manifest_load \
@@ -514,8 +549,9 @@ cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端�
     && die "logs 只接受一个角色参数（得到 ${#TARGETS[@]} 个：${TARGETS[*]}；如 nao-fleet.sh logs rd-infra）"
   $LOGS_LIST && $LOGS_PURGE && die "logs：--list 与 --purge 不可同时使用"
   $LOGS_RAW && { $LOGS_LIST || $LOGS_PURGE; } && die "logs：--raw 只用于 turn 摘要（不可与 --list / --purge 同用）"
+  $LOGS_AUDIT && { $LOGS_LIST || $LOGS_PURGE || $LOGS_RAW; } && die "logs：--audit 不可与 --list / --purge / --raw 同用"
   if [[ -z "$role_arg" ]]; then
-    $LOGS_PURGE || die "logs 需要角色参数（如 nao-fleet.sh logs rd-infra）；清理用 nao-fleet.sh logs --purge [--days N]"
+    $LOGS_PURGE || $LOGS_AUDIT || die "logs 需要角色参数（如 nao-fleet.sh logs rd-infra）；清理用 nao-fleet.sh logs --purge [--days N]"
   fi
   [[ -n "$role_arg" ]] && role="$(_fleet_role_id "$role_arg")"
   # 仓作用域：默认当前仓（仓基键）；`--repo all` = 全部
@@ -526,6 +562,10 @@ cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端�
 
   if $LOGS_PURGE; then
     fleet_sessions_purge ${role:+--role "$role"} --repo "$repo" ${LOGS_DAYS:+--days "$LOGS_DAYS"}
+    return 0
+  fi
+  if $LOGS_AUDIT; then
+    _fleet_logs_audit "$role" "$TASK" "$repo"
     return 0
   fi
 
