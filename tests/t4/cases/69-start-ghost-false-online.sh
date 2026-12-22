@@ -113,7 +113,7 @@ t4_assert_eq "finished" "$(app_field "$GHOST" state)" "AC1 夹具：残留终端
 run_before="$(run_n)"
 run_app start
 t4_assert_eq "0" "$APP_RC" "AC1 start rc=0（残留不是失败，继续拉起）"
-t4_assert_not_contains "$APP_OUT$APP_ERR" "PM 已在线" "AC1 整段输出：残留窗口不得打印「PM 已在线」"
+t4_assert_not_contains "$APP_OUT$APP_ERR" "start 档案已在线" "AC1 整段输出：残留窗口不得打印「PM 已在线」"
 t4_assert_contains "$APP_OUT" "已拉起 1 个会话" "AC1 摘要：确实拉起了 1 个会话（不是纯跳过）"
 t4_assert_eq "$((run_before + 1))" "$(run_n)" "AC1 替身日志：新增恰 1 条 \`run\`（ensure pm 真被调用）"
 # 取刚起的 live 终端：name=pm 且 state=live
@@ -125,7 +125,7 @@ t4_assert_ne "" "$LIVE" "AC1 夹具：新 pm 终端 state=live"
 run_before="$(run_n)"; addr_before="$(app_addrs | grep -c . || true)"
 run_app start
 t4_assert_eq "0" "$APP_RC" "AC4 二次 start rc=0（纯跳出不报失败）"
-t4_assert_contains "$APP_OUT" "PM 已在线" "AC4 整段输出：真在线仍点名「PM 已在线」并跳过"
+t4_assert_contains "$APP_OUT" "start 档案已在线" "AC4 整段输出：真在线仍点名「PM 已在线」并跳过"
 t4_assert_eq "$run_before" "$(run_n)" "AC4 替身日志：\`run\` 条数不变（不重复起）"
 t4_assert_eq "$addr_before" "$(app_addrs | grep -c . || true)" "AC4 终端数不变（幂等）"
 
@@ -258,14 +258,14 @@ PY
 }
 
 # ---- M1：ensure.sh 在线判据改错（verdict 非空即跳过）⇒ AC1 必红
-MUT="$(mut_new 1)" && mut_apply "$MUT" 'if [[ "$pm_verdict" == "online" ]]; then' 'if [[ -n "$pm_live" ]]; then' \
+MUT="$(mut_new 1)" && mut_apply "$MUT" '[[ "$pm_verdict" == "online" ]] || all_live=0' '[[ -n "$pm_live" ]] || all_live=0' \
   || t4_bad "M1 变异未应用（实现写法已变：ensure start 的在线判据行）"
 t4_assert_eq "0" "$("$BASH_BIN" -n "$MUT" 2>&1 | grep -c . || true)" "M1 变异副本语法有效（bash -n 无输出）"
 app_reset
 GHOST="$(make_ghost_pm)"; : > "$BE_APP_STATE/log"
 C69_SCRIPT="$MUT" run_app start
 C69_SCRIPT=""
-t4_assert_contains "$APP_OUT$APP_ERR" "PM 已在线" "M1 变异点（ensure.sh 判据行）改错 ⇒ 残留窗口被当在线（AC1 断言必红）"
+t4_assert_contains "$APP_OUT$APP_ERR" "start 档案已在线" "M1 变异点（ensure.sh start 档案判据行）改错 ⇒ 残留窗口被当在线（AC1 断言必红）"
 t4_assert_eq "0" "$(run_n)" "M1 变异后零 \`run\`（复现「静默跳过」缺陷）"
 
 # ---- M2：term-app.sh 退出分支改空 ⇒ AC2 必红（等满 5s 报超时）
