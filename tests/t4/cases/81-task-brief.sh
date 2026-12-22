@@ -85,7 +85,7 @@ P
 printf '# card\n' > "$FX/.agents/prompts/card.md"
 
 run_brief() {
-  ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT -u NAO_SKILLS \
+  ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT "${T4_NAO_UNSET_ARGS[@]}" \
       NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks brief "$@" 2>&1 )
 }
 

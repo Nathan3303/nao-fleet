@@ -23,7 +23,7 @@ cat > "$FX/.nao-fleet/tasks/T2-b/brief.md" <<'B'
 ## 已确认决策
 - 只有决策。
 B
-run_mem() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT -u NAO_SKILLS NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks memory "$@" 2>&1 ); }
+run_mem() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks memory "$@" 2>&1 ); }
 OUT="$(run_mem T1)"; RC=$?
 t4_assert_eq "0" "$RC" "① memory rc=0"
 t4_assert_contains "$OUT" "# 任务记忆 · T1" "① 标题"

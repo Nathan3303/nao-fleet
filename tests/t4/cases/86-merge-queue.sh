@@ -13,7 +13,7 @@ cat > "$FX/.nao-fleet/task-idx.md" <<'IDX'
 ## Epics
 ## Discussions
 IDX
-run_land() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT -u NAO_SKILLS NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks land "$@" 2>&1 ); }
+run_land() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks land "$@" 2>&1 ); }
 
 OUT="$(run_land T4)"; RC=$?
 t4_assert_ne "0" "$RC" "① 进行中任务不得进队"

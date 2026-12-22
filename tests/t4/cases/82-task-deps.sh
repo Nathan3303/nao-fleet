@@ -24,7 +24,7 @@ cat > "$FX/.nao-fleet/task-archive.md" <<'ARCH'
 ## done
 - T0 · done task · 已合并 · 2026-12-22 · tasks/T0-done/
 ARCH
-run_t() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT -u NAO_SKILLS NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks "$@" 2>&1 ); }
+run_t() { ( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" bash "$R/.agents/scripts/nao-fleet.sh" tasks "$@" 2>&1 ); }
 
 OUT="$(run_t ready)"; RC=$?
 t4_assert_eq "0" "$RC" "① ready rc=0"
