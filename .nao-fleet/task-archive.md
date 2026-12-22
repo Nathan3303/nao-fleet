@@ -22,3 +22,4 @@
 - E1 · 任务运行层 · 已完成 · 2026-12-22 · epics/E1-task-runtime/
 - E2 · 并行交付基础设施 · 已完成 · 2026-12-22 · epics/E2-parallel-delivery/
 - E3 · 可配置与边界 · 已完成 · 2026-12-22 · epics/E3-customization-boundary/
+- T661 · 准备 v0.49.0 发布 · 已合并 · 2026-12-22 · tasks/T661-release-v0.49.0/
