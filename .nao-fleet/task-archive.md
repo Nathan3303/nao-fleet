@@ -18,3 +18,7 @@
 - T657 · 上下文压缩与结构化记忆 · 已合并 · 2026-12-22 · tasks/T657-context-memory/
 - T659 · herdr agent 语义补强 · 已关闭 · 2026-12-22 · tasks/T659-herdr-agent-semantics/
 - T660 · 舰队边界父目录支持 · 已关闭 · 2026-12-22 · tasks/T660-fleet-boundary-parent-dir/
+- T658 · 角色集/模板/overlay 自定义 · 已关闭 · 2026-12-22 · tasks/T658-role-customization/
+- E1 · 任务运行层 · 已完成 · 2026-12-22 · epics/E1-task-runtime/
+- E2 · 并行交付基础设施 · 已完成 · 2026-12-22 · epics/E2-parallel-delivery/
+- E3 · 可配置与边界 · 已完成 · 2026-12-22 · epics/E3-customization-boundary/

@@ -2,13 +2,9 @@
 
 ## Tasks
 
-- T658 · 角色集/模板/overlay 自定义 · 待开工 · pm · — · tasks/T658-role-customization/
 
 ## Epics
 
-- E1 · 任务运行层 · 进行中 · pm · — · epics/E1-task-runtime/
-- E2 · 并行交付基础设施 · 进行中 · pm · — · epics/E2-parallel-delivery/
-- E3 · 可配置与边界 · 进行中 · pm · — · epics/E3-customization-boundary/
 
 ## Discussions
 
