@@ -29,7 +29,7 @@ c65_check() { # <dir> → T4_RC/T4_OUT/T4_ERR（跑仓库机制 check，cwd=夹�
 both() { printf '%s\n%s' "$T4_OUT" "$T4_ERR"; }
 # check -v 会打印包根绝对路径；本仓目录名就叫 nao-fleet ⇒ A10e/f 的「无机制字样」断言
 #   在路径层面恒红（与 #381 的 env 渗漏无关）。断言前把包根路径换成占位。
-c65_scrub() { local s; s="$(both)"; printf '%s' "${s//$T4_ROOT/<pkg>}"; }
+c65_scrub() { local s; s="$(both)"; s="${s//$T4_ROOT/<pkg>}"; s="${s//.nao-fleet/<fleetdir>}"; printf '%s' "$s"; }
 pi_warn_n() { printf '%s\n' "$(both)" | grep -cE '^  ! \.pi/' || true; }
 pi_warn_missing() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 缺失' || true; }
 pi_warn_uncovered() { printf '%s\n' "$(both)" | grep -c '^  ! \.pi/\.gitignore 未覆盖' || true; }
