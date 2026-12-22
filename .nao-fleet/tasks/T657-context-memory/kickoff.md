@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T657（Issue 待开） |
+| 任务号 | T657（Issue [#452](https://github.com/Nathan3303/nao-fleet/issues/452)） |
 | 目标（一句话） | 建立舰队层结构化记忆，并可选接入宿主上下文压缩能力。 |
 | 角色链 | `pm → arch-designer → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T657-context-memory/prd.md` §七 |

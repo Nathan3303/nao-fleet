@@ -128,13 +128,13 @@ EOF
 用法
   nao-fleet.sh tasks status [<任务号>]
   nao-fleet.sh tasks stale | brief <任务号>
-  nao-fleet.sh tasks ready | blocked | land <任务号>
+  nao-fleet.sh tasks ready | blocked | land <任务号> | memory <任务号>
 
   status / status <任务号>   看板；传任务号只看一个（含 git 证据）
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
   brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
   ready / blocked  依赖就绪 / 被阻塞任务（含阻塞原因）
-  land <任务号>     验收后进入合并队列；--next/--done/--fail 单写收尾
+  land <任务号>     验收后进入合并队列；memory 查看决策/未决/下一步
 
 示例
   nao-fleet.sh tasks status
