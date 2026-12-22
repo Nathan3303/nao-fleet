@@ -128,12 +128,13 @@ EOF
 用法
   nao-fleet.sh tasks status [<任务号>]
   nao-fleet.sh tasks stale | brief <任务号>
-  nao-fleet.sh tasks ready | blocked
+  nao-fleet.sh tasks ready | blocked | land <任务号>
 
   status / status <任务号>   看板；传任务号只看一个（含 git 证据）
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
   brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
   ready / blocked  依赖就绪 / 被阻塞任务（含阻塞原因）
+  land <任务号>     验收后进入合并队列；--next/--done/--fail 单写收尾
 
 示例
   nao-fleet.sh tasks status
@@ -153,8 +154,7 @@ EOF
   nao-fleet.sh ensure -m <模型> <别名>...            显式模型（须命中白名单）
   nao-fleet.sh ensure --role-model <角色>=<模型> ... 按角色指定（优先于 -m 与 roles.yaml）
   nao-fleet.sh ensure --card <卡路径> [--as <名>]    下游仓自定义角色（一次性）
-  常用开关：--force（忽略「已在运行」判重）· --trust-project（本次启动带免确认）
-  --trust-project 等价环境变量 NAO_TRUST_NEW_REPO=1（只影响本次 spawn，不写持久配置）
+  常用开关：--force（忽略「已在运行」判重）· --trust-project（本次免确认；等价 NAO_TRUST_NEW_REPO=1）
 
 示例
   nao-fleet.sh ensure qa

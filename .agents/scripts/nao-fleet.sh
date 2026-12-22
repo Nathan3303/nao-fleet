@@ -324,7 +324,7 @@ case "$CMD" in
     exit $CHECK_RC
     ;;
   status) if $JSON_OUT; then cmd_status_json; else cmd_status; fi ;;
-  tasks)  cmd_tasks "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" ;;
+  tasks)  cmd_tasks "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" "${TARGETS[3]:-}" ;;
   close)  cmd_close "$FORCE" "$TASK" "${TARGETS[0]:-}" ;;
   cleanup) cmd_cleanup ;;
   session-start) term_session_start "$SESSION_ARG" ;;

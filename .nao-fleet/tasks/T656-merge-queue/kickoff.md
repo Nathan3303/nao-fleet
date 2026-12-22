@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T656（Issue 待开） |
+| 任务号 | T656（Issue [#449](https://github.com/Nathan3303/nao-fleet/issues/449)） |
 | 目标（一句话） | 为多任务并行提供任务级轻量合并收尾机制，避免最后集成互相踩踏。 |
 | 角色链 | `pm → arch-designer → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T656-merge-queue/prd.md` §七 |
