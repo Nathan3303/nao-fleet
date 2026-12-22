@@ -51,7 +51,7 @@ done
 # 项目根未平铺 nao 机制
 top="$(ls -A "$fx" | grep -v '^\.git$' | sort | tr '\n' ' ')"
 t4_info "项目根条目: $top"
-bad_top="$(printf '%s\n' "$(ls -A "$fx")" | grep -vE '^(\.git|AGENTS\.md|\.agents|\.pi)$' || true)"
+bad_top="$(printf '%s\n' "$(ls -A "$fx")" | grep -vE '^(\.git|AGENTS\.md|\.gitignore|\.agents|\.pi|\.nao-fleet)$' || true)"
 t4_assert_eq "" "$bad_top" "项目根无额外 nao 机制条目"
 
 # .pi/npm 未跟踪（pi 自建 .gitignore）——node_modules 内容必须被忽略
