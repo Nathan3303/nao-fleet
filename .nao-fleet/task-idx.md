@@ -2,8 +2,7 @@
 
 ## Tasks
 
-- T650 · 任务上下文包 · 进行中 · pm · feat/650-task-brief · tasks/T650-task-brief/
-- T651 · 任务依赖图与 ready 视图 · 待开工 · pm · — · tasks/T651-task-dependency-graph/
+- T651 · 任务依赖图与 ready 视图 · 进行中 · pm · feat/651-task-dependency-graph · tasks/T651-task-dependency-graph/
 - T652 · Fleet outcome eval · 待开工 · pm · — · tasks/T652-fleet-outcome-eval/
 - T653 · worktree 生命周期收尾 · 待开工 · pm · — · tasks/T653-worktree-lifecycle/
 - T654 · 会话槽位扩容 2..99 · 待开工 · pm · — · tasks/T654-session-slots-2-99/

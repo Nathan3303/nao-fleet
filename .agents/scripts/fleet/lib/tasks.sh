@@ -330,6 +330,162 @@ tasks_stale() {
 
 # ---------------------------------------------------------------- 入口
 
+
+# ---------------------------------------------------------------------------
+# T651 任务依赖图：任务目录 deps.md（blocked-by / blocks）+ ready/blocked 视图。
+_tasks_deps_parse_file() { # <deps.md> → D<TAB>line<TAB>kind<TAB>id / E<TAB>line<TAB>msg
+  local file="$1"
+  [[ -r "$file" ]] || return 0
+  awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function err(n, m) { printf "E\t%d\t%s\n", n, m; bad = 1 }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    /^[[:space:]]*$/ || /^#/ || /^[[:space:]]*>/ { next }
+    {
+      if ($0 !~ /^[[:space:]]*- (blocked-by|blocks):/) {
+        err(FNR, "依赖行须为 `- blocked-by: <ID>` 或 `- blocks: <ID>`"); next
+      }
+      line = $0; sub(/^[[:space:]]*- /, "", line)
+      p = index(line, ":")
+      kind = trim(substr(line, 1, p - 1))
+      vals = substr(line, p + 1)
+      n = split(vals, A, /[[:space:],]+/)
+      cnt = 0
+      for (i = 1; i <= n; i++) {
+        v = trim(A[i]); if (v == "") continue
+        if (v !~ /^T[0-9]+$/) { err(FNR, "依赖任务号非法: " v); continue }
+        printf "D\t%d\t%s\t%s\n", FNR, kind, v; cnt++
+      }
+      if (cnt == 0) err(FNR, "依赖行缺任务号")
+    }
+    END { if (bad) exit 1 }
+  ' "$file"
+}
+
+tasks_deps_validate() { # → 错误逐条 stdout；rc=1 表示有错
+  local root idx arch out line id st owner br path type dep_file parsed k ln kk target from to d
+  local errs=0 changed=1 ok left=()
+  local active_ids=()
+  local -A KNOWN ACTIVE STATUS DEPS REMAIN
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
+  [[ -r "$idx" ]] || return 0
+  if [[ -r "$arch" ]]; then
+    out="$(tasks_index_parse_archive "$arch" 2>/dev/null || true)"
+    while IFS=$'\t' read -r type line id st d path; do
+      [[ -n "$id" ]] || continue
+      KNOWN["$id"]=1
+    done <<< "$out"
+  fi
+  out="$(tasks_index_parse "$idx" 2>/dev/null)" || return 0
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ -n "$id" ]] || continue
+    KNOWN["$id"]=1; ACTIVE["$id"]=1; STATUS["$id"]="$st"; active_ids+=("$id")
+  done <<< "$out"
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ -n "$id" ]] || continue
+    dep_file="$root/${path%/}/deps.md"
+    [[ -r "$dep_file" ]] || continue
+    parsed="$(_tasks_deps_parse_file "$dep_file" 2>/dev/null || true)"
+    while IFS=$'\t' read -r k ln kk target; do
+      [[ -n "$k" ]] || continue
+      if [[ "$k" == "E" ]]; then
+        printf '%s:%s: %s\n' "$dep_file" "$ln" "$target"; errs=1; continue
+      fi
+      [[ "$k" == "D" ]] || continue
+      from="$id"; to="$target"
+      [[ "$kk" == "blocks" ]] && { from="$target"; to="$id"; }
+      if [[ -z "${KNOWN[$to]:-}" ]]; then
+        printf '%s:%s: 未知依赖任务: %s\n' "$dep_file" "$ln" "$to"; errs=1; continue
+      fi
+      if [[ -n "${ACTIVE[$from]:-}" ]]; then
+        DEPS["$from"]="${DEPS[$from]:-} $to"
+      fi
+    done <<< "$parsed"
+  done <<< "$out"
+  for id in "${active_ids[@]}"; do REMAIN["$id"]=1; done
+  while (( changed )); do
+    changed=0
+    for id in "${active_ids[@]}"; do
+      [[ -n "${REMAIN[$id]:-}" ]] || continue
+      ok=1
+      for d in ${DEPS[$id]:-}; do
+        if [[ -n "${ACTIVE[$d]:-}" && -n "${REMAIN[$d]:-}" ]]; then ok=0; break; fi
+      done
+      if (( ok )); then unset 'REMAIN[$id]'; changed=1; fi
+    done
+  done
+  for id in "${active_ids[@]}"; do [[ -n "${REMAIN[$id]:-}" ]] && left+=("$id"); done
+  if (( ${#left[@]} > 0 )); then
+    printf '%s:1: 依赖循环: %s\n' "$idx" "$(IFS=,; echo "${left[*]}")"
+    errs=1
+  fi
+  return $errs
+}
+
+tasks_deps_view() { # <ready|blocked>
+  local mode="${1-}" root idx out line id st owner br path title dep_file parsed k ln kk target from to d dst printed=0 vout
+  local active_ids=()
+  local -A ACTIVE STATUS DEPS TITLE
+  if ! vout="$(tasks_deps_validate)"; then
+    printf '%s\n' "$vout" >&2
+    return 1
+  fi
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"
+  out="$(tasks_index_parse "$idx")" || return 1
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ -n "$id" ]] || continue
+    TITLE["$id"]="$(awk -v n="$line" 'NR == n { row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t]+|[ \t]+$/, "", C[2]); print C[2]; exit }' "$idx")"
+    ACTIVE["$id"]=1; STATUS["$id"]="$st"; active_ids+=("$id")
+  done <<< "$out"
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ -n "$id" ]] || continue
+    dep_file="$root/${path%/}/deps.md"
+    [[ -r "$dep_file" ]] || continue
+    parsed="$(_tasks_deps_parse_file "$dep_file" 2>/dev/null || true)"
+    while IFS=$'\t' read -r k ln kk target; do
+      [[ "$k" == "D" ]] || continue
+      from="$id"; to="$target"
+      [[ "$kk" == "blocks" ]] && { from="$target"; to="$id"; }
+      if [[ -n "${ACTIVE[$from]:-}" ]]; then
+        DEPS["$from"]="${DEPS[$from]:-} $to"
+      fi
+    done <<< "$parsed"
+  done <<< "$out"
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ -n "$id" ]] || continue
+    if [[ "$mode" == "ready" ]]; then
+      [[ "$st" == "待开工" ]] || continue
+      local ok=1 reasons=()
+      for d in ${DEPS[$id]:-}; do
+        if [[ -n "${ACTIVE[$d]:-}" ]]; then
+          dst="${STATUS[$d]:-}"
+          case "$dst" in 已合并|已发布|已关闭) ;; *) ok=0; reasons+=("$d($dst)") ;; esac
+        fi
+      done
+      (( ok )) || continue
+      printf -- '- %s · %s · %s · %s · 无阻塞\n' "$id" "${TITLE[$id]}" "$st" "$owner"
+      printed=1
+    else
+      [[ "$st" == "待开工" || "$st" == "进行中" || "$st" == "待验收" ]] || continue
+      local reasons=()
+      for d in ${DEPS[$id]:-}; do
+        if [[ -n "${ACTIVE[$d]:-}" ]]; then
+          dst="${STATUS[$d]:-}"
+          case "$dst" in 已合并|已发布|已关闭) ;; *) reasons+=("$d($dst)") ;; esac
+        fi
+      done
+      (( ${#reasons[@]} > 0 )) || continue
+      local sep="" reason_str="" r
+      for r in "${reasons[@]}"; do reason_str="${reason_str}${sep}${r}"; sep=", "; done
+      printf -- '- %s · %s · %s · %s · 阻塞: %s\n' "$id" "${TITLE[$id]}" "$st" "$owner" "$reason_str"
+      printed=1
+    fi
+  done <<< "$out"
+  (( printed )) || printf '（无）\n'
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # T650 任务上下文包（Task Brief）：只读渲染；可选 brief.md 存人工交接字段。
 _tasks_brief_section() { # <file> <exact heading line>
@@ -461,11 +617,17 @@ cmd_tasks() { # <子命令> [<任务号>]
         return 2
       fi
       tasks_brief_render "$arg" ;;
+    ready|blocked)
+      if [[ -n "$arg" || -n "$extra" ]]; then
+        printf '[fleet] tasks %s 不接受参数：nao-fleet.sh tasks %s（%s）\n' "$sub" "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      tasks_deps_view "$sub" ;;
     "")
-      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号>；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / ready / blocked；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }
