@@ -9,7 +9,7 @@ NOW="$(date +%s)"
 printf '%s\tspawn\trd-fe\t-\tT650\t%s\n%s\tdone\trd-fe\t-\tT650\t%s\n%s\tforce\tqa\t-\tT651\t%s\n' \
   "$NOW" "$REPO" "$((NOW + 10))" "$REPO" "$((NOW + 20))" "$REPO" > "$SESS/.ledger"
 
-run_logs() { ( cd "$REPO" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT -u NAO_SKILLS \
+run_logs() { ( cd "$REPO" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT "${T4_NAO_UNSET_ARGS[@]}" \
   NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX/meta" bash "$R/.agents/scripts/nao-fleet.sh" logs "$@" 2>&1 ); }
 OUT="$(run_logs --audit)"; RC=$?
 t4_assert_eq "0" "$RC" "① logs --audit rc=0"
@@ -54,7 +54,7 @@ mk_sess "$SESS/old.jsonl" rd-fe
 mk_sess "$SESS/new.jsonl" rd-fe
 touch -d '10 minutes ago' "$SESS/old.jsonl"; touch "$SESS/new.jsonl"
 printf '%s\tspawn\trd-fe\t-\tT650\t%s\n' "$(date +%s)" "$REPO" >> "$SESS/.ledger"
-FOUND="$( cd "$REPO" && env -u NAO_SKILLS NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX/meta" bash -c '
+FOUND="$( cd "$REPO" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX/meta" bash -c '
   source "$NAO_FLEET/.agents/scripts/fleet/lib/core.sh"
   source "$NAO_FLEET/.agents/scripts/fleet/lib/host.sh"
   source "$NAO_FLEET/.agents/scripts/fleet/lib/host-pi.sh"
@@ -65,7 +65,7 @@ FOUND="$( cd "$REPO" && env -u NAO_SKILLS NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX
 ' 2>&1 )"; RC=$?
 t4_assert_eq "0" "$RC" "④ 找到会话记录 rc=0"
 t4_assert_contains "$FOUND" "/new.jsonl" "④ 选择最新会话记录"
-OUT="$( cd "$REPO" && env -u NAO_SKILLS NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX/meta" bash -c '
+OUT="$( cd "$REPO" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" NAO_FLEET_META_DIR="$FX/meta" bash -c '
   source "$NAO_FLEET/.agents/scripts/fleet/lib/core.sh"
   source "$NAO_FLEET/.agents/scripts/fleet/lib/host.sh"
   source "$NAO_FLEET/.agents/scripts/fleet/lib/host-pi.sh"
