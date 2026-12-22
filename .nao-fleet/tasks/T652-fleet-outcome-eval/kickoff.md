@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T652（Issue 待开） |
+| 任务号 | T652（Issue [#438](https://github.com/Nathan3303/nao-fleet/issues/438)） |
 | 目标（一句话） | 用少量端到端任务场景评估舰队最终交付结果，而不只测机制脚本。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T652-fleet-outcome-eval/prd.md` §七 |
