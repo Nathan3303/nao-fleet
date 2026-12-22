@@ -4,12 +4,12 @@
 
 ## Tasks
 
-- T<编号> · <短标题> · 待开工 · pm · <分支或 —> · tasks/T<编号>-<slug>/
+# 示例：- T645 · 任务模型收敛 · 进行中 · pm · feat/645-task-model · tasks/T645-task-model/
 
 ## Epics
 
-- E<编号> · <短标题> · 进行中 · pm · — · epics/E<编号>-<slug>/
+# 示例：- E1 · worktree 落地 · 进行中 · pm · — · epics/E1-worktree/
 
 ## Discussions
 
-- D<编号> · <短标题> · open · pm · — · discussions/D<编号>-<slug>/
+# 示例：- D1 · 任务/Epic 边界 · open · pm · — · discussions/D1-task-model/
