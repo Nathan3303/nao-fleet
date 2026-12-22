@@ -331,6 +331,77 @@ tasks_stale() {
 # ---------------------------------------------------------------- 入口
 
 
+
+# ---------------------------------------------------------------------------
+# T656 轻量合并队列（local/merge-queue.tsv）：一次只 active 一个；状态 queued/active/done/failed。
+_tasks_land_file() { printf '%s/local/merge-queue.tsv\n' "$(tasks_index_root)"; }
+
+tasks_land() { # <task|--list|--next|--done T|--fail T [reason]>
+  local a="${1:-}" b="${2:-}" c="${3:-}" root f task now state row out
+  root="$(tasks_index_root)"; f="$(_tasks_land_file)"
+  mkdir -p "$root/local" || { printf '[fleet] tasks land：无法创建 %s/local\n' "$root" >&2; return 1; }
+  [[ -f "$f" ]] || : > "$f"
+  now="$(date +%s)"
+  case "$a" in
+    ""|--list)
+      if [[ ! -s "$f" ]]; then printf '合并队列：（空）\n'; return 0; fi
+      printf '合并队列（queued/active/done/failed）：\n'
+      awk -F'\t' '{ printf "  · %s · %s · %s%s\n", $1, $2, $3, ($5 != "" ? " · " $5 : "") }' "$f"
+      return 0 ;;
+    --next)
+      row="$(awk -F'\t' '$1 == "active" { print; exit }' "$f")"
+      if [[ -n "$row" ]]; then
+        printf '[fleet] tasks land：已有 active 合并 %s（一次只放行一个；先 --done/--fail）\n' "$(printf '%s' "$row" | cut -f2)" >&2
+        return 1
+      fi
+      task="$(awk -F'\t' '$1 == "queued" { print $2; exit }' "$f")"
+      if [[ -z "$task" ]]; then printf '合并队列：没有待放行任务\n'; return 0; fi
+      awk -F'\t' -v t="$task" -v now="$now" 'BEGIN{OFS="\t"} $2 == t && $1 == "queued" {$1="active"; $4=now} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      printf '合并队列：放行 %s（active；一次一个）\n' "$task"
+      return 0 ;;
+    --done)
+      task="$b"; [[ -n "$task" ]] || { printf '[fleet] tasks land --done 需要任务号\n' >&2; return 2; }
+      row="$(awk -F'\t' -v t="$task" '$2 == t { print; exit }' "$f")"
+      [[ -n "$row" ]] || { printf '[fleet] tasks land：任务不在队列 %s\n' "$task" >&2; return 1; }
+      state="$(printf '%s' "$row" | cut -f1)"
+      if [[ "$state" == "done" ]]; then printf '合并队列：%s 已完成（幂等）\n' "$task"; return 0; fi
+      [[ "$state" == "active" ]] || { printf '[fleet] tasks land：%s 不是 active（当前 %s）\n' "$task" "$state" >&2; return 1; }
+      awk -F'\t' -v t="$task" -v now="$now" 'BEGIN{OFS="\t"} $2 == t {$1="done"; $4=now} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      printf '合并队列：%s 完成\n' "$task"; return 0 ;;
+    --fail)
+      task="$b"; [[ -n "$task" ]] || { printf '[fleet] tasks land --fail 需要任务号\n' >&2; return 2; }
+      row="$(awk -F'\t' -v t="$task" '$2 == t { print; exit }' "$f")"
+      [[ -n "$row" ]] || { printf '[fleet] tasks land：任务不在队列 %s\n' "$task" >&2; return 1; }
+      state="$(printf '%s' "$row" | cut -f1)"
+      [[ "$state" == "active" ]] || { printf '[fleet] tasks land：%s 不是 active（当前 %s）\n' "$task" "$state" >&2; return 1; }
+      awk -F'\t' -v t="$task" -v now="$now" -v why="${c:-未给原因}" 'BEGIN{OFS="\t"} $2 == t {$1="failed"; $4=now; $5=why} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      printf '合并队列：%s 失败（%s）\n' "$task" "${c:-未给原因}"; return 0 ;;
+    --*) printf '[fleet] tasks land：未知参数 %s（可用 --list/--next/--done/--fail）\n' "$a" >&2; return 2 ;;
+  esac
+  task="$a"
+  state="$(awk -F'\t' -v t="$task" '$1 == "T" { next } $2 == t { print $1; exit }' "$f")"
+  rows="$(awk -F'\t' -v t="$task" '$2 == t { print; exit }' "$f")"
+  # 任务存在性 / 验收状态（门禁以 task-idx 状态 = 待验收 为准入）
+  out="$(tasks_index_parse "$(tasks_index_file)" 2>/dev/null)" || { printf '[fleet] tasks land：任务索引不可解析\n' >&2; return 1; }
+  local st=""
+  st="$(printf '%s\n' "$out" | awk -F'\t' -v t="$task" '$1 == "T" && $3 == t { print $4; exit }')"
+  [[ -n "$st" ]] || { printf '[fleet] tasks land：任务不存在或已归档: %s\n' "$task" >&2; return 1; }
+  [[ "$st" == "待验收" ]] || { printf '[fleet] tasks land：任务 %s 状态为 %s，未验收不得进队（先完成验收）\n' "$task" "$st" >&2; return 1; }
+  if [[ -n "$rows" ]]; then
+    case "$state" in
+      queued|active) printf '合并队列：%s 已在队列（%s，幂等）\n' "$task" "$state"; return 0 ;;
+      done) printf '[fleet] tasks land：%s 已完成，不重复入队\n' "$task" >&2; return 1 ;;
+      failed)
+        awk -F'\t' -v t="$task" -v now="$now" 'BEGIN{OFS="\t"} $2 == t {$1="queued"; $4=now; $5=""} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        printf '合并队列：%s 重新入队（此前失败已重排）\n' "$task"; return 0 ;;
+    esac
+  fi
+  printf '%s\t%s\t%s\t%s\t\n' "queued" "$task" "$now" "$now" >> "$f"
+  local pos; pos="$(awk -F'\t' '$1 == "queued" { n++ } END { print n+0 }' "$f")"
+  printf '合并队列：%s 入队（第 %s 位）\n' "$task" "$pos"
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # T651 任务依赖图：任务目录 deps.md（blocked-by / blocks）+ ready/blocked 视图。
 _tasks_deps_parse_file() { # <deps.md> → D<TAB>line<TAB>kind<TAB>id / E<TAB>line<TAB>msg
@@ -592,8 +663,8 @@ tasks_brief_render() { # <T号>
     "$ac"
 }
 
-cmd_tasks() { # <子命令> [<任务号>]
-  local sub="${1:-}" arg="${2:-}" extra="${3:-}"
+cmd_tasks() { # <子命令> [<参数>]...
+  local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}"
   case "$sub" in
     status)
       if [[ -n "$extra" ]]; then
@@ -623,11 +694,13 @@ cmd_tasks() { # <子命令> [<任务号>]
         return 2
       fi
       tasks_deps_view "$sub" ;;
+    land)
+      tasks_land "$arg" "$extra" "$extra2" ;;
     "")
-      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked | land <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / ready / blocked；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / ready / blocked / land ...；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }

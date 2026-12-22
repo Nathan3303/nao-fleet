@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T656 · 合并收尾队列 · 待开工 · pm · — · tasks/T656-merge-queue/
+- T656 · 合并收尾队列 · 进行中 · pm · feat/656-merge-queue · tasks/T656-merge-queue/
 - T657 · 上下文压缩与结构化记忆 · 待开工 · pm · — · tasks/T657-context-memory/
 - T658 · 角色集/模板/overlay 自定义 · 待开工 · pm · — · tasks/T658-role-customization/
 - T659 · herdr agent 语义补强 · 待开工 · pm · — · tasks/T659-herdr-agent-semantics/
