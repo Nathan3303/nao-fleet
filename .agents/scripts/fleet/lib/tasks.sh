@@ -329,6 +329,113 @@ tasks_stale() {
 }
 
 # ---------------------------------------------------------------- 入口
+
+# ---------------------------------------------------------------------------
+# T650 任务上下文包（Task Brief）：只读渲染；可选 brief.md 存人工交接字段。
+_tasks_brief_section() { # <file> <exact heading line>
+  local file="$1" heading="$2"
+  [[ -r "$file" ]] || return 0
+  awk -v h="$heading" '
+    $0 == h { on=1; next }
+    on && /^## / { exit }
+    on { print }
+  ' "$file" | sed -e '/^[[:space:]]*$/d'
+}
+
+tasks_brief_render() { # <T号>
+  local task="${1:-}" title="" root idx out row type line id st owner br path dir f missing goal decisions undecided next ac git_info wt base ev kind tip ahead unpushed last
+  [[ -n "$task" ]] || {
+    printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+    return 2
+  }
+  [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]] || {
+    printf '[fleet] tasks brief 需要 .nao-fleet 任务层（未找到 .nao-fleet/task-idx.md）\n' >&2
+    return 1
+  }
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"
+  if ! out="$(tasks_index_parse "$idx" 2>&1)"; then
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  row="$(printf '%s\n' "$out" | awk -F'\t' -v t="$task" '$1 == "T" && $3 == t { print; exit }')"
+  [[ -n "$row" ]] || {
+    printf '[fleet] tasks brief：任务不存在: %s（.nao-fleet/task-idx.md 无此 T 行）\n' "$task" >&2
+    return 1
+  }
+  IFS=$'\t' read -r type line id st owner br path <<< "$row"
+  title="$(awk -v n="$line" 'NR == n { row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t]+|[ \t]+$/, "", C[2]); print C[2]; exit }' "$idx")"
+  dir="$root/${path%/}"
+  [[ -d "$dir" ]] || {
+    printf '[fleet] tasks brief：任务目录不存在: %s\n' "$path" >&2
+    return 1
+  }
+  missing=""
+  for f in kickoff.md prd.md; do
+    [[ -r "$dir/$f" ]] || missing="$missing $f"
+  done
+  [[ -z "$missing" ]] || {
+    printf '[fleet] tasks brief：任务 %s 缺必需文件:%s\n' "$task" "$missing" >&2
+    return 1
+  }
+  goal="$(awk -F'|' '$0 ~ /^\| 目标（一句话） \|/ { gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3; exit }' "$dir/kickoff.md")"
+  [[ -n "$goal" ]] || goal="$(sed -n 's/^- \*\*做什么\*\*：//p' "$dir/prd.md" | head -1)"
+  [[ -n "$goal" ]] || {
+    printf '[fleet] tasks brief：任务 %s 缺字段: 目标（kickoff 目标行或 prd TL;DR「做什么」）\n' "$task" >&2
+    return 1
+  }
+  decisions=""; undecided=""; next=""
+  if [[ -r "$dir/brief.md" ]]; then
+    decisions="$(_tasks_brief_section "$dir/brief.md" '## 已确认决策')"
+    undecided="$(_tasks_brief_section "$dir/brief.md" '## 未决问题')"
+    next="$(_tasks_brief_section "$dir/brief.md" '## 下一步')"
+  fi
+  [[ -n "$decisions" ]] || decisions="（未记录）"
+  [[ -n "$undecided" ]] || undecided="（未记录）"
+  [[ -n "$next" ]] || next="（未记录）"
+  ac="$(_tasks_brief_section "$dir/prd.md" '## 七、AC' | head -40)"
+  [[ -n "$ac" ]] || {
+    printf '[fleet] tasks brief：任务 %s 缺字段: AC（prd.md 的 ## 七、AC 段）\n' "$task" >&2
+    return 1
+  }
+  git_info="（无）"
+  if [[ "$br" != "—" && -n "$br" ]] && git rev-parse --git-dir >/dev/null 2>&1; then
+    base="$(tasks_base_ref)"
+    ev="$(tasks_ref_evidence "$br" "$base")"
+    IFS=$'\x1f' read -r kind tip ahead unpushed last <<< "$ev"
+    [[ "$kind" != "missing" && -n "$last" ]] && git_info="$last"
+  fi
+  wt="（无）"
+  if declare -F worktree_task_path >/dev/null 2>&1; then
+    wt="$(worktree_task_path "$task" 2>/dev/null || true)"
+    if [[ -n "$wt" && -n "${HOME:-}" && "$wt" == "$HOME"* ]]; then
+      wt="~${wt#"$HOME"}"
+    fi
+  fi
+  [[ -n "$wt" ]] || wt="（无）"
+  printf '%s\n' \
+    "- 任务：$id · $title" \
+    "- 状态：$st" \
+    "- 负责人：$owner" \
+    "- 分支：$br" \
+    "- 任务目录：$path" \
+    "- 目标：$goal" \
+    "- worktree：$wt" \
+    "- 最近提交：$git_info" \
+    "- 文档：kickoff.md / prd.md$( [[ -r "$dir/brief.md" ]] && printf ' / brief.md' || true )" \
+    "" \
+    "## 已确认决策" \
+    "$decisions" \
+    "" \
+    "## 未决问题" \
+    "$undecided" \
+    "" \
+    "## 下一步" \
+    "$next" \
+    "" \
+    "## 验收标准" \
+    "$ac"
+}
+
 cmd_tasks() { # <子命令> [<任务号>]
   local sub="${1:-}" arg="${2:-}" extra="${3:-}"
   case "$sub" in
@@ -344,11 +451,21 @@ cmd_tasks() { # <子命令> [<任务号>]
         return 2
       fi
       tasks_stale ;;
+    brief)
+      if [[ -n "$extra" ]]; then
+        printf '[fleet] tasks brief 最多接受一个任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      if [[ -z "$arg" ]]; then
+        printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      tasks_brief_render "$arg" ;;
     "")
-      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号>；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }

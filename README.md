@@ -102,6 +102,7 @@ cd 你的项目
 .pi/nao-fleet.sh start                                    # 一键开工：先体检（不过就停），通过后只拉起 PM；其他角色用 ensure
 .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
 .pi/nao-fleet.sh tasks status                             # 任务看板：谁在做什么、卡在等谁、在哪条分支
+.pi/nao-fleet.sh tasks brief T650                          # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
