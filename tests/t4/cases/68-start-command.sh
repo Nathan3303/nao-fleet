@@ -67,7 +67,7 @@ t4_assert_eq "1" "$(printf '%s\n' "$START_OUT" | grep -c '已拉起 1 个会话'
 n_before="$(pi_pm_n)"; p_before="$(pane_n)"
 run_start
 t4_assert_eq "0" "$START_RC" "AC3 二次 start rc=0（纯跳过不报失败）"
-t4_assert_contains "$START_OUT" "PM 已在线" "AC3 二次 start：点名「PM 已在线」并跳过拉起"
+t4_assert_contains "$START_OUT" "start 档案已在线" "AC3 二次 start：点名「PM 已在线」并跳过拉起"
 t4_assert_eq "$n_before" "$(pi_pm_n)" "AC3 二次 start：替身 \`--name pm\` 命令数不变（不重复起）"
 t4_assert_eq "$p_before" "$(pane_n)" "AC3 二次 start：pane 数不变（幂等）"
 
