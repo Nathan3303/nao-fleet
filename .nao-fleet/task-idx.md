@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T654 · 会话槽位扩容 2..99 · 进行中 · pm · feat/654-session-slots-2-99 · tasks/T654-session-slots-2-99/
 - T655 · 恢复与续接闭环 · 待开工 · pm · — · tasks/T655-resume-logs-continuity/
 - T656 · 合并收尾队列 · 待开工 · pm · — · tasks/T656-merge-queue/
 - T657 · 上下文压缩与结构化记忆 · 待开工 · pm · — · tasks/T657-context-memory/

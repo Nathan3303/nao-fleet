@@ -12,3 +12,4 @@
 - T651 · 任务依赖图与 ready 视图 · 已合并 · 2026-12-22 · tasks/T651-task-dependency-graph/
 - T652 · Fleet outcome eval · 已合并 · 2026-12-22 · tasks/T652-fleet-outcome-eval/
 - T653 · worktree 生命周期收尾 · 已合并 · 2026-12-22 · tasks/T653-worktree-lifecycle/
+- T654 · 会话槽位扩容 2..99 · 已合并 · 2026-12-22 · tasks/T654-session-slots-2-99/
