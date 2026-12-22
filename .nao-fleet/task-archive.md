@@ -14,3 +14,4 @@
 - T653 · worktree 生命周期收尾 · 已合并 · 2026-12-22 · tasks/T653-worktree-lifecycle/
 - T654 · 会话槽位扩容 2..99 · 已合并 · 2026-12-22 · tasks/T654-session-slots-2-99/
 - T655 · 恢复与续接闭环 · 已合并 · 2026-12-22 · tasks/T655-resume-logs-continuity/
+- T656 · 合并收尾队列 · 已合并 · 2026-12-22 · tasks/T656-merge-queue/
