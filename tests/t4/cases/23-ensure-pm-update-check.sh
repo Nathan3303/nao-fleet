@@ -260,7 +260,7 @@ for cond in "state_change_seq ≥ 1" "agent_status == idle" "screen_detection_sk
 done
 # P2-3：七条件在**就绪探针函数体内**逐条成关（不只存在 warn 文案），且最终是与关系
 READY_BODY="$(awk '/^_term_herdr_ready_state\(\)/{f=1} f{print} f&&/^}/{exit}' "$FLEET_BUNDLE")"
-for cond in '_TR_PANE' '_TR_FG" == "pi' '_TR_ARGV" == "$want' '_TR_SESS" == "1' '_TR_STAT" == "idle' '_TR_SEQ" =~ ^[0-9]+$' '_TR_SKIP" == "1'; do
+for cond in '_TR_PANE' '_host_kind_matches "$host" "$_TR_KIND" "$_TR_FG"' '_host_name_evidence "$host" "$_TR_ARGV" "$want"' '_TR_SESS" == "1' '_TR_STAT" == "idle' '_TR_SEQ" =~ ^[0-9]+$' '_TR_SKIP" == "1'; do
   t4_assert_contains "$READY_BODY" "$cond" "AC4 静态：就绪探针体内成关：$cond"
 done
 t4_assert_contains "$READY_BODY" '_TR_SKIP" == "1" ]' \
