@@ -152,7 +152,7 @@ host_system_prompt_mode() {
   printf '%s\n' "${HOST_CAP["$h.system_prompt"]}"
 }
 
-# 生成系统提示文件（适配器分派）。参数：<card>
+# 生成系统提示文件（适配器分派）。参数：<card> [<task>]
 host_system_prompt_file() {
   local h="${1-}"; shift
   local fn="_host_${h//-/_}_system_prompt_file"

@@ -128,10 +128,12 @@ EOF
 用法
   nao-fleet.sh tasks status [<任务号>]
   nao-fleet.sh tasks stale
+  nao-fleet.sh tasks brief <任务号>
 
   status           看板 + 每个进行中任务的 git 证据（ahead / 最后提交 / 工作区）
   status <任务号>   只看一个任务
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
+  brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
 
 示例
   nao-fleet.sh tasks status

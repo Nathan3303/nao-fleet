@@ -22,9 +22,9 @@ _host_pi_spawn_cmd() {
   printf '%s\n' "$inner"
 }
 
-# <card> → 系统提示临时文件路径（由 ensure.sh 的 build_system_prompt 生成并负责清理）
+# <card> [<task>] → 系统提示临时文件路径（由 ensure.sh 的 build_system_prompt 生成并负责清理）
 _host_pi_system_prompt_file() {
-  build_system_prompt "${1-}"
+  build_system_prompt "${1-}" "${2-}"
 }
 
 # <repo> → 会话记录根（一仓一子目录由 sessions.sh 追加）

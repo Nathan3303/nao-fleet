@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T650（Issue 待开） |
+| 任务号 | T650（Issue [#434](https://github.com/Nathan3303/nao-fleet/issues/434)） |
 | 目标（一句话） | 把任务做成可脱离会话存活的上下文包；任何角色接手都先读同一份 brief。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T650-task-brief/prd.md` §七 |
