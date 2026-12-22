@@ -217,7 +217,7 @@ sed -i 's/^    aliases: \[qa\]$/    aliases: [qa, subagent-x]/' "$FXA/.agents/ro
 t4_assert_contains "$(cat "$FXA/.agents/roles.yaml")" "subagent-x" "T10 夹具：别名 subagent-x 已注入"
 run_check "$FXA"
 t4_assert_ne "0" "$RC" "T10a alias 以 subagent- 开头 ⇒ check rc≠0"
-t4_assert_contains "$OUT" "角色 id/别名 subagent-x 以 subagent- 开头（该前缀保留给 pi-subagents 子代理会话，nao 不接管）" \
+t4_assert_contains "$OUT" "角色 id/别名 subagent-x 以 subagent- 开头（该前缀保留给子代理会话，nao 不接管）" \
   "T10a 失败文案逐字"
 
 FXB="$LAB/checkfx-b"

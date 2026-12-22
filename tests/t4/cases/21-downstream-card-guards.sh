@@ -220,7 +220,7 @@ t4_assert_contains "$T4_OUT_ANSI" "缺 frontmatter description" "AC8② 缺 desc
 t4_assert_contains "$T4_OUT_ANSI" "含 CRLF" "AC8② CRLF ⇒ warn 行"
 t4_assert_contains "$T4_OUT_ANSI" "字节 > 262144" "AC8② 超限 ⇒ warn 行"
 t4_assert_contains "$T4_OUT_ANSI" "含 name: " "AC8② name: 双用 ⇒ warn 行（B2）"
-t4_assert_contains "$T4_OUT_ANSI" "同时被 pi-subagents 视作 agent" "AC8② 双用 warn 点名 subagent 路径不可解析"
+t4_assert_contains "$T4_OUT_ANSI" "同时被宿主子代理机制视作 agent" "AC8② 双用 warn 点名 subagent 路径不可解析"
 
 run_fleet_in "$P2" check -v
 t4_assert_ne "0" "$T4_RC" "AC8② 与常驻前缀冲突 ⇒ check rc=1（机制类）"

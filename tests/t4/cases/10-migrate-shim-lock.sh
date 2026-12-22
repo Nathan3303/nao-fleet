@@ -141,7 +141,8 @@ t510_run "$fxr" migrate
 t4_assert_eq "0" "$T510_RC" "F4-2: migrated migrate exit=0"
 t4_assert_eq "$l0" "$(readlink "$entry")" "F4-2: 入口软链目标不变"
 t4_assert_eq "$t0" "$(mtimef "$entry")" "F4-2: 入口 mtime 不变（幂等零写）"
-t4_assert_eq "" "$(porcelain "$fxr")" "F4-2: git status --porcelain 为空"
+t4_assert_eq "" "$(porcelain "$fxr" | grep -vE '^\?\? (\.gitignore|\.nao-fleet/)$' || true)" \
+  "F4-2: 除 init 新骨架（.gitignore/.nao-fleet）外无其它变化"
 
 # ============================================================== F4-4 init 边界
 fxd="$(t4_fixture)" || t4_abort "夹具创建失败（t4_fixture；T4_CACHE_DIR=$T4_CACHE_DIR）" "$?"; make_clean "$fxd"; t4_materialize "$fxd"
