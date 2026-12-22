@@ -11,3 +11,4 @@
 - T650 · 任务上下文包 · 已合并 · 2026-12-22 · tasks/T650-task-brief/
 - T651 · 任务依赖图与 ready 视图 · 已合并 · 2026-12-22 · tasks/T651-task-dependency-graph/
 - T652 · Fleet outcome eval · 已合并 · 2026-12-22 · tasks/T652-fleet-outcome-eval/
+- T653 · worktree 生命周期收尾 · 已合并 · 2026-12-22 · tasks/T653-worktree-lifecycle/
