@@ -120,7 +120,7 @@ die()  { printf '\033[1;31m[fleet]\033[0m %s\n' "$*" >&2; exit 1; }
 # 舰队命名契约 v3（T571 · ADR 2026-11-25-term-facade-neutral-contract · 唯一构造/解析点）
 #
 #   放置键 = 仓（`place_key_label`，见下）；**名字不含位置**（`@` 段已删除）。
-#   会话名 = `<role>[<N>]`（N 单字符 2..9，空 = 槽位 1）；**task 不进身份**，只落元数据
+#   会话名 = `<role>[<N>]`（N=2..99，空 = 槽位 1）；**task 不进身份**，只落元数据
 #     （app `nao.task` / `nao.name` label；herdr sidecar）。构造器多传 task ⇒ fail loud。
 #   预算：name ≤48 · role 段（含 N）≤32（卡）。
 #   只读兼容：v2 `<role>[<N>](<task>)` / legacy `<role>-<task>` / `<role>-<task>@<scope>`

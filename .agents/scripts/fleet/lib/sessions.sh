@@ -168,7 +168,7 @@ _fleet_session_meta() {  # <file> → "<name>\t<iso>\t<cwd>"
 _fleet_session_role_of() {  # <name> → 角色段（剥槽位号；卡会话 `<role>-<后缀>` 原样返回）
   local n="${1-}"
   [[ -n "$n" ]] || return 0
-  if [[ "$n" =~ ^(.*[^2-9])([2-9])$ ]]; then printf '%s\n' "${BASH_REMATCH[1]}"; else printf '%s\n' "$n"; fi
+  if [[ "$n" =~ ^(.*[^0-9])([2-9]|[1-9][0-9])$ ]]; then printf '%s\n' "${BASH_REMATCH[1]}"; else printf '%s\n' "$n"; fi
 }
 
 _fleet_role_id() {  # <别名|角色 id> → 角色 id（解析不出 ⇒ 原样返回；logs 不需完整 manifest）

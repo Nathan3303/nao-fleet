@@ -64,21 +64,20 @@ t4_assert_eq "0" "$BE_RC" "S3 带任务 ensure rc=0"
 t4_assert_eq "pm2(T554)" "$(be_pane_by_name "pm2(T554)" >/dev/null 2>&1 && echo "pm2(T554)" || true)" "S3 派生复用槽位 2（pm2(T554)）"
 
 # S4 文法 / N>9：非法串一律拒绝
-for bad in pm1 pm0 pm10 pm2x "arch-designer(T554" "arch-designerT554)" "arch-designer((T554))" "arch-designer(T5)4"; do
+for bad in pm1 pm0 pm100 pm2x "arch-designer(T554" "arch-designerT554)" "arch-designer((T554))" "arch-designer(T5)4"; do
   fin "$RA" ensure "$bad"
   t4_assert_ne "0" "$BE_RC" "S4 非法名 $bad ⇒ rc≠0"
 done
 
-# S4b 槽位耗尽：2..9 全占 ⇒ fail loud 指路 close、零 pane（S4 的字面非法之外的结构面）
+# S4b 槽位扩容：slot 1..9 全占后，下一次仍可拉起 slot 10（T654）
 SLOT_REPO="$LAB/fx40-slots"; mkdir -p "$SLOT_REPO"
 for _i in $(seq 1 9); do fin "$SLOT_REPO" ensure pm >/dev/null 2>&1; done
-t4_assert_eq "0" "$(be_pane_by_name pm9 >/dev/null 2>&1; echo $?)" "S4b 槽位夹具：pm9 已拉起（2..9 全占）"
+t4_assert_eq "0" "$(be_pane_by_name pm9 >/dev/null 2>&1; echo $?)" "S4b 槽位夹具：pm9 已拉起（slot 1..9 已占）"
 _s4_before="$(be_pane_count)"
 fin "$SLOT_REPO" ensure pm
-t4_assert_ne "0" "$BE_RC" "S4b 2..9 全占后再 ensure ⇒ rc≠0"
-t4_assert_contains "$BE_ERR_ANSI" "先 close" "S4b fail loud 指路 close"
-t4_assert_contains "$BE_ERR_ANSI" "槽位已满" "S4b 点名槽位耗尽"
-t4_assert_eq "$_s4_before" "$(be_pane_count)" "S4b 零 pane 副作用"
+t4_assert_eq "0" "$BE_RC" "S4b 占满 1..9 后 ensure 仍成功（进入 slot 10）"
+t4_assert_eq "0" "$(be_pane_by_name pm10 >/dev/null 2>&1; echo $?)" "S4b 新会话名 = pm10（双位槽位）"
+t4_assert_eq "$((_s4_before + 1))" "$(be_pane_count)" "S4b 新增 1 pane（不再在 2..9 耗尽）"
 
 # S5 基键冲突（两个同名目录）
 mkdir -p "$LAB/a/fx40-dup" "$LAB/b/fx40-dup"

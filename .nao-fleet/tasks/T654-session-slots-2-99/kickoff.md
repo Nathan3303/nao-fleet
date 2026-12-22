@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 任务号 | T654（Issue 待开） |
+| 任务号 | T654（Issue [#443](https://github.com/Nathan3303/nao-fleet/issues/443)） |
 | 目标（一句话） | 把角色会话槽位从 2..9 扩到 2..99，解除并行任务数量上限。 |
 | 角色链 | `pm → rd-infra → qa` |
 | AC 指针 | `.nao-fleet/tasks/T654-session-slots-2-99/prd.md` §七 |
