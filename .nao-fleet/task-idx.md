@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T661 · 准备 v0.49.0 发布 · 进行中 · pm · feat/661-release-v0.49.0 · tasks/T661-release-v0.49.0/
 
 
 ## Epics
