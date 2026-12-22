@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T655 · 恢复与续接闭环 · 待开工 · pm · — · tasks/T655-resume-logs-continuity/
+- T655 · 恢复与续接闭环 · 进行中 · pm · feat/655-resume-logs-continuity · tasks/T655-resume-logs-continuity/
 - T656 · 合并收尾队列 · 待开工 · pm · — · tasks/T656-merge-queue/
 - T657 · 上下文压缩与结构化记忆 · 待开工 · pm · — · tasks/T657-context-memory/
 - T658 · 角色集/模板/overlay 自定义 · 待开工 · pm · — · tasks/T658-role-customization/

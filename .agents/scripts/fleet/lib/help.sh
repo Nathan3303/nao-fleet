@@ -149,6 +149,7 @@ EOF
 用法
   nao-fleet.sh ensure <别名>[@<仓>] [更多...]        可一次给多个目标
   nao-fleet.sh ensure --task <编号> <别名>           任务派生：名字 <别名>[N]，任务号只进元数据
+  nao-fleet.sh ensure --resume --task <编号> <别名>   恢复该任务最近会话（须有记录）
   nao-fleet.sh ensure -m <模型> <别名>...            显式模型（须命中白名单）
   nao-fleet.sh ensure --role-model <角色>=<模型> ... 按角色指定（优先于 -m 与 roles.yaml）
   nao-fleet.sh ensure --card <卡路径> [--as <名>]    下游仓自定义角色（一次性）
@@ -188,9 +189,11 @@ EOF
   logs) cat <<'EOF'
 
 用法
-  nao-fleet.sh logs <角色> [--task <编号>] [--raw|--list|--purge [--days N]]
+  nao-fleet.sh logs <角色> [--task <编号>] [--raw|--list|--purge|--audit [--days N]]
+  nao-fleet.sh logs --audit [--task <编号>]
 
   默认     按 turn 摘要：用户首行 + 回复首行 + 工具名
+  --audit  审计摘要：时间 · 角色 · 任务 · 结果（可无角色参数；不替代 receipts/台账）
   --raw    原样输出
   --list   列出该角色 / 该仓的记录文件
   --purge  按结果分级清理：正常 24h、异常 7 天；--days N 统一保质期
