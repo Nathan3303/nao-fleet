@@ -3,15 +3,15 @@ layout: page
 sidebar: false
 pageClass: page-home
 title: 一个仓库，一支 AI 开发舰队
-description: 一个仓库一支舰队：7 个常驻 AI 会话住在 herdr 里，各占一个标签页；PM 接需求、派活、验收，你只跟 PM 说话。
+description: 一个仓库一支 AI 开发舰队：PM 调度与验收、7 个角色契约交付、.nao-fleet 持久任务、worktree 隔离与可配置 overlay。
 home:
   kicker: 一个仓库 · 一支舰队 · 7 个常驻会话
   title:
     - 一个仓库
     - 一支 AI 开发舰队
   lead:
-    - 7 个角色 = 7 个常驻会话，各占 herdr 一个标签页。
-    - PM 是唯一调度者；你只在 PM 里说需求，派活与回执在会话之间完成。
+    - 一个仓库一支舰队：7 个常驻角色各占 herdr 一个标签页，PM 是唯一调度与验收入口。
+    - 核心不只是多开几个 Agent：任务台账、回执验收、worktree 隔离、可恢复与可配置。
   command: pi install --local npm:nao-fleet
   commandNote: 项目内版本 pin 见
   commandNoteHref: https://github.com/Nathan3303/nao-fleet/blob/main/README.md
@@ -49,10 +49,10 @@ home:
   banner:
     fallback: 这段录屏没能加载出来 · 刷新可重试
   jumpNav:
+    - text: 核心功能
+      href: '#why'
     - text: 舰队形态
       href: '#form'
-    - text: 三个毛病
-      href: '#why'
     - text: 七个角色
       href: '#roles'
     - text: 怎么用
@@ -239,19 +239,28 @@ home:
           text: ''
         - kind: body
           text: '结论：放行，可合并'
-  problemsKicker: 为什么需要
-  problemsTitle: 一个人对着 AI 写代码，常见三个毛病
-  problemsLead: 不是模型不够强，是缺分工与交付纪律。
+  problemsKicker: 核心功能
+  problemsTitle: NaoFleet 的核心是什么
+  problemsLead: 不是「多开几个 AI 窗口」，而是把多角色协作做成可审计、可恢复、可配置的工程交付流程。
   problems:
     - index: '01'
-      title: 一个会话什么都干，聊到后面就糊涂了
-      body: 拆成 7 个专业角色，各管一段，互不干扰。
+      title: PM 唯一调度与验收
+      body: '你只跟 PM 说话。PM 拆需求、写 PRD/开工卡、派活、收齐回执并逐条验收；角色之间不共享聊天上下文。'
     - index: '02'
-      title: 需求没问清楚就开写，写完发现不对
-      body: PM 先追问、写清 PRD（把需求写成能验收的文档）和目标，你点头才开工。
+      title: 七个角色契约交付
+      body: '每个角色有独立职责与边界，交接靠单号、文件邮箱与回执，不靠复制聊天记录。'
     - index: '03'
-      title: 干完不知道算不算干完
-      body: 每个任务必须回执（干完交的结论单）并按清单自查，PM 逐条验收才归档。
+      title: 持久任务运行层
+      body: '`.nao-fleet` 保存 T/E/D 任务、brief、依赖、记忆与合并队列；会话丢了，任务现场还在。'
+    - index: '04'
+      title: 任务隔离与恢复
+      body: '一个任务一个 worktree 工作区；`logs --audit` 与 `ensure --resume` 能找回上下文和最近会话。'
+    - index: '05'
+      title: 项目级 Overlay 自定义
+      body: 'config.yaml 与 .nao-fleet/overlay 覆盖角色卡、模板、技能、workflow、hooks 和角色工具权限，不 fork 机制包。'
+    - index: '06'
+      title: 可校验的交付质量
+      body: 'check 静态/语义体检、QA 独立复核、回执闸门与 Fleet outcome eval，让「完成了」有证据而不只是口头。'
   rolesKicker: 分工
   rolesTitle: 七个角色，各管一段
   rolesLead: 不想要哪个角色，删掉对应文件即可；只留 PM + 一个研发角色也能跑。
