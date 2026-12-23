@@ -48,6 +48,7 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 .pi/nao-fleet.sh tasks ready         # 依赖已满足的待开工任务
 .pi/nao-fleet.sh tasks blocked       # 被依赖阻塞的任务与原因
 .pi/nao-fleet.sh tasks land <T>      # 待验收任务进入本地合并队列
+.pi/nao-fleet.sh tasks workflow <类型> # 查看 overlay 任务类型的角色 / 产物 / 门禁
 ```
 
 `tasks land` 维护 `.nao-fleet/local/merge-queue.tsv`（本机状态，不提交）：`--next` 一次只放行一个 active，`--done <T>` / `--fail <T> [原因]` 收尾；它不替代 PM 验收，也不执行 git merge。
@@ -68,7 +69,7 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 不写状态、不打勾；状态只在 `task-idx.md`。Epic 的 `roadmap.md` 管任务之间，任务执行路线管一个任务内的角色阶段。
 
-## 项目 overlay（v0.50.0）
+## 项目 overlay（v0.51.0）
 
 可选在 `.nao-fleet/overlay/` 放项目内容覆盖层：
 
@@ -83,9 +84,48 @@ overlay/
 └── skills/          # 技能覆盖（校验与引用）
 ```
 
+**自定义角色**（`roles.yaml`）：
+
+```yaml
+version: 1
+roles:
+  security-reviewer:
+    card: prompts/security-reviewer.md
+    description: 安全审查角色
+    tools: read,grep
+    base: custom
+  pm:
+    card: prompts/product-manager.md
+    base: override
+```
+
+- 不存在的 role id = 自定义角色；内置 id + `base: override` 只覆盖卡片/描述，不改身份。
+- `card` 必须在 `overlay/prompts/` 内；charset/保留前缀/长度/冲突校验与包内角色一致。
+- `tools` 会转成 pi 的 `--tools` 参数；不写 = 宿主默认工具集。
+
+**任务类型**（`workflow.yaml`）：
+
+```yaml
+version: 1
+types:
+  feat:
+    roles: [pm, arch-designer, rd-be, qa]
+    artifacts: [kickoff.md, prd.md, qa-verify.md]
+    gates: [qa-verify.md]
+```
+
+用 `.pi/nao-fleet.sh tasks workflow feat` 查看一个类型的角色链、必需产物和门禁。
+
+**有限 hooks**（`hooks/`）：
+
+- `task.beforeLand.sh`：`tasks land --next` 放行前执行；非 0 退出阻断，不进入 active。
+- `task.afterLand.sh`：`tasks land --done` 完成时执行。
+- 每次执行记入 `.nao-fleet/local/hooks.log`；hook 不替代 PM 验收，也不执行 git merge。
+
+**规则**：
+
 - 同相对路径整文件覆盖，不做隐式合并。
-- `roles.yaml` 中不存在的角色 id 作为自定义角色，内置 id 只能覆盖卡片，不改身份。
-- 禁止覆盖 `scripts/`、`common/`、宿主协议；符号链接与路径逃逸会被 `check` 拒绝。
+- 禁止覆盖 `scripts/`、`common/`、宿主协议；符号链接与路径逃逸、非法顶层目录会被 `check` 拒绝。
 - 无 overlay 时行为与旧版完全一致。
 
 ## 兼容
