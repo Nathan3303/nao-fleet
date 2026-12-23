@@ -23,3 +23,7 @@
 - E2 · 并行交付基础设施 · 已完成 · 2026-12-22 · epics/E2-parallel-delivery/
 - E3 · 可配置与边界 · 已完成 · 2026-12-22 · epics/E3-customization-boundary/
 - T661 · 准备 v0.49.0 发布 · 已合并 · 2026-12-22 · tasks/T661-release-v0.49.0/
+- T662 · Overlay 基础层与校验 · 已合并 · 2026-12-22 · tasks/T662-overlay-base/
+- T663 · 声明式自定义角色 · 已合并 · 2026-12-22 · tasks/T663-custom-roles/
+- T664 · Overlay 模板与清单 · 已合并 · 2026-12-22 · tasks/T664-overlay-templates/
+- T665 · Overlay Skills · 已合并 · 2026-12-22 · tasks/T665-overlay-skills/

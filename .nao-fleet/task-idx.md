@@ -2,10 +2,8 @@
 
 ## Tasks
 
-- T662 · Overlay 基础层与校验 · 进行中 · pm · feat/662-665-overlay-v1 · tasks/T662-overlay-base/
-- T663 · 声明式自定义角色 · 进行中 · pm · feat/662-665-overlay-v1 · tasks/T663-custom-roles/
-- T664 · Overlay 模板与清单 · 进行中 · pm · feat/662-665-overlay-v1 · tasks/T664-overlay-templates/
-- T665 · Overlay Skills · 进行中 · pm · feat/662-665-overlay-v1 · tasks/T665-overlay-skills/
+- T669 · 准备 v0.50.0 发布 · 进行中 · pm · feat/669-release-v0.50.0 · tasks/T669-release-v0.50.0/
+
 
 
 
