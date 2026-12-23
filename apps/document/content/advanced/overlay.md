@@ -1,0 +1,92 @@
+---
+title: 项目 Overlay 与自定义 workflow
+description: 用 .nao-fleet/overlay 覆盖角色、模板、技能，并定义任务类型 workflow、hooks 与角色工具权限。
+---
+
+# 项目 Overlay 与自定义 workflow
+
+项目可以把内容、角色和有限流程覆盖放在仓库根：
+
+```text
+.nao-fleet/overlay/
+├── roles.yaml       # 自定义/覆盖角色（card / description / base / tools）
+├── workflow.yaml    # 任务类型：roles / artifacts / gates
+├── hooks/           # task.beforeLand.sh / task.afterLand.sh
+├── prompts/         # 角色卡覆盖
+├── checklists/      # 清单覆盖
+├── templates/       # 文档模板覆盖
+└── skills/          # 技能覆盖（校验与引用）
+```
+
+没有 `.nao-fleet/overlay/` 时行为与旧版一致。
+
+## 自定义 workflow 的完整流程
+
+### 1. 定义任务类型
+
+写 `.nao-fleet/overlay/workflow.yaml`：
+
+```yaml
+version: 1
+types:
+  feat:
+    roles: [pm, arch-designer, rd-be, qa]
+    artifacts: [kickoff.md, prd.md, qa-verify.md]
+    gates: [qa-verify.md]
+  release:
+    roles: [pm, rd-infra, qa]
+    artifacts: [release-notes-v1.0.0.md]
+    gates: [check]
+```
+
+每个类型描述：
+
+- `roles`：这类任务建议参与的角色链
+- `artifacts`：任务目录应产出的文档
+- `gates`：验收前应满足的门禁/产物
+
+### 2. 需要自定义角色时声明 roles.yaml
+
+```yaml
+version: 1
+roles:
+  security-reviewer:
+    card: prompts/security-reviewer.md
+    description: 安全审查角色
+    tools: read,grep
+    base: custom
+  pm:
+    card: prompts/product-manager.md
+    base: override
+```
+
+- 新 id = 自定义角色；内置 id + `base: override` = 覆盖卡片
+- 自定义角色的启用/别名/模型仍写 `.nao-fleet/config.yaml` 的 `roles` 段
+- `tools` 会映射到 pi 的 `--tools` 参数；不写则使用宿主默认工具集
+
+### 3. 查看有效流程
+
+```bash
+.pi/nao-fleet.sh tasks workflow feat
+```
+
+输出该类型的角色链、必需产物和门禁。`workflow.yaml` 不存在或类型不存在会直接报错。
+
+### 4. 任务执行时怎么用
+
+当前 v0.51.0 里，workflow 是**声明式流程契约 + 查询 + hooks**，不是自动调度器：
+
+1. PM 选一个任务类型，按 `tasks workflow <类型>` 查看角色/产物/门禁
+2. 用 `tasks brief <T>` / `tasks memory <T>` 维护任务上下文
+3. 按角色链派活；角色卡/模板/清单自动走 overlay resolver
+4. 任务验收后 `tasks land <T>` 入队
+5. `tasks land --next` 前执行 `hooks/task.beforeLand.sh`；失败即阻断
+6. `tasks land --done <T>` 后执行 `hooks/task.afterLand.sh`
+7. hook 结果写入 `.nao-fleet/local/hooks.log`
+
+### 5. 当前边界
+
+- workflow 目前**不会自动创建任务、不会自动拉起角色、不会自动执行门禁**
+- hooks 首批只支持 `task.beforeLand` / `task.afterLand`，不替代 PM 验收、不执行 git merge
+- workflow.yaml 的角色/产物语义校验目前只在 `tasks workflow` 查询路径做基本解析；后续版本再补完整 semantic check
+- overlay 只覆盖内容层，禁止覆盖 `.agents/scripts/`、`.agents/common/` 和宿主协议

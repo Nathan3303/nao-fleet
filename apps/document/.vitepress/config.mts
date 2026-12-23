@@ -58,6 +58,7 @@ const sidebar = [
     items: [
       { text: '多项目布局', link: '/advanced/multi-project' },
       { text: '任务目录 .nao-fleet', link: '/advanced/nao-fleet' },
+      { text: '项目 Overlay 自定义', link: '/advanced/overlay' },
       { text: 'worktree 任务工作区', link: '/advanced/worktree' },
       { text: '项目运行配置', link: '/advanced/fleet-config' },
       { text: '手机上看舰队', link: '/advanced/mobile' },

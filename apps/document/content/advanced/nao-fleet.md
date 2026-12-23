@@ -71,6 +71,8 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 ## 项目 overlay（v0.51.0）
 
+完整流程见 [项目 Overlay 与自定义 workflow](/advanced/overlay)。
+
 可选在 `.nao-fleet/overlay/` 放项目内容覆盖层：
 
 ```text
