@@ -205,6 +205,13 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 - 无 system prompt 注入的宿主：`bash .agents/scripts/nao-role-prompt.sh <角色>` 生成首条读卡消息（卡路径 + 版本 + 不变量）。
 - 支持级别：pi 已验证；其他宿主「待验证」，见 `docs/T640-skill-packaging/host-integration.md`。
 
+## 自然语言配置与操作技能（T678–T681）
+
+- `nao-fleet-customize`：用户向 PM 描述要新增/修改的 workflow、角色、overlay 或配置，PM 先给草案与 diff，确认后写入 `.nao-fleet/config.yaml` 或 `.nao-fleet/overlay/`，再跑 `check`；可执行 hooks/scripts 交 `rd-infra`。
+- `nao-fleet-workflow`：按内置 `feat` / `fix` / `iteration` 或 overlay 自定义类型执行流程，核对角色、产物、门禁、`deliverable` / `allow_code` 与 D-only 约束。
+- `nao-fleet-task-runtime`：统一任务 brief / memory / deps / worktree / `ensure --task` / `ensure --resume` / `logs --audit` / `tasks land` 的操作协议。
+- `nao-fleet-release`：发布准备与核验流程；`npm publish` 始终由用户在本地执行，PM/rd-infra 不代跑。
+
 ## 项目运行配置（`.nao-fleet/config.yaml`）
 
 单仓可选。把本项目的角色子集、别名、按角色模型、`start` 档案、就绪超时与台账路径写进仓库根 `.nao-fleet/config.yaml`；不写 = 全部默认。旧 `.agents/fleet.config.yaml` 仍可读（弃用提示），新路径优先。

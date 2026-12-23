@@ -1,6 +1,6 @@
 {
   "name": "nao-fleet",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "description": "nao 多角色 AI 开发舰队（仅 pi）：角色卡 / 技能 / 协作协议 / 工具链，一键接入项目",
   "type": "module",
   "bin": {
@@ -35,7 +35,10 @@
       "./.agents/skills/api-designer/SKILL.md",
       "./.agents/skills/user-guide-writing/SKILL.md",
       "./.agents/skills/nao-fleet-protocol/SKILL.md",
-      "./.agents/skills/nao-fleet-customize/SKILL.md"
+      "./.agents/skills/nao-fleet-customize/SKILL.md",
+      "./.agents/skills/nao-fleet-task-runtime/SKILL.md",
+      "./.agents/skills/nao-fleet-workflow/SKILL.md",
+      "./.agents/skills/nao-fleet-release/SKILL.md"
     ],
     "extensions": [
       "./.agents/extensions/nao-role-agents.mjs",

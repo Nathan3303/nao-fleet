@@ -20,6 +20,10 @@ title: 第 8 章 · 维护与质量
 - 机制用例保护命令行为；`tests/eval` 评估端到端交付结果
 - 改机制前先确认：`check`、相关用例、必要的 eval 场景
 
+## 发版交给 PM / rd-infra 的 release skill
+
+准备版本、写 release notes、跑门禁、创建 tag/Release 以及发布后核验都按 `nao-fleet-release` skill 执行；`npm publish` 始终由你在本地执行，PM/rd-infra 只负责准备与核验。
+
 ## 8.3 版本、发布与兼容
 
 发版前核对版本号、发版说明、全量门禁、tag/Release；npm publish 由维护者执行。已发布版本要核验 `dist.integrity` 和 `latest`，再回填任务记录。

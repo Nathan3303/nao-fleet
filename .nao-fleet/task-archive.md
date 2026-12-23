@@ -37,3 +37,11 @@
 - T673 · Workflow Schema 与内置预设 · 已合并 · 2026-12-23 · tasks/T673-workflow-presets/
 - T674 · Iteration D-only 流程与 promotion · 已合并 · 2026-12-23 · tasks/T674-iteration-d-only/
 - T675 · Workflow 评测与文档收口 · 已合并 · 2026-12-23 · tasks/T675-workflow-eval-docs/
+
+- T676 · 准备 v0.53.0 发布 · 已合并（npm latest=0.53.0 已核验） · 2026-12-23 · tasks/T676-release-v0.53.0/
+- T677 · 文档站首页与常规/进阶教程重构 · 已合并 · 2026-12-23 · tasks/T677-docs-restructure/
+- T678 · PM 自然语言配置技能 nao-fleet-customize · 已合并 · 2026-12-23 · tasks/T678-customize-skill/
+
+- T679 · 任务运行层 SKILL（nao-fleet-task-runtime） · 已合并 · 2026-12-23 · tasks/T679-task-runtime-skill/
+- T680 · Workflow 执行 SKILL（nao-fleet-workflow） · 已合并 · 2026-12-23 · tasks/T680-workflow-skill/
+- T681 · 发布流程 SKILL（nao-fleet-release） · 已合并 · 2026-12-23 · tasks/T681-release-skill/

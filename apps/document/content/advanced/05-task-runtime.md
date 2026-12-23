@@ -4,6 +4,8 @@ title: 第 5 章 · 任务运行层
 
 # 第 5 章 · 任务运行层
 
+> 这些命令也可以直接用自然语言交给 PM。PM 加载 `nao-fleet-task-runtime` skill，负责查 task brief、依赖、worktree、恢复现场和合并队列，不需要你背子命令。
+
 > **前置阅读**：[第 3 章 · 完成第一次交付](/basics/03-first-delivery)  
 > **本章解决**：多条任务如何被持久记录、恢复、并行和收尾  
 > **读完你能**：用 `.nao-fleet` 管理任务依赖、worktree 和合并队列
