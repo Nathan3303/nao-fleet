@@ -152,6 +152,8 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 
 ## 项目自定义（Overlay）
 
+内置三类 workflow：`feat`（T）、`fix`（T）、`iteration`（D，仅产出讨论/调研，不改代码）；项目 overlay 可按类型覆盖或新增。
+
 不想 fork 机制包时，可以在仓库里放一层项目级 overlay（随 Git 提交，不写时行为不变）：
 
 ```text

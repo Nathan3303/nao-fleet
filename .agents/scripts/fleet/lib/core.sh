@@ -330,45 +330,88 @@ overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
   return $errs
 }
 
-overlay_validate_workflow() { # semantic workflow.yaml check (after load_manifest)
-  local root f out errs=0
-  root="$(overlay_root)"; f="$root/workflow.yaml"
-  [[ -n "$root" && -e "$f" ]] || return 0
-  if [[ -L "$f" || ! -f "$f" ]]; then printf '%s: workflow.yaml 须为普通文件\\n' "$f"; return 1; fi
-  local roles_all="${ROLE_ORDER[*]:-}"
-  out="$(awk -F'\t' -v roles="$roles_all" '
+workflow_parse_file() { # <file> → TYPE<tab>type<tab>key<tab>value / ERR<tab>file<tab>line<tab>msg
+  local file="${1-}"
+  [[ -r "$file" ]] || return 0
+  awk -F'\t' -v fn="$file" '
     function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
-    function err(n,m){print "ERR\t" n "\t" m; bad=1}
-    function list(n,val,key,    a,k,v,rn){
-      if (val !~ /^\[[^]]*\]$/) { err(n,key " 须为 [a, b] 列表"); return }
-      gsub(/^\[|\]$/,"",val); k=split(val,a,/,/); found=0
-      for(i=1;i<=k;i++){ v=trim(a[i]); if(v=="")continue; found=1
-        if (key=="roles") { rn=" " roles " "; if (index(rn," " v " ") == 0) err(n,"未知角色: " v) }
-        else if (v !~ /^[A-Za-z0-9._\/-]+$/) err(n,key " 条目非法: " v)
-      }
-      if(!found) err(n,key " 不能为空")
+    function err(n,m){print "ERR\t" fn "\t" n "\t" m; bad=1}
+    function list(val,    a,n,i,v,s){
+      if (val !~ /^\[[^]]*\]$/) return ""
+      gsub(/^\[|\]$/,"",val); n=split(val,a,/,/); s=""
+      for(i=1;i<=n;i++){v=trim(a[i]); if(v!="") s=s (s!="" ? ", " : "") v}
+      return s
     }
     /^[[:space:]]*#/ || /^[[:space:]]*$/ {next}
     { if($0 ~ /\t/){err(FNR,"禁止 Tab");next} }
-    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {v=$0;sub(/^version:[[:space:]]*/,"",v);sub(/[[:space:]]*$/,"",v);if(v!="1")err(FNR,"version 只支持 1");next}
-    /^types:[[:space:]]*$/ {sec="types";next}
+    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {v=$0;sub(/^version:[[:space:]]*/,"",v);sub(/[[:space:]]*$/,"",v);if(v!="1")err(FNR,"version 只支持 1");has_ver=1;next}
+    /^types:[[:space:]]*$/ {sec="types";has_types=1;next}
     /^[^ ]/ {err(FNR,"顶层未知键: " $0);next}
     sec=="types" && $0 ~ /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {
-      if(cur!="" && cur!=""){ if(!has_roles[cur]) err(FNR,"类型 " cur " 缺 roles"); if(!has_artifacts[cur]) err(FNR,"类型 " cur " 缺 artifacts"); if(!has_gates[cur]) err(FNR,"类型 " cur " 缺 gates") }
-      cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur); if(seen[cur]++) err(FNR,"重复类型: " cur); next
+      cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur)
+      if(seen[cur]++) err(FNR,"重复类型: " cur)
+      next
     }
     sec=="types" && cur!="" && $0 ~ /^    [a-zA-Z0-9_-]+:[[:space:]]*/ {
       key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-zA-Z0-9_-]+:[[:space:]]*/,"",val);val=trim(val)
-      if(key=="roles"){list(FNR,val,"roles");has_roles[cur]=1}
-      else if(key=="artifacts"){list(FNR,val,"artifacts");has_artifacts[cur]=1}
-      else if(key=="gates"){list(FNR,val,"gates");has_gates[cur]=1}
-      else if(key=="description"){if(val=="")err(FNR,"description 不能为空")}
-      else err(FNR,"未知键: " key)
-      next
+      if(key=="description"){ if(val==""){err(FNR,"description 不能为空");next} print "TYPE\t" cur "\t" key "\t" val; next }
+      if(key=="deliverable" || key=="allow_code"){ print "TYPE\t" cur "\t" key "\t" val; next }
+      if(key=="roles" || key=="artifacts" || key=="gates"){ v=list(val); if(v==""){err(FNR,key " 须为非空 [a, b] 列表");next} print "TYPE\t" cur "\t" key "\t" v; next }
+      err(FNR,"未知键: " key); next
     }
     {err(FNR,"无法解析: " $0)}
-    END { if(cur!=""){if(!has_roles[cur])err(FNR,"类型 " cur " 缺 roles");if(!has_artifacts[cur])err(FNR,"类型 " cur " 缺 artifacts");if(!has_gates[cur])err(FNR,"类型 " cur " 缺 gates")} if(bad)exit 1 }
-  ' "$f")" || { printf '%s\n' "$out" | awk -F'\t' '$1=="ERR"{printf "%s:%s: %s\n", FILENAME, $2, $3}' FILENAME="$f" | sed "s#^$f#${f}#"; errs=1; }
-  [[ $errs -eq 0 ]] || return 1
+    END { if(!has_types) err(0,"缺少 types:"); if(!has_ver) err(0,"缺少 version: 1"); if(bad) exit 2 }
+  ' "$file"
+}
+
+workflow_effective_rows() { # 内置 workflows.yaml + overlay/workflow.yaml 合并（overlay 同类型覆盖整块）
+  local base="$SKILLS_DIR/.agents/workflows.yaml" over root b="" o="" ot=""
+  root="$(overlay_root)"; [[ -n "$root" ]] && over="$root/workflow.yaml"
+  [[ -r "$base" ]] && b="$(workflow_parse_file "$base" 2>/dev/null || true)"
+  [[ -n "$over" && -r "$over" ]] && o="$(workflow_parse_file "$over" 2>/dev/null || true)"
+  ot="$(printf '%s\n' "$o" | awk -F'\t' '$1=="TYPE"{print $2}' | sort -u | tr '\n' ' ')"
+  {
+    [[ -n "$o" ]] && printf '%s\n' "$o"
+    printf 'BASE\n'
+    [[ -n "$b" ]] && printf '%s\n' "$b"
+  } | awk -F'\t' -v ot="$ot" -v OFS='\t' '
+    function inot(t){ return index(" " ot " ", " " t " ") > 0 }
+    $1=="BASE" { base=1; next }
+    $1=="ERR"  { print; next }
+    $1=="TYPE" { t=$2; if (base && inot(t)) next; print }
+  '
+}
+
+overlay_validate_workflow() { # 语义校验：内置 + overlay 有效 workflow
+  local rows out errs=0
+  rows="$(workflow_effective_rows)"
+  [[ -n "$rows" ]] || { printf 'workflows.yaml 缺失或为空\n'; return 1; }
+  if printf '%s\n' "$rows" | grep -q '^ERR'; then
+    printf '%s\n' "$rows" | awk -F'\t' '$1=="ERR"{printf "%s:%s: %s\n", $2, $3, $4}'
+    return 1
+  fi
+  local roles_all="${ROLE_ORDER[*]:-}"
+  out="$(printf '%s\n' "$rows" | awk -F'\t' -v roles="$roles_all" '
+    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
+    function err(t,m){print "ERR\t" t "\t" m; bad=1}
+    $1=="TYPE" {
+      t=$2; k=$3; v=$4; types[t]=1; val[t SUBSEP k]=v; seen[t,k]=1
+      if(k=="roles"){ n=split(v,A,","); rn=" " roles " "; for(i=1;i<=n;i++){ r=trim(A[i]); if(r!=""){ if(index(rn," " r " ")==0) err(t,"未知角色: " r) } } }
+      next
+    }
+    END {
+      for(t in types){
+        if(!seen[t,"roles"]) err(t,"缺 roles")
+        if(!seen[t,"artifacts"]) err(t,"缺 artifacts")
+        if(!seen[t,"gates"]) err(t,"缺 gates")
+        d=val[t SUBSEP "deliverable"]; if(d=="") d="T"
+        if(d!="T" && d!="D") err(t,"deliverable 非法（T|D）: " d)
+        ac=val[t SUBSEP "allow_code"]; if(ac=="") ac=(d=="D" ? "false" : "true")
+        if(ac!="true" && ac!="false") err(t,"allow_code 非法（true|false）: " ac)
+        if(d=="D" && ac=="true") err(t,"deliverable=D 时 allow_code 必须为 false")
+      }
+      if(bad) exit 1
+    }
+  ')" || { printf 'workflow: %s\n' "$out" | sed 's/^workflow: /workflow: /'; return 1; }
   return 0
 }
