@@ -332,6 +332,48 @@ tasks_stale() {
 
 
 
+
+# T666/T667：overlay workflow 任务类型 + 有限 task hooks
+tasks_workflow() { # <type>
+  local type="${1:-}" root f out
+  [[ -n "$type" ]] || { printf '[fleet] tasks workflow 需要类型名（如 feat）\n' >&2; return 2; }
+  root="$(overlay_root)"; f="$root/workflow.yaml"
+  [[ -n "$root" && -r "$f" ]] || { printf '[fleet] tasks workflow：未配置 overlay/workflow.yaml\n' >&2; return 1; }
+  out="$(awk -F'\t' -v want="$type" '
+    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ {next}
+    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {next}
+    /^types:[[:space:]]*$/ {sec="types";next}
+    sec=="types" && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);if(cur==want)found=1;next}
+    sec=="types" && found && cur==want && /^    (roles|artifacts|gates):[[:space:]]*\[/ {
+      key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-z]+:[[:space:]]*/,"",val)
+      gsub(/^\[|\]$/,"",val); n=split(val,A,/,/); s=""; for(i=1;i<=n;i++){v=trim(A[i]);if(v!="")s=s (s != "" ? ", " : "") v}
+      print key "\t" s
+    }
+    END { if(!found) exit 2 }
+  ' "$f")" || { printf '[fleet] tasks workflow：类型不存在或 workflow.yaml 非法: %s\n' "$type" >&2; return 1; }
+  printf '任务类型：%s\n' "$type"
+  while IFS=$'\t' read -r k v; do
+    case "$k" in roles) printf -- '- 角色：%s\n' "$v";; artifacts) printf -- '- 产物：%s\n' "$v";; gates) printf -- '- 门禁：%s\n' "$v";; esac
+  done <<< "$out"
+  return 0
+}
+
+_tasks_run_hook() { # <event> <task>
+  local event="${1-}" task="${2-}" root hook log out rc=0 line
+  root="$(overlay_root)"; hook="$root/hooks/$event.sh"
+  [[ -n "$root" && -r "$hook" ]] || return 0
+  log="$root/../local/hooks.log"; mkdir -p "$(dirname "$log")"
+  out="$(NAO_TASK="$task" NAO_HOOK_EVENT="$event" bash "$hook" 2>&1)" || rc=$?
+  line="$(printf '%s\n' "$out" | head -1)"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$event" "$task" "$rc" "$line" >> "$log"
+  if (( rc != 0 )); then
+    printf '[fleet] hook %s 失败（task=%s rc=%s）：%s\n' "$event" "$task" "$rc" "${line:-无输出}" >&2
+    return 1
+  fi
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # T656 轻量合并队列（local/merge-queue.tsv）：一次只 active 一个；状态 queued/active/done/failed。
 _tasks_land_file() { printf '%s/local/merge-queue.tsv\n' "$(tasks_index_root)"; }
@@ -356,6 +398,7 @@ tasks_land() { # <task|--list|--next|--done T|--fail T [reason]>
       fi
       task="$(awk -F'\t' '$1 == "queued" { print $2; exit }' "$f")"
       if [[ -z "$task" ]]; then printf '合并队列：没有待放行任务\n'; return 0; fi
+      _tasks_run_hook task.beforeLand "$task" || return 1
       awk -F'\t' -v t="$task" -v now="$now" 'BEGIN{OFS="\t"} $2 == t && $1 == "queued" {$1="active"; $4=now} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
       printf '合并队列：放行 %s（active；一次一个）\n' "$task"
       return 0 ;;
@@ -367,6 +410,7 @@ tasks_land() { # <task|--list|--next|--done T|--fail T [reason]>
       if [[ "$state" == "done" ]]; then printf '合并队列：%s 已完成（幂等）\n' "$task"; return 0; fi
       [[ "$state" == "active" ]] || { printf '[fleet] tasks land：%s 不是 active（当前 %s）\n' "$task" "$state" >&2; return 1; }
       awk -F'\t' -v t="$task" -v now="$now" 'BEGIN{OFS="\t"} $2 == t {$1="done"; $4=now} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      _tasks_run_hook task.afterLand "$task" || return 1
       printf '合并队列：%s 完成\n' "$task"; return 0 ;;
     --fail)
       task="$b"; [[ -n "$task" ]] || { printf '[fleet] tasks land --fail 需要任务号\n' >&2; return 2; }
@@ -724,11 +768,13 @@ cmd_tasks() { # <子命令> [<参数>]...
       tasks_land "$arg" "$extra" "$extra2" ;;
     memory)
       tasks_memory "$arg" "$extra" ;;
+    workflow)
+      tasks_workflow "$arg" ;;
     "")
       printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked | land <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / memory <任务号> / ready / blocked / land ...；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 tasks 子命令：%s（可用：status / status <任务号> / stale / brief <任务号> / memory <任务号> / workflow <类型> / ready / blocked / land ...；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }

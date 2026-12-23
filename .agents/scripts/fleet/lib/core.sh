@@ -33,7 +33,7 @@ CARD_SET_MAX=30                          # 卡集上限（锚根 ≤2）：超�
 CARD_RESERVED_PREFIXES="subagent- nao-"  # T525/T527 保留前缀（命中 ⇒ 会话拉起即失联）
 ROLE_ORDER=()
 NAME=""; PROMPT=""
-declare -A ROLE_CARDS ROLE_WS ALIAS_ROLE ROLE_MODEL
+declare -A ROLE_CARDS ROLE_WS ALIAS_ROLE ROLE_MODEL ROLE_TOOLS
 # P3（pi-only）：CLI `--role-model <角色>=<模型>` 的按角色覆盖（优先于全局 -m 与 roles.yaml 默认）
 declare -A ROLE_MODEL_CLI
 MODEL_WHITELIST="${NAO_MODEL_WHITELIST:-}"
@@ -296,7 +296,7 @@ overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
   for f in "$root"/*; do
     [[ -e "$f" || -L "$f" ]] || continue
     b="$(basename "$f")"
-    case "$b" in roles.yaml|README.md|prompts|checklists|templates|skills) ;; *) printf '%s/%s: overlay 不允许的顶层条目\n' "$root" "$b"; errs=1; continue ;; esac
+    case "$b" in roles.yaml|workflow.yaml|README.md|prompts|checklists|templates|skills|hooks) ;; *) printf '%s/%s: overlay 不允许的顶层条目\n' "$root" "$b"; errs=1; continue ;; esac
     [[ -L "$f" ]] && { printf '%s/%s: overlay 禁止符号链接\n' "$root" "$b"; errs=1; continue; }
   done
   for f in "$root"/prompts/*.md; do
@@ -306,7 +306,7 @@ overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
     (( $(wc -c < "$f") <= CARD_MAX_BYTES )) || { printf '%s: overlay 角色卡超过 %s 字节\n' "$f" "$CARD_MAX_BYTES"; errs=1; }
   done
   local kind
-  for kind in checklists templates; do
+  for kind in checklists templates hooks; do
     [[ -d "$root/$kind" ]] || continue
     while IFS= read -r f; do
       [[ -e "$f" || -L "$f" ]] || continue
