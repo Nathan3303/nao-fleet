@@ -27,3 +27,7 @@
 - T663 · 声明式自定义角色 · 已合并 · 2026-12-22 · tasks/T663-custom-roles/
 - T664 · Overlay 模板与清单 · 已合并 · 2026-12-22 · tasks/T664-overlay-templates/
 - T665 · Overlay Skills · 已合并 · 2026-12-22 · tasks/T665-overlay-skills/
+- T666 · 任务类型与流程模板 · 已合并 · 2026-12-23 · tasks/T666-workflow-templates/
+- T667 · 有限 Hooks 与 Gates · 已合并 · 2026-12-23 · tasks/T667-hooks-gates/
+- T668 · 角色工具权限边界 · 已合并 · 2026-12-23 · tasks/T668-role-tools/
+- T669 · 准备 v0.50.0 发布 · 已关闭（未发布，由 v0.51.0 取代） · 2026-12-23 · tasks/T669-release-v0.50.0/
