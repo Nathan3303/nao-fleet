@@ -30,6 +30,7 @@ description: 用 .nao-fleet/overlay 覆盖角色、模板、技能，并定义�
 version: 1
 types:
   feat:
+    description: 新功能开发：需求、实现、测试与验收
     roles: [pm, arch-designer, rd-be, qa]
     artifacts: [kickoff.md, prd.md, qa-verify.md]
     gates: [qa-verify.md]
@@ -41,6 +42,7 @@ types:
 
 每个类型描述：
 
+- `description`：可选，人类可读说明（`tasks workflow <类型>` 会展示）
 - `roles`：这类任务建议参与的角色链
 - `artifacts`：任务目录应产出的文档
 - `gates`：验收前应满足的门禁/产物
@@ -70,7 +72,7 @@ roles:
 .pi/nao-fleet.sh tasks workflow feat
 ```
 
-输出该类型的角色链、必需产物和门禁。`workflow.yaml` 不存在或类型不存在会直接报错。
+输出该类型的描述、角色链、必需产物和门禁；`tasks workflow --list` 列出全部类型。`workflow.yaml` 不存在、类型不存在或引用未知角色会直接报错；`check` 会在 `load_manifest` 后校验 workflow 语义。
 
 ### 4. 任务执行时怎么用
 
@@ -87,6 +89,6 @@ roles:
 ### 5. 当前边界
 
 - workflow 目前**不会自动创建任务、不会自动拉起角色、不会自动执行门禁**
-- hooks 首批只支持 `task.beforeLand` / `task.afterLand`，不替代 PM 验收、不执行 git merge
-- workflow.yaml 的角色/产物语义校验目前只在 `tasks workflow` 查询路径做基本解析；后续版本再补完整 semantic check
+- hooks 首批只支持 `task.beforeLand` / `task.afterLand`，不替代 PM 验收、不执行 git merge；默认 60s 超时（`NAO_HOOK_TIMEOUT_SEC` 可调），日志记录耗时与 timeout
+- workflow 语义校验已接入 `check`（角色存在、roles/artifacts/gates 齐备、description 非空）；尚未自动执行 roles/artifacts/gates
 - overlay 只覆盖内容层，禁止覆盖 `.agents/scripts/`、`.agents/common/` 和宿主协议

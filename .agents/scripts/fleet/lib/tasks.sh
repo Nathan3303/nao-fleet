@@ -251,7 +251,14 @@ tasks_status() { # [<任务号>]
   state="$(tasks_evidence_state)"
   printf '台账：%s\n' "$ledger"
   tasks_print_evidence_banner "$state"
-  tasks_status_rows "$recs" "${1:-}"
+  local _src=0
+  tasks_status_rows "$recs" "${1:-}" || _src=$?
+  local _lf; _lf="$(_tasks_land_file)"
+  if [[ -s "$_lf" ]]; then
+    printf '合并队列（local/merge-queue.tsv）：\n'
+    awk -F'\t' '{ printf "  · %s · %s · %s%s\n", $1, $2, $3, ($5 != "" ? " · " $5 : "") }' "$_lf"
+  fi
+  return $_src
 }
 
 # ---------------------------------------------------------------- 反向发现（stale）
@@ -334,41 +341,51 @@ tasks_stale() {
 
 
 # T666/T667：overlay workflow 任务类型 + 有限 task hooks
-tasks_workflow() { # <type>
+tasks_workflow() { # <type|--list>
   local type="${1:-}" root f out
-  [[ -n "$type" ]] || { printf '[fleet] tasks workflow 需要类型名（如 feat）\n' >&2; return 2; }
   root="$(overlay_root)"; f="$root/workflow.yaml"
   [[ -n "$root" && -r "$f" ]] || { printf '[fleet] tasks workflow：未配置 overlay/workflow.yaml\n' >&2; return 1; }
+  if [[ -z "$type" || "$type" == "--list" ]]; then
+    awk '/^types:[[:space:]]*$/ {s=1;next} s && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {x=$0;sub(/^  /,"",x);sub(/:[[:space:]]*$/,"",x);print "  · " x}' "$f"
+    return 0
+  fi
   out="$(awk -F'\t' -v want="$type" '
     function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
     /^[[:space:]]*#/ || /^[[:space:]]*$/ {next}
     /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {next}
     /^types:[[:space:]]*$/ {sec="types";next}
     sec=="types" && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);if(cur==want)found=1;next}
-    sec=="types" && found && cur==want && /^    (roles|artifacts|gates):[[:space:]]*\[/ {
+    sec=="types" && found && cur==want && /^    (description|roles|artifacts|gates):[[:space:]]*/ {
       key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-z]+:[[:space:]]*/,"",val)
-      gsub(/^\[|\]$/,"",val); n=split(val,A,/,/); s=""; for(i=1;i<=n;i++){v=trim(A[i]);if(v!="")s=s (s != "" ? ", " : "") v}
-      print key "\t" s
+      if(key=="description"){print key "\t" trim(val)} else {gsub(/^\[|\]$/,"",val); n=split(val,A,/,/); s=""; for(i=1;i<=n;i++){v=trim(A[i]);if(v!="")s=s (s != "" ? ", " : "") v}; print key "\t" s}
     }
     END { if(!found) exit 2 }
-  ' "$f")" || { printf '[fleet] tasks workflow：类型不存在或 workflow.yaml 非法: %s\n' "$type" >&2; return 1; }
+  ' "$f")" || { printf '[fleet] tasks workflow：类型不存在或 workflow.yaml 非法: %s（可用：%s）\n' "$type" "$(awk '/^types:[[:space:]]*$/{s=1;next} s&&/^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/{x=$0;sub(/^  /,"",x);sub(/:[[:space:]]*$/,"",x);printf "%s ",x}' "$f")" >&2; return 1; }
   printf '任务类型：%s\n' "$type"
   while IFS=$'\t' read -r k v; do
-    case "$k" in roles) printf -- '- 角色：%s\n' "$v";; artifacts) printf -- '- 产物：%s\n' "$v";; gates) printf -- '- 门禁：%s\n' "$v";; esac
+    case "$k" in description) printf -- '- 描述：%s\n' "$v";; roles) printf -- '- 角色：%s\n' "$v";; artifacts) printf -- '- 产物：%s\n' "$v";; gates) printf -- '- 门禁：%s\n' "$v";; esac
   done <<< "$out"
   return 0
 }
 
 _tasks_run_hook() { # <event> <task>
-  local event="${1-}" task="${2-}" root hook log out rc=0 line
+  local event="${1-}" task="${2-}" root hook log out rc=0 line sec start_ms ms
   root="$(overlay_root)"; hook="$root/hooks/$event.sh"
   [[ -n "$root" && -r "$hook" ]] || return 0
   log="$root/../local/hooks.log"; mkdir -p "$(dirname "$log")"
-  out="$(NAO_TASK="$task" NAO_HOOK_EVENT="$event" bash "$hook" 2>&1)" || rc=$?
-  line="$(printf '%s\n' "$out" | head -1)"
-  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$event" "$task" "$rc" "$line" >> "$log"
+  sec="${NAO_HOOK_TIMEOUT_SEC:-60}"; [[ "$sec" =~ ^[0-9]+$ ]] || sec=60
+  start_ms="$(date +%s%3N 2>/dev/null || date +%s000)"
+  if command -v timeout >/dev/null 2>&1; then
+    out="$(NAO_TASK="$task" NAO_HOOK_EVENT="$event" timeout "${sec}s" bash "$hook" 2>&1)" || rc=$?
+  else
+    out="$(NAO_TASK="$task" NAO_HOOK_EVENT="$event" bash "$hook" 2>&1)" || rc=$?
+  fi
+  ms=$(( $(date +%s%3N 2>/dev/null || date +%s000) - start_ms ))
+  line="$(printf '%s\n' "$out" | tr '\n\t' '  ' | cut -c1-300)"
+  local status="rc=$rc"; (( rc == 124 )) && status="timeout"
+  printf '%s\t%s\t%s\t%s\t%sms\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$event" "$task" "$status" "$ms" "$line" >> "$log"
   if (( rc != 0 )); then
-    printf '[fleet] hook %s 失败（task=%s rc=%s）：%s\n' "$event" "$task" "$rc" "${line:-无输出}" >&2
+    printf '[fleet] hook %s 失败（task=%s %s · %sms）：%s\n' "$event" "$task" "$status" "$ms" "${line:-无输出}" >&2
     return 1
   fi
   return 0

@@ -13,6 +13,10 @@ check_cross_refs() {
   local -a srcs=()
   shopt -s nullglob
   srcs+=("$PROMPTS_DIR"/*.md "$COMMON_DIR"/*.md "$SKILLS_SUB"/*.md "$SKILLS_DIR"/.agents/checklists/*.md)
+  local _ov; _ov="$(overlay_root || true)"
+  if [[ -n "$_ov" ]]; then
+    while IFS= read -r _f; do srcs+=("$_f"); done < <(find "$_ov/prompts" "$_ov/checklists" "$_ov/templates" "$_ov/skills" -type f -name '*.md' 2>/dev/null)
+  fi
   shopt -u nullglob
   for src in "${srcs[@]}"; do
     while IFS= read -r ref; do
@@ -1150,7 +1154,7 @@ cmd_check() {
   if [[ -n "$(overlay_root)" ]]; then
     echo "== overlay（项目级内容覆盖）=="
     if overlay_validate; then
-      printf '  ✓ overlay 校验通过（prompts/checklists/templates/skills）\n'
+      printf '  ✓ overlay 校验通过（prompts/checklists/templates/skills/hooks）\n'
     else
       rc=1
     fi
@@ -1183,6 +1187,10 @@ cmd_check() {
   echo "== 角色清单 roles.yaml =="
   load_manifest
   printf '  ✓ 解析成功，%d 个角色: %s\n' "${#ROLE_ORDER[@]}" "${ROLE_ORDER[*]}"
+  if [[ -n "$(overlay_root)" && -e "$(overlay_root)/workflow.yaml" ]]; then
+    echo "== overlay workflow =="
+    if overlay_validate_workflow; then printf '  ✓ workflow 配置有效（角色/产物/门禁通过）\n'; else rc=1; fi
+  fi
   $VERBOSE && config_summary
   check_alias_resolution || rc=1
   # P3（pi-only）：roles.yaml 的每角色默认模型；白名单未设时不校验（模型合法性由 ensure 兜底）。
