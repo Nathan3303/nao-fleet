@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- T671 · Overlay 质量收口 · 进行中 · pm · feat/671-quality-improvements · tasks/T671-quality-improvements/
+- T672 · 准备 v0.52.0 发布 · 进行中 · pm · feat/672-release-v0.52.0 · tasks/T672-release-v0.52.0/
+
 
 
 

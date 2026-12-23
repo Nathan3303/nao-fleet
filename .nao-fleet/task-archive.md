@@ -32,3 +32,4 @@
 - T668 · 角色工具权限边界 · 已合并 · 2026-12-23 · tasks/T668-role-tools/
 - T669 · 准备 v0.50.0 发布 · 已关闭（未发布，由 v0.51.0 取代） · 2026-12-23 · tasks/T669-release-v0.50.0/
 - T670 · 准备 v0.51.0 发布 · 已合并 · 2026-12-23 · tasks/T670-release-v0.51.0/
+- T671 · Overlay 质量收口 · 已合并 · 2026-12-23 · tasks/T671-quality-improvements/
