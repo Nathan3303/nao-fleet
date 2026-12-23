@@ -1,0 +1,57 @@
+---
+title: 第 5 章 · 任务运行层
+---
+
+# 第 5 章 · 任务运行层
+
+> **前置阅读**：[第 3 章 · 完成第一次交付](/basics/03-first-delivery)  
+> **本章解决**：多条任务如何被持久记录、恢复、并行和收尾  
+> **读完你能**：用 `.nao-fleet` 管理任务依赖、worktree 和合并队列
+
+## 5.1 `.nao-fleet` 任务目录
+
+任务文档统一放 `.nao-fleet/`：`task-idx.md` 活跃索引、`task-archive.md` 归档、`tasks/` 任务目录、`epics/`、`discussions/`、`local/`（gitignored 本机状态）。详见[任务目录](/advanced/nao-fleet)。
+
+## 5.2 任务上下文包与记忆
+
+```bash
+.pi/nao-fleet.sh tasks brief T650     # 目标/状态/决策/下一步/AC
+.pi/nao-fleet.sh tasks memory T650    # 结构化记忆；--check 校验
+```
+
+`brief.md` 保存人工决策/未决/下一步；`ensure --task <T>` 会自动注入 brief。
+
+## 5.3 任务依赖图
+
+任务目录下 `deps.md` 支持 `blocked-by` / `blocks`：
+
+```bash
+.pi/nao-fleet.sh tasks ready
+.pi/nao-fleet.sh tasks blocked
+```
+
+未知依赖和循环依赖会被 `check` 拒绝。
+
+## 5.4 worktree 任务工作区
+
+```bash
+bash .agents/scripts/nao-worktree.sh create T650
+bash .agents/scripts/nao-worktree.sh setup T650
+.pi/nao-fleet.sh cleanup --worktrees
+```
+
+`config.yaml` 的 `worktree.setup/shared_dirs/include` 控制初始化；`status` 会显示任务工作区。详见[worktree 任务工作区](/advanced/worktree)。
+
+## 5.5 合并收尾队列
+
+```bash
+.pi/nao-fleet.sh tasks land T650
+.pi/nao-fleet.sh tasks land --next
+.pi/nao-fleet.sh tasks land --done T650
+```
+
+只有 `待验收` 任务可入队；一次只放行一个 active；成功/失败记录保留，hook 可挂在 `beforeLand/afterLand`。
+
+## 下一步
+
+→ [第 6 章 · 项目配置与角色扩展](/advanced/06-customization)

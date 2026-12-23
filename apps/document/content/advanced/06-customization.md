@@ -1,0 +1,51 @@
+---
+title: 第 6 章 · 项目配置与角色扩展
+---
+
+# 第 6 章 · 项目配置与角色扩展
+
+> **前置阅读**：[第 2 章 · 安装与体检](/basics/02-install)、[第 5 章 · 任务运行层](/advanced/05-task-runtime)  
+> **本章解决**：按项目裁剪角色、配置运行参数、覆盖内容与工作流  
+> **读完你能**：不改机制包源码，完成项目级自定义
+
+## 6.1 项目运行配置
+
+在 `.nao-fleet/config.yaml` 配置角色子集、别名、模型、`layout.start`、超时、任务台账和 `worktree`。优先级：CLI > 环境变量 > config > 包默认。详见[项目运行配置](/advanced/fleet-config)。
+
+## 6.2 自定义角色卡
+
+用 `ensure --card <卡路径>` 拉起一次性下游角色卡；卡正文就是系统提示。详见[自定义角色卡](/advanced/custom-cards)。
+
+## 6.3 Overlay 基础
+
+`.nao-fleet/overlay/` 覆盖 `prompts / checklists / templates / skills`；同相对路径整文件替换。禁止覆盖 `scripts/`、`common/` 和宿主协议。详见[项目 Overlay](/advanced/overlay)。
+
+## 6.4 声明式角色与工具权限
+
+`overlay/roles.yaml` 可新增自定义角色或 `base: override` 覆盖内置角色卡；`tools` 映射到 pi `--tools`：
+
+```yaml
+version: 1
+roles:
+  security-reviewer:
+    card: prompts/security-reviewer.md
+    tools: read,grep
+    base: custom
+```
+
+## 6.5 自定义 workflow
+
+内置 `feat [T]`、`fix [T]`、`iteration [D]`；`workflow.yaml` 支持 `deliverable` / `allow_code`、`roles` / `artifacts` / `gates`。`iteration` 只产出 D 型讨论，不允许改代码。
+
+```bash
+.pi/nao-fleet.sh tasks workflow --list
+.pi/nao-fleet.sh tasks workflow iteration
+```
+
+## 6.6 Hooks 与 Gates
+
+`overlay/hooks/task.beforeLand.sh` / `task.afterLand.sh` 会在 `tasks land` 前后执行；默认 60s 超时，失败阻断并记入 `.nao-fleet/local/hooks.log`。hooks 不替代 PM 验收。
+
+## 下一步
+
+→ [第 7 章 · 恢复、审计与多环境](/advanced/07-recovery)

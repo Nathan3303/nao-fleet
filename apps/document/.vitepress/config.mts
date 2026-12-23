@@ -19,54 +19,34 @@ const roleItems = readRoles().map((role) => ({
 
 const sidebar = [
   {
-    text: '快速开始',
+    text: '常规 · 从零到第一次交付',
     items: [
-      { text: '装前置', link: '/quickstart/prereq' },
-      { text: '装机制', link: '/quickstart/install' },
-      { text: '拉队开工', link: '/quickstart/fleet' },
-      { text: '排错', link: '/quickstart/troubleshoot' },
-      { text: '翻会话记录', link: '/quickstart/logs' },
+      { text: '第 1 章 认识舰队', link: '/basics/01-fleet' },
+      { text: '第 2 章 安装与体检', link: '/basics/02-install' },
+      { text: '第 3 章 完成第一次交付', link: '/basics/03-first-delivery' },
+      { text: '第 4 章 日常协作规则', link: '/basics/04-collab' },
     ],
   },
   {
-    text: '它怎么干活',
+    text: '进阶 · 定制、并行与维护',
     items: [
-      { text: '一个需求的旅程', link: '/how/task-journey' },
-      { text: '验收与回执', link: '/how/acceptance' },
+      { text: '第 5 章 任务运行层', link: '/advanced/05-task-runtime' },
+      { text: '第 6 章 项目配置与角色扩展', link: '/advanced/06-customization' },
+      { text: '第 7 章 恢复、审计与多环境', link: '/advanced/07-recovery' },
+      { text: '第 8 章 维护与质量', link: '/advanced/08-maintenance' },
     ],
   },
   {
-    text: '七个角色',
-    items: roleItems,
-  },
-  {
-    text: '角色配合',
+    text: '参考手册',
     items: [
-      { text: '谁派谁', link: '/collab/dispatch' },
-      { text: '冲突与升级', link: '/collab/conflict' },
+      { text: '七个角色', link: '/roles/pm' },
+      ...roleItems,
+      { text: '常见问题', link: '/faq' },
+      { text: '术语表', link: '/glossary' },
+      { text: '原快速开始专题', link: '/quickstart/fleet' },
+      { text: '项目 Overlay 与自定义 workflow', link: '/advanced/overlay' },
     ],
   },
-  {
-    text: '宿主与插件',
-    items: [
-      { text: '宿主与能力', link: '/host' },
-      { text: 'pi 插件', link: '/plugins' },
-    ],
-  },
-  {
-    text: '进阶用法',
-    items: [
-      { text: '多项目布局', link: '/advanced/multi-project' },
-      { text: '任务目录 .nao-fleet', link: '/advanced/nao-fleet' },
-      { text: '项目 Overlay 自定义', link: '/advanced/overlay' },
-      { text: 'worktree 任务工作区', link: '/advanced/worktree' },
-      { text: '项目运行配置', link: '/advanced/fleet-config' },
-      { text: '手机上看舰队', link: '/advanced/mobile' },
-      { text: '自定义角色卡', link: '/advanced/custom-cards' },
-    ],
-  },
-  { text: '常见问题', link: '/faq' },
-  { text: '术语表', link: '/glossary' },
 ]
 
 // 首页 og 文案与旧门户逐字一致（基线 §八 SEO 条目）；纯静态、无统计
@@ -160,7 +140,8 @@ export default defineConfig({
   themeConfig: {
     // 品牌左、GitHub 右；四个入口不给搜索（本批不启用搜索）
     nav: [
-      { text: '文档', link: '/quickstart/prereq', activeMatch: '^/quickstart/' },
+      { text: '常规', link: '/basics/01-fleet', activeMatch: '^/basics/' },
+      { text: '进阶', link: '/advanced/05-task-runtime', activeMatch: '^/advanced/' },
       { text: '角色', link: '/roles/pm', activeMatch: '^/roles/' },
       { text: '插件', link: '/plugins', activeMatch: '^/plugins' },
       {
