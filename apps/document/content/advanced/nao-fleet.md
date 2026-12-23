@@ -74,7 +74,9 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 ```text
 overlay/
-├── roles.yaml       # 自定义/覆盖角色（card / description / base）
+├── roles.yaml       # 自定义/覆盖角色（card / description / base / tools）
+├── workflow.yaml    # 任务类型：roles / artifacts / gates
+├── hooks/           # task.beforeLand.sh / task.afterLand.sh
 ├── prompts/         # 角色卡覆盖
 ├── checklists/      # 清单覆盖
 ├── templates/       # 文档模板覆盖

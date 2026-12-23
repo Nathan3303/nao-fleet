@@ -178,7 +178,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 │   ├── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
 │   └── nao-fleet.sh       # 转发入口（软链）：自动定位包内机制并转发
 ├── .nao-fleet/            # 任务文档：task-idx / task-archive / tasks / epics / discussions
-│   ├── overlay/           # 可选项目覆盖层：roles.yaml / prompts / checklists / templates / skills
+│   ├── overlay/           # 可选项目覆盖层：roles.yaml / workflow.yaml / prompts / checklists / templates / skills / hooks
 │   └── local/             # gitignored 本机状态（worktree 映射、合并队列）
 └── （可选）.agents/skills/ # 项目自定义技能（舰队机制不铺进你的仓库）
 ```

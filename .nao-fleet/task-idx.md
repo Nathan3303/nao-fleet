@@ -2,11 +2,9 @@
 
 ## Tasks
 
-- T666 · 任务类型与流程模板 · 进行中 · pm · feat/666-668-next-v0.51 · tasks/T666-workflow-templates/
-- T667 · 有限 Hooks 与 Gates · 进行中 · pm · feat/666-668-next-v0.51 · tasks/T667-hooks-gates/
-- T668 · 角色工具权限边界 · 进行中 · pm · feat/666-668-next-v0.51 · tasks/T668-role-tools/
+- T670 · 准备 v0.51.0 发布 · 进行中 · pm · feat/670-release-v0.51.0 · tasks/T670-release-v0.51.0/
 
-- T669 · 准备 v0.50.0 发布 · 进行中 · pm · feat/669-release-v0.50.0 · tasks/T669-release-v0.50.0/
+
 
 
 
