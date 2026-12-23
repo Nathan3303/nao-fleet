@@ -1,6 +1,7 @@
 # v0.54.0
 
-- 版本：v0.54.0 · 发布日：2026-12-23 · 状态：待核验（npm 核验前禁写「已核验」）
+- 版本：v0.54.0 · 发布日：2026-12-23 · 状态：已核验
+- npm：`latest=0.54.0` · `dist.integrity = sha512-4VmD2tSarQyJBd1tM9Wvj+WWTtYVs5f3lyiQ8cc0+UtO5gNSgMvmCiOgoPFT5WDkfsGgpGETVVvlezRrrhY5Fg==`（与本地 tarball 逐字节一致）
 
 ## 本次更新
 
