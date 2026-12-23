@@ -8,13 +8,14 @@
 # 依赖：core（SKILLS_DIR）· 运行期 `build_system_prompt`（ensure.sh）· `FLEET_SESSIONS_ROOT`（sessions.sh）。
 # =============================================================================
 
-# <role> <card> <model> <repo> <name> <prompt_file> <session_dir> <trust> [resume_session_file]
+# <role> <card> <model> <repo> <name> <prompt_file> <session_dir> <trust> [resume_session_file] [tools]
 _host_pi_spawn_cmd() {
   local role="${1-}" card="${2-}" model="${3-}" repo="${4-}" name="${5-}" \
-        prompt_file="${6-}" session_dir="${7-}" trust="${8:-false}" resume_file="${9-}" inner
+        prompt_file="${6-}" session_dir="${7-}" trust="${8:-false}" resume_file="${9-}" tools="${10-}" inner
   : "$role" "$card"
   inner="cd $(printf %q "$repo") && export CODEGRAPH_TELEMETRY=0 && exec pi --name $(printf %q "$name")"
   [[ -n "$resume_file" ]] && inner+=" --session $(printf %q "$resume_file")"
+  [[ -n "$tools" ]] && inner+=" --tools $tools"
   # T586-B/Issue #248：--trust-project / NAO_TRUST_NEW_REPO ⇒ 只给本次 pi 加 --approve（不写持久配置）
   [[ "$trust" == true ]] && inner+=" --approve"
   [[ -n "$model" ]] && inner+=" --model $(printf %q "$model")"

@@ -13,6 +13,7 @@
 # 填充 ROLE_ORDER / ROLE_CARDS / ROLE_WS / ALIAS_ROLE；解析失败即 die
 load_manifest() {
   local f="$MANIFEST" out
+  ROLE_TOOLS=()
   [[ -f "$f" ]] || die "角色清单缺失: $f（请创建 .agents/roles.yaml）"
   out="$(awk -F'\t' '
     function die(msg) { print "ERR: " FNR ": " msg; bad=1 }
@@ -673,17 +674,18 @@ overlay_apply_roles() {
     /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {v=$0;sub(/^version:[[:space:]]*/,"",v);sub(/[[:space:]]*$/,"",v);if(v!="1")err(FNR,"version 只支持 1");next}
     /^roles:[[:space:]]*$/ {sec="roles";next}
     { if($0 ~ /\t/){err(FNR,"禁止 Tab");next} }
-    sec=="roles" && $0 ~ /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ { if(cur!=""){print "ROLE\t" cur "\t" card "\t" base}; cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);card="";base="";next }
-    sec=="roles" && cur!="" && $0 ~ /^    (card|description|base):[[:space:]]*/ {
+    sec=="roles" && $0 ~ /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ { if(cur!=""){print "ROLE\t" cur "\t" card "\t" base "\t" tools}; cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);card="";base="";tools="";next }
+    sec=="roles" && cur!="" && $0 ~ /^    (card|description|base|tools):[[:space:]]*/ {
       key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-z]+:[[:space:]]*/,"",val);val=trim(val)
-      if(key=="card")card=val; else if(key=="base")base=val
+      if(key=="card")card=val; else if(key=="base")base=val; else if(key=="tools")tools=val
       next
     }
     {err(FNR,"overlay roles.yaml 无法解析: " $0)}
-    END { if(cur!="" && card!="") print "ROLE\t" cur "\t" card "\t" base; if(cur!="" && card=="") err(FNR, "角色缺 card"); if(bad) exit 1 }
+    END { if(cur!="" && card!="") print "ROLE\t" cur "\t" card "\t" base "\t" tools; if(cur!="" && card=="") err(FNR, "角色缺 card"); if(bad) exit 1 }
   ' "$f")" || { printf '%s\n' "$out" >&2; die "overlay/roles.yaml 解析失败: $f"; }
-  while IFS=$'\t' read -r k id card base; do
+  while IFS=$'\t' read -r k id card base tools; do
     [[ "$k" == "ROLE" ]] || continue
+    if [[ -n "$tools" && ! "$tools" =~ ^[A-Za-z0-9_,.*:-]+$ ]]; then die "overlay/roles.yaml: $id tools 非法: $tools"; fi
     case "$card" in prompts/*) card="${card#prompts/}" ;; esac
     case "$card" in ""|/*|*..*) die "overlay/roles.yaml: $id card 路径非法: $card" ;; esac
     [[ -f "$root/prompts/$card" && ! -L "$root/prompts/$card" ]] \
@@ -692,10 +694,12 @@ overlay_apply_roles() {
     if [[ -n "${ROLE_CARDS[$id]+x}" ]]; then
       [[ "$base" == "custom" ]] && die "overlay/roles.yaml: $id 已是内置角色，不能声明 base: custom"
       ROLE_CARDS["$id"]="$card"
+      [[ -n "$tools" ]] && ROLE_TOOLS["$id"]="$tools"
     else
       [[ -n "$base" && "$base" != "custom" && "$base" != "override" ]] && die "overlay/roles.yaml: $id base 非法: $base"
       [[ "$base" == "override" ]] && die "overlay/roles.yaml: $id base: override 但内置角色不存在"
       ROLE_ORDER+=("$id"); ROLE_CARDS["$id"]="$card"; ROLE_WS["$id"]="."
+      [[ -n "$tools" ]] && ROLE_TOOLS["$id"]="$tools"
     fi
   done <<< "$out"
   return 0

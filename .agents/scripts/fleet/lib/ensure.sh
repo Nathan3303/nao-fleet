@@ -90,7 +90,7 @@ spawn_one() {
     || die "宿主 $(host_default) 无法生成系统提示（模式=$(host_system_prompt_mode "$(host_default)" 2>/dev/null || echo '?')）"
   [[ -n "$prompt_file" ]] \
     || die "宿主 $(host_default) 的 system_prompt 模式不支持注入（见 .agents/hosts.yaml）"
-  inner="$(host_spawn_cmd "$(host_default)" "$role_id" "$card" "$model" "$repo" "$name" "$prompt_file" "$session_dir" "$trust" "${ENSURE_RESUME_FILE:-}")" \
+  inner="$(host_spawn_cmd "$(host_default)" "$role_id" "$card" "$model" "$repo" "$name" "$prompt_file" "$session_dir" "$trust" "${ENSURE_RESUME_FILE:-}" "${ROLE_TOOLS[$role_id]:-}")" \
     || die "宿主 $(host_default) 无法生成启动命令（见 .agents/hosts.yaml 与 host-<kind>.sh）"
   # T548/Issue #140：自检**不再**拼进 argv（那会把「要 pi 干活」放在「等 pi 空闲」的就绪门之前 ⇒
   #   就绪门恒超时，rc=1 假失败）。改为 spawn 成功后由 term_deliver 投递（见下方 SPAWN_RC_OK 分支）；
