@@ -268,8 +268,14 @@ repo_anchor_roots() {
 
 # T662-T665 overlay：项目级覆盖层（.nao-fleet/overlay），只覆盖内容层，不覆盖协议/脚本。
 overlay_root() {
-  local r="$PWD/.nao-fleet/overlay"
-  [[ -d "$r" ]] && printf '%s\n' "$r"
+  local r="$PWD/.nao-fleet/overlay" top=""
+  if [[ -d "$r" ]]; then printf '%s\n' "$r"; return 0; fi
+  if command -v git >/dev/null 2>&1; then
+    top="$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null || true)"
+  fi
+  if [[ -n "$top" && -d "$top/.nao-fleet/overlay" ]]; then
+    printf '%s\n' "$top/.nao-fleet/overlay"; return 0
+  fi
   return 0
 }
 overlay_resolve() { # <kind> <relative path> → effective file path
@@ -311,7 +317,8 @@ overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
     while IFS= read -r f; do
       [[ -e "$f" || -L "$f" ]] || continue
       if [[ -L "$f" ]]; then printf '%s: overlay 禁止符号链接\n' "$f"; errs=1
-      elif [[ ! -f "$f" ]]; then printf '%s: overlay 仅接受普通文件\n' "$f"; errs=1; fi
+      elif [[ ! -f "$f" ]]; then printf '%s: overlay 仅接受普通文件\n' "$f"; errs=1
+      elif [[ "$kind" == "hooks" && ! -r "$f" ]]; then printf '%s: hook 不可读\n' "$f"; errs=1; fi
     done < <(find "$root/$kind" -mindepth 1 ! -type d 2>/dev/null)
   done
   for f in "$root"/skills/*; do
@@ -321,4 +328,47 @@ overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
     [[ -f "$sk" && ! -L "$sk" && -s "$sk" ]] || { printf '%s: overlay skill 缺 SKILL.md\n' "$f"; errs=1; }
   done
   return $errs
+}
+
+overlay_validate_workflow() { # semantic workflow.yaml check (after load_manifest)
+  local root f out errs=0
+  root="$(overlay_root)"; f="$root/workflow.yaml"
+  [[ -n "$root" && -e "$f" ]] || return 0
+  if [[ -L "$f" || ! -f "$f" ]]; then printf '%s: workflow.yaml 须为普通文件\\n' "$f"; return 1; fi
+  local roles_all="${ROLE_ORDER[*]:-}"
+  out="$(awk -F'\t' -v roles="$roles_all" '
+    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
+    function err(n,m){print "ERR\t" n "\t" m; bad=1}
+    function list(n,val,key,    a,k,v,rn){
+      if (val !~ /^\[[^]]*\]$/) { err(n,key " 须为 [a, b] 列表"); return }
+      gsub(/^\[|\]$/,"",val); k=split(val,a,/,/); found=0
+      for(i=1;i<=k;i++){ v=trim(a[i]); if(v=="")continue; found=1
+        if (key=="roles") { rn=" " roles " "; if (index(rn," " v " ") == 0) err(n,"未知角色: " v) }
+        else if (v !~ /^[A-Za-z0-9._\/-]+$/) err(n,key " 条目非法: " v)
+      }
+      if(!found) err(n,key " 不能为空")
+    }
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ {next}
+    { if($0 ~ /\t/){err(FNR,"禁止 Tab");next} }
+    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {v=$0;sub(/^version:[[:space:]]*/,"",v);sub(/[[:space:]]*$/,"",v);if(v!="1")err(FNR,"version 只支持 1");next}
+    /^types:[[:space:]]*$/ {sec="types";next}
+    /^[^ ]/ {err(FNR,"顶层未知键: " $0);next}
+    sec=="types" && $0 ~ /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {
+      if(cur!="" && cur!=""){ if(!has_roles[cur]) err(FNR,"类型 " cur " 缺 roles"); if(!has_artifacts[cur]) err(FNR,"类型 " cur " 缺 artifacts"); if(!has_gates[cur]) err(FNR,"类型 " cur " 缺 gates") }
+      cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur); if(seen[cur]++) err(FNR,"重复类型: " cur); next
+    }
+    sec=="types" && cur!="" && $0 ~ /^    [a-zA-Z0-9_-]+:[[:space:]]*/ {
+      key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-zA-Z0-9_-]+:[[:space:]]*/,"",val);val=trim(val)
+      if(key=="roles"){list(FNR,val,"roles");has_roles[cur]=1}
+      else if(key=="artifacts"){list(FNR,val,"artifacts");has_artifacts[cur]=1}
+      else if(key=="gates"){list(FNR,val,"gates");has_gates[cur]=1}
+      else if(key=="description"){if(val=="")err(FNR,"description 不能为空")}
+      else err(FNR,"未知键: " key)
+      next
+    }
+    {err(FNR,"无法解析: " $0)}
+    END { if(cur!=""){if(!has_roles[cur])err(FNR,"类型 " cur " 缺 roles");if(!has_artifacts[cur])err(FNR,"类型 " cur " 缺 artifacts");if(!has_gates[cur])err(FNR,"类型 " cur " 缺 gates")} if(bad)exit 1 }
+  ' "$f")" || { printf '%s\n' "$out" | awk -F'\t' '$1=="ERR"{printf "%s:%s: %s\n", FILENAME, $2, $3}' FILENAME="$f" | sed "s#^$f#${f}#"; errs=1; }
+  [[ $errs -eq 0 ]] || return 1
+  return 0
 }

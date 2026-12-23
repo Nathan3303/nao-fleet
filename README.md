@@ -183,6 +183,7 @@ roles:
 version: 1
 types:
   feat:
+    description: 新功能开发流程
     roles: [pm, arch-designer, rd-be, qa]
     artifacts: [kickoff.md, prd.md, qa-verify.md]
     gates: [qa-verify.md]
