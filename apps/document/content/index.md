@@ -257,7 +257,7 @@ home:
       body: '一个任务一个 worktree 工作区；`logs --audit` 与 `ensure --resume` 能找回上下文和最近会话。'
     - index: '05'
       title: 项目级 Overlay 自定义
-      body: 'config.yaml 与 .nao-fleet/overlay 覆盖角色卡、模板、技能、workflow、hooks 和角色工具权限，不 fork 机制包。'
+      body: '直接用自然语言跟 PM 说要什么 workflow/角色/规则，PM 生成配置草案、你确认后写入 .nao-fleet/overlay 并自动 check；不 fork 机制包。'
     - index: '06'
       title: 可校验的交付质量
       body: 'check 静态/语义体检、QA 独立复核、回执闸门与 Fleet outcome eval，让「完成了」有证据而不只是口头。'

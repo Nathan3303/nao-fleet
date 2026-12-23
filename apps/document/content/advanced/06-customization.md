@@ -8,6 +8,24 @@ title: 第 6 章 · 项目配置与角色扩展
 > **本章解决**：按项目裁剪角色、配置运行参数、覆盖内容与工作流  
 > **读完你能**：不改机制包源码，完成项目级自定义
 
+## 让 PM 代你写配置
+
+你不需要直接学 YAML。对 PM 说清楚「要一个什么 workflow / 角色 / 规则」，PM 会加载 `nao-fleet-customize` skill 执行：
+
+1. 识别改哪一层（config / overlay / workflow / 角色卡）
+2. 只问必要的缺口（交付类型、角色、门禁、tools、是否覆盖）
+3. 先给你看变更草案与 diff
+4. 你确认后写入 `.nao-fleet/` 并运行 `check`
+5. 汇报改了什么、校验结果和下一步
+
+例如：
+
+- “加一个 `security-review` workflow，参与角色 pm、arch-designer、rd-be、qa，先审查再实现”
+- “新增一个只读角色 `data-reviewer`，只允许 read/grep”
+- “把 QA 的模型换成 xxx，其余角色不变”
+
+PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`.agents/scripts/` 等可执行代码时，会先说明边界并交 `rd-infra` 实现，不静默越权。
+
 ## 6.1 项目运行配置
 
 在 `.nao-fleet/config.yaml` 配置角色子集、别名、模型、`layout.start`、超时、任务台账和 `worktree`。优先级：CLI > 环境变量 > config > 包默认。详见[项目运行配置](/advanced/fleet-config)。
