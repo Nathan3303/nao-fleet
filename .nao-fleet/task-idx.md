@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T670 · 准备 v0.51.0 发布 · 进行中 · pm · feat/670-release-v0.51.0 · tasks/T670-release-v0.51.0/
 
 
 
