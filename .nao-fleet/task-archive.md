@@ -34,3 +34,6 @@
 - T670 · 准备 v0.51.0 发布 · 已合并 · 2026-12-23 · tasks/T670-release-v0.51.0/
 - T671 · Overlay 质量收口 · 已合并 · 2026-12-23 · tasks/T671-quality-improvements/
 - T672 · 准备 v0.52.0 发布 · 已合并 · 2026-12-23 · tasks/T672-release-v0.52.0/
+- T673 · Workflow Schema 与内置预设 · 已合并 · 2026-12-23 · tasks/T673-workflow-presets/
+- T674 · Iteration D-only 流程与 promotion · 已合并 · 2026-12-23 · tasks/T674-iteration-d-only/
+- T675 · Workflow 评测与文档收口 · 已合并 · 2026-12-23 · tasks/T675-workflow-eval-docs/
