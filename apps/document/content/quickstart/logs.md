@@ -25,9 +25,13 @@ title: 翻会话记录
 .pi/nao-fleet.sh logs rd-infra --raw      # 原样全文
 .pi/nao-fleet.sh logs rd-infra --list     # 只列清单：仓、日期、角色、大小、路径
 .pi/nao-fleet.sh logs rd-infra --task T12 # 只看某个任务的那一段
+.pi/nao-fleet.sh logs --audit             # 审计摘要：时间 · 角色 · 任务 · 结果
+.pi/nao-fleet.sh logs --audit --task T12  # 只审某个任务
 ```
 
-默认只看**当前仓**。要看别的仓，加 `--repo <仓名>`；要看全部，`--repo all`。
+默认只看**当前仓**。要看别的仓，加 `--repo <仓名>`；要看全部，`--repo all`。`--audit` 可省略角色参数，按 `.ledger` 输出启动/完成/强制回收事件；它不替代 receipts 与任务台账。
+
+**恢复现场**：知道任务号与角色时，用 `.pi/nao-fleet.sh ensure --resume --task <编号> <角色>` 继续该任务最近一次会话；缺任务号、多目标或无记录都会直接报错。
 
 第一次用建议先 `--list`：它会告诉你手上有哪些记录、各自多大、在哪，比直接刷全文省事。
 

@@ -150,7 +150,7 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 
 会话名是**路由标签**（不是身份证明），形如 **`<role>[<N>]`**（task 不进名字，只落元数据）：
 
-- 常驻：`<role>[<N>]` —— `pm`、`qa`、`qa2`（`N` 空 = 槽位 1；同 workspace 内重名自动加数字，`>9` 直接 fail loud）。
+- 常驻：`<role>[<N>]` —— `pm`、`qa`、`qa2`（`N` 空 = 槽位 1；同 workspace 内重名自动加数字，槽位 2..99，`>99`/`1` 直接 fail loud）。
 - 任务：`ensure --task <编号>` 的会话名仍是 `<role>[<N>]` —— 如 `rd-be`、`qa2`；task 只落元数据（app label / herdr sidecar），`status` 尾注 `task=<id>`、`status --json` 提供 `task` 字段。只读旧形 `<role>(<task>)` / `<role>-<task>` / `<role>-<task>@<scope>` 仍可被 `status`/`close` 识别，新会话不再生成。
 - **名字不含位置**：不再有 `@<fleet>` 段。绑定单位 = herdr **workspace**（1 仓 1 workspace，label = 仓基键；同机同基名两仓自动加序号）。
 - 预算：卡会话 core ≤32、总名长 ≤48；撞线 fail loud，**不自动截短**。
@@ -186,6 +186,7 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
   bash .pi/nao-fleet.sh logs rd-infra --raw      # 原样
   bash .pi/nao-fleet.sh logs rd-infra --list     # 仓 / 日期 / 角色 / 大小 / 路径
   bash .pi/nao-fleet.sh logs --purge             # 按分级清理（默认只清当前仓）
+  bash .pi/nao-fleet.sh logs --audit             # 时间 / 角色 / 任务 / 结果审计摘要
   bash .pi/nao-fleet.sh logs --purge --repo all --days 3   # 跨仓 + 一次性统一保质期
   ```
   默认作用域 = **当前仓**（`git rev-parse --show-toplevel` → 仓基键）；`--repo <仓名>` 看/清指定仓，`--repo all` 看/清全部。无记录 ⇒ `rc=0` + 一行提示（不是错误）。
@@ -223,6 +224,10 @@ runtime:
   ready_timeout_ms: 20000
 docs:
   tasks_state: docs/tasks-state.md
+worktree:
+  setup: npm ci
+  shared_dirs: [node_modules, data]
+  include: [.env]
 ```
 
 - 优先级：CLI > 环境变量 > 本文件 > 包内默认。
@@ -239,7 +244,7 @@ docs:
 .nao-fleet/
 ├── task-idx.md          # 活跃索引：Tasks / Epics / Discussions，一行一条
 ├── task-archive.md      # 已完成索引，一行一条
-├── tasks/T<号>-<slug>/  # 任务产物（kickoff / prd / impl / qa / release notes）
+├── tasks/T<号>-<slug>/  # 任务产物（kickoff / prd / brief / deps / impl / qa / release notes）
 ├── epics/E<号>-<slug>/  # Epic：目标 / 子任务 / 依赖 / 发布归属
 ├── discussions/D<号>-<slug>/  # 待立项讨论
 └── local/               # 本机状态（worktree 映射 / sidecar），gitignore
@@ -249,6 +254,7 @@ docs:
 - 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
+- 任务命令：`tasks brief <T>`（上下文包）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
 - worktree 任务工作区：`create <T>` → `setup <T>`（按 config 的 `worktree.setup` / `shared_dirs` / `include` 初始化）→ `remove`；`remove` 脏目录默认拒绝，`--force` 才删。`cleanup --worktrees` 批量清理（默认跳过脏目录）；`status` 显示任务工作区。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
