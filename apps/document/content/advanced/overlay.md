@@ -20,6 +20,18 @@ description: 用 .nao-fleet/overlay 覆盖角色、模板、技能，并定义�
 
 没有 `.nao-fleet/overlay/` 时行为与旧版一致。
 
+## 内置 workflow 预设（v0.53.0）
+
+机制包内置三类流程，项目 overlay 可按类型覆盖或新增：
+
+| 类型 | deliverable | allow_code | 用途 |
+| :--- | :--- | :--- | :--- |
+| `feat` | `T` | `true` | 新功能：需求 → 方案 → 实现 → QA → 验收 |
+| `fix` | `T` | `true` | 缺陷修复：复现 → 修复 → 回归 → 验收 |
+| `iteration` | `D` | `false` | 方向探索/架构调研，**只产出 D 型讨论** |
+
+`iteration` 流程：PM 按用户方向头脑风暴 → `arch-designer` 做架构调研（`research.md`）→ PM 汇总 `discussions/D<编号>-<slug>/notes.md`。D 的状态可走 `open → decided / dropped`；决定实施时 `promoted` 并在 `notes.md` 写 `promoted-to: T/E`，再进入 feat/fix。iteration 不创建 T 任务、分支、worktree 或 PR，也不改业务代码。
+
 ## 自定义 workflow 的完整流程
 
 ### 1. 定义任务类型
@@ -31,6 +43,8 @@ version: 1
 types:
   feat:
     description: 新功能开发：需求、实现、测试与验收
+    deliverable: T
+    allow_code: true
     roles: [pm, arch-designer, rd-be, qa]
     artifacts: [kickoff.md, prd.md, qa-verify.md]
     gates: [qa-verify.md]
@@ -43,6 +57,8 @@ types:
 每个类型描述：
 
 - `description`：可选，人类可读说明（`tasks workflow <类型>` 会展示）
+- `deliverable`：`T`（任务）或 `D`（讨论）；缺省 `T`（兼容旧 overlay）
+- `allow_code`：`true/false`；`deliverable: D` 时必须为 `false`
 - `roles`：这类任务建议参与的角色链
 - `artifacts`：任务目录应产出的文档
 - `gates`：验收前应满足的门禁/产物
@@ -72,7 +88,7 @@ roles:
 .pi/nao-fleet.sh tasks workflow feat
 ```
 
-输出该类型的描述、角色链、必需产物和门禁；`tasks workflow --list` 列出全部类型。`workflow.yaml` 不存在、类型不存在或引用未知角色会直接报错；`check` 会在 `load_manifest` 后校验 workflow 语义。
+输出该类型的描述、交付类型、是否允许改代码、角色链、必需产物和门禁；`tasks workflow --list` 列出全部类型（并标注 `[T]/[D]`）。`workflow.yaml` 不存在、类型不存在或引用未知角色会直接报错；`check` 会在 `load_manifest` 后校验 workflow 语义。
 
 ### 4. 任务执行时怎么用
 

@@ -1187,9 +1187,9 @@ cmd_check() {
   echo "== 角色清单 roles.yaml =="
   load_manifest
   printf '  ✓ 解析成功，%d 个角色: %s\n' "${#ROLE_ORDER[@]}" "${ROLE_ORDER[*]}"
-  if [[ -n "$(overlay_root)" && -e "$(overlay_root)/workflow.yaml" ]]; then
-    echo "== overlay workflow =="
-    if overlay_validate_workflow; then printf '  ✓ workflow 配置有效（角色/产物/门禁通过）\n'; else rc=1; fi
+  if [[ -f "$SKILLS_DIR/.agents/workflows.yaml" || ( -n "$(overlay_root)" && -e "$(overlay_root)/workflow.yaml" ) ]]; then
+    if ! overlay_validate_workflow; then rc=1; fi
+    $VERBOSE && printf '  ✓ workflow 配置有效（内置 + overlay：roles/artifacts/gates/deliverable）\n'
   fi
   $VERBOSE && config_summary
   check_alias_resolution || rc=1

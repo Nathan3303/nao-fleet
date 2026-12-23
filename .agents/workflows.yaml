@@ -1,0 +1,24 @@
+# 内置 workflow 预设（T673）；项目 overlay/workflow.yaml 可按类型覆盖或新增。
+version: 1
+types:
+  feat:
+    description: 新功能开发流程
+    deliverable: T
+    allow_code: true
+    roles: [pm, arch-designer, rd-fe, rd-be, qa]
+    artifacts: [kickoff.md, prd.md, qa-verify.md]
+    gates: [qa-verify.md, check]
+  fix:
+    description: 缺陷修复流程
+    deliverable: T
+    allow_code: true
+    roles: [pm, rd-fe, rd-be, qa]
+    artifacts: [kickoff.md, fix-note.md, qa-verify.md]
+    gates: [repro, regression-test, check]
+  iteration:
+    description: 方向探索与架构调研（只产出 D 型讨论）
+    deliverable: D
+    allow_code: false
+    roles: [pm, arch-designer]
+    artifacts: [notes.md, research.md]
+    gates: [options-and-tradeoffs, recommendation, open-questions]

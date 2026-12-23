@@ -342,32 +342,45 @@ tasks_stale() {
 
 # T666/T667：overlay workflow 任务类型 + 有限 task hooks
 tasks_workflow() { # <type|--list>
-  local type="${1:-}" root f out
-  root="$(overlay_root)"; f="$root/workflow.yaml"
-  [[ -n "$root" && -r "$f" ]] || { printf '[fleet] tasks workflow：未配置 overlay/workflow.yaml\n' >&2; return 1; }
+  local type="${1:-}" rows out
+  rows="$(workflow_effective_rows)"
+  [[ -n "$rows" ]] || { printf '[fleet] tasks workflow：workflows.yaml 缺失或为空\n' >&2; return 1; }
+  if printf '%s\n' "$rows" | grep -q '^ERR'; then
+    printf '%s\n' "$rows" | awk -F'\t' '$1=="ERR"{printf "%s:%s: %s\n", $2, $3, $4}' >&2
+    return 1
+  fi
   if [[ -z "$type" || "$type" == "--list" ]]; then
-    awk '/^types:[[:space:]]*$/ {s=1;next} s && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {x=$0;sub(/^  /,"",x);sub(/:[[:space:]]*$/,"",x);print "  · " x}' "$f"
+    printf '任务类型：\n'
+    printf '%s\n' "$rows" | awk -F'\t' '
+      $1=="TYPE" && $3=="deliverable" { d[$2]=$4 }
+      $1=="TYPE" { seen[$2]=1 }
+      END { for(t in seen) printf "  · %s [%s]\n", t, (d[t]!="" ? d[t] : "T") }
+    ' | sort
     return 0
   fi
-  out="$(awk -F'\t' -v want="$type" '
-    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
-    /^[[:space:]]*#/ || /^[[:space:]]*$/ {next}
-    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {next}
-    /^types:[[:space:]]*$/ {sec="types";next}
-    sec=="types" && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);if(cur==want)found=1;next}
-    sec=="types" && found && cur==want && /^    (description|roles|artifacts|gates):[[:space:]]*/ {
-      key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-z]+:[[:space:]]*/,"",val)
-      if(key=="description"){print key "\t" trim(val)} else {gsub(/^\[|\]$/,"",val); n=split(val,A,/,/); s=""; for(i=1;i<=n;i++){v=trim(A[i]);if(v!="")s=s (s != "" ? ", " : "") v}; print key "\t" s}
-    }
-    END { if(!found) exit 2 }
-  ' "$f")" || { printf '[fleet] tasks workflow：类型不存在或 workflow.yaml 非法: %s（可用：%s）\n' "$type" "$(awk '/^types:[[:space:]]*$/{s=1;next} s&&/^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/{x=$0;sub(/^  /,"",x);sub(/:[[:space:]]*$/,"",x);printf "%s ",x}' "$f")" >&2; return 1; }
+  out="$(printf '%s\n' "$rows" | awk -F'\t' -v t="$type" '$1=="TYPE" && $2==t { print $3 "\t" $4 }')"
+  if [[ -z "$out" ]]; then
+    printf '[fleet] tasks workflow：类型不存在: %s（可用：%s）\n' "$type" "$(printf '%s\n' "$rows" | awk -F'\t' '$1=="TYPE"{print $2}' | sort -u | tr '\n' ' ')" >&2
+    return 1
+  fi
   printf '任务类型：%s\n' "$type"
+  local desc="" d="" ac="" rolesv="" arts="" gates=""
   while IFS=$'\t' read -r k v; do
-    case "$k" in description) printf -- '- 描述：%s\n' "$v";; roles) printf -- '- 角色：%s\n' "$v";; artifacts) printf -- '- 产物：%s\n' "$v";; gates) printf -- '- 门禁：%s\n' "$v";; esac
+    case "$k" in description) desc="$v";; deliverable) d="$v";; allow_code) ac="$v";; roles) rolesv="$v";; artifacts) arts="$v";; gates) gates="$v";; esac
   done <<< "$out"
+  [[ -n "$d" ]] || d="T"
+  [[ -n "$ac" ]] || ac=$([[ "$d" == "D" ]] && echo false || echo true)
+  [[ -n "$desc" ]] && printf -- '- 描述：%s\n' "$desc"
+  printf -- '- 交付：%s 型%s\n' "$d" "$([[ "$d" == "D" ]] && echo 讨论 || echo 任务)"
+  printf -- '- 允许改代码：%s\n' "$([[ "$ac" == true ]] && echo 是 || echo 否)"
+  [[ -n "$rolesv" ]] && printf -- '- 角色：%s\n' "$rolesv"
+  [[ -n "$arts" ]] && printf -- '- 产物：%s\n' "$arts"
+  [[ -n "$gates" ]] && printf -- '- 门禁：%s\n' "$gates"
+  if [[ "$type" == "iteration" || "$d" == "D" ]]; then
+    printf -- '- 约束：只产出 D 型讨论（discussions/），不创建 T 任务/分支/worktree/PR；promoted 后再由 PM 创建 E/T\n'
+  fi
   return 0
 }
-
 _tasks_run_hook() { # <event> <task>
   local event="${1-}" task="${2-}" root hook log out rc=0 line sec start_ms ms
   root="$(overlay_root)"; hook="$root/hooks/$event.sh"
