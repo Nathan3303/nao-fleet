@@ -256,6 +256,7 @@ worktree:
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
 - 任务命令：`tasks brief <T>`（上下文包）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
 - worktree 任务工作区：`create <T>` → `setup <T>`（按 config 的 `worktree.setup` / `shared_dirs` / `include` 初始化）→ `remove`；`remove` 脏目录默认拒绝，`--force` 才删。`cleanup --worktrees` 批量清理（默认跳过脏目录）；`status` 显示任务工作区。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
+- 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程，`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
 ## 联动仓 manifest（`.agents/fleet.yaml`）

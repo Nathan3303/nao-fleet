@@ -107,6 +107,7 @@ cd 你的项目
 .pi/nao-fleet.sh tasks blocked                           # 被依赖阻塞的任务与原因
 .pi/nao-fleet.sh tasks memory T650                        # 任务记忆：决策 / 未决 / 下一步
 .pi/nao-fleet.sh tasks land T650                          # 验收后进入本地合并队列（--next / --done / --fail）
+.pi/nao-fleet.sh tasks workflow feat                      # 查看任务类型的角色链 / 产物 / 门禁
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
@@ -148,6 +149,49 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 | 测试工程师 | 按验收标准出用例、跑门禁、报缺陷 |
 
 不想要哪个角色，删掉对应文件即可。只留 PM 加一个研发角色也能跑。
+
+## 项目自定义（Overlay）
+
+不想 fork 机制包时，可以在仓库里放一层项目级 overlay（随 Git 提交，不写时行为不变）：
+
+```text
+.nao-fleet/overlay/
+├── roles.yaml       # 自定义/覆盖角色；可设 card / description / base / tools
+├── workflow.yaml    # 任务类型：roles / artifacts / gates
+├── hooks/           # task.beforeLand.sh / task.afterLand.sh
+├── prompts/         # 覆盖角色卡（同相对路径整文件替换）
+├── checklists/      # 覆盖检查清单
+├── templates/       # 覆盖文档模板
+└── skills/          # 项目技能（校验与引用）
+```
+
+```yaml
+# .nao-fleet/overlay/roles.yaml
+version: 1
+roles:
+  security-reviewer:
+    card: prompts/security-reviewer.md
+    tools: read,grep
+    base: custom
+  pm:
+    card: prompts/product-manager.md
+    base: override
+```
+
+```yaml
+# .nao-fleet/overlay/workflow.yaml
+version: 1
+types:
+  feat:
+    roles: [pm, arch-designer, rd-be, qa]
+    artifacts: [kickoff.md, prd.md, qa-verify.md]
+    gates: [qa-verify.md]
+```
+
+- `tasks workflow <类型>` 查看有效流程（如 `tasks workflow feat`）。
+- `.nao-fleet/overlay/hooks/task.beforeLand.sh` / `task.afterLand.sh` 分别在 `tasks land --next` / `--done` 前后执行；失败阻断并记入 `.nao-fleet/local/hooks.log`。
+- overlay 的角色 `tools` 会转成 pi `--tools` 参数；不写则保持宿主默认。
+- 禁止覆盖 `scripts/`、`common/` 和宿主协议；`check` 会校验路径、符号链接、顶层目录和角色卡边界。
 
 ## 常见问题
 

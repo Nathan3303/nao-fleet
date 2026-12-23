@@ -73,6 +73,6 @@ NAO_HERDR_READY_TIMEOUT_MS=30000 .pi/nao-fleet.sh ensure rd-be
 
 ## 不放在这里的东西
 
-- 角色卡正文、checklist、PRD 模板 —— 属于内容层，后续用 overlay。
+- 角色卡正文、checklist、PRD 模板 —— 属于内容层，放到 `.nao-fleet/overlay/`（见 [任务目录 .nao-fleet](/advanced/nao-fleet)）。
 - 门禁档位（strict/light）—— 单独设计，不能关掉回执、验收、台账。
 - 版本 pin —— 仍在 `.pi/settings.json`。
