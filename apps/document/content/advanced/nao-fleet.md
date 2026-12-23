@@ -68,6 +68,24 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 不写状态、不打勾；状态只在 `task-idx.md`。Epic 的 `roadmap.md` 管任务之间，任务执行路线管一个任务内的角色阶段。
 
+## 项目 overlay（v0.50.0）
+
+可选在 `.nao-fleet/overlay/` 放项目内容覆盖层：
+
+```text
+overlay/
+├── roles.yaml       # 自定义/覆盖角色（card / description / base）
+├── prompts/         # 角色卡覆盖
+├── checklists/      # 清单覆盖
+├── templates/       # 文档模板覆盖
+└── skills/          # 技能覆盖（校验与引用）
+```
+
+- 同相对路径整文件覆盖，不做隐式合并。
+- `roles.yaml` 中不存在的角色 id 作为自定义角色，内置 id 只能覆盖卡片，不改身份。
+- 禁止覆盖 `scripts/`、`common/`、宿主协议；符号链接与路径逃逸会被 `check` 拒绝。
+- 无 overlay 时行为与旧版完全一致。
+
 ## 兼容
 
 旧仓没有 `.nao-fleet/` 时继续用 `docs/tasks-state.md`；两者并存时 `.nao-fleet` 优先，旧文件只读。
