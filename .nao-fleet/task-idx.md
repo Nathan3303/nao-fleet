@@ -2,9 +2,8 @@
 
 ## Tasks
 
-- T673 · Workflow Schema 与内置预设 · 进行中 · pm · feat/673-675-workflow-presets · tasks/T673-workflow-presets/
-- T674 · Iteration D-only 流程与 promotion · 进行中 · pm · feat/673-675-workflow-presets · tasks/T674-iteration-d-only/
-- T675 · Workflow 评测与文档收口 · 进行中 · pm · feat/673-675-workflow-presets · tasks/T675-workflow-eval-docs/
+- T676 · 准备 v0.53.0 发布 · 进行中 · pm · feat/676-release-v0.53.0 · tasks/T676-release-v0.53.0/
+
 
 
 
