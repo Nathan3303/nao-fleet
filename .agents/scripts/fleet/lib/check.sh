@@ -1147,6 +1147,15 @@ cmd_check() {
     else printf '  ✗ 缺失: %s\n' "$d"; rc=1; fi
   done
 
+  if [[ -n "$(overlay_root)" ]]; then
+    echo "== overlay（项目级内容覆盖）=="
+    if overlay_validate; then
+      printf '  ✓ overlay 校验通过（prompts/checklists/templates/skills）\n'
+    else
+      rc=1
+    fi
+  fi
+
   echo "== 文本契约（roles.yaml 缩进 2/4 · .agents/** EOL 全 LF）=="
   if [[ -f "$MANIFEST" ]]; then
     if check_roles_indent; then
@@ -1195,7 +1204,7 @@ cmd_check() {
   echo "== 常驻角色卡（阈值 ${CARD_MAX_LINES} 行，frontmatter 校验）=="
   local a role version updated max_card="" max_lines=0 pct10=0
   for a in "${ROLE_ORDER[@]}"; do
-    f="$PROMPTS_DIR/${ROLE_CARDS[$a]}"
+    f="$(overlay_resolve prompts "${ROLE_CARDS[$a]}")"
     if [[ ! -f "$f" ]]; then
       printf '  ✗ %-26s 缺失\n' "${ROLE_CARDS[$a]}"; rc=1; continue
     fi

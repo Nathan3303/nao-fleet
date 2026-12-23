@@ -182,8 +182,8 @@ t4_assert_eq "0" "$(grep -cF -- '${PROMPT:-}' "$(fleet_bundle)" || true)" \
   "AC1 静态：spawn_one 不再回落全局 \${PROMPT:-}（缺陷机制已移除）"
 t4_assert_eq "1" "$(grep -cF -- 't_prompts+=("$PROMPT")' "$(fleet_bundle)" || true)" \
   "AC1 静态：cmd_ensure 按目标把**当次解析出的**卡名收进 t_prompts"
-t4_assert_eq "1" "$(grep -cF -- 'card="$PROMPTS_DIR/${card_name:-}"' "$(fleet_bundle)" || true)" \
-  "AC1 静态：常驻卡通道 = PROMPTS_DIR/<相对名>（与 override 的完整路径分参数）"
+t4_assert_eq "1" "$(grep -cF -- 'card="$(overlay_resolve prompts "${card_name:-}")"' "$(fleet_bundle)" || true)" \
+  "AC1 静态：常驻卡通道 = overlay_resolve prompts/<相对名>（与 override 的完整路径分参数）"
 
 # ============================================================ AC1① 3 目标（README 标准用法）
 BEFORE="$(split_count)"
@@ -278,11 +278,11 @@ if [ "$MUT_CHILD" != "1" ]; then
   MUT="$(t4_fleet_clone "$(dirname "$FLEET_BIN")" "$MUT_ROOT")"
   MUT_ENSURE=""
   if [ -n "${MUT:-}" ]; then
-    MUT_ENSURE="$(t4_fleet_file_with "$MUT_ROOT" 'card="$PROMPTS_DIR/${card_name:-}"')"
+    MUT_ENSURE="$(t4_fleet_file_with "$MUT_ROOT" 'card="$(overlay_resolve prompts "${card_name:-}")"')"
     # 复原缺陷 = 两处：① spawn_one 取卡回落全局 PROMPT ② 调用点不再按目标传卡名
-    sed -i -e 's|card="$PROMPTS_DIR/${card_name:-}"|card="$PROMPTS_DIR/${PROMPT:-}"|' \
+    sed -i -e 's|card="$(overlay_resolve prompts "${card_name:-}")"|card="$(overlay_resolve prompts "${PROMPT:-}")"|' \
            -e 's|"${t_prompts\[\$i\]:-}"|""|' "$MUT_ENSURE"
-    t4_assert_eq "1" "$(grep -cF -- 'card="$PROMPTS_DIR/${PROMPT:-}"' "$MUT_ENSURE" || true)" \
+    t4_assert_eq "1" "$(grep -cF -- 'card="$(overlay_resolve prompts "${PROMPT:-}")"' "$MUT_ENSURE" || true)" \
       "AC3 变异已写入副本（spawn_one 回落全局 PROMPT）"
     t4_assert_eq "0" "$(grep -cF -- '"${t_prompts[$i]:-}"' "$MUT_ENSURE" || true)" \
       "AC3 变异已写入副本（调用点不再按目标传卡名）"

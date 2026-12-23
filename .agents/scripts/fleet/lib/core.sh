@@ -265,3 +265,60 @@ repo_anchor_roots() {
   repo_contains_path "$top" "$cwd" || return 0
   printf '%s\n' "$top"
 }
+
+# T662-T665 overlay：项目级覆盖层（.nao-fleet/overlay），只覆盖内容层，不覆盖协议/脚本。
+overlay_root() {
+  local r="$PWD/.nao-fleet/overlay"
+  [[ -d "$r" ]] && printf '%s\n' "$r"
+  return 0
+}
+overlay_resolve() { # <kind> <relative path> → effective file path
+  local kind="${1-}" rel="${2-}" root pkg
+  [[ -n "$kind" && -n "$rel" ]] || return 1
+  case "$rel" in /*|..|../*|*/..|*/../*) return 1 ;; esac
+  root="$(overlay_root)"
+  if [[ -n "$root" && -f "$root/$kind/$rel" && ! -L "$root/$kind/$rel" ]]; then
+    printf '%s\n' "$root/$kind/$rel"; return 0
+  fi
+  case "$kind" in
+    prompts)    pkg="$PROMPTS_DIR/$rel" ;;
+    checklists) pkg="$SKILLS_DIR/.agents/checklists/$rel" ;;
+    templates)  pkg="$SKILLS_DIR/.agents/templates/$rel" ;;
+    skills)     pkg="$SKILLS_SUB/$rel" ;;
+    *) return 1 ;;
+  esac
+  printf '%s\n' "$pkg"
+}
+overlay_validate() { # errors stdout; rc=1 if invalid; silent when no overlay
+  local root f b errs=0
+  root="$(overlay_root)"
+  [[ -n "$root" ]] || return 0
+  for f in "$root"/*; do
+    [[ -e "$f" || -L "$f" ]] || continue
+    b="$(basename "$f")"
+    case "$b" in roles.yaml|README.md|prompts|checklists|templates|skills) ;; *) printf '%s/%s: overlay 不允许的顶层条目\n' "$root" "$b"; errs=1; continue ;; esac
+    [[ -L "$f" ]] && { printf '%s/%s: overlay 禁止符号链接\n' "$root" "$b"; errs=1; continue; }
+  done
+  for f in "$root"/prompts/*.md; do
+    [[ -f "$f" || -L "$f" ]] || continue
+    [[ -L "$f" ]] && { printf '%s: overlay 禁止符号链接\n' "$f"; errs=1; continue; }
+    [[ -s "$f" ]] || { printf '%s: overlay 角色卡为空\n' "$f"; errs=1; continue; }
+    (( $(wc -c < "$f") <= CARD_MAX_BYTES )) || { printf '%s: overlay 角色卡超过 %s 字节\n' "$f" "$CARD_MAX_BYTES"; errs=1; }
+  done
+  local kind
+  for kind in checklists templates; do
+    [[ -d "$root/$kind" ]] || continue
+    while IFS= read -r f; do
+      [[ -e "$f" || -L "$f" ]] || continue
+      if [[ -L "$f" ]]; then printf '%s: overlay 禁止符号链接\n' "$f"; errs=1
+      elif [[ ! -f "$f" ]]; then printf '%s: overlay 仅接受普通文件\n' "$f"; errs=1; fi
+    done < <(find "$root/$kind" -mindepth 1 ! -type d 2>/dev/null)
+  done
+  for f in "$root"/skills/*; do
+    [[ -e "$f" || -L "$f" ]] || continue
+    [[ -d "$f" && ! -L "$f" ]] || { printf '%s: overlay/skills 下须为目录\n' "$f"; errs=1; continue; }
+    local sk="$f/SKILL.md"
+    [[ -f "$sk" && ! -L "$sk" && -s "$sk" ]] || { printf '%s: overlay skill 缺 SKILL.md\n' "$f"; errs=1; }
+  done
+  return $errs
+}

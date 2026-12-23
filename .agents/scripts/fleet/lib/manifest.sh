@@ -63,6 +63,7 @@ load_manifest() {
       ALIAS) ALIAS_ROLE["$w"]="$v" ;;   # 别名 → 角色 id（消费方 resolve_role/close 按此方向取值）
     esac
   done <<< "$out"
+  overlay_apply_roles
   config_apply_manifest
 }
 
@@ -656,5 +657,46 @@ _dep_warn_scope_file() {  # <repo_phys>
   [[ -n "${_DEP_SCOPE_WARNED[$phys]:-}" ]] && return 0
   _DEP_SCOPE_WARNED["$phys"]=1
   _fleet_deprecated_warn fleet-scope
+  return 0
+}
+
+# T663：overlay/roles.yaml — 自定义/覆盖角色（只改 card/description；身份纳入有效角色表）
+overlay_apply_roles() {
+  local root f out k id card base line
+  root="$(overlay_root)"
+  [[ -n "$root" && -f "$root/roles.yaml" ]] || return 0
+  f="$root/roles.yaml"
+  out="$(awk -F'\t' '
+    function err(n,m){print "ERR\t" n "\t" m; bad=1}
+    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
+    /^[[:space:]]*#/ {next} /^[[:space:]]*$/ {next}
+    /^version:[[:space:]]*[0-9]+[[:space:]]*$/ {v=$0;sub(/^version:[[:space:]]*/,"",v);sub(/[[:space:]]*$/,"",v);if(v!="1")err(FNR,"version 只支持 1");next}
+    /^roles:[[:space:]]*$/ {sec="roles";next}
+    { if($0 ~ /\t/){err(FNR,"禁止 Tab");next} }
+    sec=="roles" && $0 ~ /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ { if(cur!=""){print "ROLE\t" cur "\t" card "\t" base}; cur=$0;sub(/^  /,"",cur);sub(/:[[:space:]]*$/,"",cur);card="";base="";next }
+    sec=="roles" && cur!="" && $0 ~ /^    (card|description|base):[[:space:]]*/ {
+      key=$0;sub(/^    /,"",key);sub(/:.*/,"",key);val=$0;sub(/^    [a-z]+:[[:space:]]*/,"",val);val=trim(val)
+      if(key=="card")card=val; else if(key=="base")base=val
+      next
+    }
+    {err(FNR,"overlay roles.yaml 无法解析: " $0)}
+    END { if(cur!="" && card!="") print "ROLE\t" cur "\t" card "\t" base; if(cur!="" && card=="") err(FNR, "角色缺 card"); if(bad) exit 1 }
+  ' "$f")" || { printf '%s\n' "$out" >&2; die "overlay/roles.yaml 解析失败: $f"; }
+  while IFS=$'\t' read -r k id card base; do
+    [[ "$k" == "ROLE" ]] || continue
+    case "$card" in prompts/*) card="${card#prompts/}" ;; esac
+    case "$card" in ""|/*|*..*) die "overlay/roles.yaml: $id card 路径非法: $card" ;; esac
+    [[ -f "$root/prompts/$card" && ! -L "$root/prompts/$card" ]] \
+      || die "overlay/roles.yaml: $id card 不存在: overlay/prompts/$card"
+    case "$id" in subagent-*|nao-*) die "overlay/roles.yaml: 角色 id 使用保留前缀: $id" ;; esac
+    if [[ -n "${ROLE_CARDS[$id]+x}" ]]; then
+      [[ "$base" == "custom" ]] && die "overlay/roles.yaml: $id 已是内置角色，不能声明 base: custom"
+      ROLE_CARDS["$id"]="$card"
+    else
+      [[ -n "$base" && "$base" != "custom" && "$base" != "override" ]] && die "overlay/roles.yaml: $id base 非法: $base"
+      [[ "$base" == "override" ]] && die "overlay/roles.yaml: $id base: override 但内置角色不存在"
+      ROLE_ORDER+=("$id"); ROLE_CARDS["$id"]="$card"; ROLE_WS["$id"]="."
+    fi
+  done <<< "$out"
   return 0
 }
