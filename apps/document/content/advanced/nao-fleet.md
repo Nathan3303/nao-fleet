@@ -11,10 +11,10 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 .nao-fleet/
 ├── task-idx.md          # 活跃索引：Tasks / Epics / Discussions，一行一条
 ├── task-archive.md      # 已完成索引，一行一条
-├── tasks/T<号>-<slug>/  # 任务产物
+├── tasks/T<号>-<slug>/  # 任务产物（含 brief.md / deps.md）
 ├── epics/E<号>-<slug>/  # Epic：目标 / 子任务 / 依赖 / 发布归属
 ├── discussions/D<号>-<slug>/  # 待立项讨论
-└── local/               # 本机状态（worktree 映射 / sidecar），gitignore
+└── local/               # 本机状态（worktree 映射 / 合并队列），gitignore
 ```
 
 ## 索引
@@ -33,9 +33,24 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 - `kickoff.md`（必需）
 - `prd.md`（feat/docs）
+- `brief.md`（任务上下文包 / 交接记忆：已确认决策、未决问题、下一步）
+- `deps.md`（任务依赖：`- blocked-by: T…` / `- blocks: T…`）
 - `impl-<role>.md` + `qa-verify.md`（交付前）
-- `adr-*.md`、`research.md`、`cases.md`、`design.md`、`followups.md`、`review.md`
+- `adr-*.md`、`research.md`、`cases.md`、`design.md`、`followups.md`、`review.md`、`closure.md`（关闭记录）
 - `release-notes-v*.md`（发版归属任务）
+
+## 任务命令
+
+```bash
+.nao-fleet 对应的入口：.pi/nao-fleet.sh
+.pi/nao-fleet.sh tasks brief <T>     # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
+.pi/nao-fleet.sh tasks memory <T>    # 任务记忆：brief 三节；--check 校验齐全
+.pi/nao-fleet.sh tasks ready         # 依赖已满足的待开工任务
+.pi/nao-fleet.sh tasks blocked       # 被依赖阻塞的任务与原因
+.pi/nao-fleet.sh tasks land <T>      # 待验收任务进入本地合并队列
+```
+
+`tasks land` 维护 `.nao-fleet/local/merge-queue.tsv`（本机状态，不提交）：`--next` 一次只放行一个 active，`--done <T>` / `--fail <T> [原因]` 收尾；它不替代 PM 验收，也不执行 git merge。
 
 ## 开工卡执行路线
 

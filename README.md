@@ -105,15 +105,17 @@ cd 你的项目
 .pi/nao-fleet.sh tasks brief T650                          # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
 .pi/nao-fleet.sh tasks ready                             # 依赖就绪的待开工任务
 .pi/nao-fleet.sh tasks blocked                           # 被依赖阻塞的任务与原因
+.pi/nao-fleet.sh tasks memory T650                        # 任务记忆：决策 / 未决 / 下一步
+.pi/nao-fleet.sh tasks land T650                          # 验收后进入本地合并队列（--next / --done / --fail）
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
 
-**停电、崩溃、会话全没了之后**：`.pi/nao-fleet.sh tasks status` 会逐个任务去看代码仓库，告诉你各自改到第几个提交、最后修改是什么时候。各子命令的用法用 `.pi/nao-fleet.sh tasks -h`。
+**停电、崩溃、会话全没了之后**：`.pi/nao-fleet.sh tasks status` 会逐个任务去看代码仓库，告诉你各自改到第几个提交、最后修改是什么时候；`tasks brief <任务号>` 还原目标/决策/下一步；`logs --audit` 看最近的会话审计事件；需要接着跑某个任务时用 `ensure --resume --task <任务号> <角色>`。各子命令的用法用 `.pi/nao-fleet.sh tasks -h` / `.pi/nao-fleet.sh logs -h`。
 
 命令记不全没关系：`nao-fleet.sh -h` 只列一级命令（每条一句话），`nao-fleet.sh <命令> -h` 给出该命令的用法与可直接粘贴的示例（例如 `nao-fleet.sh logs -h`）。
 
-会话名形如 `pm`、`qa2`、`rd-be`：重名时自动加数字后缀，`>9` 直接报错。**名字里不含仓库位置**——绑定单位是 herdr workspace（herdr 里的工作空间，一个仓一个）。
+会话名形如 `pm`、`qa2`、`rd-be`：重名时自动加数字后缀，槽位范围 `2..99`，`>99` 或 `1` 直接报错。**名字里不含仓库位置**——绑定单位是 herdr workspace（herdr 里的工作空间，一个仓一个）。
 
 **TUI 形态下**两个仓各跑各的、不撞车。**桌面 app 形态（`NAO_TERMINAL=app`）终端名字全局唯一**，两个仓同时起同名角色会报 `name_taken`，需要给第二个仓让号（`pm2`…）。跨仓发消息时用会话 id，不要用名字。
 
@@ -132,7 +134,7 @@ rd-be：（做完）[T1] done | 测试：npm test exit=0 128例/0红 | PR #12   
 PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be 压成一条提交合并 → 归档 → 回收临时会话
 ```
 
-每个任务完成后，`docs/` 里都会留下痕迹（需求说明、任务状态、回执），不依赖聊天记录。所以会话聊久了可以直接重开，不会丢事。
+每个任务完成后，`.nao-fleet/` 里都会留下痕迹（需求说明、任务状态、brief、回执与验收记录），不依赖聊天记录。所以会话聊久了可以直接重开，不会丢事。
 
 ## 七个角色
 
@@ -175,6 +177,8 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 │   ├── settings.json      # 记录机制包锁定的版本（本机声明，不进仓库）
 │   ├── npm/               # pi 把机制包物化在这里（pi 自建 gitignore，不提交）
 │   └── nao-fleet.sh       # 转发入口（软链）：自动定位包内机制并转发
+├── .nao-fleet/            # 任务文档：task-idx / task-archive / tasks / epics / discussions
+│   └── local/             # gitignored 本机状态（worktree 映射、合并队列）
 └── （可选）.agents/skills/ # 项目自定义技能（舰队机制不铺进你的仓库）
 ```
 
