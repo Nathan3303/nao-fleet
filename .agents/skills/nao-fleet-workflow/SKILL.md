@@ -1,0 +1,55 @@
+---
+name: nao-fleet-workflow
+description: 当用户提出新功能、修 bug 或方向探索，需要选择并执行 NaoFleet 任务 workflow 时加载：读取内置与 overlay 工作流，判定 feat/fix/iteration，核对角色、产物、门禁、交付类型与 allow_code 约束，必要时引导走 D 型讨论而不是直接改代码。
+---
+
+# NaoFleet Workflow 执行
+
+workflow 是**声明式交付契约**，不是自动调度器。先选择类型，再由 PM 按角色链派发、按产物/门禁验收；不要在命令失败或类型不匹配时自行发明流程。
+
+## 何时加载
+
+- 用户说“加个功能 / 修一个 bug / 探索一下方向 / 做架构调研”。
+- PM 在工作流预设与自定义类型之间选择，或确认交付物/门禁。
+- 需要检查某个任务类型的角色链、必需产物、门禁与 `deliverable`。
+
+## 先查可用类型
+
+```bash
+.pi/nao-fleet.sh tasks workflow --list
+.pi/nao-fleet.sh tasks workflow <类型>
+```
+
+来源：包内 `.agents/workflows.yaml` + 项目 `.nao-fleet/overlay/workflow.yaml`（overlay 可新增或整块覆盖）。`check` 会校验未知角色、重复类型和 `deliverable/allow_code` 约束。
+
+## 类型选择规则
+
+- **fix**：能写出「期望行为 vs 实际行为」且可复现的缺陷。
+- **feat**：新增或变更产品行为/能力，需要 PRD/AC/开工卡。
+- **iteration**：方向探索、头脑风暴、架构调研、方案对比；**只产出 D 型讨论，不允许改代码**。
+- **自定义类型**：只使用已存在且有 `description` 的类型；不匹配时先说明差异，不要硬套。
+
+若用户要求与 workflow 冲突（例如让 `iteration` 直接实现代码，或让 `feat` 跳过 QA 门禁），停止执行并让用户二选一：改交付目标，或按 `nao-fleet-customize` 修改 workflow 定义并确认。
+
+## 执行顺序
+
+1. 读取类型定义：`roles` / `artifacts` / `gates` / `deliverable` / `allow_code`。
+2. 创建对应台账实体：`T` 任务或 `D` 讨论；D 讨论不创建 T 分支/worktree/PR。
+3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件。
+4. 按角色链派发；只有 `allow_code: true` 才允许实现代码；D-only workflow 只产出
+   `discussions/D<编号>-<slug>/notes.md` 与 `research.md`。
+5. 交付前核对必需产物与门禁；缺产物/门禁未过不得进入验收。
+6. 需要从 D 型讨论转为代码任务时，先写 `promoted-to` 并新建 T 任务，再切换到 feat/fix。
+
+## 常见检查
+
+- `feat`：kickoff.md、prd.md、qa-verify.md 是否齐？角色链是否包含 QA？
+- `fix`：repro/回归测试/QA 验证是否齐？是否只改修复路径？
+- `iteration`：是否仍停留在讨论层？是否误建 T 任务/分支/worktree/PR？
+- 自定义类型：`check` 是否通过？`tasks workflow <类型>` 能否读取？
+
+## 红线
+
+- 不跳过 workflow 的产物与门禁；不把 `allow_code: false` 当成建议。
+- 不自行修改 workflow 定义；需要新增/覆盖类型时转 `nao-fleet-customize`。
+- 不把 workflow 当作自动派活系统；派发仍由 PM 按唯一调度者身份执行。

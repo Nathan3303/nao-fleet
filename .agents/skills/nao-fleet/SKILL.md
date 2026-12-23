@@ -11,6 +11,7 @@ description: nao 多角色 AI 开发舰队的单一入口。当用户要在当�
 - 用户要**拉起舰队**或查看会话状态。
 - 用户要**迁移旧版 nao 安装**（项目内平铺 `.agents/` → 包内单一来源 + 项目 shim）。
 - 用户要用自然语言新增/修改 workflow、角色、overlay 或项目配置 → 转 `nao-fleet-customize` skill（先草案确认，再落盘并 check）。
+- 任务执行/恢复/发版 → 按需加载 `nao-fleet-workflow`、`nao-fleet-task-runtime`、`nao-fleet-release`。
 
 ## 四条核心命令
 

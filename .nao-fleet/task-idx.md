@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T676 · 准备 v0.53.0 发布 · 进行中 · pm · feat/676-release-v0.53.0 · tasks/T676-release-v0.53.0/
+- T682 · 准备 v0.54.0 发布 · 进行中 · pm · feat/682-release-v0.54.0 · tasks/T682-release-v0.54.0/
 
 
 

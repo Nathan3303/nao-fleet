@@ -26,6 +26,8 @@ title: 第 6 章 · 项目配置与角色扩展
 
 PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`.agents/scripts/` 等可执行代码时，会先说明边界并交 `rd-infra` 实现，不静默越权。
 
+配置写好之后，执行阶段由 PM 加载 `nao-fleet-workflow` skill 选择 `feat` / `fix` / `iteration` 或自定义类型，并核对必需产物和门禁。
+
 ## 6.1 项目运行配置
 
 在 `.nao-fleet/config.yaml` 配置角色子集、别名、模型、`layout.start`、超时、任务台账和 `worktree`。优先级：CLI > 环境变量 > config > 包默认。详见[项目运行配置](/advanced/fleet-config)。
