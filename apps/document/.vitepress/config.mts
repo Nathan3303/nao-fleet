@@ -42,6 +42,7 @@ const sidebar = [
       { text: '七个角色', link: '/roles/pm' },
       ...roleItems,
       { text: '常见问题', link: '/faq' },
+      { text: '随包技能', link: '/skills' },
       { text: '术语表', link: '/glossary' },
       { text: '原快速开始专题', link: '/quickstart/fleet' },
       { text: '项目 Overlay 与自定义 workflow', link: '/advanced/overlay' },

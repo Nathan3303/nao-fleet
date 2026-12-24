@@ -35,7 +35,7 @@ title: 术语表
 - 体检（check）：静态自检命令，返回 0 才能开工。
 - 插件：宿主用来补齐能力的包。pi 的 5 个插件与安装命令见 [pi 插件](/plugins)；舰队核心只声明能力，不绑定包名。
 - 机制包：npm 包 nao-fleet，角色卡、清单、技能、协议都在里面；项目里只有一个转发入口。
-- 随包技能：机制包里带的可被 `pi` 自动加载的技能（如 `grill-me`、`frontend-design`、`api-designer`、`webapp-testing`）。装上包即可用，不用往项目里放文件。
+- 随包技能：机制包里带的可被 `pi` 自动加载的技能（如 `grill-me`、`frontend-design`、`api-designer`、`webapp-testing`）。装上包即可用，不用往项目里放文件。全部 14 个随包技能与通用技能来源见[随包技能一览](/skills)。
 - pin：`.pi/settings.json` 里记的机制包版本。**0.42.0 起它只在你本机**（被 `.pi/.gitignore` 挡住，不进仓库），团队各装同一版即可；不进仓库的代价是 clone 后要自己装一次。
 - 入口：`.pi/nao-fleet.sh`，一个指向机制包的软链（Windows 上退化为短脚本）。它是你在项目里敲的那条命令，0.40.0 起取代旧的 `.agents/scripts/nao-fleet.sh`。
 - 默认会话：herdr 不导出会话名的那种会话，日常默认就是它，不需要命名。只有你用 `herdr --session <名>` 另开的命名会话才带会话名（用于同时跑多个独立实例）。
