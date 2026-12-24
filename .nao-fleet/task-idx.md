@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T693 · 准备 v0.56.0 发布 · 进行中 · rd-infra · feat/498-release-v0.56.0 · tasks/T693-release-v0.56.0/
+
 
 
 
