@@ -24,11 +24,11 @@ node apps/user-view-check/check.mjs apps/document/content/skills.md
 | :--- | :--- |
 | `0` | 通过：未发现裸写机制路径 |
 | `1` | 发现违例：逐条打印 `文件:行: 命中路径` |
-| `2` | 参数 / 环境 / init 夹具失败 |
+| `2` | 参数 / 环境 / init 夹具失败（退出前已清理临时夹具） |
 
 ## 判定基准与白名单
 
-1. **真实 `init` 夹具**：在临时目录里放最小用户仓夹具（`.pi/settings.json` 声明 `npm:nao-fleet` + 已物化入口 shim），执行 `node bin/nao-skill.js init`。夹具实际产出的路径是「用户仓本来就有的路径」判定基准；机制 `.agents/` 不在其中。夹具跑完即删，不污染工作区。
+1. **真实 `init` 夹具**：在临时目录里放最小用户仓夹具（夹具预置：`.pi/settings.json` 声明 `npm:nao-fleet` + 已物化入口 shim + `.git/`），执行 `node bin/nao-skill.js init`。夹具总路径 = 夹具预置项 + init 产出项；`--verbose` 分两节列出（预置项不算 init 产出）。init 实际产出的路径是「用户仓本来就有的路径」判定基准；机制 `.agents/` 不在其中。无论正常结束还是异常退出（rc=2），临时目录都会被清理，不残留 `/tmp`。
 2. **显式白名单**（init 不生成、但确属用户仓手写路径；每次运行都会打印，不静默）：
    - `.agents/fleet.yaml` —— 联动仓清单；
    - `.agents/fleet-scope` —— 旧 scope 提示文件；

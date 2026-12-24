@@ -52,9 +52,16 @@ function printHelp() {
 退出码：0 通过 · 1 发现裸写机制路径 · 2 环境/夹具/参数错误。`)
 }
 
+class ExitError extends Error {
+  constructor(message, code = 2) {
+    super(message)
+    this.exitCode = code
+  }
+}
+
 function fail(message, code = 2) {
   console.error(`✗ ${message}`)
-  process.exit(code)
+  throw new ExitError(message, code)
 }
 
 function walkTree(dir, { dirsWithSlash = false } = {}) {
@@ -82,15 +89,28 @@ function walkTree(dir, { dirsWithSlash = false } = {}) {
   return out
 }
 
+function snapshotEntries(proj) {
+  const entries = new Set()
+  for (const p of walkTree(proj)) {
+    entries.add(path.relative(proj, p).split(path.sep).join('/'))
+  }
+  for (const p of walkTree(proj, { dirsWithSlash: true })) {
+    if (!p.endsWith(path.sep)) continue
+    entries.add(`${path.relative(proj, p).split(path.sep).join('/')}/`)
+  }
+  return entries
+}
+
 /**
  * 真实 init 夹具：临时目录 + 已声明包 + 已物化 shim，跑 `node bin/nao-skill.js init`。
  * 产出路径集合是「用户仓实际拥有的文件面」的判定基准（不含机制 `.agents/`）。
  */
-function createInitFixture() {
+function createInitFixture(onTempCreated) {
   if (!fs.existsSync(CLI_PATH)) throw new Error(`缺少安装器 CLI：${CLI_PATH}`)
   if (!fs.existsSync(SHIM_SRC)) throw new Error(`缺少入口 shim：${SHIM_SRC}`)
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nao-user-view-check-'))
+  onTempCreated?.(tmp)
   const proj = path.join(tmp, 'user-repo')
   const materialized = path.join(proj, '.pi', 'npm', 'node_modules', 'nao-fleet', 'bin', 'shim')
   fs.mkdirSync(materialized, { recursive: true })
@@ -100,6 +120,7 @@ function createInitFixture() {
   )
   fs.copyFileSync(SHIM_SRC, path.join(materialized, 'nao-fleet.sh'))
   fs.mkdirSync(path.join(proj, '.git'), { recursive: true })
+  const presetEntries = snapshotEntries(proj)
 
   const result = spawnSync(process.execPath, [CLI_PATH, 'init'], {
     cwd: proj,
@@ -117,16 +138,9 @@ function createInitFixture() {
     }
   }
 
-  const files = walkTree(proj)
-  const dirs = walkTree(proj, { dirsWithSlash: true }).filter((p) => p.endsWith(path.sep))
-  const entries = new Set()
-  for (const p of files) {
-    entries.add(path.relative(proj, p).split(path.sep).join('/'))
-  }
-  for (const p of dirs) {
-    entries.add(`${path.relative(proj, p).split(path.sep).join('/')}/`)
-  }
-  return { tmp, proj, entries }
+  const entries = snapshotEntries(proj)
+  const initEntries = new Set([...entries].filter((entry) => !presetEntries.has(entry)))
+  return { tmp, proj, entries, presetEntries, initEntries }
 }
 
 function packageSkillNames() {
@@ -238,25 +252,27 @@ function scanFile(file, fixtureEntries, pkgSkillNames) {
 }
 
 function main() {
-  const args = process.argv.slice(2)
-  let verbose = false
-  const inputs = []
-  for (const arg of args) {
-    if (arg === '--verbose' || arg === '-v') verbose = true
-    else if (arg === '--help' || arg === '-h') {
-      printHelp()
-      process.exit(0)
-    } else if (arg.startsWith('-')) {
-      fail(`未知参数：${arg}`)
-    } else {
-      inputs.push(arg)
-    }
-  }
-  if (!inputs.length) inputs.push(DEFAULT_CONTENT)
-
   let fixture
   try {
-    fixture = createInitFixture()
+    const args = process.argv.slice(2)
+    let verbose = false
+    const inputs = []
+    for (const arg of args) {
+      if (arg === '--verbose' || arg === '-v') verbose = true
+      else if (arg === '--help' || arg === '-h') {
+        printHelp()
+        return
+      } else if (arg.startsWith('-')) {
+        fail(`未知参数：${arg}`)
+      } else {
+        inputs.push(arg)
+      }
+    }
+    if (!inputs.length) inputs.push(DEFAULT_CONTENT)
+
+    fixture = createInitFixture((tmp) => {
+      fixture = { tmp }
+    })
     const pkgSkillNames = packageSkillNames()
     const files = collectFiles(inputs)
 
@@ -264,13 +280,15 @@ function main() {
       (entry) => entry === '.agents' || entry === '.agents/' || entry.startsWith('.agents/'),
     )
     console.log(
-      `· 判定基准：真实 init 夹具（临时目录）产出 ${fixture.entries.size} 项用户仓路径，其中 .agents/ 下 ${agentsEntries.length} 项（机制不在用户仓）`,
+      `· 判定基准：真实 init 夹具（临时目录）共 ${fixture.entries.size} 项用户仓路径（夹具预置 ${fixture.presetEntries.size} 项 + init 产出 ${fixture.initEntries.size} 项），其中 .agents/ 下 ${agentsEntries.length} 项（机制不在用户仓）`,
     )
     console.log('· 显式白名单（init 不生成、但确属用户仓的路径）：')
     for (const rule of WHITELIST_RULES) console.log(`    - ${rule}`)
     if (verbose) {
-      console.log('· init 夹具产出清单：')
-      for (const entry of [...fixture.entries].sort()) console.log(`    ${entry}`)
+      console.log(`· 夹具预置项（非 init 产出，${fixture.presetEntries.size} 项）：`)
+      for (const entry of [...fixture.presetEntries].sort()) console.log(`    ${entry}`)
+      console.log(`· init 产出项（${fixture.initEntries.size} 项）：`)
+      for (const entry of [...fixture.initEntries].sort()) console.log(`    ${entry}`)
     }
 
     const violations = []
@@ -294,7 +312,12 @@ function main() {
 
     console.log(`✓ 扫描 ${scannedCount} 个文件，未发现裸写机制路径（rc=0）`)
   } catch (err) {
-    fail(err instanceof Error ? err.message : String(err))
+    if (err instanceof ExitError) {
+      process.exitCode = err.exitCode
+    } else {
+      console.error(`✗ ${err instanceof Error ? err.message : String(err)}`)
+      process.exitCode = 2
+    }
   } finally {
     if (fixture?.tmp) fs.rmSync(fixture.tmp, { recursive: true, force: true })
   }
