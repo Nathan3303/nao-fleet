@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T689 · 准备 v0.55.0 发布 · 进行中 · rd-infra · feat/488-release-v0.55.0 · tasks/T689-release-v0.55.0/
 
 
 
