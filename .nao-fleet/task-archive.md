@@ -58,3 +58,4 @@
 - T692 · 流程闭环：PR Closes 约定与台账归档时点前移 · 已合并 · 2026-12-24 · tasks/T692-workflow-loop-closure/
 - T693 · 准备 v0.56.0 发布 · 已合并 · 2026-12-24 · tasks/T693-release-v0.56.0/
 - T694 · 观察清账与文档站收尾 · 已合并 · 2026-12-24 · tasks/T694-observation-cleanup/
+- T695 · 用量可观测深化（预算告警/历史汇总/接入） · 已合并 · 2026-12-24 · tasks/T695-usage-observability/

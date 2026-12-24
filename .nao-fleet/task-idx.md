@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T695 · 用量可观测深化（预算告警/历史汇总/接入） · 进行中 · rd-infra · feat/502-usage-observability · tasks/T695-usage-observability/
 
 
 
