@@ -143,6 +143,18 @@ FAST_CASES=(
   34  # 8.6s · 桩 pi/herdr（非真）· 无 server（端前提声明一致性 warn）
   35  # 14.0s · 桩 pi/herdr（非真）· 无 server（stash 滞留 warn）
   67  # 12.2–14.4s（本机 3 轮空载；QA 实测 8.1s）· 零 pi / 零 herdr（纯文件系统夹具 + 真仓 `check -v` 两轮）
+  # T690 补登：81–91 均为纯文件系统 / bash 夹具，零真 pi / 零真 herdr（实测为 `run.sh --case NN -t` 单跑合计，见任务报告）。
+  81  # 0.587s · 零 pi / 零 herdr（tasks brief 渲染 + ensure 提示注入 + 缺字段 fail loud，纯文件系统）
+  82  # 0.440s · 零 pi / 零 herdr（deps.md / tasks ready / blocked，纯文件系统）
+  83  # 0.717s · 零 pi / 零 herdr（eval 4 场景跑 tests/eval/run.sh，纯 bash/git 夹具）
+  84  # 0.474s · 零 pi / 零 herdr（worktree 生命周期，临时 git 仓 + 配置解析）
+  85  # 0.655s · 零 pi / 零 herdr（logs --audit + ensure --resume，纯文件系统）
+  86  # 1.044s · 零 pi / 零 herdr（合并队列，纯文件系统）
+  87  # 0.372s · 零 pi / 零 herdr（任务记忆 brief.md，纯文件系统）
+  88  # 0.272s · 零 pi / 零 herdr（overlay v1，纯文件系统）
+  89  # 0.475s · 零 pi / 零 herdr（workflow / hooks / tools，纯文件系统）
+  90  # 1.468s · 零 pi / 零 herdr（overlay 质量 + 1s hook 超时夹具，纯文件系统）
+  91  # 0.350s · 零 pi / 零 herdr（workflow 预设，纯文件系统）
 )
 
 # 未纳入快档的例与其类别（AC9：**显式列出未覆盖面**，防「快档绿 = 全绿」误解；禁止静默跳过）。
@@ -205,21 +217,37 @@ fi
 # 快档分类自检（AC9 · 禁止静默漏测）：① 每个用例要么在白名单、要么在跳过分组；② 两组不得重叠。
 # 新增用例不登记 ⇒ 快档**硬错**（而不是悄悄不跑）；改动本文件的白名单必须同步 profile 报告。
 if [ "$fast" = 1 ]; then
-  _unclassified=(); _overlap=()
+  # T690：分类自检升级为「并集 = CASE_IDS + 互斥（四组各自/彼此无重复）+ 无未知编号」。
+  declare -A _case_known=() _group_of=() _ov_seen=()
+  _unclassified=(); _overlap=(); _unknown=()
+  for id in "${CASE_IDS[@]}"; do _case_known[$id]=1; done
+  _fast_register() { # <组名> <id...>
+    local g="$1"; shift
+    local id
+    for id in "$@"; do
+      if [ -z "${_case_known[$id]:-}" ]; then _unknown+=("$id"); fi
+      if [ -n "${_group_of[$id]:-}" ]; then
+        [ -n "${_ov_seen[$id]:-}" ] || { _overlap+=("$id"); _ov_seen[$id]=1; }
+      else
+        _group_of[$id]="$g"
+      fi
+    done
+  }
+  _fast_register FAST_CASES "${FAST_CASES[@]}"
+  _fast_register FAST_SKIP_REAL "${FAST_SKIP_REAL[@]}"
+  _fast_register FAST_SKIP_DOUBLE "${FAST_SKIP_DOUBLE[@]}"
+  _fast_register FAST_SKIP_PRICE "${FAST_SKIP_PRICE[@]}"
   for id in "${CASE_IDS[@]}"; do
-    [ -n "${FAST_SET[$id]:-}" ] && continue
-    [ -n "${FAST_SKIP_GROUP[$id]:-}" ] && continue
-    _unclassified+=("$id")
+    [ -n "${_group_of[$id]:-}" ] || _unclassified+=("$id")
   done
-  for id in "${FAST_CASES[@]}"; do
-    [ -n "${FAST_SKIP_GROUP[$id]:-}" ] && _overlap+=("$id")
-  done
-  if [ "${#_unclassified[@]}" -gt 0 ] || [ "${#_overlap[@]}" -gt 0 ]; then
+  if [ "${#_unclassified[@]}" -gt 0 ] || [ "${#_overlap[@]}" -gt 0 ] || [ "${#_unknown[@]}" -gt 0 ]; then
     [ "${#_unclassified[@]}" -gt 0 ] && printf '参数错误: 快档分类缺失用例 %s —— 新增用例必须在 run.sh 的 FAST_CASES 或 FAST_SKIP_* 中登记（AC9：禁止静默漏测）\n' "${_unclassified[*]}" >&2
-    [ "${#_overlap[@]}" -gt 0 ] && printf '参数错误: 用例 %s 同时出现在 FAST_CASES 与 FAST_SKIP_*（白名单自相矛盾）\n' "${_overlap[*]}" >&2
+    [ "${#_overlap[@]}" -gt 0 ] && printf '参数错误: 用例 %s 在 FAST_CASES / FAST_SKIP_* 中重复或重叠（白名单自相矛盾）\n' "${_overlap[*]}" >&2
+    [ "${#_unknown[@]}" -gt 0 ] && printf '参数错误: 快档分类含未知用例 %s（不在 CASE_IDS 中）\n' "${_unknown[*]}" >&2
     exit 1
   fi
-  unset _unclassified _overlap
+  unset _unclassified _overlap _unknown _case_known _group_of _ov_seen _fast_register
+  unset id g
 fi
 
 # ---------------------------------------------------------------- per-case 计时（-t / --timings · PRD #143 AC2）
@@ -322,6 +350,7 @@ fi
 # T4_CACHE_NO_CREATE 仅供 --preflight 的 `source lib.sh` 子进程使用，run 路径须忽略可能继承的值。
 unset T4_CACHE_NO_CREATE
 source "$HERE/lib.sh"
+export T4_PKG_VERSION="$PKG_VERSION"   # T690 提速：子用例 lib.sh 复用，免每例再 spawn 一次 node
 
 # ---------------------------------------------------------------- 读数可信性不变量（Issue #365 · M20261204-t4-cache-wipe）
 # 背景（实测）：2026-12-04 一次全量中途缓存目录被**整体删除**，`tee` 失败但 `PIPESTATUS[0]` 仍是用例 rc ⇒

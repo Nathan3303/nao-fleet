@@ -18,7 +18,7 @@ T4_TESTS_DIR="$(cd "$T4_LIB_DIR/.." && pwd)"
 T4_ROOT="${T4_ROOT:-$(cd "$T4_TESTS_DIR/.." && pwd)}"
 
 PKG_NAME="nao-fleet"
-PKG_VERSION="$(node -p "try{require('${T4_ROOT}/package.json').version}catch(e){'0.0.0'}" 2>/dev/null || echo 0.0.0)"
+PKG_VERSION="${T4_PKG_VERSION:-$(node -p "try{require('${T4_ROOT}/package.json').version}catch(e){'0.0.0'}" 2>/dev/null || echo 0.0.0)}"
 T4_ALLOW_MISSING="${T4_ALLOW_MISSING:-0}"
 T4_REQUIRE_FULL="${T4_REQUIRE_FULL:-0}"
 T4_TARBALL="${T4_TARBALL:-}"
@@ -233,10 +233,12 @@ unset _t4_hv
 # 背景（#381）：core.sh 的包根解析是 `NAO_FLEET` 优先、`NAO_SKILLS` 回退。宿主按文档导出
 #   `NAO_FLEET` 时，夹具若只清 `NAO_SKILLS`，仍会读真仓 ⇒ 假红 / 假绿（同 #111 / #351 渗漏族）。
 # 形态：`T4_NAO_UNSET_ARGS` 是唯一清除参数数组；夹具调用点只许用它，禁再手写变量名。
-# 默认：本套件启动时中和宿主继承的 `NAO_FLEET`，保证隐式子进程也是 hermetic；
-#   需要测优先级 / 兼容层的用例显式 `env NAO_FLEET=…` 即可。
+# 默认：本套件启动时中和宿主继承的 `NAO_FLEET` 与 `NAO_SKILLS`（T690：宿主按文档导出
+#   `NAO_SKILLS=<真仓>` 时，隐式子进程会读真仓 ⇒ case 06/18 假红），保证隐式子进程也 hermetic；
+#   需要测优先级 / 兼容层的用例显式 `env NAO_FLEET=…` / `env NAO_SKILLS=…` 即可。
 T4_NAO_UNSET_ARGS=(-u NAO_FLEET -u NAO_SKILLS)
 unset NAO_FLEET
+unset NAO_SKILLS
 
 # ---------------------------------------------------------------- 输出 / 断言
 t4_log()  { printf '%s\n' "$*"; }
