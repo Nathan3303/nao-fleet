@@ -46,3 +46,4 @@
 - T680 · Workflow 执行 SKILL（nao-fleet-workflow） · 已合并 · 2026-12-23 · tasks/T680-workflow-skill/
 - T681 · 发布流程 SKILL（nao-fleet-release） · 已合并 · 2026-12-23 · tasks/T681-release-skill/
 - T682 · 准备 v0.54.0 发布 · 已合并 · 2026-12-23 · tasks/T682-release-v0.54.0/
+- T683 · 文档站与 README 同步自然语言操作技能 · 已合并 · 2026-12-23 · tasks/T683-docs-skills/

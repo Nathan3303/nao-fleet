@@ -45,6 +45,24 @@ title: 常见问题
 ## 装完之后
 
 <details>
+<summary>我可以直接用自然语言让 PM 改 workflow、角色或规则吗？</summary>
+
+可以。对 PM 说清楚想要的 workflow/角色/规则，PM 会加载 `nao-fleet-customize` skill：先识别改哪一层、只问必要缺口、给你看配置草案与 diff，确认后才写入 `.nao-fleet/config.yaml` 或 `.nao-fleet/overlay/`，最后运行 `check`。涉及 `hooks/*.sh`、`.agents/scripts/` 等可执行代码时会交 `rd-infra`，不会静默越权。
+</details>
+
+<details>
+<summary>PM 会自动执行 npm publish 吗？</summary>
+
+不会。`nao-fleet-release` skill 负责版本号、release notes、门禁、tag / GitHub Release 与发布后的 npm 核验；`npm publish` 仍由你在本地明确执行。没有核验结果前，release notes 不会标成「已核验」。
+</details>
+
+<details>
+<summary>这些操作 skill 会不会让 PM 乱改机制文件？</summary>
+
+不会。`nao-fleet-customize` 只允许写 `.nao-fleet/` 下的声明式配置和文档；`.agents/scripts/`、`.agents/common/`、宿主协议与 `.github/` 不在可改范围。所有配置变更必须展示草案并获得确认，写完还要通过 `check`。
+</details>
+
+<details>
 <summary>能换别的模型吗？</summary>
 
 能。舰队不绑模型，但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
