@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T692 · 流程闭环：PR Closes 约定与台账归档时点前移 · 进行中 · rd-infra · feat/496-workflow-loop-closure · tasks/T692-workflow-loop-closure/
 
 
 
