@@ -118,6 +118,7 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 
 - 时机：**验收通过后、授权合并前**（不再等到合并后才归档）；归档行随任务分支进 main，合并后不再产生台账改动。
 - 落盘：`.nao-fleet/tasks/<任务号>-<slug>/prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十）。
+- 用量落盘：验收通过前跑 `nao-fleet.sh usage <编号> --write`（有活动会话时）把用量写进任务目录（口径见 @.agents/checklists/pm.md 收尾核对）。
 - 内容：背景(5 Whys 摘要) → 目标指标与埋点 → 9 模块要点 → 决策留痕(RICE/取舍/回滚) → 参考来源(任务目录内的 `research.md` / `<topic>-调研.md` 路径) → 派发记录（含需求分支、PR 编号、main 合并 commit hash） → 验收结果 → 变更记录 → 遗留项。
 - 归档动作：在 `.nao-fleet/task-idx.md` 删除本任务行，并在 `.nao-fleet/task-archive.md` 追加归档行（`- <任务号> · <标题> · <状态> · <完成日期> · <目录>`，形态见 @.agents/checklists/deliverable-docs.md §十一）；该改动由 PM 提交到本任务分支并 push，随任务 PR 进 main。
 - 归档同时：更新 `.nao-fleet/task-idx.md` 接续快照；「派发记录」末行记**会话体检**（`contextTokens / 压缩次数 / cacheRead 占比`，取自 `/session`）；随后按本文件 §三「PM 会话生命周期」重开 PM 会话（归档 = 批次终态）。

@@ -56,8 +56,9 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 为文档 / 台账**单开 PR**，或任务期文档独立提交直落 main？（唯一例外 = BR3 立项摘要；BR7 细则单源 = `github-flow.md` §文档与台账载体）
 - [ ] release notes 不可读（纯编号/类名/路径），或未落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行？（路径见 @.agents/checklists/deliverable-docs.md §十；写法核 @.agents/common/release-notes.md）
 
-## 收尾核对（两通道中立 · 完整 1 项）
+## 收尾核对（两通道中立 · 完整 2 项）
 
+- [ ] 验收通过前跑 `nao-fleet.sh usage <编号> --write`（有活动会话时）把用量落任务目录（`token-usage.md` + `token-usage.json`；内容不变不重写）
 - [ ] Issue 已收尾（合并后 5 节点之一；两通道中立）：优先靠 PR 正文 `Closes #<n>` 合并自动关单；未自动关则合并后手工关（`gh issue close <n>`）并 `gh issue list --state open` 复核（应无本任务未关 Issue）
 
 ## 交付检查清单（完整 40 项 · 仅 feat）

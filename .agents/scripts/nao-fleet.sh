@@ -99,7 +99,7 @@ usage() { # [<命令>]
 CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; RESUME=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
 # T567-B：`status --json`（编排器唯一跨进程契约）。默认关 ⇒ 文本路径逐字不变（AC1）。
 JSON_OUT=false
-USAGE_SINCE=""; USAGE_UNTIL=""; USAGE_WRITE=false
+USAGE_SINCE=""; USAGE_UNTIL=""; USAGE_WRITE=false; USAGE_HISTORY=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
 # T573：`logs` 入口开关（只用于 logs；其他子命令带 ⇒ 用法错）
@@ -127,6 +127,9 @@ while [[ $# -gt 0 ]]; do
     --write)
       [[ "$CMD" == "usage" ]] || die "--write 仅用于 usage 子命令：nao-fleet.sh usage <任务号> --write（$FLEET_HELP_HINT）"
       USAGE_WRITE=true; shift ;;
+    --history)
+      [[ "$CMD" == "usage" ]] || die "--history 仅用于 usage 子命令：nao-fleet.sh usage --history（$FLEET_HELP_HINT）"
+      USAGE_HISTORY=true; shift ;;
     --raw)   _need_logs "--raw";   LOGS_RAW=true;   shift ;;
     --list)  _need_logs "--list";  LOGS_LIST=true;  shift ;;
     --purge) _need_logs "--purge"; LOGS_PURGE=true; shift ;;

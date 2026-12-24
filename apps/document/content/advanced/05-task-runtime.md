@@ -59,13 +59,16 @@ bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T650
 ```bash
 .pi/nao-fleet.sh usage T650
 .pi/nao-fleet.sh usage T650 --since 2026-12-24T03:00:00Z --until 2026-12-24T04:00:00Z --write
+.pi/nao-fleet.sh usage --history
 ```
 
 `usage` 汇总一个任务里各角色的输入、输出与缓存读取 token，并给出估算成本。它只读取会话记录，不联网。
 
 - `--since` / `--until`：按 ISO8601 时间窗统计常驻会话，派生会话整份计入。
 - `--json`：输出机读 JSON（schema:1）。
-- `--write`：把同口径报告写入任务目录的 `token-usage.md`，内容不变时不重写。
+- `--write`：把同口径报告写入任务目录的 `token-usage.md` 和 `token-usage.json`，内容不变时不重写。
+- `--history`：跨任务汇总任务目录里已写入的 `token-usage.json`（每任务一行 + 合计行；`--json` 机读）；没有历史记录时提示并正常返回，任一文件损坏会点名文件并返回非 0。
+- `NAO_USAGE_WARN_COST`：设成 USD 非负数字（如 `0.5`）后，合计成本超过该值会在 stderr 打一行预算告警，正常输出与退出码不变；值非法会报错并返回 2。
 
 实现与读取规则都在机制包内：`$NAO_SKILLS/.agents/scripts/fleet/lib/sessions.sh`。找不到会话记录目录或记录损坏时会明确报错并返回非 0，不会输出伪造的 0。
 

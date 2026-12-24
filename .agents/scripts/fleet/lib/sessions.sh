@@ -599,8 +599,125 @@ cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端�
 #   错误面：目录缺失 / JSONL 坏行 / 无可用记录 ⇒ stderr 点名 + 非 0，不输出伪造 0。
 #   零网络：只读本地文件；JSON 解析用 node（缺失 ⇒ fail loud）。
 # ---------------------------------------------------------------------------
+cmd_usage_history() {
+  local json_flag=0
+  if (( ${#TARGETS[@]} > 0 )); then
+    die "usage --history 不接受任务号参数（得到 ${TARGETS[*]}；$FLEET_HELP_HINT）"
+  fi
+  $USAGE_WRITE && die "usage --history 不能与 --write 同用（--write 只写单个任务目录；$FLEET_HELP_HINT）"
+  if [[ -n "$USAGE_SINCE" || -n "$USAGE_UNTIL" ]]; then
+    die "usage --history 不接受 --since/--until（历史汇总按已落盘 token-usage.json；$FLEET_HELP_HINT）"
+  fi
+  command -v node >/dev/null 2>&1 || die "usage 需要 node（解析历史 token-usage.json）"
+  $JSON_OUT && json_flag=1
+  U_TASKS_DIR="${PWD%/}/.nao-fleet/tasks" U_JSON="$json_flag" U_WARN_COST="${NAO_USAGE_WARN_COST:-}" \
+    node - <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+
+const tasksDir = process.env.U_TASKS_DIR || '';
+const wantJson = process.env.U_JSON === '1';
+const warnRaw = process.env.U_WARN_COST || '';
+
+function fail(msg, code = 1) {
+  process.stderr.write(`[fleet] ${msg}\n`);
+  process.exit(code);
+}
+function parseWarnCost(raw) {
+  const s = raw.trim();
+  if (s === '') return null;
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
+    fail(`usage 用法错误：NAO_USAGE_WARN_COST 非法: ${raw}（须为非负数字 USD）`, 2);
+  }
+  const v = Number(s);
+  if (!Number.isFinite(v) || v < 0) {
+    fail(`usage 用法错误：NAO_USAGE_WARN_COST 非法: ${raw}（须为非负数字 USD）`, 2);
+  }
+  return v;
+}
+const warnCost = parseWarnCost(warnRaw);
+const roundCost = (v) => Number(v.toFixed(6));
+
+let dirs = [];
+try {
+  dirs = fs.readdirSync(tasksDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+} catch (e) {
+  if (e.code !== 'ENOENT') fail(`usage --history 不可判定：任务目录不可读: ${tasksDir}: ${e.message}`, 1);
+}
+
+const rows = [];
+for (const name of dirs) {
+  const file = path.join(tasksDir, name, 'token-usage.json');
+  if (!fs.existsSync(file)) continue;
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); }
+  catch (e) { fail(`usage --history 不可判定：历史文件不可读: ${file}: ${e.message}`, 1); }
+  let j;
+  try { j = JSON.parse(raw); }
+  catch (e) { fail(`usage --history 不可判定：JSON 解析失败: ${file}: ${e.message}`, 1); }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) {
+    fail(`usage --history 不可判定：JSON 不是对象: ${file}`, 1);
+  }
+  if (typeof j.task !== 'string' || !j.task) {
+    fail(`usage --history 不可判定：缺字段 task: ${file}`, 1);
+  }
+  const tot = j.total;
+  if (!tot || typeof tot !== 'object' || Array.isArray(tot) ||
+      typeof tot.calls !== 'number' || !Number.isFinite(tot.calls) ||
+      typeof tot.cost !== 'number' || !Number.isFinite(tot.cost)) {
+    fail(`usage --history 不可判定：total 缺数字字段 calls/cost: ${file}`, 1);
+  }
+  rows.push({ task: j.task, calls: tot.calls, cost: tot.cost });
+}
+rows.sort((a, b) => a.task.localeCompare(b.task));
+
+if (rows.length === 0) {
+  if (wantJson) {
+    process.stdout.write(`${JSON.stringify({
+      schema: 1,
+      tasks: [],
+      total: { calls: 0, cost: 0 },
+      message: '暂无历史记录',
+    }, null, 2)}\n`);
+  } else {
+    process.stdout.write(`[fleet] 暂无历史记录（未找到 ${tasksDir}/*/token-usage.json）\n`);
+  }
+  process.exit(0);
+}
+
+const totalCalls = rows.reduce((s, r) => s + r.calls, 0);
+const totalCost = roundCost(rows.reduce((s, r) => s + r.cost, 0));
+
+if (wantJson) {
+  const payload = {
+    schema: 1,
+    tasks: rows.map((r) => ({ task: r.task, calls: r.calls, cost: roundCost(r.cost) })),
+    total: { calls: totalCalls, cost: totalCost },
+  };
+  process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+} else {
+  const out = [];
+  out.push(`历史用量（${tasksDir}）`);
+  out.push('任务                calls      cost(USD)');
+  for (const r of rows) {
+    out.push(`${r.task.padEnd(16)} ${String(r.calls).padStart(7)} ${r.cost.toFixed(6).padStart(14)}`);
+  }
+  out.push(`${'合计'.padEnd(16)} ${String(totalCalls).padStart(7)} ${totalCost.toFixed(6).padStart(14)}`);
+  process.stdout.write(`${out.join('\n')}\n`);
+}
+
+if (warnCost !== null && totalCost > warnCost) {
+  process.stderr.write(`[fleet] 预算告警：历史合计 cost ${totalCost.toFixed(6)} USD 超过阈值 ${warnRaw.trim()} USD（NAO_USAGE_WARN_COST）\n`);
+}
+NODE
+}
+
 cmd_usage() {
-  local task="${TARGETS[0]:-}" repo repo_key sessions_dir write_path="" tdir="" json_flag=0
+  if $USAGE_HISTORY; then cmd_usage_history; return; fi
+  local task="${TARGETS[0]:-}" repo repo_key sessions_dir write_path="" write_json="" tdir="" json_flag=0
   local -a cands=()
   if (( ${#TARGETS[@]} == 0 )); then
     die "usage 需要任务号参数（如 nao-fleet.sh usage T687）（$FLEET_HELP_HINT）"
@@ -631,10 +748,12 @@ cmd_usage() {
       || die "usage --write：找不到任务 $task 的目录（须在 .nao-fleet/task-idx.md 登记，或存在唯一 .nao-fleet/tasks/$task-*/）"
     [[ "$tdir" == /* ]] || tdir="$PWD/$tdir"
     write_path="${tdir%/}/token-usage.md"
+    write_json="${tdir%/}/token-usage.json"
   fi
   $JSON_OUT && json_flag=1
   U_TASK="$task" U_SESSION_DIR="$sessions_dir" U_SINCE="$USAGE_SINCE" U_UNTIL="$USAGE_UNTIL" \
-    U_REPO_KEY="$repo_key" U_JSON="$json_flag" U_WRITE_PATH="$write_path" \
+    U_REPO_KEY="$repo_key" U_JSON="$json_flag" U_WRITE_PATH="$write_path" U_WRITE_JSON="$write_json" \
+    U_WARN_COST="${NAO_USAGE_WARN_COST:-}" \
     node - <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
@@ -646,12 +765,27 @@ const untilRaw = process.env.U_UNTIL || '';
 const repoKey = process.env.U_REPO_KEY || '';
 const wantJson = process.env.U_JSON === '1';
 const writePath = process.env.U_WRITE_PATH || '';
+const writeJsonPath = process.env.U_WRITE_JSON || '';
+const warnRaw = process.env.U_WARN_COST || '';
 const LEDGER_WINDOW_MS = 6 * 3600 * 1000;
 
-function fail(msg) {
+function fail(msg, code = 1) {
   process.stderr.write(`[fleet] ${msg}\n`);
-  process.exit(1);
+  process.exit(code);
 }
+function parseWarnCost(raw) {
+  const s = raw.trim();
+  if (s === '') return null;
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
+    fail(`usage 用法错误：NAO_USAGE_WARN_COST 非法: ${raw}（须为非负数字 USD）`, 2);
+  }
+  const v = Number(s);
+  if (!Number.isFinite(v) || v < 0) {
+    fail(`usage 用法错误：NAO_USAGE_WARN_COST 非法: ${raw}（须为非负数字 USD）`, 2);
+  }
+  return v;
+}
+const warnCost = parseWarnCost(warnRaw);
 function parseIso(v, label) {
   if (!v) return null;
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)) {
@@ -906,6 +1040,33 @@ function mdTableRow(label, a) {
   return `| ${label} | ${a.calls} | ${a.input} | ${a.output} | ${a.cacheRead} | ${a.cacheWrite} | ${a.reasoning} | ${a.cost.toFixed(6)} |`;
 }
 
+const payload = {
+  schema: 1,
+  task,
+  repo: repoKey,
+  session_dir: sessionDir,
+  window: {
+    since: sinceRaw || null,
+    until: untilRaw || null,
+    source: windowSource || null,
+    start_ms: windowStart,
+    end_ms: windowEnd,
+  },
+  roles: roleRows,
+  total: totalRow,
+  excluded: excluded.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+  undetermined: undetermined.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+  no_usage: noUsage.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+};
+
+function writeIfChanged(p, content) {
+  let prev = null;
+  try { prev = fs.readFileSync(p, 'utf8'); } catch { prev = null; }
+  if (prev === content) return;
+  try { fs.writeFileSync(p, content, 'utf8'); }
+  catch (e) { fail(`usage --write 写入失败: ${p}: ${e.message}`); }
+}
+
 if (writePath) {
   const md = [];
   md.push(`# 任务 token 用量 · ${task}`, '');
@@ -923,34 +1084,11 @@ if (writePath) {
     for (const x of undetermined) md.push(`  - ${x.name}：${x.reason}`);
     for (const x of noUsage) md.push(`  - ${x.name}：${x.reason}`);
   }
-  const content = `${md.join('\n')}\n`;
-  let prev = null;
-  try { prev = fs.readFileSync(writePath, 'utf8'); } catch { prev = null; }
-  if (prev !== content) {
-    try { fs.writeFileSync(writePath, content, 'utf8'); }
-    catch (e) { fail(`usage --write 写入失败: ${writePath}: ${e.message}`); }
-  }
+  writeIfChanged(writePath, `${md.join('\n')}\n`);
+  if (writeJsonPath) writeIfChanged(writeJsonPath, `${JSON.stringify(payload, null, 2)}\n`);
 }
 
 if (wantJson) {
-  const payload = {
-    schema: 1,
-    task,
-    repo: repoKey,
-    session_dir: sessionDir,
-    window: {
-      since: sinceRaw || null,
-      until: untilRaw || null,
-      source: windowSource || null,
-      start_ms: windowStart,
-      end_ms: windowEnd,
-    },
-    roles: roleRows,
-    total: totalRow,
-    excluded: excluded.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
-    undetermined: undetermined.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
-    no_usage: noUsage.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
-  };
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
 } else {
   const out = [];
@@ -966,7 +1104,12 @@ if (wantJson) {
     for (const x of noUsage) out.push(`  · ${x.name}: ${x.reason}`);
   }
   if (writePath) out.push(`已写入：${writePath}`);
+  if (writeJsonPath) out.push(`已写入：${writeJsonPath}`);
   process.stdout.write(`${out.join('\n')}\n`);
+}
+
+if (warnCost !== null && totalRow.cost > warnCost) {
+  process.stderr.write(`[fleet] 预算告警：任务 ${task} 合计 cost ${totalRow.cost.toFixed(6)} USD 超过阈值 ${warnRaw.trim()} USD（NAO_USAGE_WARN_COST）\n`);
 }
 NODE
 }

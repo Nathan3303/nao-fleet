@@ -243,18 +243,21 @@ EOF
 
 用法
   nao-fleet.sh usage <任务号> [--since <ISO>] [--until <ISO>] [--json] [--write]
+  nao-fleet.sh usage --history [--json]
 
   --since / --until  常驻会话计入窗口（ISO8601；派生会话整份计入）
   --json             输出机读 JSON（schema:1）
-  --write            同口径报告写入任务目录 token-usage.md（内容不变则不重写）
+  --write            写任务目录 token-usage.md + token-usage.json（内容不变则不重写）
+  --history          跨任务汇总 .nao-fleet/tasks/*/token-usage.json（坏文件点名非 0）
 
 示例
   nao-fleet.sh usage T687
   nao-fleet.sh usage T687 --since 2026-12-24T03:00:00Z --until 2026-12-24T04:00:00Z --write
+  nao-fleet.sh usage --history --json
 
 注意
   只读会话记录 JSONL（${NAO_FLEET_META_DIR:-~/.local/state}/nao-fleet/sessions/<仓编码>/*.jsonl），不联网。
-  无派生会话且未给 --since ⇒ 明确报「不可判定」并非 0；目录缺失/坏行同样非 0，不输出伪造 0。
+  NAO_USAGE_WARN_COST=<USD> 超阈 stderr 一行告警（stdout 与 rc=0 不变）；非法值 rc=2。
 EOF
     ;;
   *) return 1 ;;
