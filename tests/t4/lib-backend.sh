@@ -269,20 +269,28 @@ _be_server_gone() {
 
 # be_sweep_orphans —— 停掉「死 run 遗留」的 herdr server（含删其会话场）。幂等：第 2 次 effect=0。
 # effect 三数：BE_SWEEP_EFFECT（真停掉数）/ BE_SWEEP_SKIPPED_LIVE（活 run 跳过）/ BE_SWEEP_SKIPPED_FOREIGN（非实验根跳过）
+# 可选作用域：BE_SWEEP_ROOT_FILTER=<实验根> ⇒ 只处理该根下的 server（cases/27 并行夹具隔离用；
+#   未设 = 全局扫描，run.sh 起跑前行为不变）。
 # 失败：BE_SWEEP_FAILED 逐条 `BE-SWEEP-WARN:` 点名（不静默），函数 rc=1。
 be_sweep_orphans() {
   BE_SWEEP_EFFECT=0; BE_SWEEP_FAILED=0
-  BE_SWEEP_SKIPPED_LIVE=0; BE_SWEEP_SKIPPED_FOREIGN=0
+  BE_SWEEP_SKIPPED_LIVE=0; BE_SWEEP_SKIPPED_FOREIGN=0; BE_SWEEP_SKIPPED_SCOPE=0
   BE_BACKEND="herdr"                                      # sweep 可能先于 be_init 调用（run.sh 起跑前）
   BE_CACHE_ROOT="${BE_CACHE_ROOT:-${T4_CACHE_DIR:-}}"
   BE_POLL_MAX="${BE_POLL_MAX:-50}"; BE_POLL_INT="${BE_POLL_INT:-0.1}"
   BE_CLEANUP_ARMED="${BE_CLEANUP_ARMED:-0}"
-  local pid name root cache live
+  local pid name root cache live scope="${BE_SWEEP_ROOT_FILTER:-}"
   live="$(_be_live_cache_dirs)"
   while IFS=$'\t' read -r pid name root; do
     [ -n "${pid:-}" ] || continue
     if ! _be_is_lab_root "${root:-}" || [ -z "${name:-}" ]; then
       BE_SWEEP_SKIPPED_FOREIGN=$((BE_SWEEP_SKIPPED_FOREIGN + 1)); continue
+    fi
+    if [ -n "$scope" ]; then
+      case "$root" in
+        "$scope"|"$scope"/*) ;;
+        *) BE_SWEEP_SKIPPED_SCOPE=$((BE_SWEEP_SKIPPED_SCOPE + 1)); continue ;;
+      esac
     fi
     cache="$(_be_cache_of_root "$root")"
     if [ -n "$cache" ] && grep -qxF -- "$cache" <<< "$live"; then
