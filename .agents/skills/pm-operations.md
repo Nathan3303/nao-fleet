@@ -40,8 +40,8 @@ description: 按需技能——PM 运行手册（调度细则 / 开工确认卡 
 - **残留自检**：`nao-fleet.sh status` 标出派生会话残留（tasks-state 已归档 / 无记录）；发现即核对状态并 `close --task <编号> <别名>` 回收。判据按 pane 实际工作目录定归属 ⇒ **他仓会话单列、勿在本仓回收**（`~ <名>（他仓 @ <仓名>）` 行不含可执行命令；归属不可判定 ⇒ 人工核对）。
 - **会话回收与收窗**：派生会话验收通过即 `close`；**常驻会话不回收**（保留复用，上下文变长时 `ensure --force` 重开）；手工关窗前按 checklists/pm.md「会话回收 / 收窗核对」逐项核对（工具不替代回执与产物核对）。
 - **角色提示词加载**：fleet 拉起的会话已启动期注入，派发只要求回执 `已按 <role> 角色执行`；仅对用户手工开、未注入的会话才指示加载 `@.agents/prompts/<role>.md`。
-- **验收闭环（省 token）**：核对 AC 五覆盖 + 回执「清单」字段（未核对则打回）；验收 = 核对回执**全量门禁精确数字** + 读变更文件核对 AC + **异常才复跑/抽查**（**不可改码**、**不重复跑 worker 已跑的门禁**）；读码走三段阶梯（口径见 @.agents/skills/codegraph.md；**禁 cat 全文**）；依赖 QA 先行用例。
-- **合并闸门（PM 控制合并时间点）**：工作期 RD 只在需求分支 `feat/<issue-id>-<slug>`（降级 `nao/<批次-slug>`）提交（`wip(<编号>):` 检查点、路径级暂存、禁 `-A`）；**每个可验收单元提交后立即 push**（断电 / 会话全灭时本地提交不可见，远端 ref 是 `tasks` 唯一可读的进度证据）。**PM 验收通过 = 授权合并**；合并由 RD 在 PR 上 `--squash` 执行（降级走本地 `merge --squash`），**PM 不亲自合并、不 push main**。验收核对：PR 标题/信息**用户可读** + main 上本需求**恰好 1 条提交且无 `wip()`** + 工作区干净。特例白名单与流水线见 @.agents/skills/github-flow.md。
+- **验收闭环（省 token）**：核对 AC 五覆盖 + PR 正文 `Closes #<n>`（有 Issue 必填；降级无 Issue 写「降级：无 Issue」）+ 回执「清单」字段（未核对则打回）；验收 = 核对回执**全量门禁精确数字** + 读变更文件核对 AC + **异常才复跑/抽查**（**不可改码**、**不重复跑 worker 已跑的门禁**）；读码走三段阶梯（口径见 @.agents/skills/codegraph.md；**禁 cat 全文**）；依赖 QA 先行用例。
+- **合并闸门（PM 控制合并时间点）**：工作期 RD 只在需求分支 `feat/<issue-id>-<slug>`（降级 `nao/<批次-slug>`）提交（`wip(<编号>):` 检查点、路径级暂存、禁 `-A`）；**每个可验收单元提交后立即 push**（断电 / 会话全灭时本地提交不可见，远端 ref 是 `tasks` 唯一可读的进度证据）。**PM 验收通过 = 授权合并**；**验收通过后、授权合并前** PM 把台账归档行（`.nao-fleet/task-idx.md` 删本任务行 + `.nao-fleet/task-archive.md` 加已合并行）提交本任务分支并 push，且核对 PR 正文含 `Closes #<n>`（缺则打回补）；合并由 RD 在 PR 上 `--squash` 执行（降级走本地 `merge --squash`），**PM 不亲自合并、不 push main**。验收核对：PR 标题/信息**用户可读** + main 上本需求**恰好 1 条提交且无 `wip()`** + 工作区干净。特例白名单与流水线见 @.agents/skills/github-flow.md。
 
 ## 二、开工确认卡（强制闸门）
 
@@ -116,11 +116,12 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 
 ## 五、交付归档
 
-- 时机：PRD 完成且交付闭环后**当日**归档。
+- 时机：**验收通过后、授权合并前**（不再等到合并后才归档）；归档行随任务分支进 main，合并后不再产生台账改动。
 - 落盘：`.nao-fleet/tasks/<任务号>-<slug>/prd.md`（约定见 @.agents/checklists/deliverable-docs.md §十）。
 - 内容：背景(5 Whys 摘要) → 目标指标与埋点 → 9 模块要点 → 决策留痕(RICE/取舍/回滚) → 参考来源(任务目录内的 `research.md` / `<topic>-调研.md` 路径) → 派发记录（含需求分支、PR 编号、main 合并 commit hash） → 验收结果 → 变更记录 → 遗留项。
-- 归档时在 `.nao-fleet/task-idx.md`登记一行（任务号 | 目录 | 一句话 | Issue/PR）。
+- 归档动作：在 `.nao-fleet/task-idx.md` 删除本任务行，并在 `.nao-fleet/task-archive.md` 追加归档行（`- <任务号> · <标题> · <状态> · <完成日期> · <目录>`，形态见 @.agents/checklists/deliverable-docs.md §十一）；该改动由 PM 提交到本任务分支并 push，随任务 PR 进 main。
 - 归档同时：更新 `.nao-fleet/task-idx.md` 接续快照；「派发记录」末行记**会话体检**（`contextTokens / 压缩次数 / cacheRead 占比`，取自 `/session`）；随后按本文件 §三「PM 会话生命周期」重开 PM 会话（归档 = 批次终态）。
+- 发布后事实（`npm` 核验结果 / Release 标题核验 / 角色卡广播登记 / 会话交接快照）不属此处，仍按 `@.agents/skills/github-flow.md` BR5 随发布提交或下一任务 PR 首提交落地。
 
 ## 六、机制包版本自检（`ensure pm` 注入，仅提示不自动升级）
 

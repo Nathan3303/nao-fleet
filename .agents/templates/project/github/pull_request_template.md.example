@@ -1,7 +1,7 @@
 <!-- 由 PM 在立项时复制为项目 .github/pull_request_template.md（见 @.agents/skills/github-flow.md） -->
 ## 需求
 
-- Issue：Closes #<id>
+- Issue：Closes #<id>（有 Issue 时必填，合并自动关单；降级无 Issue 写「降级：无 Issue」）
 - PRD：`docs/<任务号>-<slug>/prd.md#<section>`
 - 验收标准：AC1 / AC2 / …
 
