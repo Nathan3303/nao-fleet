@@ -39,7 +39,7 @@
 
 ## 五、业务规则
 
-- 新核对条目放 `checklists/pm.md`「已发生且无闸」列表（不增红线 18 项计数），文案含「合并后同步并关闭 Issue」与复核命令 `gh issue list --state open`，并写「两通道中立」。
+- 新核对条目放 `checklists/pm.md` 独立段 `## 收尾核对（两通道中立 · 完整 1 项）`（位于 `## 硬性红线（完整 18 项）` 段之后、交付检查清单之前；不增红线 18 项计数；G1 清单计数闸要求该段声明 1 项 = 实际 1 个 `- [ ]`），文案含「合并后同步并关闭 Issue」与复核命令 `gh issue list --state open`，并写「两通道中立」。
 - `fail()` 不得跳过 finally 清理：异常路径仍 rc=2、stderr 仍一行错误；临时夹具目录必须被删除。
 - `--verbose` 输出区分「夹具预置」与「init 产出」（如标注预置 N 项），判定基准仍是 init 产出 + 白名单，不得放松。
 - README 与实现保持同一口径。
@@ -57,7 +57,7 @@
 
 ### 主路径
 
-- **AC1**：Given `.agents/checklists/pm.md`，When 查看，Then 含 1 条「合并后关闭 Issue」核对项（两通道中立，含 `gh issue list --state open` 复核命令），且红线 18 项编号/计数未变。
+- **AC1**：Given `.agents/checklists/pm.md`，When 查看，Then 有独立段 `## 收尾核对（两通道中立 · 完整 1 项）`，段内含恰 1 条「合并后关闭 Issue」`- [ ]` 核对项（含 `gh issue list --state open` 复核命令），红线 18 项编号/计数未变，G1 计数闸不报。
 
 ### 异常
 
