@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T691 · PM 专属产品交接 SKILL · 待开工 · pm · — · tasks/T691-pm-product-skill/
+- T691 · PM 专属产品交接 SKILL · 进行中 · rd-infra · feat/493-pm-product-skill · tasks/T691-pm-product-skill/
 
 
 
