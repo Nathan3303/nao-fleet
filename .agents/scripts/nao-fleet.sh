@@ -99,6 +99,7 @@ usage() { # [<命令>]
 CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; RESUME=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
 # T567-B：`status --json`（编排器唯一跨进程契约）。默认关 ⇒ 文本路径逐字不变（AC1）。
 JSON_OUT=false
+USAGE_SINCE=""; USAGE_UNTIL=""; USAGE_WRITE=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
 # T573：`logs` 入口开关（只用于 logs；其他子命令带 ⇒ 用法错）
@@ -113,6 +114,19 @@ while [[ $# -gt 0 ]]; do
     # T567-B · --json：只给 status（其它子命令/空命令 ⇒ 用法错，不静默吞参）
     --json)
       JSON_OUT=true; shift ;;
+    --since)
+      [[ "$CMD" == "usage" ]] || die "--since 仅用于 usage 子命令：nao-fleet.sh usage <任务号> --since <ISO>（$FLEET_HELP_HINT）"
+      USAGE_SINCE="${2:-}"
+      [[ -n "$USAGE_SINCE" ]] || die "--since 需要 ISO8601 时间参数（如 --since 2026-12-24T03:00:00Z）"
+      shift 2 ;;
+    --until)
+      [[ "$CMD" == "usage" ]] || die "--until 仅用于 usage 子命令：nao-fleet.sh usage <任务号> [--until <ISO>]（$FLEET_HELP_HINT）"
+      USAGE_UNTIL="${2:-}"
+      [[ -n "$USAGE_UNTIL" ]] || die "--until 需要 ISO8601 时间参数（如 --until 2026-12-24T04:00:00Z）"
+      shift 2 ;;
+    --write)
+      [[ "$CMD" == "usage" ]] || die "--write 仅用于 usage 子命令：nao-fleet.sh usage <任务号> --write（$FLEET_HELP_HINT）"
+      USAGE_WRITE=true; shift ;;
     --raw)   _need_logs "--raw";   LOGS_RAW=true;   shift ;;
     --list)  _need_logs "--list";  LOGS_LIST=true;  shift ;;
     --purge) _need_logs "--purge"; LOGS_PURGE=true; shift ;;
@@ -216,8 +230,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 # 悬挂修饰符：命令末尾缺目标 ⇒ 用法错（非 0 + 单行，照 -S 守卫先例；AC7②）
-if $JSON_OUT && [[ "$CMD" != "status" ]]; then
-  die "--json 仅用于 status 子命令：nao-fleet.sh status --json（当前子命令：${CMD:-<无>}；$FLEET_HELP_HINT）"
+if $JSON_OUT && [[ "$CMD" != "status" && "$CMD" != "usage" ]]; then
+  die "--json 仅用于 status / usage 子命令：nao-fleet.sh status --json 或 nao-fleet.sh usage <任务号> --json（当前子命令：${CMD:-<无>}；$FLEET_HELP_HINT）"
 fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi
 if [[ -n "$PEND_AS" ]]; then die "--as 缺少同目标的 --card 与卡路径（该怎么办：ensure --card <卡路径> --as <会话名>）"; fi
@@ -247,7 +261,7 @@ case "$CMD" in
   check)  : ;;   # cmd_check 自行先做文本契约体检，再 load_manifest（缩进违例时也能先出报告）
   start)  : ;;   # T634：先 check（绿前不碰后端/清单）→ 通过后 cmd_start 内部再 term_require + load_manifest
   session-start) : ;;
-  tasks)  : ;;   # 只读台账 + 本地 git ref：不探测端点、不读角色清单
+  tasks|usage)  : ;;   # 只读台账 / 会话记录：不探测端点、不读角色清单
   ensure|status)
     term_require; load_manifest ;;
   close)
@@ -331,5 +345,6 @@ case "$CMD" in
   ensure) cmd_ensure "$FORCE" "$MODEL" "$TASK" "$TRUST_PROJECT" ;;
   start)  cmd_start ;;
   logs)   cmd_logs ;;
+  usage)  cmd_usage ;;
   *) usage ;;
 esac

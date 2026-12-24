@@ -590,3 +590,383 @@ cmd_logs() {  # logs 子命令（纯文件系统：不建会话、不调后端�
   for f in "${files[@]}"; do _fleet_logs_show "$f"; done
   return 0
 }
+
+# ---------------------------------------------------------------------------
+# usage 子命令（T687 · Issue #484）：按任务汇总 token 用量与成本
+#   数据源：只读 `<state>/nao-fleet/sessions/<仓编码>/*.jsonl` 的 assistant `usage`；
+#     cost 只取 `usage.cost.total`（不与明细字段重复相加）；role/task 归属读同目录 `.ledger`
+#     （spawn 行：派生会话整份计入；常驻会话按 --since/--until 窗口计入）。
+#   错误面：目录缺失 / JSONL 坏行 / 无可用记录 ⇒ stderr 点名 + 非 0，不输出伪造 0。
+#   零网络：只读本地文件；JSON 解析用 node（缺失 ⇒ fail loud）。
+# ---------------------------------------------------------------------------
+cmd_usage() {
+  local task="${TARGETS[0]:-}" repo repo_key sessions_dir write_path="" tdir="" json_flag=0
+  local -a cands=()
+  if (( ${#TARGETS[@]} == 0 )); then
+    die "usage 需要任务号参数（如 nao-fleet.sh usage T687）（$FLEET_HELP_HINT）"
+  fi
+  if (( ${#TARGETS[@]} > 1 )); then
+    die "usage 只接受一个任务号参数（得到 ${#TARGETS[@]} 个：${TARGETS[*]}；$FLEET_HELP_HINT）"
+  fi
+  [[ "$task" =~ ^[A-Za-z0-9_-]+$ ]] || die "usage 任务号非法: $task（仅字母/数字/-/_）"
+  command -v node >/dev/null 2>&1 || die "usage 需要 node（解析会话 JSONL）"
+  repo="$(_fleet_current_repo)"
+  repo_key="$(_fleet_repo_key "$repo")"
+  sessions_dir="$(fleet_sessions_dir "$repo")" \
+    || die "usage 不可判定：会话记录目录解析失败（仓 $repo）"
+  if $USAGE_WRITE; then
+    if [[ -f .nao-fleet/task-idx.md ]]; then
+      tdir="$(tasks_index_parse .nao-fleet/task-idx.md 2>/dev/null \
+        | awk -F'\t' -v id="$task" '$1 == "T" && $3 == id { print $7; exit }' || true)"
+    fi
+    if [[ -n "$tdir" ]]; then
+      tdir=".nao-fleet/${tdir}"
+    else
+      shopt -s nullglob
+      cands=(.nao-fleet/tasks/"$task"-*/)
+      shopt -u nullglob
+      (( ${#cands[@]} == 1 )) && tdir="${cands[0]}"
+    fi
+    [[ -n "$tdir" && -d "$tdir" ]] \
+      || die "usage --write：找不到任务 $task 的目录（须在 .nao-fleet/task-idx.md 登记，或存在唯一 .nao-fleet/tasks/$task-*/）"
+    [[ "$tdir" == /* ]] || tdir="$PWD/$tdir"
+    write_path="${tdir%/}/token-usage.md"
+  fi
+  $JSON_OUT && json_flag=1
+  U_TASK="$task" U_SESSION_DIR="$sessions_dir" U_SINCE="$USAGE_SINCE" U_UNTIL="$USAGE_UNTIL" \
+    U_REPO_KEY="$repo_key" U_JSON="$json_flag" U_WRITE_PATH="$write_path" \
+    node - <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+
+const task = process.env.U_TASK || '';
+const sessionDir = process.env.U_SESSION_DIR || '';
+const sinceRaw = process.env.U_SINCE || '';
+const untilRaw = process.env.U_UNTIL || '';
+const repoKey = process.env.U_REPO_KEY || '';
+const wantJson = process.env.U_JSON === '1';
+const writePath = process.env.U_WRITE_PATH || '';
+const LEDGER_WINDOW_MS = 6 * 3600 * 1000;
+
+function fail(msg) {
+  process.stderr.write(`[fleet] ${msg}\n`);
+  process.exit(1);
+}
+function parseIso(v, label) {
+  if (!v) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)) {
+    fail(`usage 用法错误：${label} 非法 ISO8601 时间: ${v}`);
+  }
+  const t = Date.parse(v);
+  if (!Number.isFinite(t)) fail(`usage 用法错误：${label} 非法 ISO8601 时间: ${v}`);
+  return t;
+}
+const sinceMs = parseIso(sinceRaw, '--since');
+const untilMs = parseIso(untilRaw, '--until');
+if (sinceMs !== null && untilMs !== null && sinceMs > untilMs) {
+  fail('usage 用法错误：--since 晚于 --until');
+}
+
+let dirStat = null;
+try { dirStat = fs.statSync(sessionDir); } catch { dirStat = null; }
+if (!dirStat || !dirStat.isDirectory()) {
+  fail(`usage 不可判定：会话记录目录不存在: ${sessionDir}`);
+}
+
+const ledger = [];
+const ledgerPath = path.join(sessionDir, '.ledger');
+if (fs.existsSync(ledgerPath)) {
+  let rawLedger;
+  try { rawLedger = fs.readFileSync(ledgerPath, 'utf8'); }
+  catch (e) { fail(`usage 不可判定：台账不可读: ${ledgerPath}: ${e.message}`); }
+  const lines = rawLedger.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (!ln.trim()) continue;
+    const c = ln.split('\t');
+    const ep = Number(c[0]);
+    if (c.length < 6 || !Number.isFinite(ep)) {
+      fail(`usage 不可判定：台账行格式错误: ${ledgerPath}:${i + 1}`);
+    }
+    ledger.push({ epoch: ep, kind: c[1], name: c[2], role: c[3], task: c[4], line: i + 1 });
+  }
+}
+
+let names = [];
+try {
+  names = fs.readdirSync(sessionDir).filter((n) => n.endsWith('.jsonl')).sort();
+} catch (e) {
+  fail(`usage 不可判定：会话记录目录不可读: ${sessionDir}: ${e.message}`);
+}
+
+function emptyAcc() {
+  return { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0 };
+}
+function addUsage(acc, u) {
+  const num = (k) => {
+    const v = u[k];
+    return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+  };
+  acc.calls += 1;
+  acc.input += num('input');
+  acc.output += num('output');
+  acc.cacheRead += num('cacheRead');
+  acc.cacheWrite += num('cacheWrite');
+  acc.reasoning += num('reasoning');
+  // 口径（T687 §五）：cost 只取 usage.cost.total；明细 cost.* 不与 total 重复相加。
+  const ct = u.cost && typeof u.cost === 'object' && !Array.isArray(u.cost) ? u.cost.total : undefined;
+  acc.cost += (typeof ct === 'number' && Number.isFinite(ct)) ? ct : 0;
+}
+
+const filesData = [];
+for (const name of names) {
+  const full = path.join(sessionDir, name);
+  let raw;
+  try { raw = fs.readFileSync(full, 'utf8'); }
+  catch (e) { fail(`usage 不可判定：会话记录不可读: ${full}: ${e.message}`); }
+  const lines = raw.split(/\r?\n/);
+  let sessName = '';
+  let startMs = null;
+  const msgs = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    let obj;
+    try { obj = JSON.parse(line); }
+    catch (e) { fail(`usage 不可判定：JSONL 解析失败: ${full}:${i + 1}: ${e.message}`); }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      fail(`usage 不可判定：JSONL 行不是对象: ${full}:${i + 1}`);
+    }
+    if (obj.type === 'session' && startMs === null && typeof obj.timestamp === 'string') {
+      const t = Date.parse(obj.timestamp);
+      if (Number.isFinite(t)) startMs = t;
+    }
+    if (obj.type === 'session_info' && !sessName && typeof obj.name === 'string') {
+      sessName = obj.name;
+    }
+    const m = obj.message;
+    if (obj.type === 'message' && m && m.role === 'assistant' &&
+        m.usage && typeof m.usage === 'object' && !Array.isArray(m.usage)) {
+      let ts = NaN;
+      if (typeof obj.timestamp === 'string') ts = Date.parse(obj.timestamp);
+      if (!Number.isFinite(ts) && typeof m.timestamp === 'number' && Number.isFinite(m.timestamp)) {
+        ts = m.timestamp;
+      }
+      msgs.push({ line: i + 1, ts, usage: m.usage });
+    }
+  }
+  filesData.push({ full, name: path.basename(full), sessName, startMs, msgs });
+}
+
+const taskSpawns = ledger.filter((r) => r.kind === 'spawn' && r.task === task);
+const explicitWindow = sinceMs !== null || untilMs !== null;
+let windowStart = sinceMs;
+let windowEnd = untilMs;
+let windowSource = '';
+if (explicitWindow) {
+  const parts = [];
+  if (sinceRaw) parts.push(`--since ${sinceRaw}`);
+  if (untilRaw) parts.push(`--until ${untilRaw}`);
+  windowSource = `显式参数 ${parts.join(' / ')}`;
+} else if (taskSpawns.length > 0) {
+  windowStart = Math.min(...taskSpawns.map((r) => r.epoch)) * 1000;
+  const taskRows = ledger.filter((r) => r.task === task);
+  windowEnd = Math.max(...taskRows.map((r) => r.epoch)) * 1000;
+  windowSource = '台账最早 spawn 至最近一条任务台账记录（未给 --since/--until）';
+}
+const windowDesc = explicitWindow
+  ? `[${sinceRaw || '-∞'}, ${untilRaw || '+∞'}]`
+  : (taskSpawns.length > 0 ? '按台账时间事实' : '不可判定（未给 --since 且无任务台账时间事实）');
+
+function nearestSpawn(sessName, startMs) {
+  if (!sessName || startMs === null) return null;
+  let best = null;
+  let bestd = Infinity;
+  for (const r of ledger) {
+    if (r.kind !== 'spawn' || r.name !== sessName) continue;
+    const d = Math.abs(r.epoch * 1000 - startMs);
+    if (d < bestd || (d === bestd && best && r.line < best.line)) {
+      best = r;
+      bestd = d;
+    }
+  }
+  return best && bestd <= LEDGER_WINDOW_MS ? best : null;
+}
+
+const roles = {};
+const total = emptyAcc();
+const included = [];
+const excluded = [];
+const undetermined = [];
+const noUsage = [];
+
+for (const f of filesData) {
+  const spawn = nearestSpawn(f.sessName, f.startMs);
+  const label = f.sessName || f.name;
+  if (!spawn) {
+    undetermined.push({
+      name: label,
+      file: f.name,
+      reason: f.startMs === null
+        ? '缺 session 起始时间戳，无法归属任务'
+        : '无 spawn 台账记录，无法归属任务',
+    });
+    continue;
+  }
+  const role = (spawn.role && spawn.role !== '-') ? spawn.role : label;
+  const attrTask = (spawn.task && spawn.task !== '-') ? spawn.task : '';
+  let kind = '';
+  if (attrTask === task) {
+    kind = 'derived';
+  } else if (attrTask === '') {
+    if (windowStart === null && windowEnd === null) {
+      undetermined.push({
+        name: role,
+        file: f.name,
+        reason: '常驻会话：未给 --since 且无任务台账时间事实，窗口不可判定（未计入）',
+      });
+      continue;
+    }
+    kind = 'resident';
+  } else {
+    excluded.push({
+      name: role,
+      file: f.name,
+      reason: `归属任务 ${attrTask}（非 ${task}）`,
+    });
+    continue;
+  }
+
+  let counted = 0;
+  for (const m of f.msgs) {
+    if (kind === 'resident') {
+      if (!Number.isFinite(m.ts)) {
+        fail(`usage 不可判定：常驻会话 assistant 消息缺合法时间戳: ${f.full}:${m.line}`);
+      }
+      if (windowStart !== null && m.ts < windowStart) continue;
+      if (windowEnd !== null && m.ts > windowEnd) continue;
+    }
+    if (!roles[role]) roles[role] = emptyAcc();
+    addUsage(roles[role], m.usage);
+    addUsage(total, m.usage);
+    counted += 1;
+  }
+  if (counted > 0) {
+    included.push({ role, file: f.name, kind, calls: counted });
+  } else if (kind === 'resident') {
+    noUsage.push({ name: role, file: f.name, reason: '常驻会话：窗口内无 assistant usage（未计入）' });
+  } else {
+    noUsage.push({ name: role, file: f.name, reason: '派生会话：无 assistant usage（未计入）' });
+  }
+}
+
+if (total.calls === 0) {
+  const out = [`[fleet] usage 不可判定：任务 ${task} 无可计入的 assistant usage（会话目录：${sessionDir}）`];
+  if (filesData.length === 0) out.push('  · 会话目录内无 .jsonl 记录');
+  if (!sinceRaw && taskSpawns.length === 0) {
+    out.push(`  · 口径：未找到任务 ${task} 的派生会话台账记录，且未给 --since ⇒ 常驻会话窗口不可判定`);
+  }
+  for (const x of excluded) out.push(`  · 未计入：${x.name}（${x.reason}）`);
+  for (const x of undetermined) out.push(`  · 不可判定：${x.name}（${x.reason}）`);
+  for (const x of noUsage) out.push(`  · 未计入：${x.name}（${x.reason}）`);
+  process.stderr.write(`${out.join('\n')}\n`);
+  process.exit(1);
+}
+
+const roundCost = (v) => Number(v.toFixed(6));
+const roleNames = Object.keys(roles).sort();
+const roleRows = roleNames.map((r) => ({
+  role: r,
+  calls: roles[r].calls,
+  input: roles[r].input,
+  output: roles[r].output,
+  cacheRead: roles[r].cacheRead,
+  cacheWrite: roles[r].cacheWrite,
+  reasoning: roles[r].reasoning,
+  cost: roundCost(roles[r].cost),
+}));
+const totalRow = {
+  calls: total.calls,
+  input: total.input,
+  output: total.output,
+  cacheRead: total.cacheRead,
+  cacheWrite: total.cacheWrite,
+  reasoning: total.reasoning,
+  cost: roundCost(total.cost),
+};
+
+function fmtRow(label, a) {
+  return `${label.padEnd(16)} ${String(a.calls).padStart(5)} ${String(a.input).padStart(9)} ` +
+    `${String(a.output).padStart(9)} ${String(a.cacheRead).padStart(10)} ` +
+    `${String(a.cacheWrite).padStart(11)} ${String(a.reasoning).padStart(10)} ` +
+    `${a.cost.toFixed(6).padStart(11)}`;
+}
+
+function mdTableRow(label, a) {
+  return `| ${label} | ${a.calls} | ${a.input} | ${a.output} | ${a.cacheRead} | ${a.cacheWrite} | ${a.reasoning} | ${a.cost.toFixed(6)} |`;
+}
+
+if (writePath) {
+  const md = [];
+  md.push(`# 任务 token 用量 · ${task}`, '');
+  md.push(`- 生成：nao-fleet.sh usage ${task}（只读会话记录聚合；内容不变则不重写）`);
+  md.push(`- 仓：${repoKey}`);
+  md.push(`- 口径：派生会话整份计入；常驻会话窗口 = ${windowDesc}（来源：${windowSource || '无'}）`);
+  md.push('');
+  md.push('| 角色 | calls | input | output | cacheRead | cacheWrite | reasoning | cost(USD) |');
+  md.push('| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const row of roleRows) md.push(mdTableRow(row.role, row));
+  md.push(mdTableRow('**合计**', totalRow));
+  if (excluded.length || undetermined.length || noUsage.length) {
+    md.push('', '- 未计入 / 不可判定：');
+    for (const x of excluded) md.push(`  - ${x.name}：${x.reason}`);
+    for (const x of undetermined) md.push(`  - ${x.name}：${x.reason}`);
+    for (const x of noUsage) md.push(`  - ${x.name}：${x.reason}`);
+  }
+  const content = `${md.join('\n')}\n`;
+  let prev = null;
+  try { prev = fs.readFileSync(writePath, 'utf8'); } catch { prev = null; }
+  if (prev !== content) {
+    try { fs.writeFileSync(writePath, content, 'utf8'); }
+    catch (e) { fail(`usage --write 写入失败: ${writePath}: ${e.message}`); }
+  }
+}
+
+if (wantJson) {
+  const payload = {
+    schema: 1,
+    task,
+    repo: repoKey,
+    session_dir: sessionDir,
+    window: {
+      since: sinceRaw || null,
+      until: untilRaw || null,
+      source: windowSource || null,
+      start_ms: windowStart,
+      end_ms: windowEnd,
+    },
+    roles: roleRows,
+    total: totalRow,
+    excluded: excluded.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+    undetermined: undetermined.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+    no_usage: noUsage.map((x) => ({ name: x.name, file: x.file, reason: x.reason })),
+  };
+  process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+} else {
+  const out = [];
+  out.push(`任务 ${task} 用量（仓 ${repoKey} · 会话目录 ${sessionDir}）`);
+  out.push(`口径：派生会话整份计入；常驻会话窗口 = ${windowDesc}（来源：${windowSource || '无'}）`);
+  out.push('角色             calls   input   output  cacheRead  cacheWrite  reasoning  cost(USD)');
+  for (const row of roleRows) out.push(fmtRow(row.role, row));
+  out.push(fmtRow('合计', totalRow));
+  if (excluded.length || undetermined.length || noUsage.length) {
+    out.push('未计入/不可判定：');
+    for (const x of excluded) out.push(`  · ${x.name}: ${x.reason}`);
+    for (const x of undetermined) out.push(`  · ${x.name}: ${x.reason}`);
+    for (const x of noUsage) out.push(`  · ${x.name}: ${x.reason}`);
+  }
+  if (writePath) out.push(`已写入：${writePath}`);
+  process.stdout.write(`${out.join('\n')}\n`);
+}
+NODE
+}
