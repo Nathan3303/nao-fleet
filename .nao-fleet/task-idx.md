@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- T688 · Issue 收尾闭环与 user-view-check 小修 · 进行中 · rd-infra · feat/486-issue-close-and-user-view-fixes · tasks/T688-issue-close-and-user-view-fixes/
+- T689 · 准备 v0.55.0 发布 · 进行中 · rd-infra · feat/488-release-v0.55.0 · tasks/T689-release-v0.55.0/
+
 
 
 
