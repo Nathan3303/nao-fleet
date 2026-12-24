@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T685 · 文档站用户视角路径与校验 app · 待开工 · pm · — · tasks/T685-docs-user-view/
+- T685 · 文档站用户视角路径与校验 app · 进行中 · rd-infra · feat/479-docs-user-view · tasks/T685-docs-user-view/
 
 
 
