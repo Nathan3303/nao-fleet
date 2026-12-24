@@ -24,10 +24,6 @@ title: 第 8 章 · 维护与质量
 
 准备版本、写 release notes、跑门禁、创建 tag/Release 以及发布后核验都按 `nao-fleet-release` skill 执行；`npm publish` 始终由你在本地执行，PM/rd-infra 只负责准备与核验。
 
-## 发版交给 PM / rd-infra 的 release skill
-
-准备版本、写 release notes、跑门禁、创建 tag/Release 以及发布后核验都按 `nao-fleet-release` skill 执行；`npm publish` 始终由你在本地执行，PM/rd-infra 只负责准备与核验。
-
 你可以直接对 PM 说：
 
 - “准备 v0.55.0 发版” → 汇总变更、确定 SemVer、写 release notes、核对文档同步、跑门禁

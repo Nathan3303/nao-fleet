@@ -30,7 +30,7 @@ npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 └── .pi/.gitignore                 # 挡住上面两个本机文件
 ```
 
-项目里多三样东西：`AGENTS.md`、入口 `.pi/nao-fleet.sh`、`.pi/.gitignore`；pin 只在你本机。角色卡、清单、技能、协议正文全在依赖包里——升级机制不会在你仓库里留下改动记录。
+项目里多三样东西：`AGENTS.md`、入口 `.pi/nao-fleet.sh`、`.pi/.gitignore`；pin 只在你本机。角色卡、清单、[技能](/skills)、协议正文全在依赖包里——升级机制不会在你仓库里留下改动记录。
 
 ## 已有 AGENTS.md 会怎样
 

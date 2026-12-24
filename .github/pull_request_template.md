@@ -1,9 +1,9 @@
-<!-- 本仓库自用的 PR 模板。规范源：.agents/templates/github/pull_request_template.md.example（装到用户项目的那份）
+<!-- 本仓库自用的 PR 模板。规范源：.agents/templates/project/github/pull_request_template.md.example（装到用户项目的那份）
      改动本文件时请同步规范源，避免漂移。流程见 .agents/skills/github-flow.md -->
 ## 需求
 
 - Issue：Closes #<id>（有 Issue 时必填，合并自动关单；降级无 Issue 写「降级：无 Issue」）
-- 设计与决策：`docs/ARCHITECTURE.md#<section>` / `docs/prds/<file>.md#<section>`
+- PRD：`docs/<任务号>-<slug>/prd.md#<section>`
 - 验收标准：AC1 / AC2 / …
 
 ## 用户可见变化
@@ -17,8 +17,7 @@
 
 ## 门禁（全量精确数字）
 
-- `bash .pi/nao-fleet.sh check` → exit=<n> · roles=<n> · files=<n>
-- <其他门禁命令> → exit=<n> · 文件数/例数/红数：<n>/<n>/<n>
+- `<命令>` → exit=<n> · 文件数/例数/红数：<n>/<n>/<n>
 
 ## 调用点清单（G-C · 变更类任务必填）
 

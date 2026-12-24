@@ -368,11 +368,20 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   # 「死 run」判据（有实义）：be_sweep_orphans 用 _be_live_cache_dirs 跳过活 cache ⇒ SWEEP_CACHE 必须不在列表。
   #   正控：临时进程把 T4_CACHE_DIR 指向它 ⇒ 同一判据必须能命中（证明不是恒空转）；进程退出后必须不命中。
   t27_live_has() { _be_live_cache_dirs | grep -qxF -- "$1"; }
-  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 5 & s_live_pid=$!
-  be_wait_until 50 0.1 t27_live_has "$SWEEP_CACHE" || true
+  # 正控持有进程用长寿命 sleeper（只由 kill 结束），不随等待窗口到期消失 ——
+  # 旧夹具 `sleep 5` + 50×0.1s 扫 /proc 在并行负载下等待耗尽后进程已退出 ⇒ 假红（T694）。
+  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 300 & s_live_pid=$!
+  be_wait_until 100 0.1 t27_live_has "$SWEEP_CACHE" || true
   t4_assert_eq "1" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
     "孤儿 sweep 夹具：活 cache 判据正控 —— 持有 T4_CACHE_DIR 的进程能把它标成活（判据非空转）"
+  # 变异自证（同进程、不改盘）：把活判据打空 ⇒ 正控读数必翻 0（上一条断言必红，判据非恒绿）。
+  t4_assert_eq "0" "$(
+    _be_live_cache_dirs() { :; }
+    t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0
+  )" "孤儿 sweep 夹具：活 cache 判据变异自证 —— 判据恒空 ⇒ 正控读数翻 0（断言非空转）"
   kill "$s_live_pid" 2>/dev/null || true; wait "$s_live_pid" 2>/dev/null || true
+  t27_not_live() { ! t27_live_has "$SWEEP_CACHE"; }
+  be_wait_until 50 0.1 t27_not_live || true
   t4_assert_eq "0" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
     "孤儿 sweep 夹具：_be_live_cache_dirs 不含 SWEEP_CACHE（真「死 run」⇒ sweep 该清它而不是跳过）"
   t4_assert_eq "$SWEEP_CACHE" "$(_be_cache_of_root "$SWEEP_LAB/config")" \
@@ -393,6 +402,9 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   SWEEP_PID="$(_be_scan_herdr_servers | awk -F'\t' -v r="$SWEEP_LAB/config" '$3==r{print $1; exit}')"
   t4_assert_ne "" "${SWEEP_PID:-}" "孤儿 sweep②：复现现场 —— 「失败/中断未收尾」的 server 仍在跑（pid 已取，无人 stop）"
   t4_assert_eq "1" "$(be_orphan_server_count "$SWEEP_LAB/config")" "孤儿 sweep②：该实验根下 server 数 = 1（与 PM 实测同形）"
+  # 并行隔离（T694-QA-01）：sweep 全局限定在本 run 自己的孤儿夹具根，避免两份并行 / M5·R3 子进程
+  #   互扫对方刚造好的孤儿（A 先停掉 B 的 ⇒ B 的 effect 变 0 假红）。未设 filter 的 run.sh 起跑清扫仍全局。
+  BE_SWEEP_ROOT_FILTER="$SWEEP_LAB/config"
   be_sweep_orphans; sw_rc=$?
   t4_assert_eq "0" "$sw_rc" "孤儿 sweep③：sweep rc=0（失败逐条点名，不静默）"
   # P3-1（QA · 假红修正）：sweep 语义是「清**所有**死残留」⇒ 断「本 run 自己的 root 归零 + effect 非零」，
@@ -400,6 +412,7 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   t4_assert_ge "1" "${BE_SWEEP_EFFECT:-0}" "孤儿 sweep③：sweep effect ≥ 1（实际 ${BE_SWEEP_EFFECT:-0}；真停掉了死残留，不断绝对值）"
   t4_assert_eq "0" "$(be_orphan_server_count "$SWEEP_LAB/config")" "孤儿 sweep③：本 run 自己的 root 已归零（server 数 = 0）"
   be_sweep_orphans; sw_rc2=$?
+  unset BE_SWEEP_ROOT_FILTER
   t4_assert_eq "0" "$BE_SWEEP_EFFECT" "孤儿 sweep④：幂等 —— 连跑 2 次 effect=0（rc=$sw_rc2）"
   t4_assert_eq "0" "$(ls -A "$SWEEP_LAB/config/herdr/sessions" 2>/dev/null | grep -c . || true)" \
     "孤儿 sweep④：遗留会话场一并清掉（sessions/ 空）"
