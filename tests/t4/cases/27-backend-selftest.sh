@@ -368,11 +368,20 @@ be_wait_until 50 0.1 test -s "$ENVF" || { t4_bad "A pane 内 env 未在 5s 内�
   # 「死 run」判据（有实义）：be_sweep_orphans 用 _be_live_cache_dirs 跳过活 cache ⇒ SWEEP_CACHE 必须不在列表。
   #   正控：临时进程把 T4_CACHE_DIR 指向它 ⇒ 同一判据必须能命中（证明不是恒空转）；进程退出后必须不命中。
   t27_live_has() { _be_live_cache_dirs | grep -qxF -- "$1"; }
-  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 5 & s_live_pid=$!
-  be_wait_until 50 0.1 t27_live_has "$SWEEP_CACHE" || true
+  # 正控持有进程用长寿命 sleeper（只由 kill 结束），不随等待窗口到期消失 ——
+  # 旧夹具 `sleep 5` + 50×0.1s 扫 /proc 在并行负载下等待耗尽后进程已退出 ⇒ 假红（T694）。
+  env T4_CACHE_DIR="$SWEEP_CACHE" sleep 300 & s_live_pid=$!
+  be_wait_until 100 0.1 t27_live_has "$SWEEP_CACHE" || true
   t4_assert_eq "1" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
     "孤儿 sweep 夹具：活 cache 判据正控 —— 持有 T4_CACHE_DIR 的进程能把它标成活（判据非空转）"
+  # 变异自证（同进程、不改盘）：把活判据打空 ⇒ 正控读数必翻 0（上一条断言必红，判据非恒绿）。
+  t4_assert_eq "0" "$(
+    _be_live_cache_dirs() { :; }
+    t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0
+  )" "孤儿 sweep 夹具：活 cache 判据变异自证 —— 判据恒空 ⇒ 正控读数翻 0（断言非空转）"
   kill "$s_live_pid" 2>/dev/null || true; wait "$s_live_pid" 2>/dev/null || true
+  t27_not_live() { ! t27_live_has "$SWEEP_CACHE"; }
+  be_wait_until 50 0.1 t27_not_live || true
   t4_assert_eq "0" "$(t27_live_has "$SWEEP_CACHE" && echo 1 || echo 0)" \
     "孤儿 sweep 夹具：_be_live_cache_dirs 不含 SWEEP_CACHE（真「死 run」⇒ sweep 该清它而不是跳过）"
   t4_assert_eq "$SWEEP_CACHE" "$(_be_cache_of_root "$SWEEP_LAB/config")" \

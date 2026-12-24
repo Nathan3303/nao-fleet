@@ -30,7 +30,7 @@ PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`$NAO_SKILLS/.agents/sc
 
 ## PM 的四个操作技能
 
-NaoFleet 把用户最常让 PM 做的舰队操作打包成四个专有 skill；它们是 PM 的自然语言操作协议，不是让你背参数的命令表：
+NaoFleet 把用户最常让 PM 做的舰队操作打包成[四个专有 skill](/skills)；它们是 PM 的自然语言操作协议，不是让你背参数的命令表：
 
 | Skill | 负责什么 | 典型说法 |
 | --- | --- | --- |

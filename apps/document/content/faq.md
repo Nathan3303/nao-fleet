@@ -15,7 +15,7 @@ title: 常见问题
 <details>
 <summary>会改我的代码库吗？</summary>
 
-只会新增三样东西：项目根的 AGENTS.md、`.pi/.gitignore`（把它自己和下面的声明挡在版本控制外），以及 `.pi/nao-fleet.sh` 这个入口软链。版本声明 `.pi/settings.json` 只在你本机、不进仓库。角色卡、清单、技能这些机制文件都在依赖包里，不铺进你的仓库，也不碰你原有文件；仓库里已有 AGENTS.md 时是合并追加，不会覆盖。
+只会新增三样东西：项目根的 AGENTS.md、`.pi/.gitignore`（把它自己和下面的声明挡在版本控制外），以及 `.pi/nao-fleet.sh` 这个入口软链。版本声明 `.pi/settings.json` 只在你本机、不进仓库。角色卡、清单、[技能](/skills)这些机制文件都在依赖包里，不铺进你的仓库，也不碰你原有文件；仓库里已有 AGENTS.md 时是合并追加，不会覆盖。
 </details>
 
 <details>
