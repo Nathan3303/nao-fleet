@@ -50,3 +50,4 @@
 - T684 · 文档站随包技能一览与来源标注 · 已合并 · 2026-12-24 · tasks/T684-skills-catalog/
 - T685 · 文档站用户视角路径与校验 app · 已合并 · 2026-12-24 · tasks/T685-docs-user-view/
 - T686 · worker 省 token 纪律写入派发模板与检查清单 · 已合并 · 2026-12-24 · tasks/T686-worker-token-discipline/
+- T687 · 任务用量记录命令与 user-view-check 接入 CI · 已合并 · 2026-12-24 · tasks/T687-usage-command-and-ci/
