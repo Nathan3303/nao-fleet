@@ -14,7 +14,9 @@ bash tests/t4/run.sh --case 03                 # 单跑
 T4_ALLOW_MISSING=1 bash tests/t4/run.sh        # 宽松：缺产物=BLOCKED（仅显式 1）
 T4_REQUIRE_FULL=1 bash tests/t4/run.sh         # 发布前置：SKIP/DEGRADE>0 或非白名单 NOTE 即 FAIL
 bash tests/t4/run.sh --case 27                 # 后端夹具自检（隔离 / 零渗透 / 拆场幂等 / 零残留）
-npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 81 例，不变）
+bash tests/t4/run.sh -j 4                      # 并行执行池（默认 4；T4_JOBS=4 等价；-j 1 = 串行）
+bash tests/t4/run.sh --jobs=2                  # 并行度显式配置（-j N / -jN / --jobs N 均可；非法值 ⇒ rc=1）
+npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 82 例，不变）
 npm run test:fast                              # 快档：test:agents + run.sh --fast（白名单 26 例）
 bash tests/t4/run.sh --fast -t                  # 快档 + per-case 耗时（-t 可组合）
 bash tests/t4/run.sh --fast -v                  # 快档 + 逐例展开跳过原因（AC5）
@@ -23,10 +25,15 @@ npm run test:t4:full                           # 发布前置双轴（= 上面�
 # T555：后端唯一（herdr）⇒ 旧 `test:t4:full:dual`（双后端串跑）已删除；`NAO_TEST_TERMINAL=<任意值>` ⇒ rc=1（开关已移除）
 ```
 
-- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 26 例），**`npm test` 仍是全量唯一机械门禁**（81 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
-  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。T690 已补登 81–91（11 例，纯文件系统 / bash 夹具，零真 pi / 零真 herdr，实测单价 <1.5s/例）。
+- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 26 例），**`npm test` 仍是全量唯一机械门禁**（82 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
+  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。T690 已补登 81–91（11 例，纯文件系统 / bash 夹具，零真 pi / 零真 herdr，实测单价 <1.5s/例）；T695 新增 93（全量 82 例）。
   - **新增用例必须登记**白名单或跳过分组，否则 `--fast` 硬错（自检：四组并集 = `CASE_IDS`、无重叠/重复/未知编号；防新用例被悄悄漏测）；未覆盖面、单价与 profile 见 `docs/reports/143-profile.md`。
-  - 发布前置 `T4_REQUIRE_FULL=1` 与 `--fast` **互斥**（快档跳过 55 例却可能报 PASS ⇒ 假绿）；发布前置一律 `npm run test:t4:full`。
+  - 发布前置 `T4_REQUIRE_FULL=1` 与 `--fast` **互斥**（快档跳过 56 例却可能报 PASS ⇒ 假绿）；发布前置一律 `npm run test:t4:full`。
+- **并行执行池（T696）**：默认 `-j 4`（`T4_JOBS` / `-j N` / `--jobs=N` 可覆盖；`-j 1` 串行）。
+  - **隔离**：每例独立 `T4_CACHE_DIR`（独立 `nao-t4.XXXX/<id>`，前缀短于原缓存根以守住 herdr `sun_path` 108 上限）与 `TMPDIR`（runner 私有临时根下 `tmp-<id>`，不含 `nao-t4.*` 段，不破坏 `cases/14` 路径形态断言）；固定夹具名（`cases/15` 的 `lab`、`cases/06` 的 `b1-*` 等）不跨例互踩。runner 元数据/临时根退出即清理；run 根 `case-<id>.log` 保留既有失败证据口径。
+  - **确定性**：用例输出与汇总按 `CASE_IDS` 顺序冲刷（日志缓冲后按序打印）；`-t` 的 per-case 行与合计照旧输出（合计 = 逐例耗时之和）；`EXCLUSIVE_CASES=(27 32)`（真机 herdr / 真 pi / 用户环境快照敏感）等并发槽位清空后单独跑，其余用例照常并行。
+  - **兼容**：`--fast` / `--case <id>` / `--list` / `--preflight` / `T4_ALLOW_MISSING` / `T4_REQUIRE_FULL` 语义与 rc 不变；快档 26 例 / 跳过 56 例。
+  - **性能（同机 4 核 · 2026-12-25）**：全量 `-j 4` 墙钟 **850s**（14m10s；逐例计时合计 2254.698s · 82 例；82/82 PASS · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=17 白名单）vs 串行基线 T690 1989.135s（81 例）⇒ **42.7%**（降幅 57.3%；对 T693 QA 2146s 为 39.6%）；`--fast -j 4` 墙钟 ~64s（26 例）。
 - **单一后端（T555 / ADR `2026-11-22-herdr-only`）**：**herdr 是唯一后端**。多后端时代的「登记集（`tests/t4/backends/herdr.txt`）+ `PENDING` 点名 + `[TMUX-ONLY]` 计数 + `NAO_TEST_TERMINAL` 开关 + `be_backend()`」已整组删除；用例清点单一事实 = `tests/t4/cases/*.sh` + `run.sh` 的 `CASE_IDS`/`CASE_TITLE`。
   - 传入 `NAO_TEST_TERMINAL=<任意值>` ⇒ `rc=1` + 指路（fail loud，等价生产侧旧后端变量的 `rc=2` 守卫）。
   - 静态 lint `lib.sh::t4_scan_tmux_residue` 禁旧面复活（命令位 `tmux` / 旧后端赋值字面量；白名单 = 注释迁移提示、名册字段 `tmuxPane`、宿主句柄名表），正控/负控在 `cases/41`。
