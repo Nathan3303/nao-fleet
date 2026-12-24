@@ -23,6 +23,8 @@ on:
       # 插件页的比对源：产物不随它变，但「页面 ↔ 宿主清单」漂移的源头就是它
       - '.agents/hosts/pi/plugins.tsv'
       - 'bin/nao-skill.js'
+      # 用户视角校验 app（T687）：docs 内容回归或 app 自身改动都要触发 build
+      - 'apps/user-view-check/**'
       - '.github/workflows/pages.yml'
   pull_request:
     # 与 push 逐项一致（不用 YAML 锚点，避免对解析器特性的依赖；一致性由结构断言守）
@@ -33,6 +35,8 @@ on:
       # 插件页的比对源：产物不随它变，但「页面 ↔ 宿主清单」漂移的源头就是它
       - '.agents/hosts/pi/plugins.tsv'
       - 'bin/nao-skill.js'
+      # 与 push 逐项一致：用户视角校验 app 触发路径
+      - 'apps/user-view-check/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -79,6 +83,10 @@ jobs:
       # 图标守卫自检（T591）：4 个正负控夹具，证明守卫在 prefix 不一致 / 文件缺失 / 空扫时都会红
       - name: Check icon guard self-test
         run: npm --prefix apps/document run check:icons
+
+      # 用户视角校验（T685/T687）：文档站不得裸写机制包内路径；失败即 job 失败
+      - name: Check user-view-check
+        run: node apps/user-view-check/check.mjs
 
       # 线上子路径部署：base 由 CLI 传入，构建失败即红
       - name: Build

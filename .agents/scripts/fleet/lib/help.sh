@@ -21,7 +21,7 @@
 # =============================================================================
 
 # 一级命令唯一清单（顺序 = 顶层展示顺序）。新增命令 = 这里 + FLEET_CMD_DESC + fleet_help_cmd 三处。
-FLEET_COMMANDS=(check start status tasks ensure close logs cleanup session-start)
+FLEET_COMMANDS=(check start status tasks ensure close logs cleanup session-start usage)
 
 # 各命令「一句话作用」= 顶层表那一行 = 该命令自篇首行的破折号后文字（同源渲染）
 declare -A FLEET_CMD_DESC=(
@@ -34,6 +34,7 @@ declare -A FLEET_CMD_DESC=(
   [logs]='查看与清理会话记录（不建会话、不调后端）'
   [cleanup]='拆掉专用 herdr session（stop + delete）'
   [session-start]='起专用 herdr session 的 server'
+  [usage]='按任务统计 token 用量与成本（只读会话记录）'
 )
 
 # 用法错误提示的统一指路句（顶层用法行与 guard 文案共用同一措辞；改这里即改全）
@@ -43,7 +44,6 @@ FLEET_HELP_HINT='加 -h 看该命令的用法与示例'
 fleet_help_top() {
   cat <<'EOF'
 nao-fleet.sh — 按角色拉起与管理 pi 会话（nao 团队工具箱）
-
 用法
   nao-fleet.sh <命令> [参数]        加 -h 看该命令的用法与示例
 
@@ -237,6 +237,24 @@ EOF
   --session 必填且不能是 default；起 server 前会清宿主终端句柄并枚举清后端相关变量。
   就绪最长等 5s（NAO_HERDR_READY_TIMEOUT_MS 可调），超时直接失败并说明。
   起好后在它的 pane 内跑 ensure / status / close / cleanup。
+EOF
+    ;;
+  usage) cat <<'EOF'
+
+用法
+  nao-fleet.sh usage <任务号> [--since <ISO>] [--until <ISO>] [--json] [--write]
+
+  --since / --until  常驻会话计入窗口（ISO8601；派生会话整份计入）
+  --json             输出机读 JSON（schema:1）
+  --write            同口径报告写入任务目录 token-usage.md（内容不变则不重写）
+
+示例
+  nao-fleet.sh usage T687
+  nao-fleet.sh usage T687 --since 2026-12-24T03:00:00Z --until 2026-12-24T04:00:00Z --write
+
+注意
+  只读会话记录 JSONL（${NAO_FLEET_META_DIR:-~/.local/state}/nao-fleet/sessions/<仓编码>/*.jsonl），不联网。
+  无派生会话且未给 --since ⇒ 明确报「不可判定」并非 0；目录缺失/坏行同样非 0，不输出伪造 0。
 EOF
     ;;
   *) return 1 ;;
