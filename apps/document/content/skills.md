@@ -7,7 +7,7 @@ description: 机制包自带的 14 个随包技能、15 份按需读规程，以
 
 机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 14 个随包技能，再列 15 份按需读规程，最后说明和宿主插件的区别。
 
-来源与许可的唯一事实源是仓库里的 `.agents/skills/README.md` 与各技能目录的 `LICENSE.txt` / `SKILL.md` frontmatter。通用技能逐条标出来源；若某个通用技能缺来源记录，页面写「来源见 `.agents/skills/README.md`」，不编造作者或链接。
+这些随包内容都在 npm 机制包内，**不在你的项目仓里**：会话里 `$NAO_SKILLS` 指向机制包根目录，下面列出的路径都相对包根；你在项目仓里只有可选的 `.agents/skills/`（自己写的技能），没有这些机制文件。来源与许可的唯一事实源是包内的 `$NAO_SKILLS/.agents/skills/README.md` 与各技能目录的 `LICENSE.txt` / `SKILL.md` frontmatter。通用技能逐条标出来源；若某个通用技能缺来源记录，页面写「来源见 `$NAO_SKILLS/.agents/skills/README.md`」，不编造作者或链接。
 
 ## 一、随包技能（14 个，pi 自动发现）
 
@@ -126,25 +126,25 @@ description: 机制包自带的 14 个随包技能、15 份按需读规程，以
 
 ## 二、按需读规程（15 份扁平文档）
 
-下面 15 份是放在 `.agents/skills/` 下的**扁平 `.md` 参考文档**：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时用 `@.agents/skills/<文件名>.md` 指针读取，平常不占用会话上下文。
+下面 15 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
 
 | 文件 | 给谁 / 何时读 | 讲什么 |
 | :--- | :--- | :--- |
-| `.agents/skills/pm-operations.md` | PM · 调度与运营操作时 | PM 运行手册：调度细则、开工确认卡、会话生命周期、`AGENTS.md` 治理、交付归档 |
-| `.agents/skills/pm-routing.md` | PM · 派发前与调研前 | 角色路由口诀、技术调研边界 |
-| `.agents/skills/pm-to-spec.md` | PM · 需求已成熟时 | 直出 PRD、优先级打分与缺口检查 |
-| `.agents/skills/github-flow.md` | PM / RD / QA · 受理、起分支、开 PR、合并、发布时 | 需求 / 缺陷双通道落地流水线 |
-| `.agents/skills/research.md` | 需要外部既有做法时 | 外部调研协议：产品形态可查，技术选型归架构师 |
-| `.agents/skills/task-completion.md` | 各角色 · 任务收尾前 | DoD 四类、维护型判据、遗留项三出口、分级复盘 |
-| `.agents/skills/design-loop.md` | 设计类需求开工前与交付前 | 设计循环：路由、灰模先行、参考到概念、外视评审、视觉验收 |
-| `.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、降级阶梯、可用性与无障碍基线 |
-| `.agents/skills/test-design.md` | QA / RD · 设计与评审用例时 | 用例设计方法、缺陷管理、性能安全、DDD 分层对齐 |
-| `.agents/skills/codegraph.md` | 读码定位前 | CodeGraph 三段阶梯：原生入口、CLI、`grep` + 行段 |
-| `.agents/skills/commit.md` | 执行 `git commit` 前 | Git 提交规范、分支与提交前检查 |
-| `.agents/skills/parallel-dev.md` | 多任务并行时 | 并行开发与 worktree 纪律 |
-| `.agents/skills/arch-patterns.md` | 架构选型前 | 架构模式对照与 ADR 模板 |
-| `.agents/skills/frontend-ddd-details.md` | 前端 DDD 落地时 | 前端 DDD 骨架、场景速决、命名与误区 |
-| `.agents/skills/backend-ddd-details.md` | 后端 DDD 落地时 | 后端 DDD 骨架、事务、事件、命名与误区 |
+| `$NAO_SKILLS/.agents/skills/pm-operations.md` | PM · 调度与运营操作时 | PM 运行手册：调度细则、开工确认卡、会话生命周期、`AGENTS.md` 治理、交付归档 |
+| `$NAO_SKILLS/.agents/skills/pm-routing.md` | PM · 派发前与调研前 | 角色路由口诀、技术调研边界 |
+| `$NAO_SKILLS/.agents/skills/pm-to-spec.md` | PM · 需求已成熟时 | 直出 PRD、优先级打分与缺口检查 |
+| `$NAO_SKILLS/.agents/skills/github-flow.md` | PM / RD / QA · 受理、起分支、开 PR、合并、发布时 | 需求 / 缺陷双通道落地流水线 |
+| `$NAO_SKILLS/.agents/skills/research.md` | 需要外部既有做法时 | 外部调研协议：产品形态可查，技术选型归架构师 |
+| `$NAO_SKILLS/.agents/skills/task-completion.md` | 各角色 · 任务收尾前 | DoD 四类、维护型判据、遗留项三出口、分级复盘 |
+| `$NAO_SKILLS/.agents/skills/design-loop.md` | 设计类需求开工前与交付前 | 设计循环：路由、灰模先行、参考到概念、外视评审、视觉验收 |
+| `$NAO_SKILLS/.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、降级阶梯、可用性与无障碍基线 |
+| `$NAO_SKILLS/.agents/skills/test-design.md` | QA / RD · 设计与评审用例时 | 用例设计方法、缺陷管理、性能安全、DDD 分层对齐 |
+| `$NAO_SKILLS/.agents/skills/codegraph.md` | 读码定位前 | CodeGraph 三段阶梯：原生入口、CLI、`grep` + 行段 |
+| `$NAO_SKILLS/.agents/skills/commit.md` | 执行 `git commit` 前 | Git 提交规范、分支与提交前检查 |
+| `$NAO_SKILLS/.agents/skills/parallel-dev.md` | 多任务并行时 | 并行开发与 worktree 纪律 |
+| `$NAO_SKILLS/.agents/skills/arch-patterns.md` | 架构选型前 | 架构模式对照与 ADR 模板 |
+| `$NAO_SKILLS/.agents/skills/frontend-ddd-details.md` | 前端 DDD 落地时 | 前端 DDD 骨架、场景速决、命名与误区 |
+| `$NAO_SKILLS/.agents/skills/backend-ddd-details.md` | 后端 DDD 落地时 | 后端 DDD 骨架、事务、事件、命名与误区 |
 
 ## 三、宿主插件 ≠ 随包技能
 

@@ -25,7 +25,7 @@ title: 术语表
 - 宿主（host）：跑角色会话的编程 Agent。当前只有 pi 是 `supported`；其他 Agent 未接入。
 - 支持级别（support level）：`supported`（已验证，有契约测试与真机冒烟）/ `experimental`（实验，可能不兼容）/ `unsupported`（不支持，调用显式拒绝）。见 `docs/T641-test-matrix/support-matrix.md`。
 - 角色派驻：开工卡里每个角色用哪个 agent 与 model。当前 agent 固定 pi，model 可按角色覆盖。
-- 文件邮箱：宿主无关的回执基线（send / list / read / ack / purge），pi 仍走 intercom 快路径。协议见 `.agents/common/mailbox-protocol.md`。
+- 文件邮箱：宿主无关的回执基线（send / list / read / ack / purge），pi 仍走 intercom 快路径。协议见 `$NAO_SKILLS/.agents/common/mailbox-protocol.md`。
 - 协议入口（nao-fleet-protocol）：随包技能，只做舰队协议的路由与最小闭环；新成员或非 pi 宿主先读它。
 - 角色卡：一份 Markdown，正文就是那个会话的系统提示。改动角色卡要加版本号。
 - 常驻会话：pm、rd-be 这种，跨任务复用。
@@ -37,7 +37,7 @@ title: 术语表
 - 机制包：npm 包 nao-fleet，角色卡、清单、技能、协议都在里面；项目里只有一个转发入口。
 - 随包技能：机制包里带的可被 `pi` 自动加载的技能（如 `grill-me`、`frontend-design`、`api-designer`、`webapp-testing`）。装上包即可用，不用往项目里放文件。全部 14 个随包技能与通用技能来源见[随包技能一览](/skills)。
 - pin：`.pi/settings.json` 里记的机制包版本。**0.42.0 起它只在你本机**（被 `.pi/.gitignore` 挡住，不进仓库），团队各装同一版即可；不进仓库的代价是 clone 后要自己装一次。
-- 入口：`.pi/nao-fleet.sh`，一个指向机制包的软链（Windows 上退化为短脚本）。它是你在项目里敲的那条命令，0.40.0 起取代旧的 `.agents/scripts/nao-fleet.sh`。
+- 入口：`.pi/nao-fleet.sh`，一个指向机制包的软链（Windows 上退化为短脚本）。它是你在项目里敲的那条命令，0.40.0 起取代旧的 `$NAO_SKILLS/.agents/scripts/nao-fleet.sh`。
 - 默认会话：herdr 不导出会话名的那种会话，日常默认就是它，不需要命名。只有你用 `herdr --session <名>` 另开的命名会话才带会话名（用于同时跑多个独立实例）。
 
 ## 契约词

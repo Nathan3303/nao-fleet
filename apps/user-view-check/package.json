@@ -1,0 +1,13 @@
+{
+  "name": "@nathan33/user-view-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "文档站用户视角校验：以真实 init 夹具为基准，拦截未带 $NAO_SKILLS/ 的裸写机制路径",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "node check.mjs"
+  }
+}

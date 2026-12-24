@@ -34,7 +34,7 @@ updated: 2026-01-01
 一、加进常驻清单（长期角色）
 
 1. 卡放进 `.agents/prompts/<file>.md`（机制包里那份，需要你 fork 或 overlay）。
-2. 在 `.agents/roles.yaml` 里加一段：id、别名、卡文件名、工作区。
+2. 在 `$NAO_SKILLS/.agents/roles.yaml` 里加一段：id、别名、卡文件名、工作区。
 3. 跑 `check` 确认清单与卡能解析、`role` 与 id 一致。
 
 二、一次性会话（临时角色，推荐先这样试）

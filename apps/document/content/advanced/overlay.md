@@ -107,4 +107,4 @@ roles:
 - workflow 目前**不会自动创建任务、不会自动拉起角色、不会自动执行门禁**
 - hooks 首批只支持 `task.beforeLand` / `task.afterLand`，不替代 PM 验收、不执行 git merge；默认 60s 超时（`NAO_HOOK_TIMEOUT_SEC` 可调），日志记录耗时与 timeout
 - workflow 语义校验已接入 `check`（角色存在、roles/artifacts/gates 齐备、description 非空）；尚未自动执行 roles/artifacts/gates
-- overlay 只覆盖内容层，禁止覆盖 `.agents/scripts/`、`.agents/common/` 和宿主协议
+- overlay 只覆盖内容层，禁止覆盖 `$NAO_SKILLS/.agents/scripts/`、`$NAO_SKILLS/.agents/common/` 和宿主协议
