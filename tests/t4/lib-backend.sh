@@ -786,7 +786,7 @@ be_isolated_env() {
   home="${BE_ISOLATED_HOME:-${BE_LAB:-$T4_CACHE_DIR}/.t4-home}"
   agent="$home/.pi/agent"
   real="${PI_CODING_AGENT_DIR:-${REAL_AGENT_DIR:-$HOME/.pi/agent}}"
-  mkdir -p "$agent/npm/node_modules" 2>/dev/null || true
+  [ -d "$agent/npm/node_modules" ] || mkdir -p "$agent/npm/node_modules" 2>/dev/null || true
   if [ ! -e "$agent/npm/node_modules/tsx" ] && [ -d "$real/npm/node_modules/tsx" ]; then
     ln -sfn "$real/npm/node_modules/tsx" "$agent/npm/node_modules/tsx" 2>/dev/null || true
   fi
@@ -816,8 +816,17 @@ be_run_fleet() { # <cwd 目录> <args...>
   t4_run_in_dir "$dir" "${envs[@]}" timeout "${BE_FLEET_TIMEOUT:-120}" \
     bash "$script" "$@"
   BE_RC=$T4_RC; BE_OUT=$T4_OUT; BE_ERR=$T4_ERR
-  BE_OUT_ANSI="$(printf '%s' "$T4_OUT" | sed -e 's/\x1b\[[0-9;]*m//g')"
-  BE_ERR_ANSI="$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')"
+  # T690 提速：无 ESC 时无需起 sed（语义不变；有 ESC 才去色）。
+  if [[ "$T4_OUT" == *$'\x1b'* ]]; then
+    BE_OUT_ANSI="$(printf '%s' "$T4_OUT" | sed -e 's/\x1b\[[0-9;]*m//g')"
+  else
+    BE_OUT_ANSI="$T4_OUT"
+  fi
+  if [[ "$T4_ERR" == *$'\x1b'* ]]; then
+    BE_ERR_ANSI="$(printf '%s' "$T4_ERR" | sed -e 's/\x1b\[[0-9;]*m//g')"
+  else
+    BE_ERR_ANSI="$T4_ERR"
+  fi
   return 0
 }
 

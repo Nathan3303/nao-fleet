@@ -14,8 +14,8 @@ bash tests/t4/run.sh --case 03                 # 单跑
 T4_ALLOW_MISSING=1 bash tests/t4/run.sh        # 宽松：缺产物=BLOCKED（仅显式 1）
 T4_REQUIRE_FULL=1 bash tests/t4/run.sh         # 发布前置：SKIP/DEGRADE>0 或非白名单 NOTE 即 FAIL
 bash tests/t4/run.sh --case 27                 # 后端夹具自检（隔离 / 零渗透 / 拆场幂等 / 零残留）
-npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 48 例，不变）
-npm run test:fast                              # 快档：test:agents + run.sh --fast（白名单 14 例，≈95s）
+npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 81 例，不变）
+npm run test:fast                              # 快档：test:agents + run.sh --fast（白名单 26 例）
 bash tests/t4/run.sh --fast -t                  # 快档 + per-case 耗时（-t 可组合）
 bash tests/t4/run.sh --fast -v                  # 快档 + 逐例展开跳过原因（AC5）
 bash tests/t4/run.sh --list --fast              # 只看快档白名单
@@ -23,16 +23,17 @@ npm run test:t4:full                           # 发布前置双轴（= 上面�
 # T555：后端唯一（herdr）⇒ 旧 `test:t4:full:dual`（双后端串跑）已删除；`NAO_TEST_TERMINAL=<任意值>` ⇒ rc=1（开关已移除）
 ```
 
-- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 14 例，实测 ≈95s），**`npm test` 仍是全量唯一机械门禁**（48 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
-  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。
-  - **新增用例必须登记**白名单或跳过分组，否则 `--fast` 硬错（防新用例被悄悄漏测）；未覆盖面、单价与 profile 见 `docs/reports/143-profile.md`。
-  - 发布前置 `T4_REQUIRE_FULL=1` 与 `--fast` **互斥**（快档跳过 30 例却可能报 PASS ⇒ 假绿）；发布前置一律 `npm run test:t4:full`。
+- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 26 例），**`npm test` 仍是全量唯一机械门禁**（81 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
+  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。T690 已补登 81–91（11 例，纯文件系统 / bash 夹具，零真 pi / 零真 herdr，实测单价 <1.5s/例）。
+  - **新增用例必须登记**白名单或跳过分组，否则 `--fast` 硬错（自检：四组并集 = `CASE_IDS`、无重叠/重复/未知编号；防新用例被悄悄漏测）；未覆盖面、单价与 profile 见 `docs/reports/143-profile.md`。
+  - 发布前置 `T4_REQUIRE_FULL=1` 与 `--fast` **互斥**（快档跳过 55 例却可能报 PASS ⇒ 假绿）；发布前置一律 `npm run test:t4:full`。
 - **单一后端（T555 / ADR `2026-11-22-herdr-only`）**：**herdr 是唯一后端**。多后端时代的「登记集（`tests/t4/backends/herdr.txt`）+ `PENDING` 点名 + `[TMUX-ONLY]` 计数 + `NAO_TEST_TERMINAL` 开关 + `be_backend()`」已整组删除；用例清点单一事实 = `tests/t4/cases/*.sh` + `run.sh` 的 `CASE_IDS`/`CASE_TITLE`。
   - 传入 `NAO_TEST_TERMINAL=<任意值>` ⇒ `rc=1` + 指路（fail loud，等价生产侧旧后端变量的 `rc=2` 守卫）。
   - 静态 lint `lib.sh::t4_scan_tmux_residue` 禁旧面复活（命令位 `tmux` / 旧后端赋值字面量；白名单 = 注释迁移提示、名册字段 `tmuxPane`、宿主句柄名表），正控/负控在 `cases/41`。
   - `cases/27` 后端夹具自检的被测对象是 `tests/t4/lib-backend.sh`（**测试侧**夹具）：两个实验场（各自私有 `XDG_CONFIG_HOME` 根）互不可见（`terminal_id` 交集空）+ 零渗透（pane 内 `env | grep -c '^TMUX'`==0 · `HERDR_SESSION` · `HERDR_SOCKET_PATH` 前缀在实验根内 · **只隔离 `XDG_CONFIG_HOME`，`XDG_STATE_HOME` 必须透传**）+ `stop` 容忍非 0 + `delete` 幂等（**判据 = effect，不信 rc**）+ 零残留（`sessions/` 空 / 无 server / 无进程）+ `default` 不可达。就绪一律 **50×100ms 轮询 + 5s 上限**（禁固定 sleep，超时 fail loud）。herdr 调用**只有** `_be_herdr_exec` 一个入口，`--session` 由它注入（「缺 `--session` ⇒ FAIL」护栏带**变异自证**）。
   **两条前置护栏**：① 实验根过深（`sun_path` 上限 108 含结尾 NUL）⇒ `be_init` **前置拒绝**并给出「当前长度 + 上限 + 换短 `T4_CACHE_DIR` 的改法」；② herdr 调用「命令位必须带 `--session`」的白名单**只此一条** = `herdr --version`（纯本地元数据），且**整行等值**（行内出现不算豁免）。
 - **测试纪律（单后端 · T555 改写）**：
+  - **包根环境隔离（#381 / T690）**：`lib.sh` 启动时同时 `unset NAO_FLEET` 与 `unset NAO_SKILLS`（`T4_NAO_UNSET_ARGS=(-u NAO_FLEET -u NAO_SKILLS)` 为唯一清除参数数组）；宿主导出 `NAO_SKILLS=<真仓>` 或指向不存在目录都不影响隐式子进程。需要测优先级 / 兼容层的用例显式 `env NAO_FLEET=…` / `env NAO_SKILLS=…`（#381 正负控在 `cases/06` / `cases/73`）。
   - **测试不依赖默认值**：`run.sh` 恒 `export NAO_TERMINAL=herdr`；`lib-backend.sh::be_fleet_handles` 显式给 `NAO_TERMINAL=herdr`（不靠生产默认）。
   - **唯一允许 unset/空串的位置** = 「验默认值」段，必须包在 `# >>> default-value-probe BEGIN` / `END` 标记块内（当前 2 处：`cases/06`、`cases/28` B1①）。静态断言 `lib.sh::t4_scan_nao_terminal_default_probe` 扫**全部用例目录**：块外 `unset NAO_TERMINAL` / `env -u NAO_TERMINAL` / 空串赋值 = 0 命中（含负控与「块内被放过」正控）。
   - **golden**：herdr `status` 全文由夹具动态生成（`cases/28` P2①，未设与显式 `=herdr` 必须同源）；旧 tmux golden 已无对象（常量留档只作「≠」对照）。
