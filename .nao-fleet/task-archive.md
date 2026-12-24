@@ -47,3 +47,4 @@
 - T681 · 发布流程 SKILL（nao-fleet-release） · 已合并 · 2026-12-23 · tasks/T681-release-skill/
 - T682 · 准备 v0.54.0 发布 · 已合并 · 2026-12-23 · tasks/T682-release-v0.54.0/
 - T683 · 文档站与 README 同步自然语言操作技能 · 已合并 · 2026-12-23 · tasks/T683-docs-skills/
+- T684 · 文档站随包技能一览与来源标注 · 已合并 · 2026-12-24 · tasks/T684-skills-catalog/
