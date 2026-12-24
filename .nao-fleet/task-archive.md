@@ -57,3 +57,4 @@
 - T690 · 测试套件健康与提速 · 已合并 · 2026-12-24 · tasks/T690-test-suite-health/
 - T692 · 流程闭环：PR Closes 约定与台账归档时点前移 · 已合并 · 2026-12-24 · tasks/T692-workflow-loop-closure/
 - T693 · 准备 v0.56.0 发布 · 已合并 · 2026-12-24 · tasks/T693-release-v0.56.0/
+- T694 · 观察清账与文档站收尾 · 已合并 · 2026-12-24 · tasks/T694-observation-cleanup/

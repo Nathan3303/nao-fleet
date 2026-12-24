@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T694 · 观察清账与文档站收尾 · 进行中 · rd-infra · feat/500-observation-cleanup · tasks/T694-observation-cleanup/
 
 
 
