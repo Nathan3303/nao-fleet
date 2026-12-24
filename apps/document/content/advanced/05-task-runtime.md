@@ -37,8 +37,8 @@ title: 第 5 章 · 任务运行层
 ## 5.4 worktree 任务工作区
 
 ```bash
-bash .agents/scripts/nao-worktree.sh create T650
-bash .agents/scripts/nao-worktree.sh setup T650
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" create T650
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T650
 .pi/nao-fleet.sh cleanup --worktrees
 ```
 

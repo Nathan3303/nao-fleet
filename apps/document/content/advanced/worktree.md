@@ -10,11 +10,11 @@ description: 用 nao-worktree.sh 给任务开独立 git worktree；ensure --task
 ## 命令
 
 ```bash
-bash .agents/scripts/nao-worktree.sh create T647
-bash .agents/scripts/nao-worktree.sh setup T647
-bash .agents/scripts/nao-worktree.sh list
-bash .agents/scripts/nao-worktree.sh path T647
-bash .agents/scripts/nao-worktree.sh remove T647
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" create T647
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T647
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" list
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" path T647
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" remove T647
 .pi/nao-fleet.sh cleanup --worktrees             # 批量清理（默认跳过脏目录）
 .pi/nao-fleet.sh cleanup --worktrees --force     # 显式强删
 ```
@@ -30,7 +30,7 @@ bash .agents/scripts/nao-worktree.sh remove T647
 ## 和 ensure 配合
 
 ```bash
-bash .agents/scripts/nao-worktree.sh create T647
+bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" create T647
 .pi/nao-fleet.sh ensure rd-be --task T647
 ```
 

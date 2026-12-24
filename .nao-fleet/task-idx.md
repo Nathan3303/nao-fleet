@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- T684 · 文档站随包技能一览与来源标注 · 进行中 · rd-infra · feat/477-skills-catalog · tasks/T684-skills-catalog/
+- T685 · 文档站用户视角路径与校验 app · 进行中 · rd-infra · feat/479-docs-user-view · tasks/T685-docs-user-view/
+
 
 
 

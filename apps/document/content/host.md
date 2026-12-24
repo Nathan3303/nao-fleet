@@ -34,7 +34,7 @@ description: 舰队核心只声明能力需求；宿主负责用插件或扩展�
 
 ## 接一个新宿主
 
-1. 在 `.agents/hosts.yaml` 声明能力位。
+1. 在 `$NAO_SKILLS/.agents/hosts.yaml` 声明能力位。
 2. 实现宿主适配器（启动 / 系统提示 / 日志根 / 探测）。
 3. 提供该宿主的插件或扩展清单与安装说明。
 4. 先标 `experimental`，真实闭环跑通后再升 `supported`。

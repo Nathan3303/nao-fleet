@@ -24,7 +24,7 @@ title: 第 6 章 · 项目配置与角色扩展
 - “新增一个只读角色 `data-reviewer`，只允许 read/grep”
 - “把 QA 的模型换成 xxx，其余角色不变”
 
-PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`.agents/scripts/` 等可执行代码时，会先说明边界并交 `rd-infra` 实现，不静默越权。
+PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`$NAO_SKILLS/.agents/scripts/` 等可执行代码时，会先说明边界并交 `rd-infra` 实现，不静默越权。
 
 配置写好之后，执行阶段由 PM 加载 `nao-fleet-workflow` skill 选择 `feat` / `fix` / `iteration` 或自定义类型，并核对必需产物和门禁。
 
@@ -43,7 +43,7 @@ NaoFleet 把用户最常让 PM 做的舰队操作打包成四个专有 skill；�
 
 - **先草案，后落盘**：配置/角色/workflow 修改前展示 diff 或完整草案，用户确认后才写文件。
 - **写后必检**：`.pi/nao-fleet.sh check` 必须通过；失败就修复或回滚。
-- **边界清晰**：PM 只写 `.nao-fleet/` 下的声明式配置和文档；`hooks/*.sh`、`.agents/scripts/`、`.agents/common/` 等可执行代码交给 `rd-infra`，不静默越权。
+- **边界清晰**：PM 只写 `.nao-fleet/` 下的声明式配置和文档；`hooks/*.sh`、`$NAO_SKILLS/.agents/scripts/`、`$NAO_SKILLS/.agents/common/` 等可执行代码交给 `rd-infra`，不静默越权。
 - **用户保留最后闸门**：`npm publish` 由用户执行，PM/rd-infra 只准备和核验。
 
 ## 6.1 项目运行配置
