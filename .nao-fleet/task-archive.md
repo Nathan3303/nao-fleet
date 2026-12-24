@@ -56,3 +56,4 @@
 - T691 · PM 专属产品交接 SKILL（nao-fleet-product-brief） · 已合并 · 2026-12-24 · tasks/T691-pm-product-skill/
 - T690 · 测试套件健康与提速 · 已合并 · 2026-12-24 · tasks/T690-test-suite-health/
 - T692 · 流程闭环：PR Closes 约定与台账归档时点前移 · 已合并 · 2026-12-24 · tasks/T692-workflow-loop-closure/
+- T693 · 准备 v0.56.0 发布 · 已合并 · 2026-12-24 · tasks/T693-release-v0.56.0/
