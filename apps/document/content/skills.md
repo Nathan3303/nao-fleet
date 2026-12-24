@@ -1,19 +1,19 @@
 ---
 title: 随包技能一览
-description: 机制包自带的 14 个随包技能、15 份按需读规程，以及通用技能的来源与许可。
+description: 机制包自带的 15 个随包技能、15 份按需读规程，以及通用技能的来源与许可。
 ---
 
 # 随包技能一览
 
-机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 14 个随包技能，再列 15 份按需读规程，最后说明和宿主插件的区别。
+机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 15 个随包技能，再列 15 份按需读规程，最后说明和宿主插件的区别。
 
 这些随包内容都在 npm 机制包内，**不在你的项目仓里**：会话里 `$NAO_SKILLS` 指向机制包根目录，下面列出的路径都相对包根；你在项目仓里只有可选的 `.agents/skills/`（自己写的技能），没有这些机制文件。来源与许可的唯一事实源是包内的 `$NAO_SKILLS/.agents/skills/README.md` 与各技能目录的 `LICENSE.txt` / `SKILL.md` frontmatter。通用技能逐条标出来源；若某个通用技能缺来源记录，页面写「来源见 `$NAO_SKILLS/.agents/skills/README.md`」，不编造作者或链接。
 
-## 一、随包技能（14 个，pi 自动发现）
+## 一、随包技能（15 个，pi 自动发现）
 
-这 14 个技能装在机制包里，项目安装时不用往仓库里放文件。它们分两组：**NaoFleet 自有** 7 个，**通用** 7 个（来自上游仓库，逐字保留正文）。
+这 15 个技能装在机制包里，项目安装时不用往仓库里放文件。它们分两组：**NaoFleet 自有** 8 个，**通用** 7 个（来自上游仓库，逐字保留正文）。
 
-### NaoFleet 自有（7 个）
+### NaoFleet 自有（8 个）
 
 #### nao-fleet
 
@@ -49,6 +49,12 @@ description: 机制包自带的 14 个随包技能、15 份按需读规程，以
 
 - 职责：发版准备、写 release notes、跑发版门禁、创建 tag / GitHub Release 与核验 npm 发布结果。
 - 何时用：准备发布 NaoFleet 版本或核验已发布版本时，由 PM / rd-infra 加载；`npm publish` 永远由用户在本地执行。
+- 归属：NaoFleet 自有。
+
+#### nao-fleet-product-brief
+
+- 职责：PM 专属；首次接手或用户要求更新产品方向时，先采集仓内事实、缺口向用户提问，经确认后产出/更新 `.nao-fleet/product.md`（固定章节、列表承载、≤120 行、不编造）。
+- 何时用：PM 首次接手且无 `.nao-fleet/product.md`，或用户要求更新 / 重定义产品方向与约束时加载。
 - 归属：NaoFleet 自有。
 
 #### user-guide-writing
@@ -148,4 +154,4 @@ description: 机制包自带的 14 个随包技能、15 份按需读规程，以
 
 ## 三、宿主插件 ≠ 随包技能
 
-pi 宿主的 5 个插件（`intercom`、`ask-me`、`subagents`、`web-access`、`codegraph`）是**宿主用来补齐能力的包**，不是 NaoFleet 随包技能，也不在本页的 14 个技能清单里。它们的作用、安装与挑选方法见 [pi 插件（宿主准备）](/plugins)。
+pi 宿主的 5 个插件（`intercom`、`ask-me`、`subagents`、`web-access`、`codegraph`）是**宿主用来补齐能力的包**，不是 NaoFleet 随包技能，也不在本页的 15 个技能清单里。它们的作用、安装与挑选方法见 [pi 插件（宿主准备）](/plugins)。

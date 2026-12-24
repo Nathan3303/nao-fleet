@@ -1,5 +1,7 @@
 # 外部技能来源与许可
 
+本目录随包技能合计 15 个：NaoFleet 自有 8 个（目录式，登记在 `package.json` 的 `pi.skills`）不在此清单；外部随包技能 7 个如下。完整清单见文档站 `skills.md`。
+
 本目录下以下技能来自上游仓库，**正文逐字保留**（仅 frontmatter 增 `license` / `source` / `updated` / `modified`；`grill-me` 另改 `name`）。每目录附上游许可全文（`LICENSE.txt`）。
 
 - `grill-me` · 来源 https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling · 许可 MIT · 上游 commit `fe3b143d813e0d9f0b22531e4e4c5f239745d643`

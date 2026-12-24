@@ -9,6 +9,7 @@
 | 文件 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
 | `AGENTS.md.example` | 项目上下文骨架（含「nao 舰队接入」区块） | `init` 生成 AGENTS.md 时 |
+| `product.md.example` | 产品基线骨架（固定 10 章节、列表承载、≤120 行） | 首次接手 / 更新 `.nao-fleet/product.md` 时 |
 | `tasks-state.md.example` | 台账骨架（接续快照 / 队列 / 批次索引） | 新仓首次建立台账时 |
 | `github/pull_request_template.md.example` | PR 模板（含「调用点清单」字段） | 新仓接 github-flow 时 |
 | `github/issue_template_{bug,feature}.md.example` | Issue 模板（输入侧 / 立项侧） | 新仓接 triage 时 |

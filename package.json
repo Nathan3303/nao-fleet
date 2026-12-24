@@ -38,7 +38,8 @@
       "./.agents/skills/nao-fleet-customize/SKILL.md",
       "./.agents/skills/nao-fleet-task-runtime/SKILL.md",
       "./.agents/skills/nao-fleet-workflow/SKILL.md",
-      "./.agents/skills/nao-fleet-release/SKILL.md"
+      "./.agents/skills/nao-fleet-release/SKILL.md",
+      "./.agents/skills/nao-fleet-product-brief/SKILL.md"
     ],
     "extensions": [
       "./.agents/extensions/nao-role-agents.mjs",
