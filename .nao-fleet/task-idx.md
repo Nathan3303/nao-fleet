@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- T690 · 测试套件健康与提速 · 进行中 · rd-infra · feat/490-test-suite-health · tasks/T690-test-suite-health/
+- T692 · 流程闭环：PR Closes 约定与台账归档时点前移 · 进行中 · rd-infra · feat/496-workflow-loop-closure · tasks/T692-workflow-loop-closure/
+
 
 
 
