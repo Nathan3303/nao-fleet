@@ -58,7 +58,7 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 
 ## 收尾核对（两通道中立 · 完整 1 项）
 
-- [ ] 合并后在 Issue 上同步并关闭（合并后 5 节点之一；两通道中立）？复核：`gh issue list --state open`（应无本任务未关 Issue）
+- [ ] Issue 已收尾（合并后 5 节点之一；两通道中立）：优先靠 PR 正文 `Closes #<n>` 合并自动关单；未自动关则合并后手工关（`gh issue close <n>`）并 `gh issue list --state open` 复核（应无本任务未关 Issue）
 
 ## 交付检查清单（完整 40 项 · 仅 feat）
 
@@ -99,7 +99,7 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 【仅 feat】工作期无 WIP 提交落在 main；暂存为路径级（无 `git add -A` 卷走他人改动）
 - [ ] 【仅 feat】**文档随任务 PR**：本任务文档与台账（PRD 定稿 / 报告 / ADR / `.nao-fleet/task-idx.md` / 索引 / release notes）已在本需求分支提交并随同一 PR 进 main；main 上无 `docs(<编号>):` 独立提交、无文档-only PR（立项摘要例外仅 1 条且单一文件）
 - [ ] 【仅 feat】验收在 PR 上完成（AC 逐条评论 + QA 门禁数字 + UI 呈现类用户验收清单已回填：QA 产出 → PM 审 → 用户执行）；**通过后**授权 RD 合并（`--squash` + 显式 `--subject` 与 `--body-file`）；main 恰 1 条提交、subject/body 无 `wip(`、分支已删
-- [ ] 【仅 feat】合并前已核「分支无未推送提交」（适用：在分支上提交过的**任何角色**，含 PM 落的文档/台账）：`git rev-list --count origin/<branch>..HEAD` = 0 · `git status --porcelain` 为空 · `HEAD == @{u}`；任一不满足 ⇒ 不得贴验收评论 / 授权合并（T533 孤儿提交教训：`docs/reports/2026-10-30-T533-retro.md`）
+- [ ] 【仅 feat】合并前已核「分支无未推送提交」（适用：在分支上提交过的**任何角色**，含 PM 落的文档/台账）：`git rev-list --count origin/<branch>..HEAD` = 0 · `git status --porcelain` 为空 · `HEAD == @{u}`；任一不满足 ⇒ 不得贴验收评论 / 授权合并（T533 孤儿提交教训：`docs/reports/2026-10-30-T533-retro.md`）；**归档行已提交在分支并推送**（`task-idx` 删本任务行 + `task-archive` 加已合并行）；**PR 正文含 `Closes #<n>`**（有 Issue 必填；降级无 Issue 写「降级：无 Issue」）
 - [ ] 【仅 feat】发布（若有）：版本号符合 SemVer/项目约定；tag 指向 main 合并提交；release notes 用户可读且落盘**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行（路径见 @.agents/checklists/deliverable-docs.md §十；写法核 @.agents/common/release-notes.md）
 - [ ] 【仅 feat】`gh` 可用则已用 `gh`，降级已注明；发布后事实（含 `tasks-state` 版本/Tag 行）的**落地时机与工作区纪律见 `github-flow.md` BR5**（单源指针，本清单不复写命令细节）
 - [ ] 【仅 feat】任务 DoD 四类已随**开工确认卡**逐任务实例化（产物路径 / 可执行验证判据 / 遗留项 / 交接），验收按同一份核

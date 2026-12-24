@@ -2,7 +2,7 @@
      改动本文件时请同步规范源，避免漂移。流程见 .agents/skills/github-flow.md -->
 ## 需求
 
-- Issue：Closes #<id>
+- Issue：Closes #<id>（有 Issue 时必填，合并自动关单；降级无 Issue 写「降级：无 Issue」）
 - 设计与决策：`docs/ARCHITECTURE.md#<section>` / `docs/prds/<file>.md#<section>`
 - 验收标准：AC1 / AC2 / …
 

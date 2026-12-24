@@ -41,9 +41,9 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 | 3 | 起分支 | RD | 从 main 拉 `feat/<issue-id>-<slug>`，开 **Draft PR** | Draft PR + CI（+ 立项摘要，唯一例外） |
 | 4 | 开发提交 | RD | 小步 `wip(<编号>):` 提交，push 触发 CI | 增量代码 + CI 结果 + 阶段文档（ADR / 报告，**随本 PR**） |
 | 5 | 评审测试 | RD / QA / Reviewer | 填 PR 模板、**QA 跑门禁**（分工见 @.agents/common/output-format.md「测试执行只归 QA」）、预览环境验证 | Review 通过 + QA 报告 / 用户验收清单（**任务目录内 `qa-verify.md` / `user-acceptance.md`**，随本 PR） |
-| 6 | 验收合并 | PM → RD | PM 逐条核 AC 并在 PR 评论；**通过后由 RD squash 合并、删分支** | main 上 1 条提交（**含该任务全部文档改动**） |
-| 7 | 发布 | PM | 版本号 + tag + Release notes（优先 `gh`） | Release 记录 + notes 落**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行，批间收尾事实随发布提交带走 |
-| 8 | 复盘 | PM | 监控指标、关 Issue、归档 PRD | 复盘 + 归档（随发布提交或**下一任务 PR**） |
+| 6 | 验收合并 | PM → RD | PM 逐条核 AC 并在 PR 评论（有 Issue 的核正文 `Closes #<n>`）；**验收通过后、授权合并前** PM 把台账归档行（`task-idx` 删本任务行 + `task-archive` 加已合并行）提交本任务分支并 push；通过后由 RD squash 合并、删分支 | main 上 1 条提交（**含该任务全部文档改动 + 台账归档行**）；合并后 Issue 自动关单、不再改台账 |
+| 7 | 发布 | PM | 版本号 + tag + Release notes（优先 `gh`） | Release 记录 + notes 落**归属任务目录**的 `release-notes-v<X.Y.Z>.md` + 索引版本段一行，发布后事实按 BR5 落地 |
+| 8 | 复盘 | PM | 监控指标、复核 Issue 已关（未自动关则手工关 + `gh issue list --state open` 复核）、复盘 PRD | 复盘（台账归档已在阶段 6 随任务 PR 落盘；发布后事实按 BR5） |
 
 > **角色参与点**：R1–R8 是流程骨架，不等于每个角色都全程在场；具体谁上场按 @.agents/skills/pm-routing.md 与开工确认卡「角色链」决定 —— `arch-designer` 只在架构 / NFR / 选型评审，`uiux-designer` 只在设计类需求，`rd-infra` 只在工程基座类，`qa` 是全流程唯一测试执行者。QA 先行用例建议排在阶段 2（拆分排期）之后、阶段 4（开发提交）之前（与 @.agents/skills/pm-operations.md §二「建议顺序」同源）。
 
@@ -59,7 +59,7 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 - **BR2 禁令**：① 禁止为文档 / 台账**单开 PR**；② 禁止任务期文档作为**独立提交直落 main**（唯一例外见 BR3）。发布提交（阶段 7）承载批间收尾事实，不计入本禁令。
 - **BR3 立项例外（三条件同时满足才可用）**：① **仅用于**建 Issue / 定分支名所需的最小摘要；② 内容上限 = **最小摘要三要素**（TL;DR + AC 编号 + PRD 路径指针），正文仍留 `docs/`，**禁抄正文**；③ **单条** `docs(<编号>):` 提交、只含该摘要文件、**不与其它改动混提**。**降级批次（无 Issue）无此例外**。
 - **BR4 谁提交**：PM 在需求分支做**路径级**提交（`git add <具体路径>`，`docs(<编号>):` 前缀，**禁 `-A`**、禁 push main）；RD 最终 squash 时一并带入。同 worktree 并行时，提交方**只暂存自己的路径**。
-- **BR5 批间收尾（发布后事实）**：合并后产生的事实（npm 核验结果 / Release 标题核验 / 角色卡广播登记 / 会话交接快照）随**发布提交一次带走**；**发布提交之后**才产生的事实登记进**下一个任务 PR 的首个文档提交**（随该 PR 一并进 main），**不得单独提交 main**。其间**不得留工作区脏改**：需要先保住改动时用**带标签的 `git stash`**（如 `git stash push -m "<编号>: 发布后事实" -- <路径>`），在下一分支的首个文档提交里 `git stash pop` 后一并提交（机械闸 `check_stash_residue`：**只对最老一条** age > `NAO_STASH_WARN_HOURS`（默认 **6 小时**）打一条 warn；**阈值内（默认 6 小时内）回填静默**；`0` = 立即（关闭豁免），非法值按 `0` 处理并在文案里点名；`NAO_STASH_ROOT` 可注入、根上无 `.git` ⇒ 零输出；只读不改 rc。判据载体 `tests/t4/cases/35`；见 BR7 上方的引用纪律同节）。理由：实测 PM 把 `tasks-state` 改动留在工作区时，用户执行 `git pull --ff-only` 会被未暂存改动拒绝（`pull.rebase=true` 下周期性阻塞协作）。
+- **BR5 批间收尾（仅限合并后 / 发布后才产生的事实）**：仅 `npm` 核验结果 / Release 标题核验 / 角色卡广播登记 / 会话交接快照这类**合并后或发布后**才产生的事实，随**发布提交一次带走**；**发布提交之后**才产生的事实登记进**下一个任务 PR 的首个文档提交**（随该 PR 一并进 main），**不得单独提交 main**。**台账归档行不属 BR5**：由 PM 在阶段 6 验收通过后、合并前提交本任务分支并推送（细则见 @.agents/skills/pm-operations.md §五）。其间**不得留工作区脏改**：需要先保住改动时用**带标签的 `git stash`**（如 `git stash push -m "<编号>: 发布后事实" -- <路径>`），在下一分支的首个文档提交里 `git stash pop` 后一并提交（机械闸 `check_stash_residue`：**只对最老一条** age > `NAO_STASH_WARN_HOURS`（默认 **6 小时**）打一条 warn；**阈值内（默认 6 小时内）回填静默**；`0` = 立即（关闭豁免），非法值按 `0` 处理并在文案里点名；`NAO_STASH_ROOT` 可注入、根上无 `.git` ⇒ 零输出；只读不改 rc。判据载体 `tests/t4/cases/35`；见 BR7 上方的引用纪律同节）。理由：实测 PM 把 `tasks-state` 改动留在工作区时，用户执行 `git pull --ff-only` 会被未暂存改动拒绝（`pull.rebase=true` 下周期性阻塞协作）。
 - **BR6 可读性不变**：PR 标题与 `gh pr merge --squash --subject` 仍须用户可读（禁纯编号 / 类名 / 路径）；文档改动不降低该要求。
 - **自查三条（可执行）**：main 上本任务提交数（`git log --oneline main | grep -c '(<编号>)'`）· 本 PR diff 是否含 `docs/` 路径（`git diff --name-only main...HEAD | grep '^docs/'`）· 工作区干净（`git status --porcelain` 为空）。
 - **验证接缝**：文本口径由一次性只读探针核（跑完即删，或作为报告附件留在任务目录内），不进 `tests/`。
@@ -108,7 +108,8 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 
 ## PR 模板与 Reviewer
 
-- 模板 `.github/pull_request_template.md`（PM 从 `.agents/templates/project/github/pull_request_template.md.example` 复制建立）。
+- 模板 `.github/pull_request_template.md`（PM 从 `.agents/templates/project/github/pull_request_template.md.example` 复制建立）；两份模板改动必须同步。
+- **`Closes` 约定**：有 Issue 的 PR 正文**必须**写 `Closes #<n>`（模板已有该行；合并自动关单）；降级无 Issue 写「降级：无 Issue」。PM 验收评论前核对，缺则打回补。
 - Reviewer 由 PM 在开工确认卡指定（默认 `arch-designer`；纯 CRUD 可写「无」并注明理由）。
 - QA 在 PR 评论贴**门禁精确数字**；PM 在 PR 评论核 AC。
 
