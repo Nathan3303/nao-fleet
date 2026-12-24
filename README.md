@@ -109,6 +109,7 @@ cd 你的项目
 .pi/nao-fleet.sh tasks land T650                          # 验收后进入本地合并队列（--next / --done / --fail）
 .pi/nao-fleet.sh tasks workflow feat                      # 查看任务类型的角色链 / 产物 / 门禁
 .pi/nao-fleet.sh usage T650                              # 按任务统计 token 用量与估算成本（--since / --until / --json / --write）
+.pi/nao-fleet.sh usage --history                         # 跨任务汇总已落盘用量（--json 机读；NAO_USAGE_WARN_COST 超阈提示）
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。
