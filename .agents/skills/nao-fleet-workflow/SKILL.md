@@ -33,6 +33,8 @@ workflow 是**声明式交付契约**，不是自动调度器。先选择类型�
 
 ## 执行顺序
 
+若项目存在 `.nao-fleet/product.md` 先读（产品方向与约束的理论基础）。
+
 1. 读取类型定义：`roles` / `artifacts` / `gates` / `deliverable` / `allow_code`。
 2. 创建对应台账实体：`T` 任务或 `D` 讨论；D 讨论不创建 T 分支/worktree/PR。
 3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件。

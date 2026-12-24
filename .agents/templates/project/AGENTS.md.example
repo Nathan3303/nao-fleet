@@ -42,4 +42,5 @@
 - 团队级协议/角色清单：`$NAO_SKILLS/.agents/common/` + `$NAO_SKILLS/.agents/roles.yaml`
 - 角色卡：`$NAO_SKILLS/.agents/prompts/`
 - 按需技能：`$NAO_SKILLS/.agents/skills/`
+- 产品基线：`.nao-fleet/product.md`（存在时先读；由 PM 按 `@.agents/skills/nao-fleet-product-brief/SKILL.md` 维护）
 - 交付清单：`$NAO_SKILLS/.agents/checklists/`
