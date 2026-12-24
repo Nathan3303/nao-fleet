@@ -9,7 +9,7 @@
   <a href="https://pi.dev"><img src="https://img.shields.io/badge/host-pi%20only-6e56cf" alt="host: pi only"></a>
 </p>
 
-[前置环境](#前置环境) · [三步装好](#三步装好) · [第一次跑起来](#第一次跑起来) · [七个角色](#七个角色) · [常见问题](#常见问题) · [想深入](#想深入) · [官网](https://nathan3303.github.io/nao-fleet/)
+[前置环境](#前置环境) · [三步装好](#三步装好) · [第一次跑起来](#第一次跑起来) · [七个角色](#七个角色) · [自然语言配置与操作](#自然语言配置与操作) · [常见问题](#常见问题) · [想深入](#想深入) · [官网](https://nathan3303.github.io/nao-fleet/)
 
 ## 这是什么
 
@@ -116,6 +116,8 @@ cd 你的项目
 
 命令记不全没关系：`nao-fleet.sh -h` 只列一级命令（每条一句话），`nao-fleet.sh <命令> -h` 给出该命令的用法与可直接粘贴的示例（例如 `nao-fleet.sh logs -h`）。
 
+命令记不全也没关系——**可以直接用自然语言跟 PM 说**，PM 会加载对应的操作 skill：说“T650 现在卡在哪”“把这个任务的现场恢复一下”“验收过了，进合并队列”，它会查任务 brief、依赖、worktree、会话记录与合并队列，再给出动作或草案。
+
 会话名形如 `pm`、`qa2`、`rd-be`：重名时自动加数字后缀，槽位范围 `2..99`，`>99` 或 `1` 直接报错。**名字里不含仓库位置**——绑定单位是 herdr workspace（herdr 里的工作空间，一个仓一个）。
 
 **TUI 形态下**两个仓各跑各的、不撞车。**桌面 app 形态（`NAO_TERMINAL=app`）终端名字全局唯一**，两个仓同时起同名角色会报 `name_taken`，需要给第二个仓让号（`pm2`…）。跨仓发消息时用会话 id，不要用名字。
@@ -149,6 +151,27 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 | 测试工程师 | 按验收标准出用例、跑门禁、报缺陷 |
 
 不想要哪个角色，删掉对应文件即可。只留 PM 加一个研发角色也能跑。
+
+## 自然语言配置与操作
+
+你负责描述**舰队要怎么运转**，PM 负责翻译成配置和动作。包内随带了 4 个舰队操作 skill，PM 会按需加载：
+
+- **`nao-fleet-customize`**：用自然语言新增/修改 workflow、角色、角色卡覆盖、overlay 或项目配置。流程固定为：澄清 → 草案与 diff → 你确认 → 写入 `.nao-fleet/` → `check`。
+- **`nao-fleet-workflow`**：选择并执行 `feat` / `fix` / `iteration` 或自定义 workflow，核对角色、产物、门禁与 `allow_code`；`iteration` 只产出讨论/调研，不改代码。
+- **`nao-fleet-task-runtime`**：操作任务现场：brief / memory、依赖、worktree、`ensure --task` / `--resume`、audit 日志与本地合并队列。
+- **`nao-fleet-release`**：准备版本号、release notes、文档同步、门禁、tag / GitHub Release，并在发布后核验 npm `latest` 与 `dist.integrity`。
+
+可以直接对 PM 说：
+
+```text
+给我加一个 security-review workflow，pm / arch-designer / rd-be / qa 参与
+新增一个只读角色 data-reviewer，只允许 read,grep
+T650 现在做到哪了？被谁卡住？
+把 T650 的现场恢复一下，接着上次的后端会话
+准备下一个版本的发版
+```
+
+**边界**：配置变更先给草案并等你确认，不会静默覆盖已有 overlay；PM 只写 `.nao-fleet/` 下的声明式配置和任务文档，`hooks/*.sh`、`.agents/scripts/`、`.agents/common/` 等可执行代码交给 `rd-infra`；`npm publish` 始终由你在本地执行。
 
 ## 项目自定义（Overlay）
 

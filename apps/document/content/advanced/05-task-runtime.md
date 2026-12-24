@@ -54,6 +54,21 @@ bash .agents/scripts/nao-worktree.sh setup T650
 
 只有 `待验收` 任务可入队；一次只放行一个 active；成功/失败记录保留，hook 可挂在 `beforeLand/afterLand`。
 
+## 5.6 用自然语言操作任务现场
+
+这些操作也可以直接对 PM 说，PM 会加载 `nao-fleet-task-runtime` skill 再执行：
+
+| 你说 | PM 做什么 |
+| --- | --- |
+| “T650 现在做到哪了？” | 查 `task-idx.md`、`tasks brief`、`tasks memory --check` 与 `logs --audit` |
+| “哪些任务能开工 / 谁被谁卡住？” | 查 `tasks ready` / `tasks blocked` 与 `deps.md` |
+| “给 T650 开一个工作区” | `nao-worktree.sh create T650` → `setup T650` |
+| “T650 上次那个后端会话接着跑” | `ensure --resume --task T650 rd-be`（无记录会明说失败） |
+| “T650 验收过了，进合并队列” | 确认状态为 `待验收` 后 `tasks land T650` 并查看队列 |
+| “把任务收掉、清理工作区” | 关闭派生会话、`cleanup --worktrees`，再更新台账/归档 |
+
+边界不变：PM 不伪造回执或审计结果；脏 worktree 不强删；`tasks land` 只管理本地合并队列，不执行 git merge，也不替代 PM 验收。
+
 ## 下一步
 
 → [第 6 章 · 项目配置与角色扩展](/advanced/06-customization)

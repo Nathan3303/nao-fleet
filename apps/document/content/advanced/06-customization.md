@@ -28,6 +28,24 @@ PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`.agents/scripts/` 等�
 
 配置写好之后，执行阶段由 PM 加载 `nao-fleet-workflow` skill 选择 `feat` / `fix` / `iteration` 或自定义类型，并核对必需产物和门禁。
 
+## PM 的四个操作技能
+
+NaoFleet 把用户最常让 PM 做的舰队操作打包成四个专有 skill；它们是 PM 的自然语言操作协议，不是让你背参数的命令表：
+
+| Skill | 负责什么 | 典型说法 |
+| --- | --- | --- |
+| `nao-fleet-customize` | 定义/修改 config、overlay、workflow、角色卡与 tools | “加一个 security-review workflow”“新增只读角色” |
+| `nao-fleet-workflow` | 按 `feat` / `fix` / `iteration` 或自定义类型执行流程，核对产物/门禁/D-only | “这个走 fix 还是 feat？”“这个方向先做 iteration 调研” |
+| `nao-fleet-task-runtime` | 任务 brief / memory / 依赖 / worktree / 恢复 / audit / 合并队列 | “T650 卡在哪？”“恢复上次会话”“任务收尾” |
+| `nao-fleet-release` | 发版准备、release notes、门禁、tag/Release 与 npm 核验 | “准备 v0.55.0 发版”“核验 0.55.0” |
+
+这些 skill 的共同原则：
+
+- **先草案，后落盘**：配置/角色/workflow 修改前展示 diff 或完整草案，用户确认后才写文件。
+- **写后必检**：`.pi/nao-fleet.sh check` 必须通过；失败就修复或回滚。
+- **边界清晰**：PM 只写 `.nao-fleet/` 下的声明式配置和文档；`hooks/*.sh`、`.agents/scripts/`、`.agents/common/` 等可执行代码交给 `rd-infra`，不静默越权。
+- **用户保留最后闸门**：`npm publish` 由用户执行，PM/rd-infra 只准备和核验。
+
 ## 6.1 项目运行配置
 
 在 `.nao-fleet/config.yaml` 配置角色子集、别名、模型、`layout.start`、超时、任务台账和 `worktree`。优先级：CLI > 环境变量 > config > 包默认。详见[项目运行配置](/advanced/fleet-config)。
