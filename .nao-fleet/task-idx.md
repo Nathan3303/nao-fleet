@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- T687 · 任务用量记录命令与 user-view-check 接入 CI · 进行中 · rd-infra · feat/484-usage-command-and-ci · tasks/T687-usage-command-and-ci/
+- T688 · Issue 收尾闭环与 user-view-check 小修 · 进行中 · rd-infra · feat/486-issue-close-and-user-view-fixes · tasks/T688-issue-close-and-user-view-fixes/
+
 
 
 
