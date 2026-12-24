@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- T684 · 文档站随包技能一览与来源标注 · 待开工 · pm · — · tasks/T684-skills-catalog/
+- T684 · 文档站随包技能一览与来源标注 · 进行中 · rd-infra · feat/477-skills-catalog · tasks/T684-skills-catalog/
 
 
 
