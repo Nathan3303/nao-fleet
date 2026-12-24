@@ -52,3 +52,4 @@
 - T686 · worker 省 token 纪律写入派发模板与检查清单 · 已合并 · 2026-12-24 · tasks/T686-worker-token-discipline/
 - T687 · 任务用量记录命令与 user-view-check 接入 CI · 已合并 · 2026-12-24 · tasks/T687-usage-command-and-ci/
 - T688 · Issue 收尾闭环与 user-view-check 小修 · 已合并 · 2026-12-24 · tasks/T688-issue-close-and-user-view-fixes/
+- T689 · 准备 v0.55.0 发布 · 已关闭（未发布） · 2026-12-24 · tasks/T689-release-v0.55.0/
