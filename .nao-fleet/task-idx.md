@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T686 · worker 省 token 纪律写入派发模板与检查清单 · 进行中 · rd-infra · feat/481-worker-token-discipline · tasks/T686-worker-token-discipline/
+
 - T685 · 文档站用户视角路径与校验 app · 进行中 · rd-infra · feat/479-docs-user-view · tasks/T685-docs-user-view/
 
 
