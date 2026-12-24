@@ -1,24 +1,29 @@
 # QA 验收报告 · T694 观察清账与文档站收尾
 
-- 验收对象：提交 `332a496`（`feat/500-observation-cleanup`）· 日期：2026-12-25
+- 首次验收：提交 `332a496` · 结论 AC4 FAIL（缺陷 T694-QA-01）
+- **复验对象：提交 `d5b0c48`（`feat/500-observation-cleanup`，修复 T694-QA-01）· 日期：2026-12-25**
 - 范围：PRD §七 AC1–AC5 + PM 派单门禁清单（全量 `npm test` 按派单留发版前）
-- 结论：**AC1 PASS · AC2 PASS · AC3 PASS · AC4 FAIL · AC5 PASS ⇒ 不放行**
+- **最终结论：AC1 PASS · AC2 PASS · AC3 PASS · AC4 PASS · AC5 PASS ⇒ 放行**
 
 ## ① 跑了什么命令（逐字）
 
 ```bash
+# 静态核验（首次验收在 332a496，d5b0c48 未改这些文件）
 grep -c '^## 发版交给 PM / rd-infra 的 release skill$' apps/document/content/advanced/08-maintenance.md
 ls -l .agents/templates/project/github/pull_request_template.md.example .github/pull_request_template.md
 diff <(sed -n '/^## 需求/,$p' .github/pull_request_template.md) <(sed -n '/^## 需求/,$p' .agents/templates/project/github/pull_request_template.md.example)
 git show 332a496 -- package-lock.json
 grep -n '"version": "0.56.0"' package-lock.json | head -2
+
+# 复验门禁 / 用例（d5b0c48）
 bash .agents/scripts/nao-fleet.sh check
 npm run check:agents
 npm run build --prefix apps/document
 npm run check:links --prefix apps/document
 node apps/user-view-check/check.mjs
 bash tests/t4/run.sh --case 27
-bash tests/t4/run.sh --case 27   # 与上一条同时启动（并行两份），共复跑 2 轮
+# 并行两份：同一条命令同时启动两次，连跑 2 轮
+bash tests/t4/run.sh --case 27 & bash tests/t4/run.sh --case 27 &
 bash tests/t4/run.sh --case 06
 bash tests/t4/run.sh --case 61
 bash tests/t4/run.sh --case 62
@@ -27,32 +32,31 @@ bash tests/t4/run.sh --case 62
 T4_T603_MUT=1 bash "$TMP/tests/t4/run.sh" --case 27
 ```
 
-## ② 实测数字
+## ② 实测数字（d5b0c48 复验，QA 独立亲跑）
 
 | 门禁 / 用例 | rc | 结果数字 |
 | :--- | ---: | :--- |
 | `bash .agents/scripts/nao-fleet.sh check` | 0 | `check: OK · roles=7 · files=127` |
 | `npm run check:agents` | 0 | `tsc -p tsconfig.agents.json` 无错 |
-| `npm run build --prefix apps/document` | 0 | `build complete in 3.80s` |
+| `npm run build --prefix apps/document` | 0 | `build complete in 3.93s` |
 | `npm run check:links --prefix apps/document` | 0 | 118 文件（html 38）· 303 属性 · 外链 0 · 图标 76 条/2 个唯一文件 |
 | `node apps/user-view-check/check.mjs` | 0 | 扫描 37 个文件，未发现裸写机制路径 |
-| `bash tests/t4/run.sh --case 27`（单跑） | 0 | PASS=135 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
-| case27 并行两份（第 1 轮） | 0 / **1** | 一份 PASS 135/0；另一份 FAIL=2（PASS 133） |
-| case27 并行两份（第 2 轮） | **1** / 0 | 一份 FAIL=3（PASS 132）；另一份 PASS 135/0 |
-| case27 变异自证（活 cache 判据掏空） | **1** | FAIL=8（首条：`活 cache 判据正控 … 期望=1 实际=0`）· SKIP=0 · DEGRADE=0 · NOTE=0 |
-| `bash tests/t4/run.sh --case 06` | 0 | PASS · SKIP=0 · DEGRADE=0 · NOTE=2（白名单 2） |
-| `bash tests/t4/run.sh --case 61` | 0 | PASS · SKIP=0 · DEGRADE=0 · NOTE=0 |
-| `bash tests/t4/run.sh --case 62` | 0 | PASS · SKIP=0 · DEGRADE=0 · NOTE=0 |
+| case27 单跑 | 0 | PASS=135 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
+| case27 并行两份 · 第 1 轮 | 0 / 0 | 两份均 PASS=135 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
+| case27 并行两份 · 第 2 轮 | 0 / 0 | 两份均 PASS=135 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
+| case27 变异自证（活 cache 判据掏空） | **1** | FAIL=1（`活 cache 判据正控 … 期望=1 实际=0`）· PASS=82；原件未动单跑复绿 |
+| `bash tests/t4/run.sh --case 06` | 0 | PASS=399 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=2（白名单 2） |
+| `bash tests/t4/run.sh --case 61` | 0 | PASS=85 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
+| `bash tests/t4/run.sh --case 62` | 0 | PASS=185 · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=0 |
 
-### 逐 AC 判定
+### 逐 AC 判定（重判）
 
-- **AC1 · PASS**：`grep -c '^## 发版交给 PM / rd-infra 的 release skill$'` = `1`；该小节段落/操作示例/`npm publish` 说明均保留，仅删去重复的同名小节与重复段。
+- **AC1 · PASS**：`grep -c '^## 发版交给 PM / rd-infra 的 release skill$'` = `1`；该小节段落/操作示例/`npm publish` 说明均保留，仅删去重复的同名小节与重复段（d5b0c48 未触及该文件）。
 - **AC2 · PASS**：头注释指向 `.agents/templates/project/github/pull_request_template.md.example`（文件存在，1229 字节）；从 `## 需求` 起正文 `diff` rc=0（完全一致）。
 - **AC3 · PASS**：`package-lock.json` 第 3 行（顶层）与第 9 行（`packages[""]`）均为 `0.56.0`，与 `package.json` 一致；`git show 332a496 -- package-lock.json` 仅有这 2 行版本号变动，依赖版本未动。
-- **AC4 · FAIL**：活 cache 正控本身已修好且变异自证成立（掏空 `_be_live_cache_dirs` ⇒ 正控断言红，rc=1）；但**并行两份 `--case 27` 两轮均出现一份假红**，同一根因：
-  - 第 1 轮：子进程日志 `mut27-m5-*.log` 出现 `[FAIL] 孤儿 sweep③：sweep effect ≥ 1（实际 0）`，导致父例 AC5 M5 反例锚 2 条连带红；
-  - 第 2 轮：子进程日志 `mut27-r3-tui-undecidable-*.log` 出现同一行 `孤儿 sweep③：sweep effect ≥ 1（实际 0）`，导致 R3 3 条连带红；
-  - 根因：case27 的孤儿 sweep 夹具建在全局目录 `/run/user/.../t4s.*/nao-t4.sweep`，而 `be_sweep_orphans` 扫描全部实验根。两份并行时，A 的 sweep 先把 B 刚造的孤儿 server 停掉；轮到 B 执行 sweep 时 `BE_SWEEP_EFFECT` 只能为 0，而断言要求 ≥1。RD 本次只修了旧「活 cache 正控 sleep 5 / 50×0.1s」时序，未消除并行 sweep 互扫。缺陷见 `defects.md`（T694-QA-01）。
+- **AC4 · PASS（复验）**：`d5b0c48` 新增 `BE_SWEEP_ROOT_FILTER`，case27 两次 sweep 限定在本 run 的 `$SWEEP_LAB/config`（未设时 run.sh 全局清扫语义不变）。复验：
+  - 并行两份 case27 连跑 2 轮，4 次运行全部 rc=0、PASS=135/FAIL=0、SKIP=0、DEGRADE=0、NOTE=0（首次验收的两轮 0/1、1/0 假红已消失）；
+  - 活 cache 正控保持 `sleep 300` + 轮询 + 行内变异自证；QA 临时副本掏空 `_be_live_cache_dirs` ⇒ rc=1 且点中正控断言（期望=1 实际=0），还原（原件未动）单跑 rc=0 复绿。
 - **AC5 · PASS**：3 处新增 `/skills` 链接（`faq.md`、`advanced/06-customization.md`、`quickstart/install.md`，均在既有词上挂链未改语义）；构建产物对应页面含 `<a href="/skills">…</a>`，`dist/skills.html` 存在；`build` / `check:links` / `user-view-check` / `check` / `check:agents` 全 rc=0。
 
 ## ③ 未覆盖项与理由
@@ -64,6 +68,6 @@ T4_T603_MUT=1 bash "$TMP/tests/t4/run.sh" --case 27
 
 ## ④ 放行 / 不放行
 
-**不放行**。AC1/AC2/AC3/AC5 与所有静态/文档门禁通过；**AC4 未过**：case27 并行两份仍假红（2 轮均 1 红 1 绿，根因 = 孤儿 sweep 互扫兄弟 run 的夹具），需 RD 修复后由 QA 复跑「并行两份均 rc=0」再验收。已知残留：无其他；活 cache 正控变异自证已通过、无需重做。
+**放行**。T694-QA-01 已由 `d5b0c48` 修复并经 QA 独立复验关闭：AC1–AC5 全 PASS，全部门禁 rc=0，case27 并行两份 ×2 轮全绿且变异必红成立。已知残留：无。
 
-- 检查清单未过项：无（不放行系被测 AC4 未过，非 QA 执行遗漏；全量 `npm test` 按 PM 范围豁免）。
+- 检查清单未过项：无（全量 `npm test` 按 PM 范围豁免至发版前）。
