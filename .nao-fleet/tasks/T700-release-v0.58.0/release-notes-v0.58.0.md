@@ -29,4 +29,4 @@ pi update --extensions
 
 - 任务：T698 PM 工作台命令 workbench（验收汇总 + 生命周期巡检）· T699 通用发布助手 workbench release（prep/verify，按发布形态配置）· D3 讨论与决策记录 · T700 本发布。
 - 新增：`workbench` 顶层命令（`acceptance` / `stale` / `release prep` / `release verify`）；`.nao-fleet/config.yaml` 的 `release.kind` / `release.verify`；`tests/t4/cases/94`、`95`。
-- 门禁：`check` rc=0 · `npm run check:agents` rc=0 · 发布前全量 `npm run test:t4:full`（83/83 PASS · SKIP=0 · DEGRADE=0）· 文档站 `build` / `check:links` rc=0 · `user-view-check` rc=0。
+- 门禁：`check` rc=0 · `npm run check:agents` rc=0 · 发布前全量 `npm run test:t4:full`（84/84 PASS · SKIP=0 · DEGRADE=0）· 文档站 `build` / `check:links` rc=0 · `user-view-check` rc=0。
