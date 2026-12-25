@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T696 · 全量测试结构性提速 · 进行中 · rd-infra · feat/504-t4-full-speedup · tasks/T696-t4-full-speedup/
 
 
 
