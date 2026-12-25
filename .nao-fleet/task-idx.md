@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T700 · 准备 v0.58.0 发布 · 进行中 · rd-infra · feat/514-release-v0.58.0 · tasks/T700-release-v0.58.0/
+
 
 
 
