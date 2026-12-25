@@ -333,6 +333,59 @@ t4_assert_not_contains "$WB_OUT" "正文缺 Closes" "AC4 离线不伪造在线�
 t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "AC4 gh 不可用未核不写成 ✅/通过"
 t4_assert_eq "$SNAP_ONLINE_BEFORE" "$(git -C "$REPO_ONLINE" status --porcelain)" "AC4 夹具运行前后只读（工作区保持一致）"
 
+# ---- DEF-698-01 回归：gh 存在但调用失败且 ≥2 个已合并任务 ⇒ 每个任务都点名未核，不得静默跳过 ----
+REPO_GHFAIL="$LAB/repo-ghfail"
+init_repo "$REPO_GHFAIL"
+mkdir -p "$REPO_GHFAIL/.nao-fleet/tasks/T940-fail" "$REPO_GHFAIL/.nao-fleet/tasks/T941-fail"
+cat > "$REPO_GHFAIL/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_GHFAIL/.nao-fleet/task-archive.md" <<'EOF'
+# 已完成任务/Epic/讨论索引（layout 1）
+
+- T940 · 失败夹具一 · 已合并 · 2026-12-25 · tasks/T940-fail/
+- T941 · 失败夹具二 · 已合并 · 2026-12-25 · tasks/T941-fail/
+EOF
+cat > "$REPO_GHFAIL/.nao-fleet/tasks/T940-fail/kickoff.md" <<'EOF'
+# 开工卡 · 失败夹具一
+
+- Issue [#530]
+- 分支：feat/530-fail
+EOF
+cat > "$REPO_GHFAIL/.nao-fleet/tasks/T941-fail/kickoff.md" <<'EOF'
+# 开工卡 · 失败夹具二
+
+- Issue [#531]
+- 分支：feat/531-fail
+EOF
+for t in T940-fail T941-fail; do
+  printf '# PRD\n\n## 七、AC\n\n- **AC1**：gh 失败夹具\n' > "$REPO_GHFAIL/.nao-fleet/tasks/$t/prd.md"
+  printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_GHFAIL/.nao-fleet/tasks/$t/qa-verify.md"
+done
+git -C "$REPO_GHFAIL" add -A
+git -C "$REPO_GHFAIL" commit -qm "chore: gh 失败夹具"
+FAKE_FAIL="$LAB/bin-fail"
+cat > "$LAB/gh-fail.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+mk_gh "$FAKE_FAIL" "$LAB/gh-fail.sh"
+run_wb "$REPO_GHFAIL" "$FAKE_FAIL" stale
+t4_assert_eq "0" "$WB_RC" "DEF-698-01 gh 调用失败 + 2 个已合并任务 ⇒ stale rc=0"
+t4_assert_contains "$WB_OUT" "T940 · Issue #530：未核（离线）" "DEF-698-01 第 1 个任务 Issue 标未核（离线）"
+t4_assert_contains "$WB_OUT" "T940 · PR（feat/530-fail）：未核（离线）" "DEF-698-01 第 1 个任务 PR 标未核（离线）"
+t4_assert_contains "$WB_OUT" "T941 · Issue #531：未核（离线）" "DEF-698-01 第 2 个任务 Issue 标未核（离线，不得被 break 跳过）"
+t4_assert_contains "$WB_OUT" "T941 · PR（feat/531-fail）：未核（离线）" "DEF-698-01 第 2 个任务 PR 标未核（离线，不得被 break 跳过）"
+t4_assert_eq "4" "$(printf '%s\n' "$WB_OUT" | grep -cE '^- T94[01] .*未核（离线）$' || true)" \
+  "DEF-698-01 两个已合并任务共 4 条在线项均点名未核（无漏任务）"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "DEF-698-01 gh 失败未核不写成 ✅/通过"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"

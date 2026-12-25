@@ -455,54 +455,77 @@ workbench_stale() {
     online_lines+=("未核（离线）")
   else
     for id in "${merged_ids[@]}"; do
-      (( gh_broken )) && break
-      local issue='' raw state pr_raw pr_fields pr_num pr_has
+      local issue='' br='' raw state pr_raw pr_fields pr_num pr_has
       issue="$(workbench_task_issue "$id" 2>/dev/null || true)"
+      br="$(workbench_task_branch "$id" 2>/dev/null || true)"
+      # gh 已判定不可用（失败/不可解析）时不再调用，但后续每个已合并任务都要点名未核，禁止静默跳过
+      if (( gh_broken )); then
+        if [[ -n "$issue" ]]; then
+          online_lines+=("${id} · Issue #${issue}：未核（离线）")
+        else
+          online_lines+=("${id} · Issue：未核（离线）")
+        fi
+        if [[ -n "$br" ]]; then
+          online_lines+=("${id} · PR（${br}）：未核（离线）")
+        else
+          online_lines+=("${id} · PR：未核（离线）")
+        fi
+        continue
+      fi
       if [[ -n "$issue" ]]; then
         if ! raw="$(workbench_gh issue view "$issue" --json state,number 2>/dev/null)" || [[ -z "$raw" ]]; then
           online_lines+=("${id} · Issue #${issue}：未核（离线）")
           gh_broken=1
-          continue
-        fi
-        state="$(printf '%s\n' "$raw" | node -e '
-          let s=""; try { s=require("node:fs").readFileSync(0,"utf8"); } catch (e) {}
-          let j; try { j=JSON.parse(s); } catch (e) { process.exit(2); }
-          process.stdout.write(String(j.state || "").toUpperCase());
-        ' 2>/dev/null)" || state=""
-        if [[ -z "$state" ]]; then
-          online_lines+=("${id} · Issue #${issue}：未核（gh 返回不可解析）")
-        elif [[ "$state" == "OPEN" ]]; then
-          online_lines+=("${id} · Issue #${issue} 仍 Open（已合并任务）")
+        else
+          state="$(printf '%s\n' "$raw" | node -e '
+            let s=""; try { s=require("node:fs").readFileSync(0,"utf8"); } catch (e) {}
+            let j; try { j=JSON.parse(s); } catch (e) { process.exit(2); }
+            process.stdout.write(String(j.state || "").toUpperCase());
+          ' 2>/dev/null)" || state=""
+          if [[ -z "$state" ]]; then
+            online_lines+=("${id} · Issue #${issue}：未核（gh 返回不可解析）")
+            gh_broken=1
+          elif [[ "$state" == "OPEN" ]]; then
+            online_lines+=("${id} · Issue #${issue} 仍 Open（已合并任务）")
+          fi
         fi
       else
         online_lines+=("${id} · Issue：未核（未找到 Issue 编号）")
       fi
-      br="$(workbench_task_branch "$id" 2>/dev/null || true)"
+      if (( gh_broken )); then
+        if [[ -n "$br" ]]; then
+          online_lines+=("${id} · PR（${br}）：未核（离线）")
+        else
+          online_lines+=("${id} · PR：未核（离线）")
+        fi
+        continue
+      fi
       if [[ -z "$br" ]]; then
         online_lines+=("${id} · PR：未核（未找到任务分支）")
       else
         if ! pr_raw="$(workbench_gh pr view "$br" --json number,body,state 2>/dev/null)" || [[ -z "$pr_raw" ]]; then
           online_lines+=("${id} · PR（${br}）：未核（离线）")
           gh_broken=1
-          continue
-        fi
-        pr_fields="$(printf '%s\n' "$pr_raw" | WB_ISSUE="$issue" node -e '
-          let s=""; try { s=require("node:fs").readFileSync(0,"utf8"); } catch (e) {}
-          let j; try { j=JSON.parse(s); } catch (e) { process.exit(2); }
-          const body = typeof j.body === "string" ? j.body : "";
-          const iss = process.env.WB_ISSUE || "";
-          const re = iss ? new RegExp("Closes\\s+#" + iss + "(?![0-9])", "i") : /Closes\s+#[0-9]+/i;
-          process.stdout.write([j.number === undefined ? "?" : j.number, re.test(body) ? "是" : "否"].join("\x1f"));
-        ' 2>/dev/null)" || pr_fields=""
-        if [[ -z "$pr_fields" ]]; then
-          online_lines+=("${id} · PR（${br}）：未核（gh 返回不可解析）")
         else
-          IFS=$'\x1f' read -r pr_num pr_has <<< "$pr_fields"
-          if [[ "$pr_has" != "是" ]]; then
-            if [[ -n "$issue" ]]; then
-              online_lines+=("${id} · PR #${pr_num} 正文缺 Closes #${issue}")
-            else
-              online_lines+=("${id} · PR #${pr_num} 正文缺 Closes")
+          pr_fields="$(printf '%s\n' "$pr_raw" | WB_ISSUE="$issue" node -e '
+            let s=""; try { s=require("node:fs").readFileSync(0,"utf8"); } catch (e) {}
+            let j; try { j=JSON.parse(s); } catch (e) { process.exit(2); }
+            const body = typeof j.body === "string" ? j.body : "";
+            const iss = process.env.WB_ISSUE || "";
+            const re = iss ? new RegExp("Closes\\s+#" + iss + "(?![0-9])", "i") : /Closes\s+#[0-9]+/i;
+            process.stdout.write([j.number === undefined ? "?" : j.number, re.test(body) ? "是" : "否"].join("\x1f"));
+          ' 2>/dev/null)" || pr_fields=""
+          if [[ -z "$pr_fields" ]]; then
+            online_lines+=("${id} · PR（${br}）：未核（gh 返回不可解析）")
+            gh_broken=1
+          else
+            IFS=$'\x1f' read -r pr_num pr_has <<< "$pr_fields"
+            if [[ "$pr_has" != "是" ]]; then
+              if [[ -n "$issue" ]]; then
+                online_lines+=("${id} · PR #${pr_num} 正文缺 Closes #${issue}")
+              else
+                online_lines+=("${id} · PR #${pr_num} 正文缺 Closes")
+              fi
             fi
           fi
         fi
