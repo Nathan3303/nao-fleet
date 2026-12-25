@@ -791,6 +791,8 @@ workbench_release_prep() { # <任务号>
 }
 
 # release verify：发布后核验（rc 0 通过 / 1 不通过 / 2 未核；未通过绝不输出「已核验」）
+# T699 契约：这是用户显式调用的核验命令，npm view / gh release 只允许出现在本函数体内，
+# 不是 ensure/spawn 路径的静默联网；静态守卫作用域见 tests/t4/cases/23 AC7（curl/wget 仍全局禁止）。
 workbench_release_verify() { # <版本号>
   local ver_raw="$1" ver="${1#v}" kind
   local root; root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"

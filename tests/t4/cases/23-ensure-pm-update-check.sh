@@ -14,7 +14,9 @@
 #   AC3 `NAO_UPDATE_ON_ENSURE=0` 时 pi 命令行与本缺陷前**逐字等价**（diff 空 + md5 相等）
 #   AC4 就绪门七条件语义不放宽（静态：门仍逐条可点名 + 禁 `agent wait`）；投递失败 ⇒ rc 仍 0、不计 SPAWN_FAIL、
 #       但必须有默认可见 warn（含 pane + error code）；幂等：已在运行 ⇒ 不二次投递
-#   R3 常量六要素齐备（可 grep 自证）· AC7 零网络（fleet 内除常量块外无 npm view/gh/curl/wget）
+#   R3 常量六要素齐备（可 grep 自证）· AC7 零网络（fleet 内除常量块外无静默联网；T700 收窄作用域：
+#       `workbench release verify` 是用户显式核验命令，仅其函数体 workbench_release_verify 内允许
+#       npm view / gh release；curl / wget 仍全局禁止，其它文件/函数仍禁 npm view / gh release）
 #
 # 夹具纪律（沿用 T4 血训）：
 #   - 真 tmux **隔离 socket**（be_init 单点护栏）+ `env -u TMUX -u TMUX_PANE`；herdr 走确定性替身 + 私有 XDG 根
@@ -229,11 +231,37 @@ t4_assert_eq "0" "$(grep -cF -- 'timeout 5 npm view' <<< "$MSG" || true)" \
   "D1 常量不再依赖外部 timeout 命令（macOS 原生无该命令）"
 check_msg "若提示安装脚本授权" "⑥授权提示须停下交用户确认（不自行放行）"
 
-# ============================================================ AC7 零网络：常量块外不得出现网络命令
+# ============================================================ AC7 零网络：常量块外不得出现静默网络命令
+# T700 作用域收窄（依据 T699）：`workbench release verify` 是用户显式调用的核验命令，npm view /
+# gh release 是它该做的事，非 ensure/spawn 路径的静默联网。因此仅豁免 workbench_release_verify
+# 函数体；该函数体之外的 fleet 文件（ensure/status/close/…）仍禁 npm view / gh release；
+# curl / wget 仍任何文件、任何函数都不许。
 OUTSIDE="$LAB/fleet-outside-msg.sh"
 awk -v s="${MSG_START:-0}" -v e="${MSG_END:-0}" 'NR<s || NR>e' "$FLEET_BUNDLE" > "$OUTSIDE"
-NET_HITS="$(grep -nE 'npm[[:space:]]+view|gh[[:space:]]+release|curl|wget' "$OUTSIDE" || true)"
-t4_assert_eq "" "$NET_HITS" "AC7 fleet 内除常量块外无网络/外部命令（npm view / gh release / curl / wget）"
+RELEASE_VERIFY_BODY="$(awk '/^workbench_release_verify\(\)/{f=1} f{print} f&&/^}/{exit}' "$FLEET_BUNDLE")"
+t4_assert_ne "" "$RELEASE_VERIFY_BODY" "AC7 豁免作用域可定位：workbench_release_verify 函数体非空（精确函数级豁免）"
+NO_RELEASE_VERIFY="$LAB/fleet-no-release-verify.sh"
+awk -v s="${MSG_START:-0}" -v e="${MSG_END:-0}" '
+  /^workbench_release_verify\(\)/ { skip=1 }
+  skip { if (/^}/) skip=0; next }
+  NR<s || NR>e { print }
+' "$FLEET_BUNDLE" > "$NO_RELEASE_VERIFY"
+# 注释不是可执行代码：只扫代码行（注释行可写作用域说明而不自伤）
+NO_RELEASE_VERIFY_CODE="$LAB/fleet-no-release-verify.code.sh"
+OUTSIDE_CODE="$LAB/fleet-outside-msg.code.sh"
+grep -vE '^[[:space:]]*#' "$NO_RELEASE_VERIFY" > "$NO_RELEASE_VERIFY_CODE"
+grep -vE '^[[:space:]]*#' "$OUTSIDE" > "$OUTSIDE_CODE"
+NET_HITS="$(grep -nE 'npm[[:space:]]+view|gh[[:space:]]+release' "$NO_RELEASE_VERIFY_CODE" || true)"
+t4_assert_eq "" "$NET_HITS" "AC7 除常量块与 workbench_release_verify 外无 npm view / gh release（ensure/spawn 等其它路径仍禁静默联网）"
+NET_GLOBAL="$(grep -nE 'curl|wget' "$OUTSIDE_CODE" || true)"
+t4_assert_eq "" "$NET_GLOBAL" "AC7 fleet 内除常量块外全局无 curl / wget（含 workbench_release_verify，任何文件不许）"
+# 静态正控：豁免块内确实只有 release verify 的合法调用（避免豁免空转或误放宽）
+t4_assert_ge "1" "$(grep -cE 'npm[[:space:]]+view' <<< "$RELEASE_VERIFY_BODY" || true)" \
+  "AC7 作用域内允许 npm view（workbench_release_verify 用户显式核验）"
+t4_assert_ge "1" "$(grep -cE 'gh[[:space:]]+release' <<< "$RELEASE_VERIFY_BODY" || true)" \
+  "AC7 作用域内允许 gh release（workbench_release_verify 用户显式核验）"
+t4_assert_eq "0" "$(grep -cE 'curl|wget' <<< "$RELEASE_VERIFY_BODY" || true)" \
+  "AC7 作用域内仍禁 curl / wget"
 t4_assert_eq "0" "$(grep -cE '^\s*(npm|gh|curl|wget)\b' <<< "$MSG" || true)" \
   "AC7 常量块内也无「行首即命令」形态（只是给 PM 的文本）"
 
