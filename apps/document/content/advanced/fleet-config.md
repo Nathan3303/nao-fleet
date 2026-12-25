@@ -39,6 +39,9 @@ worktree:
   setup: npm ci
   shared_dirs: [node_modules, data]
   include: [.env]
+
+release:
+  kind: auto
 ```
 
 ## 字段
@@ -52,6 +55,33 @@ worktree:
 - `worktree.setup`：创建 worktree 后 `nao-worktree.sh setup <T>` 执行的命令（在 worktree 内）。
 - `worktree.shared_dirs`：从主仓软链进 worktree 的目录列表。
 - `worktree.include`：从主仓复制进 worktree 的文件列表（仅目标不存在时复制）。
+- `release.kind`：发布形态，`auto`（默认，按仓根 `package.json` 自动判断 npm 或 tag）/ `npm` / `tag` / `none` / `custom`；非法值会在加载配置时点名文件与行报错。
+- `release.verify`：`kind: custom` 时发布的核验命令；缺失时 `workbench release verify` 返回 rc=2 标「未核」。
+
+## 发布形态示例（按你的仓库选一种）
+
+```yaml
+# npm 发布包（默认 auto 命中；也可显式写 npm）
+release:
+  kind: npm
+```
+
+```yaml
+# 只打 tag / GitHub Release 的项目
+release:
+  kind: tag
+```
+
+```yaml
+# 部署类项目：发布后跑自己的核验命令（rc=0 通过，非 0 不通过）
+release:
+  kind: custom
+  verify: "curl -fsS https://example.com/health"
+```
+
+没有发布环节的项目写 `kind: none`（`workbench release verify` 输出「不适用」并返回 0）。发布前后分别用
+`bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep <任务号>` 与
+`... workbench release verify <版本号>` 核对；两者只读，不会替你 publish、打 tag 或建 Release。
 
 ## 优先级
 

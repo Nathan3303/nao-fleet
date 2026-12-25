@@ -20,3 +20,6 @@ host: pi
 #   setup: npm ci
 #   shared_dirs: [node_modules, data]
 #   include: [.env]
+# release:
+#   kind: auto          # auto | npm | tag | none | custom
+#   verify: "curl -fsS https://example.com/health"   # kind: custom 时必填
