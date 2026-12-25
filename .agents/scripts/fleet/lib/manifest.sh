@@ -1,5 +1,5 @@
 # =============================================================================
-# fleet/lib/manifest.sh — roles.yaml / fleet.yaml / 命名契约 / 角色卡
+# fleet/lib/manifest.sh — roles.yaml / 联动仓 manifest / 命名契约 / 角色卡
 #
 # T567-A（ADR 2026-11-24 §D3）：从 nao-fleet.sh 纯搬迁而来 —— 不重命名函数、不改行为。
 # 顶层函数清单见 fleet/functions.txt（174 守恒 · tests/t4/cases/06 三向断言）。
@@ -84,16 +84,18 @@ resolve_role() {
   PROMPT="${ROLE_CARDS[$id]}"
 }
 
-# 弃用告警**单源**（D7）：`--fleet` / `--scope` / `fleet.yaml` 的 `slug:` / `.agents/fleet-scope`
+# 弃用告警**单源**（D7）：`--fleet` / `--scope` / 联动仓 manifest 的 `slug:` / `.agents/fleet-scope`
 #   命中 ⇒ 本函数打**恰一行** warn（本版忽略，下一 MINOR 移除），不校验、不 fail、不影响放置。
 #   调用点每来源只调一次（flag 在 argv 解析处；文件在 ensure 相位 0 每目标仓一次）。
-_fleet_deprecated_warn() {  # <--fleet|--scope|fleet-scope|slug>
+_fleet_deprecated_warn() {  # <--fleet|--scope|fleet-scope|slug|path-old|path-both>
   local src="${1-}"
   case "$src" in
     --fleet)      printf '[fleet] 弃用：--fleet 本版忽略（下一 MINOR 移除）；放置键恒为仓基键\n' >&2 ;;
     --scope)      printf '[fleet] 弃用：--scope 本版忽略（下一 MINOR 移除）；放置键恒为仓基键\n' >&2 ;;
     fleet-scope)  printf '[fleet] 弃用：.agents/fleet-scope 本版忽略（下一 MINOR 移除）；放置键恒为仓基键\n' >&2 ;;
-    slug)         printf '[fleet] 弃用：fleet.yaml 的 slug 字段本版忽略（下一 MINOR 移除）；放置键恒为仓基键\n' >&2 ;;
+    slug)         printf '[fleet] 弃用：联动仓 manifest 的 slug 字段本版忽略（下一 MINOR 移除）；放置键恒为仓基键\n' >&2 ;;
+    path-old)     printf '[fleet] 弃用：联动仓 manifest 旧路径 .agents/fleet.yaml 仍可读，请迁移到 .nao-fleet/collaborations.yaml（旧路径下个 MINOR 移除）\n' >&2 ;;
+    path-both)    printf '[fleet] 弃用：同时存在 .nao-fleet/collaborations.yaml 与 .agents/fleet.yaml；以新路径为准，请删除旧文件（旧路径下个 MINOR 移除）\n' >&2 ;;
     *)            printf '[fleet] 弃用：%s 本版忽略（下一 MINOR 移除）\n' "$src" >&2 ;;
   esac
   return 0
@@ -302,23 +304,27 @@ fleet_name_parse() {
 # <<< fleet-name-contract END
 
 # ===========================================================================
-# .agents/fleet.yaml 是**项目侧文件（目标仓提供），机制包内不存在 —— 不是悬空引用**
-# 联动仓 manifest（`.agents/fleet.yaml` · T554 降级为「仓代号 → 路径」映射）
+# .nao-fleet/collaborations.yaml（旧 .agents/fleet.yaml 兼容）是**项目侧文件（目标仓提供），机制包内不存在 —— 不是悬空引用**
+# 联动仓 manifest（`.nao-fleet/collaborations.yaml` · T701 迁移；旧路径 `.agents/fleet.yaml` 兼容 + 弃用 warn）
 #
 # 数据通道（单一读点在本节）：
 #   fleet_manifest_load <repo_phys> → stdout 记录流，rc 承载「合法 / 非法」：
 #     NONE                             无 manifest（**合法事实**，不是错误）
 #     ROOT<TAB><repo_phys>              manifest 所在仓根（`@main` 的目标）
 #     REPO<TAB><code><TAB><path_phys>  ×N
-#   rc=1 ⇒ stderr 单行 `<文件>:<行号> <字段> <原因>`（fail loud）。
+#   rc=1 ⇒ stderr 单行 `<文件>:<行号> <字段> <原因>`（fail loud；文件名为实际命中路径）。
 #   禁：用 rc / 空行承载「不可知」· 空输出当 NONE（那是实现缺陷，调用方 die）· 落盘缓存
 #   （AC8 由「每命令一次、无落地」构造性满足）。
 #   manifest 源 = 调用方仓根（不做向上查找、不自动发现联动仓 —— 已知边界见 ADR §限制）。
-# 受限 YAML 子集（零新依赖、零网络）：顶层键 repos（`slug:` 为弃用键：恰一行 warn 后忽略）；
-#   项键只 code / path；缩进用空格（整行 `#` 注释）、值单双引号可省可留；
+#   路径优先级：`.nao-fleet/collaborations.yaml` 存在 ⇒ 以它为准；仅旧 `.agents/fleet.yaml` 存在 ⇒
+#   仍读 + 弃用 warn；两者并存 ⇒ 新路径优先 + warn（warn 由 DEPRECATED 记录经下方单源函数触发）。
+# 受限 YAML 子集（零新依赖、零网络）：顶层键 version（省略默认 1，仅接受 1）/ repos（必填非空列表）
+#   （`slug:` 为弃用键：恰一行 warn 后忽略）；项键 code / path / description / default_branch；
+#   缩进用空格（整行 `#` 注释）、值单双引号可省可留；
 #   锚点/别名/流式/多文档/制表符/未知键 ⇒ 非法。
 # ===========================================================================
 FLEET_MANIFEST_SLUG_SEEN=0; FLEET_MANIFEST_WARNED=0
+FLEET_MANIFEST_PATH_WARNED=0
 fleet_manifest_root() {  # <dir> → 仓根物理路径（git toplevel；非 git 仓 = 该目录物理路径）
   local d="${1-}" top=""
   [[ -n "$d" ]] || d="$PWD"
@@ -330,19 +336,30 @@ fleet_manifest_root() {  # <dir> → 仓根物理路径（git toplevel；非 git
 }
 
 fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法（stderr 点名文件:行号 字段 原因）
-  local repo="${1-}" f="" line="" indent="" rest="" key="" val="" sec=""
-  local slug_seen=0 in_item=0 istart=0 icode="" ipath="" icno=0 ipno=0
-  local no=0 why="" i=0 j=0 pp="" need_in=0
+  local repo="${1-}" f="" old="" new="" line="" indent="" rest="" key="" val="" sec=""
+  local slug_seen=0 in_item=0 istart=0 icode="" ipath="" idesc="" idef=""
+  local icno=0 ipno=0 idescno=0 idefno=0 version_seen=0 version_line=0
+  local repos_seen=0 repos_line=0
+  local no=0 why="" i=0 j=0 pp="" need_in=0 brv="" dep_old=0 dep_both=0
   local -a codes=() cpaths=() cnos=() plits=() istarts=()
+  local -a descs=() descnos=() defs=() defnos=()
 
   [[ -n "$repo" ]] || { printf 'fleet_manifest_load：缺仓路径\n' >&2; return 1; }
   repo="$(_fleet_phys "$repo")"
-  f="$repo/.agents/fleet.yaml"
-  if [[ ! -e "$f" && ! -L "$f" ]]; then printf 'NONE\n'; return 0; fi
-  if [[ ! -f "$f" ]]; then
-    printf '%s:1 fleet.yaml 不是常规文件（目录 / fifo / socket 一律拒绝）\n' "$f" >&2; return 1
+  new="$repo/.nao-fleet/collaborations.yaml"
+  old="$repo/.agents/fleet.yaml"
+  if [[ -e "$new" || -L "$new" ]]; then
+    f="$new"
+    if [[ -e "$old" || -L "$old" ]]; then dep_both=1; fi
+  elif [[ -e "$old" || -L "$old" ]]; then
+    f="$old"; dep_old=1
+  else
+    printf 'NONE\n'; return 0
   fi
-  [[ -r "$f" ]] || { printf '%s:1 fleet.yaml 不可读\n' "$f" >&2; return 1; }
+  if [[ ! -f "$f" ]]; then
+    printf '%s:1 文件 不是常规文件（目录 / fifo / socket 一律拒绝）\n' "$f" >&2; return 1
+  fi
+  [[ -r "$f" ]] || { printf '%s:1 文件 不可读\n' "$f" >&2; return 1; }
 
   while IFS= read -r line || [[ -n "$line" ]]; do
     no=$((no + 1))
@@ -358,13 +375,18 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
         ---|...) printf '%s:%d 多文档分隔 %s 不受支持（只接受单文档）\n' "$f" "$no" "$rest" >&2; return 1 ;;
       esac
       [[ "$rest" =~ ^([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*:(.*)$ ]] \
-        || { printf '%s:%d %s 无法解析（期望 `键: 值`；本子集只接受 repos）\n' "$f" "$no" "${rest%% *}" >&2; return 1; }
+        || { printf '%s:%d %s 无法解析（期望 `键: 值`；本子集只接受 version / repos）\n' "$f" "$no" "${rest%% *}" >&2; return 1; }
       key="${BASH_REMATCH[1]}"; val="${BASH_REMATCH[2]}"
       val="${val#"${val%%[![:space:]]*}"}"; val="${val%"${val##*[![:space:]]}"}"
       if (( ${#val} >= 2 )); then
         case "$val" in \"*\") val="${val:1:${#val}-2}" ;; \'*\') val="${val:1:${#val}-2}" ;; esac
       fi
       case "$key" in
+        version)
+          (( version_seen )) && { printf '%s:%d version 重复声明\n' "$f" "$no" >&2; return 1; }
+          [[ "$val" == "1" ]] || { printf '%s:%d version 只接受 1（当前：%s）\n' "$f" "$no" "${val:-<空>}" >&2; return 1; }
+          version_seen=1; version_line=$no; sec=""
+          ;;
         slug)
           # D7：弃用键 —— 本版**不校验、不 fail、不影响放置**；warn 由调用方统一触发（见下函数），
           #   避免 status/close 的 `2>/dev/null` 把单源告警吞掉。
@@ -373,11 +395,12 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
           sec=""
           ;;
         repos)
+          (( repos_seen )) && { printf '%s:%d repos 重复声明\n' "$f" "$no" >&2; return 1; }
           [[ -n "$val" ]] && { printf '%s:%d repos 只接受缩进列表（值必须为空）\n' "$f" "$no" >&2; return 1; }
-          sec="repos"
+          repos_seen=1; repos_line=$no; sec="repos"
           ;;
         *)
-          printf '%s:%d 未知键 %s（本子集只接受 repos；slug 为弃用键）\n' "$f" "$no" "$key" >&2; return 1
+          printf '%s:%d 未知键 %s（顶层只接受 version / repos；slug 为弃用键）\n' "$f" "$no" "$key" >&2; return 1
           ;;
       esac
       continue
@@ -387,8 +410,10 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
     if [[ "$rest" == -* ]]; then
       if (( in_item )); then
         codes+=("$icode"); cpaths+=("$ipath"); cnos+=("$icno"); plits+=("$ipno"); istarts+=("$istart")
+        descs+=("$idesc"); descnos+=("$idescno"); defs+=("$idef"); defnos+=("$idefno")
       fi
       in_item=1; istart=$no; icode=""; ipath=""; icno=0; ipno=0
+      idesc=""; idescno=0; idef=""; idefno=0
       rest="${rest#-}"; rest="${rest#"${rest%%[![:space:]]*}"}"
       [[ -n "$rest" ]] || { printf '%s:%d 列表项为空（期望 `- code: <短代号>`）\n' "$f" "$no" >&2; return 1; }
     elif (( ! in_item )); then
@@ -412,15 +437,28 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
       path)
         [[ -n "$ipath" ]] && { printf '%s:%d path 重复声明\n' "$f" "$no" >&2; return 1; }
         ipath="$val"; ipno=$no ;;
+      description)
+        [[ -n "$idesc" ]] && { printf '%s:%d description 重复声明\n' "$f" "$no" >&2; return 1; }
+        idesc="$val"; idescno=$no ;;
+      default_branch)
+        [[ -n "$idef" ]] && { printf '%s:%d default_branch 重复声明\n' "$f" "$no" >&2; return 1; }
+        idef="$val"; idefno=$no ;;
       *)
-        printf '%s:%d 未知键 %s（repos 项只接受 code / path）\n' "$f" "$no" "$key" >&2; return 1 ;;
+        printf '%s:%d 未知键 %s（repos 项只接受 code / path / description / default_branch）\n' "$f" "$no" "$key" >&2; return 1 ;;
     esac
   done < "$f"
   if (( in_item )); then
     codes+=("$icode"); cpaths+=("$ipath"); cnos+=("$icno"); plits+=("$ipno"); istarts+=("$istart")
+    descs+=("$idesc"); descnos+=("$idescno"); defs+=("$idef"); defnos+=("$idefno")
   fi
 
   # ---- 全量校验（错误一律点名 文件:行号 字段 原因；slug 不参与）----
+  if (( ! repos_seen )); then
+    printf '%s:1 repos 缺失（必填，非空列表）\n' "$f" >&2; return 1
+  fi
+  if (( ${#codes[@]} == 0 )); then
+    printf '%s:%d repos 不能为空（至少一个联动仓）\n' "$f" "$repos_line" >&2; return 1
+  fi
   for i in "${!codes[@]}"; do
     if [[ -z "${codes[$i]}" ]]; then
       printf '%s:%d repos 项缺 code\n' "$f" "${istarts[$i]}" >&2; return 1
@@ -436,6 +474,15 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
       (( j < i )) || break
       [[ "${codes[$j]}" == "${codes[$i]}" ]] && { printf '%s:%d code 重复（%s，首次声明在第 %d 行）\n' "$f" "${cnos[$i]}" "${codes[$i]}" "${cnos[$j]}" >&2; return 1; }
     done
+    if [[ -n "${defs[$i]:-}" ]]; then
+      brv="${defs[$i]}"
+      case "$brv" in
+        -*|/*|*/|*..*|*//*|*@{*|*.lock|*.)
+          printf '%s:%d default_branch 非法（%s；git 分支名不得以 - 或 / 开头、不得以 / 或 . 或 .lock 结尾、不得含 .. / // / @{）\n' "$f" "${defnos[$i]}" "$brv" >&2; return 1 ;;
+      esac
+      [[ "$brv" =~ ^[A-Za-z0-9._/-]+$ ]] \
+        || { printf '%s:%d default_branch 含非法字符（%s；只允许字母数字 . _ / -）\n' "$f" "${defnos[$i]}" "$brv" >&2; return 1; }
+    fi
     case "${cpaths[$i]}" in
       /*|..|../*) need_in=0 ;;
       *) need_in=1 ;;
@@ -449,6 +496,8 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
   done
 
   (( slug_seen )) && printf 'DEPRECATED\tslug\n'
+  (( dep_old )) && printf 'DEPRECATED\tpath-old\n'
+  (( dep_both )) && printf 'DEPRECATED\tpath-both\n'
   printf 'ROOT\t%s\n' "$repo"
   for i in "${!codes[@]}"; do
     printf 'REPO\t%s\t%s\n' "${codes[$i]}" "$(_fleet_phys "$repo/${cpaths[$i]}")"
@@ -458,8 +507,19 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
 
 # manifest 弃用键的单源告警（**所有读入口**调用；同一命令只打一次）。
 #   为什么不在 load 内直接 warn：status/close 用 `2>/dev/null` 捕获记录流，会连告警一起吞掉。
-fleet_manifest_warn_deprecated() {  # <记录流>：含 DEPRECATED 行 ⇒ 恰一行 warn（同一命令只打一次）
+fleet_manifest_warn_deprecated() {  # <记录流>：含 DEPRECATED 行 ⇒ 每来源恰一行 warn（同一命令只打一次）
   local stream="${1-}"
+  if [[ "$stream" == *$'DEPRECATED\tpath-both'* ]]; then
+    if [[ "${FLEET_MANIFEST_PATH_WARNED:-0}" != "1" ]]; then
+      FLEET_MANIFEST_PATH_WARNED=1
+      _fleet_deprecated_warn path-both
+    fi
+  elif [[ "$stream" == *$'DEPRECATED\tpath-old'* ]]; then
+    if [[ "${FLEET_MANIFEST_PATH_WARNED:-0}" != "1" ]]; then
+      FLEET_MANIFEST_PATH_WARNED=1
+      _fleet_deprecated_warn path-old
+    fi
+  fi
   [[ "$stream" == *$'DEPRECATED\tslug'* ]] || return 0
   [[ "${FLEET_MANIFEST_WARNED:-0}" == "1" ]] && return 0
   FLEET_MANIFEST_WARNED=1

@@ -367,9 +367,9 @@ cmd_ensure() {
 
   # ==== 相位 0：manifest 单次加载（NONE = 合法事实；无 slug 校验 —— D7 已弃用）====
   MANIFEST_ROOT="$(fleet_manifest_root "$PWD")"
-  # .agents/fleet.yaml 是**项目侧文件（目标仓提供），机制包内不存在 —— 不是悬空引用**
+  # .nao-fleet/collaborations.yaml（旧 .agents/fleet.yaml 兼容）是**项目侧文件（目标仓提供），机制包内不存在 —— 不是悬空引用**
   MN="$(fleet_manifest_load "$MANIFEST_ROOT")" \
-    || die "ensure 中止：$MANIFEST_ROOT/.agents/fleet.yaml 非法（见上；该怎么改：按报错的文件:行号修字段，或删掉该文件回到无 manifest 语义）"
+    || die "ensure 中止：联动仓 manifest 非法（见上；该怎么改：按报错的文件:行号修字段，或删掉该文件回到无 manifest 语义）"
   fleet_manifest_warn_deprecated "$MN"
   if [[ "$MN" == "NONE" ]]; then
     MN=""
@@ -485,7 +485,7 @@ cmd_ensure() {
       else
         if [[ -n "$repo" ]]; then
           if [[ "$repo" == "main" ]]; then
-            die "ensure 中止：@main 需要 manifest（本仓无 .agents/fleet.yaml）；改用 @<仓路径> 或直接 cd 到目标仓"
+            die "ensure 中止：@main 需要 manifest（本仓无 .nao-fleet/collaborations.yaml）；改用 @<仓路径> 或直接 cd 到目标仓"
           fi
           [[ -d "$repo" ]] || die "ensure 中止：@$repo 未命中（无 manifest 时 @ 只接受既有仓路径）"
           repo="$(_fleet_phys "$repo")"

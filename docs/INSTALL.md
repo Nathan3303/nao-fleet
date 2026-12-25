@@ -155,7 +155,7 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 - **名字不含位置**：不再有 `@<fleet>` 段。绑定单位 = herdr **workspace**（1 仓 1 workspace，label = 仓基键；同机同基名两仓自动加序号）。
 - 预算：卡会话 core ≤32、总名长 ≤48；撞线 fail loud，**不自动截短**。
 
-**`ensure <角色>@<段>` 里的 `@` 是「目标仓选择符」，不是名字的一部分**（四步解析，唯一顺序）：① 命中 `.agents/fleet.yaml` 的 `code` ⇒ 联动仓；② 否则按**既有仓路径**语义（`ensure rd-be@../api` 照旧）；③ 两者都命中但物理路径不同 ⇒ **fail loud**；④ 都未命中 ⇒ fail loud 并列出可用 code。**不猜**。
+**`ensure <角色>@<段>` 里的 `@` 是「目标仓选择符」，不是名字的一部分**（四步解析，唯一顺序）：① 命中联动仓 manifest（`.nao-fleet/collaborations.yaml`，兼容旧 `.agents/fleet.yaml`）的 `code` ⇒ 联动仓；② 否则按**既有仓路径**语义（`ensure rd-be@../api` 照旧）；③ 两者都命中但物理路径不同 ⇒ **fail loud**；④ 都未命中 ⇒ fail loud 并列出可用 code。**不猜**。
 
 ### 已弃用（v0.27.0 起，仍有 warn 但不生效）
 
@@ -164,7 +164,7 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 | `ensure --fleet <slug>` | 给参只打一条 warn，**忽略**；放置键恒为仓基键 |
 | `ensure --scope <slug>` | 同上 |
 | `.agents/fleet-scope` | 读到时只 warn，**忽略**；放置键恒为仓基键 |
-| `fleet.yaml` 的 `slug:` | 同上（`repos:` 仍有效，见下节） |
+| 联动仓 manifest 的 `slug:` | 同上（`repos:` 仍有效，见下节）；新路径 `.nao-fleet/collaborations.yaml` 与旧 `.agents/fleet.yaml` 都可写 |
 | 会话名带 `@<fleet>` | 新会话**不再产生**；在场遗留会话仍能被 `list`/`status` 看见，`ask` 可按精确名命中，但 **`send`/`handover` 会把含 `@` 的 `to` 当跨机地址 ⇒ 本机不可达** |
 
 > **迁移**：截至旧包末版可继续用旧语义 ⇒ 把 `@nathan33/nao-skill` pin 回 `≤0.27.x`（新包 `nao-fleet` 无 tmux 后端）。不想迁移 ⇒ 删掉 `--fleet`/`--scope` 调用与 `.agents/fleet-scope` 文件即可，其余不动也能跑。
@@ -241,7 +241,7 @@ worktree:
 - `ensure` 遇到未启用角色直接报错；`start` 按 `layout.start` 拉起。
 - 未知键 / Tab / 越界值 / 别名冲突在拉起任何 pane 前 fail loud；`check -v` 显示生效摘要。
 - 模板：`.agents/templates/nao-fleet/config.yaml.example`。
-- 边界：不替代 `.pi/settings.json`（pin）、`.agents/fleet.yaml`（联动仓）、`AGENTS.md`（项目约定）。
+- 边界：不替代 `.pi/settings.json`（pin）、`.nao-fleet/collaborations.yaml`（联动仓）、`AGENTS.md`（项目约定）。
 
 ## 任务目录（`.nao-fleet/`，T646 起）
 
@@ -267,28 +267,32 @@ worktree:
 - 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程，`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
-## 联动仓 manifest（`.agents/fleet.yaml`）
+## 联动仓 manifest（`.nao-fleet/collaborations.yaml`）
 
 单仓不需要它（不写 = 与以前完全一致）。要让角色能被派到**其它仓**干活、但仍住同一个 workspace，在**主仓根**写：
 
 ```yaml
+version: 1             # 可省略，默认 1；只接受 1
 repos:
   - code: api          # 仓短代号（≤16）⇒ `ensure rd-be@api` 的 `@` 段
     path: ../api       # 相对主仓根；也可写绝对路径
+    description: 后端 API   # 可选，人读说明
+    default_branch: main    # 可选，默认 main；解析并校验（本次不改变既有执行行为）
   - code: web
     path: ../web
 ```
 
-然后 `ensure rd-be@api` ⇒ pane cwd = api 仓、tab label 前缀 `api/`（主仓会话是 `main/`）；**放置键仍是调用方仓基键**（联动仓的会话也住在主仓 workspace 里）。
+然后 `ensure rd-be@api` ⇒ pane cwd = api 仓、tab 条 = `<名> · <仓基键>`（如 `qa · api`）；**放置键仍是调用方仓基键**（联动仓的会话也住在主仓 workspace 里）。
 
 规则与边界：
 
-- **顶层只认 `repos`**；`slug:` 为**弃用键**：读到只打一条 warn 后忽略（放置键恒为仓基键）。
-- 校验（解析期就拒，**零 pane**）：`code` 必填、不重复、不为 `main`、≤16 且 `^[a-z0-9][a-z0-9_-]*$`；`path` 必须存在且是目录；看似仓内却经 symlink 逃出仓根 ⇒ 拒绝（显式 `../` / 绝对路径才允许出仓）；未知键 / 锚点 / 别名 / 流式 / 多文档 / 制表符缩进 ⇒ 拒绝。报错恒为 `文件:行号 字段 原因`。
-- 源 = **调用方仓根**的 `.agents/fleet.yaml`：不做向上查找、不自动发现联动仓；在联动仓里 `ensure` 无 manifest 语义（= 单仓行为，已知边界）。
+- **顶层允许 `version`（可选，默认 1，只接受 1）与 `repos`（必填非空列表）**；`repos` 每项允许 `code`（必填）、`path`（必填）、`description`（可选人读）、`default_branch`（可选，默认 `main`）。未知顶层键/项键 ⇒ fail loud。`slug:` 为**弃用键**：读到只打一条 warn 后忽略（放置键恒为仓基键）。
+- 校验（解析期就拒，**零 pane**）：`code` 必填、不重复、不为 `main`、≤16 且 `^[a-z0-9][a-z0-9_-]*$`；`path` 必须存在且是目录；看似仓内却经 symlink 逃出仓根 ⇒ 拒绝（显式 `../` / 绝对路径才允许出仓）；未知键 / 锚点 / 别名 / 流式 / 多文档 / 制表符缩进 ⇒ 拒绝。报错恒为 `文件:行号 字段 原因`（文件名取实际命中的路径）。
+- **路径优先级与迁移**：新路径 `.nao-fleet/collaborations.yaml` 存在 ⇒ 以它为准；仅旧 `.agents/fleet.yaml` 存在 ⇒ 仍可读（旧 `repos:` 内容可直接搬用）并在 stderr 打一行弃用提示，请迁移到 `.nao-fleet/collaborations.yaml`（旧路径下个 MINOR 移除）；两者并存 ⇒ 新路径生效 + warn。
+- 源 = **调用方仓根**的 manifest：不做向上查找、不自动发现联动仓；在联动仓里 `ensure` 无 manifest 语义（= 单仓行为，已知边界）。
 - 每次命令重新读文件（**无落盘缓存**）：运行期改坏 manifest ⇒ 下一次调用即 fail loud。
 - `status` 对 code scope 显示 `·fleet=<仓基键> ·code=<code>`；`close <core>@<code>` 的期望仓回落 = manifest 的 code → path（候选 >1 仍拒绝、零回收）。
-- herdr 没有 tab 重排 API ⇒ 分组只是 tab label 前缀命名空间，**不**追求 tab 物理相邻。
+- herdr 没有 tab 重排 API ⇒ 分组只是 tab label 命名空间，**不**追求 tab 物理相邻。
 
 ## 体检（`check`）的提示面
 
