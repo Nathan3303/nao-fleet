@@ -1,0 +1,353 @@
+#!/usr/bin/env bash
+# 用例 94 —— T698：PM 工作台命令 workbench（只读验收汇总 + 生命周期巡检）
+#
+# 断言分组（作用域写在标签里）：
+#   AC1（主路径）：夹具任务（prd §七 AC 列表 / qa-verify 门禁数字 / token-usage.json /
+#                 归档行已提交 / 分支干净）+ 假 gh ⇒ `workbench acceptance T900` 输出固定 7 节，
+#                 事实与夹具一致（PR/Draft/合并态/Closes、分支 0 未推送+干净、归档、门禁数字、
+#                 AC 逐条、用量 cost 来自 json），rc=0；只读前后 git status 一致；连跑确定性。
+#   AC2（异常）：缺 qa-verify / 无 token-usage / 无 gh（离线开关）⇒ 对应项标「未核」「无记录」，
+#                 其它项照出，rc=0；任何含「未核」的行不得出现 ✅/通过。
+#   AC3（边界）：本地夹具（分支缺失、0 提交、归档缺行、task-idx 残留已归档行、任务目录缺
+#                 kickoff/qa-verify）⇒ 逐条点名任务号+原因/路径，顺序确定；干净夹具 ⇒「无残留」rc=0。
+#   AC4（负向闭环）：假 gh 在线（已合并任务 Issue 仍 Open / PR 正文缺 Closes）⇒ 逐条列出；
+#                 离线同夹具 ⇒ 标「未核（离线）」+ rc=0，且未核不写成通过（离线/在线两态覆盖）。
+#   AC5（帮助/只读）：`workbench` 在顶层 `-h` 与 `workbench -h` 可见；用法错误 rc=2 + stderr。
+#
+# 夹具：纯文件系统临时 git 仓 + 假 gh（PATH 桩）/ `NAO_WORKBENCH_OFFLINE=1` 离线开关；
+#   零真 pi / 零真 herdr / 不联网 / 不触碰真仓工作区。
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
+t4_require_cmd git
+t4_require_cmd node
+
+R="$T4_ROOT"
+FLEET="$R/.agents/scripts/nao-fleet.sh"
+t4_assert_file "$FLEET" "前置：被测入口存在"
+
+LAB="$T4_CACHE_DIR/lab94-$$"
+mkdir -p "$LAB" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
+
+WB_RC=0; WB_OUT=""; WB_ERR=""
+run_wb() { # <repo> <fake-bin-dir|__offline__> [workbench 参数...]
+  local repo="$1" mode="$2"; shift 2
+  local of ef
+  of="$(mktemp)"; ef="$(mktemp)"
+  if [ "$mode" = "__offline__" ]; then
+    ( cd "$repo" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+        NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 \
+        bash "$FLEET" workbench "$@" ) >"$of" 2>"$ef"
+  else
+    ( cd "$repo" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+        -u NAO_WORKBENCH_OFFLINE NAO_FLEET="$R" PATH="$mode:$PATH" \
+        bash "$FLEET" workbench "$@" ) >"$of" 2>"$ef"
+  fi
+  WB_RC=$?; WB_OUT="$(cat "$of")"; WB_ERR="$(cat "$ef")"
+  rm -f "$of" "$ef"
+}
+
+init_repo() { # <dir>
+  mkdir -p "$1"
+  git -C "$1" init -q
+  git -C "$1" config user.email "t4@example.invalid"
+  git -C "$1" config user.name "t4"
+  printf 'seed\n' > "$1/.seed"
+  git -C "$1" add .seed
+  git -C "$1" commit -qm "init"
+  git -C "$1" branch -M main
+}
+mk_gh() { # <dir> <content-file>
+  mkdir -p "$1"
+  cp "$2" "$1/gh"
+  chmod +x "$1/gh"
+}
+unknown_claimed() { # <text> → 含「未核」又含 ✅/通过 的行
+  printf '%s\n' "$1" | grep '未核' | grep -E '✅|通过' || true
+}
+
+# ============================================================ AC1 主路径（online fake gh）
+REPO_ACC="$LAB/repo-acc"
+init_repo "$REPO_ACC"
+git -C "$REPO_ACC" checkout -q -b feat/900-demo
+mkdir -p "$REPO_ACC/.nao-fleet/tasks/T900-demo"
+cat > "$REPO_ACC/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+printf -- '- T900 · 验收夹具 · 已合并 · 2026-12-25 · tasks/T900-demo/\n' > "$REPO_ACC/.nao-fleet/task-archive.md"
+cat > "$REPO_ACC/.nao-fleet/tasks/T900-demo/prd.md" <<'EOF'
+# PRD · 验收夹具
+
+## 七、AC
+
+- **AC1**：验收汇总输出固定 7 节
+- **AC2**：缺文件时标未核且不阻断
+EOF
+cat > "$REPO_ACC/.nao-fleet/tasks/T900-demo/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=42 · SKIP=1 · DEGRADE=0 · NOTE=2
+EOF
+cat > "$REPO_ACC/.nao-fleet/tasks/T900-demo/token-usage.json" <<'EOF'
+{
+  "schema": 1,
+  "task": "T900",
+  "total": { "calls": 3, "input": 100, "output": 20, "cacheRead": 30, "cacheWrite": 0, "reasoning": 5, "cost": 0.02 }
+}
+EOF
+printf '# 开工卡\n' > "$REPO_ACC/.nao-fleet/tasks/T900-demo/kickoff.md"
+git -C "$REPO_ACC" add -A
+git -C "$REPO_ACC" commit -qm "feat(900): 验收夹具"
+git -C "$REPO_ACC" update-ref refs/remotes/origin/feat/900-demo HEAD
+git -C "$REPO_ACC" update-ref refs/remotes/origin/main refs/heads/main
+
+FAKE_OK="$LAB/bin-ok"
+cat > "$LAB/gh-ok.sh" <<'EOF'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "pr view")
+    printf '%s\n' '{"number":901,"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","body":"正文 ... Closes #510","url":"https://example.invalid/pr/901"}'
+    ;;
+  *) exit 1 ;;
+esac
+EOF
+mk_gh "$FAKE_OK" "$LAB/gh-ok.sh"
+
+SNAP_ACC_BEFORE="$(git -C "$REPO_ACC" status --porcelain)"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900
+t4_assert_eq "0" "$WB_RC" "AC1 acceptance T900 rc=0"
+t4_assert_eq "" "$WB_ERR" "AC1 acceptance 正常路径 stderr 空"
+for sec in PR 分支 归档 "QA 门禁" "AC 列表" 用量 验收评论草稿; do
+  t4_assert_contains "$WB_OUT" "== $sec ==" "AC1 固定 7 节标题可见：$sec"
+done
+t4_assert_contains "$WB_OUT" "- 状态：OPEN" "AC1 PR 状态来自假 gh（OPEN）"
+t4_assert_contains "$WB_OUT" "- Draft：否" "AC1 PR Draft 事实（否）"
+t4_assert_contains "$WB_OUT" "- 可合并：MERGEABLE" "AC1 PR 可合并态来自假 gh"
+t4_assert_contains "$WB_OUT" "- 正文含 Closes #n：是（#510）" "AC1 PR 正文 Closes #510 识别"
+t4_assert_contains "$WB_OUT" "- 未推送提交：0" "AC1 分支无未推送提交"
+t4_assert_contains "$WB_OUT" "- 工作区：干净" "AC1 工作区干净"
+t4_assert_contains "$WB_OUT" "task-idx：已删除 T900 行" "AC1 归档：task-idx 已删行"
+t4_assert_contains "$WB_OUT" "task-archive：有归档行" "AC1 归档：task-archive 有行"
+t4_assert_contains "$WB_OUT" "exit=0 · PASS=42 · SKIP=1 · DEGRADE=0 · NOTE=2" "AC1 QA 门禁数字与 qa-verify 一致"
+t4_assert_contains "$WB_OUT" "- AC1：验收汇总输出固定 7 节" "AC1 AC 列表逐条列出 AC1"
+t4_assert_contains "$WB_OUT" "- AC2：缺文件时标未核且不阻断" "AC1 AC 列表逐条列出 AC2"
+t4_assert_contains "$WB_OUT" "calls=3 · token=150 · cost=0.020000 USD" "AC1 用量 cost/token 来自 token-usage.json"
+t4_assert_contains "$WB_OUT" "验收汇总草稿 · T900" "AC1 验收评论草稿节存在"
+t4_assert_contains "$WB_OUT" "- PR：PR #901 · OPEN" "AC1 草稿汇总 PR 事实"
+t4_assert_eq "$SNAP_ACC_BEFORE" "$(git -C "$REPO_ACC" status --porcelain)" "AC1 只读自证：运行后 git status 与运行前一致（干净）"
+t4_assert_eq "" "$(git -C "$REPO_ACC" status --porcelain)" "AC1 夹具运行后工作区为空"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900
+ACC_RUN1="$WB_OUT"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900
+t4_assert_eq "$ACC_RUN1" "$WB_OUT" "AC1 连跑两次输出逐字一致（确定性）"
+
+# ============================================================ AC2 异常（缺 qa-verify / 无 token-usage / 无 gh）
+REPO_ACC2="$LAB/repo-acc2"
+init_repo "$REPO_ACC2"
+git -C "$REPO_ACC2" checkout -q -b feat/901-missing
+mkdir -p "$REPO_ACC2/.nao-fleet/tasks/T901-demo"
+cat > "$REPO_ACC2/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T901 · 缺文件夹具 · 进行中 · rd-infra · feat/901-missing · tasks/T901-demo/
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_ACC2/.nao-fleet/tasks/T901-demo/prd.md" <<'EOF'
+# PRD · 缺文件夹具
+
+## 七、AC
+
+- **AC1**：缺 QA 报告仍输出检查表
+EOF
+git -C "$REPO_ACC2" add -A
+git -C "$REPO_ACC2" commit -qm "feat(901): 缺文件夹具"
+git -C "$REPO_ACC2" update-ref refs/remotes/origin/feat/901-missing HEAD
+git -C "$REPO_ACC2" update-ref refs/remotes/origin/main refs/heads/main
+run_wb "$REPO_ACC2" __offline__ acceptance T901
+t4_assert_eq "0" "$WB_RC" "AC2 缺文件/离线 acceptance rc=0（不阻断）"
+for sec in PR 分支 归档 "QA 门禁" "AC 列表" 用量 验收评论草稿; do
+  t4_assert_contains "$WB_OUT" "== $sec ==" "AC2 其它项照出：$sec"
+done
+t4_assert_contains "$WB_OUT" "- 状态：未核（离线）" "AC2 无 gh ⇒ PR 标未核（离线）"
+t4_assert_contains "$WB_OUT" "未核（缺 qa-verify.md）" "AC2 缺 qa-verify ⇒ QA 门禁标未核"
+t4_assert_contains "$WB_OUT" "- 无记录" "AC2 无 token-usage.json ⇒ 用量「无记录」"
+t4_assert_contains "$WB_OUT" "- AC1：缺 QA 报告仍输出检查表" "AC2 缺 QA 报告时 AC 列表仍照出"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "AC2 没有任何「未核」被写成 ✅/通过"
+
+# ============================================================ AC3 本地巡检：干净 + 脏夹具
+REPO_CLEAN="$LAB/repo-clean"
+init_repo "$REPO_CLEAN"
+git -C "$REPO_CLEAN" checkout -q -b feat/910-clean
+mkdir -p "$REPO_CLEAN/.nao-fleet/tasks/T910-clean"
+cat > "$REPO_CLEAN/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T910 · 干净夹具 · 进行中 · rd-infra · feat/910-clean · tasks/T910-clean/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_CLEAN/.nao-fleet/task-archive.md"
+printf '# kickoff\n' > "$REPO_CLEAN/.nao-fleet/tasks/T910-clean/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：干净夹具\n' > "$REPO_CLEAN/.nao-fleet/tasks/T910-clean/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_CLEAN/.nao-fleet/tasks/T910-clean/qa-verify.md"
+printf 'work\n' > "$REPO_CLEAN/work.txt"
+git -C "$REPO_CLEAN" add -A
+git -C "$REPO_CLEAN" commit -qm "feat(910): 干净夹具"
+git -C "$REPO_CLEAN" update-ref refs/remotes/origin/feat/910-clean HEAD
+git -C "$REPO_CLEAN" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_CLEAN_BEFORE="$(git -C "$REPO_CLEAN" status --porcelain)"
+run_wb "$REPO_CLEAN" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "AC3 干净夹具 workbench stale rc=0"
+t4_assert_eq "" "$WB_ERR" "AC3 干净夹具 stale stderr 空"
+t4_assert_contains "$WB_OUT" "- 无残留" "AC3 干净夹具打印「无残留」"
+t4_assert_eq "$SNAP_CLEAN_BEFORE" "$(git -C "$REPO_CLEAN" status --porcelain)" "AC3 干净夹具 stale 只读（git status 不变）"
+
+REPO_STALE="$LAB/repo-stale"
+init_repo "$REPO_STALE"
+mkdir -p "$REPO_STALE/.nao-fleet/tasks/T920-gap" \
+  "$REPO_STALE/.nao-fleet/tasks/T921-zero" \
+  "$REPO_STALE/.nao-fleet/tasks/T922-res" \
+  "$REPO_STALE/.nao-fleet/tasks/T923-merged"
+cat > "$REPO_STALE/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T920 · 分支缺失 · 进行中 · rd-infra · feat/920-gone · tasks/T920-gap/
+- T921 · 零提交 · 进行中 · rd-infra · feat/921-zero · tasks/T921-zero/
+- T922 · 已归档残留 · 进行中 · rd-infra · feat/922-res · tasks/T922-res/
+- T923 · 已合并未归档 · 已合并 · rd-infra · feat/923-merged · tasks/T923-merged/
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_STALE/.nao-fleet/task-archive.md" <<'EOF'
+# 已完成任务/Epic/讨论索引（layout 1）
+
+> 一行一条；正文留在原目录，不复制。
+
+- T922 · 已归档残留 · 已合并 · 2026-12-25 · tasks/T922-res/
+EOF
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：脏夹具\n' > "$REPO_STALE/.nao-fleet/tasks/T920-gap/prd.md"
+for t in T921-zero T922-res T923-merged; do
+  printf '# kickoff\n' > "$REPO_STALE/.nao-fleet/tasks/$t/kickoff.md"
+  printf '# PRD\n\n## 七、AC\n\n- **AC1**：脏夹具\n' > "$REPO_STALE/.nao-fleet/tasks/$t/prd.md"
+  printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_STALE/.nao-fleet/tasks/$t/qa-verify.md"
+done
+git -C "$REPO_STALE" add -A
+git -C "$REPO_STALE" commit -qm "chore: stale 夹具"
+git -C "$REPO_STALE" branch feat/921-zero main
+git -C "$REPO_STALE" update-ref refs/remotes/origin/main refs/heads/main
+git -C "$REPO_STALE" update-ref refs/remotes/origin/feat/921-zero refs/heads/main
+SNAP_STALE_BEFORE="$(git -C "$REPO_STALE" status --porcelain)"
+run_wb "$REPO_STALE" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "AC3 脏夹具 workbench stale rc=0"
+STALE_RUN1="$WB_OUT"
+t4_assert_contains "$WB_OUT" "T920 · 分支缺失（feat/920-gone）" "AC3 进行中任务分支缺失被点名"
+t4_assert_contains "$WB_OUT" "T920 · 任务目录缺 kickoff.md" "AC3 任务目录缺 kickoff.md 被点名"
+t4_assert_contains "$WB_OUT" "T920 · 任务目录缺 qa-verify.md" "AC3 任务目录缺 qa-verify.md 被点名"
+t4_assert_contains "$WB_OUT" "T921 · 分支 0 提交（feat/921-zero）" "AC3 进行中任务 0 提交被点名"
+t4_assert_contains "$WB_OUT" "T922 · task-idx 残留已归档行" "AC3 task-idx 残留已归档行被点名"
+t4_assert_contains "$WB_OUT" "T923 · 归档缺行" "AC3 归档缺行被点名"
+t4_assert_contains "$WB_OUT" "- 未核（离线）" "AC4 离线夹具在线复核标未核（离线）"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "AC4 离线未核不写成 ✅/通过"
+t4_assert_eq "$SNAP_STALE_BEFORE" "$(git -C "$REPO_STALE" status --porcelain)" "AC3 脏夹具 stale 只读（git status 不变）"
+run_wb "$REPO_STALE" __offline__ stale
+t4_assert_eq "$STALE_RUN1" "$WB_OUT" "AC3 条目顺序确定（连跑两次输出一致）"
+
+# ============================================================ AC4 在线假 gh（Issue Open / PR 缺 Closes）
+REPO_ONLINE="$LAB/repo-online"
+init_repo "$REPO_ONLINE"
+git -C "$REPO_ONLINE" checkout -q -b feat/520-online
+mkdir -p "$REPO_ONLINE/.nao-fleet/tasks/T930-online"
+cat > "$REPO_ONLINE/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_ONLINE/.nao-fleet/task-archive.md" <<'EOF'
+# 已完成任务/Epic/讨论索引（layout 1）
+
+- T930 · 在线巡检 · 已合并 · 2026-12-25 · tasks/T930-online/
+EOF
+cat > "$REPO_ONLINE/.nao-fleet/tasks/T930-online/kickoff.md" <<'EOF'
+# 开工卡 · 在线巡检
+
+- Issue [#520]
+- 分支：feat/520-online
+EOF
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：在线巡检\n' > "$REPO_ONLINE/.nao-fleet/tasks/T930-online/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_ONLINE/.nao-fleet/tasks/T930-online/qa-verify.md"
+git -C "$REPO_ONLINE" add -A
+git -C "$REPO_ONLINE" commit -qm "feat(520): 在线夹具"
+git -C "$REPO_ONLINE" update-ref refs/remotes/origin/feat/520-online HEAD
+git -C "$REPO_ONLINE" update-ref refs/remotes/origin/main refs/heads/main
+
+FAKE_ONLINE="$LAB/bin-online"
+cat > "$LAB/gh-online.sh" <<'EOF'
+#!/usr/bin/env bash
+case "$1 $2" in
+  "issue view")
+    case "$3" in
+      520) printf '%s\n' '{"state":"OPEN","number":520}' ;;
+      *) exit 1 ;;
+    esac ;;
+  "pr view")
+    printf '%s\n' '{"number":521,"body":"普通正文，没有闭合关键字","state":"MERGED"}' ;;
+  *) exit 1 ;;
+esac
+EOF
+mk_gh "$FAKE_ONLINE" "$LAB/gh-online.sh"
+
+SNAP_ONLINE_BEFORE="$(git -C "$REPO_ONLINE" status --porcelain)"
+run_wb "$REPO_ONLINE" "$FAKE_ONLINE" stale
+t4_assert_eq "0" "$WB_RC" "AC4 在线 stale rc=0"
+t4_assert_contains "$WB_OUT" "T930 · Issue #520 仍 Open" "AC4 已合并任务对应 Issue 仍 Open 被列出"
+t4_assert_contains "$WB_OUT" "T930 · PR #521 正文缺 Closes #520" "AC4 PR 正文缺 Closes 被列出"
+t4_assert_not_contains "$WB_OUT" "未核（离线）" "AC4 在线 gh 可用时不标离线未核"
+
+run_wb "$REPO_ONLINE" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "AC4 离线 gh 不可用 stale rc=0"
+t4_assert_contains "$WB_OUT" "未核（离线）" "AC4 gh 不可用标未核（离线）"
+t4_assert_not_contains "$WB_OUT" "仍 Open" "AC4 离线不伪造在线结论（无仍 Open）"
+t4_assert_not_contains "$WB_OUT" "正文缺 Closes" "AC4 离线不伪造在线结论（无缺 Closes）"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "AC4 gh 不可用未核不写成 ✅/通过"
+t4_assert_eq "$SNAP_ONLINE_BEFORE" "$(git -C "$REPO_ONLINE" status --porcelain)" "AC4 夹具运行前后只读（工作区保持一致）"
+
+# ============================================================ 帮助 / 用法错误
+run_wb "$REPO_CLEAN" __offline__
+t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"
+t4_assert_ne "" "$WB_ERR" "用法：workbench 缺子模式有 stderr 提示"
+run_wb "$REPO_CLEAN" __offline__ acceptance
+t4_assert_eq "2" "$WB_RC" "用法：acceptance 缺任务号 ⇒ rc=2"
+t4_assert_contains "$WB_ERR" "需要任务号" "用法：acceptance 缺任务号提示原因"
+run_wb "$REPO_CLEAN" __offline__ bogus
+t4_assert_eq "2" "$WB_RC" "用法：未知子模式 ⇒ rc=2"
+t4_assert_contains "$WB_ERR" "未知 workbench 子模式" "用法：未知子模式 stderr 点名"
+
+TOP_HELP="$( cd "$R" && env "${T4_NAO_UNSET_ARGS[@]}" bash "$FLEET" -h 2>&1 )"
+t4_assert_contains "$TOP_HELP" "workbench" "帮助：顶层 --help 可见 workbench"
+WB_HELP="$( cd "$R" && env "${T4_NAO_UNSET_ARGS[@]}" bash "$FLEET" workbench -h 2>&1 )"
+t4_assert_contains "$WB_HELP" "nao-fleet.sh workbench acceptance <任务号>" "帮助：workbench -h 可见 acceptance 用法"
+t4_assert_contains "$WB_HELP" "nao-fleet.sh workbench stale" "帮助：workbench -h 可见 stale 用法"
+
+t4_exit

@@ -21,7 +21,7 @@
 # =============================================================================
 
 # 一级命令唯一清单（顺序 = 顶层展示顺序）。新增命令 = 这里 + FLEET_CMD_DESC + fleet_help_cmd 三处。
-FLEET_COMMANDS=(check start status tasks ensure close logs cleanup session-start usage)
+FLEET_COMMANDS=(check start status tasks ensure close logs cleanup session-start usage workbench)
 
 # 各命令「一句话作用」= 顶层表那一行 = 该命令自篇首行的破折号后文字（同源渲染）
 declare -A FLEET_CMD_DESC=(
@@ -35,6 +35,7 @@ declare -A FLEET_CMD_DESC=(
   [cleanup]='拆掉专用 herdr session（stop + delete）'
   [session-start]='起专用 herdr session 的 server'
   [usage]='按任务统计 token 用量与成本（只读会话记录）'
+  [workbench]='PM 验收汇总与生命周期巡检（只读，gh 离线降级）'
 )
 
 # 用法错误提示的统一指路句（顶层用法行与 guard 文案共用同一措辞；改这里即改全）
@@ -61,9 +62,7 @@ EOF
   nao-fleet.sh logs qa
 
 退出码
-  0 成功 · 1 已执行但失败 · 2 用法守卫 · 3 前提不满足（命令未执行）
-
-详细前提（herdr / pi 版本、后端形态取值）与环境变量：README「前置环境」· docs/INSTALL.md
+  0 成功 · 1 已执行但失败 · 2 用法守卫 · 3 前提不满足（命令未执行）· 前提与环境变量：README「前置环境」· docs/INSTALL.md
 EOF
 }
 
@@ -258,6 +257,22 @@ EOF
 注意
   只读会话记录 JSONL（${NAO_FLEET_META_DIR:-~/.local/state}/nao-fleet/sessions/<仓编码>/*.jsonl），不联网。
   NAO_USAGE_WARN_COST=<USD> 超阈 stderr 一行告警（stdout 与 rc=0 不变）；非法值 rc=2。
+EOF
+    ;;
+  workbench) cat <<'EOF'
+
+用法
+  nao-fleet.sh workbench acceptance <任务号>
+  nao-fleet.sh workbench stale
+
+示例
+  nao-fleet.sh workbench acceptance T698
+  nao-fleet.sh workbench stale
+
+注意
+  只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag。
+  在线项依赖 gh；无 gh / 未认证 / 超时 / 缺文件标「未核」或「无记录」，rc 仍为 0。
+  用法错误（未知子模式 / acceptance 缺任务号）⇒ stderr 提示 + rc=2。
 EOF
     ;;
   *) return 1 ;;

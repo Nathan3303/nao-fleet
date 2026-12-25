@@ -16,7 +16,7 @@ T4_REQUIRE_FULL=1 bash tests/t4/run.sh         # 发布前置：SKIP/DEGRADE>0 �
 bash tests/t4/run.sh --case 27                 # 后端夹具自检（隔离 / 零渗透 / 拆场幂等 / 零残留）
 bash tests/t4/run.sh -j 4                      # 并行执行池（默认 4；T4_JOBS=4 等价；-j 1 = 串行）
 bash tests/t4/run.sh --jobs=2                  # 并行度显式配置（-j N / -jN / --jobs N 均可；非法值 ⇒ rc=1）
-npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 82 例，不变）
+npm test                                       # 唯一机械门禁 = test:agents + test:t4（全量 83 例，不变）
 npm run test:fast                              # 快档：test:agents + run.sh --fast（白名单 26 例）
 bash tests/t4/run.sh --fast -t                  # 快档 + per-case 耗时（-t 可组合）
 bash tests/t4/run.sh --fast -v                  # 快档 + 逐例展开跳过原因（AC5）
@@ -25,8 +25,8 @@ npm run test:t4:full                           # 发布前置双轴（= 上面�
 # T555：后端唯一（herdr）⇒ 旧 `test:t4:full:dual`（双后端串跑）已删除；`NAO_TEST_TERMINAL=<任意值>` ⇒ rc=1（开关已移除）
 ```
 
-- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 26 例），**`npm test` 仍是全量唯一机械门禁**（82 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
-  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。T690 已补登 81–91（11 例，纯文件系统 / bash 夹具，零真 pi / 零真 herdr，实测单价 <1.5s/例）；T695 新增 93（全量 82 例）。
+- **快档 / 全量分档（PRD #143）**：`npm run test:fast` 只跑白名单（当前 27 例），**`npm test` 仍是全量唯一机械门禁**（83 例，PR CI / 合并前 / 发布前照跑；发布前置再加 `test:t4:full`）。
+  - 白名单与判据**单点**在 `tests/t4/run.sh` 的 `FAST_CASES`（每项一行注释：不 exec 真 pi / 不起真 server / 实测单价 ≤15s）；其余例分三组（真机类 · 替身重档 · 单价超限），起跑即打印「跳过 N 例（真机类/重档）：编号…」+「本档未覆盖」声明，`-v` 逐例展开 —— **禁止静默跳过**（AC5/AC9）。T690 已补登 81–91（11 例，纯文件系统 / bash 夹具，零真 pi / 零真 herdr，实测单价 <1.5s/例）；T695 新增 93、T698 新增 94（全量 83 例；94 为纯文件系统夹具 + 假 gh/离线开关，已入快档）。
   - **新增用例必须登记**白名单或跳过分组，否则 `--fast` 硬错（自检：四组并集 = `CASE_IDS`、无重叠/重复/未知编号；防新用例被悄悄漏测）；未覆盖面、单价与 profile 见 `docs/reports/143-profile.md`。
   - 发布前置 `T4_REQUIRE_FULL=1` 与 `--fast` **互斥**（快档跳过 56 例却可能报 PASS ⇒ 假绿）；发布前置一律 `npm run test:t4:full`。
 - **并行执行池（T696）**：默认 `-j 4`（`T4_JOBS` / `-j N` / `--jobs=N` 可覆盖；`-j 1` 串行）。
