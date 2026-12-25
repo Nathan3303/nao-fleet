@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T697 · 准备 v0.57.0 发布 · 进行中 · rd-infra · feat/506-release-v0.57.0 · tasks/T697-release-v0.57.0/
 
 
 
