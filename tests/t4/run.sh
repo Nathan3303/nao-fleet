@@ -13,6 +13,10 @@
 #   bash tests/t4/run.sh --fast -t           # 快档 + per-case 计时（可组合）
 #   bash tests/t4/run.sh --fast -v           # 快档 + 逐例展开跳过原因（AC5）
 #     ⇒ 快档白名单与判据单点定义在下面的 FAST_CASES（每条一行注释写依据）；未登记的新用例会硬错。
+#   bash tests/t4/run.sh -j 4                # 并行执行池：并发 4 例（默认 4；T4_JOBS=4 等价）
+#     ⇒ 每例独立 T4_CACHE_DIR（独立 nao-t4.XXXX/<id>）与 TMPDIR（run 私有临时根 tmp-<id>）；
+#        输出与汇总按 CASE_IDS 顺序确定性打印，-t 的 per-case 计时与判据语义不变。
+#   T4_JOBS=2 bash tests/t4/run.sh           # 并行度配置（-j/--jobs 优先；1 = 串行）
 #   T4_ALLOW_MISSING=1 bash tests/t4/run.sh  # 宽松：依赖缺失=BLOCKED（仅显式 1）
 #   T4_REQUIRE_FULL=1 bash tests/t4/run.sh   # 发布前置：SKIP+DEGRADE 计数>0 即 FAIL，非白名单 NOTE 亦 FAIL（与上者正交）
 #
@@ -171,7 +175,7 @@ for id in "${FAST_SKIP_REAL[@]}";    do FAST_SKIP_GROUP[$id]="真机类"; done
 for id in "${FAST_SKIP_DOUBLE[@]}";  do FAST_SKIP_GROUP[$id]="替身重档"; done
 for id in "${FAST_SKIP_PRICE[@]}";   do FAST_SKIP_GROUP[$id]="单价超限"; done
 
-mode="run"; only=""; arg_err=""; timings=0; fast=0; verbose=0
+mode="run"; only=""; arg_err=""; timings=0; fast=0; verbose=0; jobs_arg=""
 while [ $# -gt 0 ]; do
   a="$1"; shift
   case "$a" in
@@ -180,6 +184,11 @@ while [ $# -gt 0 ]; do
     -t|--timings) timings=1 ;;
     --fast) fast=1 ;;
     -v|--verbose) verbose=1 ;;
+    -j|--jobs)
+      if [ $# -eq 0 ]; then arg_err="-j/--jobs 缺少参数值"; break; fi
+      jobs_arg="$1"; shift ;;
+    --jobs=*) jobs_arg="${a#--jobs=}" ;;
+    -j*) jobs_arg="${a#-j}" ;;
     --case)
       if [ $# -eq 0 ]; then arg_err="--case 缺少参数值"; break; fi
       # 静默丢参陷阱（T573/T574 QA 实测）：重复 `--case A --case B` 曾只跑最后一个（rc=0 ⇒ 假绿）。
@@ -208,10 +217,17 @@ if [ -z "$arg_err" ] && [ "$mode" = "case" ]; then
     [ "$matched" = "1" ] || arg_err="用例不存在: $only（tests/t4/cases/ 无此编号；已退役用例不复用编号 —— 旧 12/25 已随 tmux 后端退役，见 docs/reports/555-lite-spec.md）"
   fi
 fi
+if [ -z "$arg_err" ]; then
+  t4_jobs="${jobs_arg:-${T4_JOBS:-4}}"
+  case "$t4_jobs" in
+    ''|*[!0-9]*) arg_err="并行度非法: $t4_jobs（需正整数；-j N / T4_JOBS）" ;;
+    *) [ "$t4_jobs" -ge 1 ] || arg_err="并行度非法: $t4_jobs（需 ≥1；-j N / T4_JOBS）" ;;
+  esac
+fi
 
 if [ -n "$arg_err" ]; then
   printf '参数错误: %s\n' "$arg_err" >&2
-  printf '用法: bash tests/t4/run.sh [--list | --preflight | --case <用例编号> | --fast] [-t] [-v]\n' >&2
+  printf '用法: bash tests/t4/run.sh [--list | --preflight | --case <用例编号> | --fast] [-t] [-v] [-j N]\n' >&2
   exit 1
 fi
 
@@ -258,9 +274,9 @@ timing_ns_total=0
 timing_rows=()
 _t4_now_ns() { local n; n="$(date +%s%N 2>/dev/null)"; printf '%s' "${n%%[!0-9]*}"; }
 _t4_fmt_ns() { printf '%d.%03d' "$(( $1 / 1000000000 ))" "$(( ($1 / 1000000) % 1000 ))"; }
-_t4_timing_row() { # $1=用例编号 $2=起始 ns
-  local ns=$(( $(_t4_now_ns) - $2 ))
-  [ "$ns" -lt 0 ] && ns=0
+_t4_timing_row() { # $1=用例编号 $2=耗时 ns（并行池：各例在 worker 内计时，汇总按用例编号顺序输出）
+  local ns="$2"
+  case "$ns" in ''|*[!0-9]*) ns=0 ;; esac
   timing_ns_total=$(( timing_ns_total + ns ))
   timing_rows+=("$1")
   printf '  [TIMING] 用例 %s %ss\n' "$1" "$(_t4_fmt_ns "$ns")"
@@ -366,11 +382,29 @@ T4_CACHE_TRUST=1
 T4_MARKER="${T4_CACHE_PARENT}/.nao-t4.active"
 T4_MARKER_FILE="${T4_MARKER}/$$"
 EXPECTED_IDS=(); LOG_LOST_IDS=()
+# 并行池元数据放 run 临时目录（不在 T4_CACHE_DIR 内：缓存根被删时 runner 仍能收口并如实报 WIPED/LOG_LOST）
+# 元目录名不含 nao-t4.* 段：cases/14 断言「外层夹具 cwd 不落在任何 nao-t4.* 之下」（其 TMPDIR 落在这里）
+# 每例缓存根单独 mktemp（nao-t4.XXXX，比原缓存根短 2 字符）：既保持实验根形态（cases/27 扫描判据），
+# 又不撑爆 cases/32 真 herdr socket 的 sun_path 108 上限。
+T4_CASE_RUN_META="$(mktemp -d "$T4_CACHE_PARENT/t4.XXXXXX" 2>/dev/null)" || {
+  printf 'T4 runner 元数据目录创建失败（mktemp: %s/t4.XXXXXX）\n' "$T4_CACHE_PARENT" >&2
+  exit 1
+}
+T4_CASE_CACHE_ROOT="$(mktemp -d "$T4_CACHE_PARENT/nao-t4.XXXX" 2>/dev/null)" || {
+  printf 'T4 runner 用例缓存根创建失败（mktemp: %s/nao-t4.XXXX）\n' "$T4_CACHE_PARENT" >&2
+  exit 1
+}
+_t4_meta_cleanup() {
+  [ -n "${T4_CASE_RUN_META:-}" ] && _t4_rm_cache_dir "$T4_CASE_RUN_META"
+  [ -n "${T4_CASE_CACHE_ROOT:-}" ] && _t4_rm_cache_dir "$T4_CASE_CACHE_ROOT"
+  return 0
+}
 if t4_marker_acquire; then
   # 链在既有 EXIT trap 前面（T524 的缓存生命周期必须最后跑且拿到原 $?）：收掉自己的 marker 不改 rc
-  trap '_t4_rc=$?; t4_marker_release; ( exit "$_t4_rc" ); t4_cache_cleanup' EXIT
+  trap '_t4_rc=$?; t4_marker_release; _t4_meta_cleanup; ( exit "$_t4_rc" ); t4_cache_cleanup' EXIT
 else
   printf 'T4-MARKER-WARN: 活性标记写不了（%s）⇒ 带外清理无 marker 可依（读数可信性不受影响）\n' "$T4_MARKER_FILE" >&2
+  trap '_t4_rc=$?; _t4_meta_cleanup; ( exit "$_t4_rc" ); t4_cache_cleanup' EXIT
 fi
 
 # 孤儿 sweep（#96 P2 缺陷修复）：herdr server 用 setsid 脱离进程组 ⇒ 失败/被中断的跑次会遗留常驻 server。
@@ -386,42 +420,147 @@ else
   printf '孤儿 sweep: WARN 有 %d 个遗留 server 停不掉（见上逐条点名；下次起跑重试）\n' "$BE_SWEEP_FAILED"
 fi
 
-declare -A results
+declare -A results=()
+declare -A running_pid=()
 
+# 用例选择（保持 CASE_IDS 顺序；快档跳过项只登记状态不执行）
+run_ids=()
 for i in "${!CASE_IDS[@]}"; do
   id="${CASE_IDS[$i]}"
   if [ "$mode" = "case" ] && [ "$only" != "$id" ]; then continue; fi
   if [ "$fast" = 1 ] && [ -z "${FAST_SET[$id]:-}" ]; then results[$id]="FAST-SKIP"; continue; fi
-  iter_ns=0; [ "$timings" = 1 ] && iter_ns="$(_t4_now_ns)"
-  printf '\n===== 用例 %s: %s =====\n' "$id" "${CASE_TITLES[$i]}"
-  script="$(ls "$HERE/cases/${id}-"*.sh 2>/dev/null | head -1)"
-  if [ -z "$script" ]; then results[$id]="MISSING"; [ "$timings" = 1 ] && _t4_timing_row "$id" "$iter_ns"; continue; fi
-  log="$T4_CACHE_DIR/case-${id}.log"
-  bash "$script" 2>&1 | tee "$log"
-  rc="${PIPESTATUS[0]}"
-  EXPECTED_IDS+=("$id")
-  # ① 身份自证：目录被整体删除 / 被重建（inode 变）⇒ 本次读数作废（继续跑完，留足证据）
-  if [ ! -d "$T4_CACHE_DIR" ] || [ "$(stat -c '%d:%i' -- "$T4_CACHE_DIR" 2>/dev/null || true)" != "$T4_CACHE_ID" ]; then
-    if [ "$T4_CACHE_TRUST" = "1" ]; then
-      printf 'T4-CACHE-WIPED: 用例 %s 期间缓存目录被删除/重建（起跑 inode=%s）⇒ 本次读数作废\n' \
-        "$id" "${T4_CACHE_ID:-?}" >&2
-    fi
-    T4_CACHE_TRUST=0
+  run_ids+=("$id")
+done
+
+# worker：每例独立 T4_CACHE_DIR（<nao-t4.XXXX>/<id>，路径比原缓存根更短/含 nao-t4 实验根段）
+# 与 TMPDIR（<runner 短根>/tmp-<id>），隔离固定夹具名（例：cases/15 的 lab、cases/06 的 b1-*）；
+# 日志同时写 run 根（既有口径 `$T4_CACHE_DIR/case-<id>.log`）与用例自己的 T4_CACHE_DIR/case-<id>.log
+# （cases/27 自判读后者）。
+_t4_case_worker() { # <id> <script>
+  local id="$1" script="$2"
+  local run_cache="$T4_CACHE_DIR"
+  local case_cache="$T4_CASE_CACHE_ROOT/$id"
+  local case_tmp="$T4_CASE_RUN_META/tmp-$id"
+  local meta="$T4_CASE_RUN_META/m-$id"
+  local log_root="$run_cache/case-${id}.log"
+  local log_case="$case_cache/case-${id}.log"
+  local t0=0 ns=0 rc=0 st=0
+  mkdir -p "$case_cache" "$case_tmp" "$meta"
+  if [ "$timings" = 1 ]; then t0="$(_t4_now_ns)"; fi
+  if [ -z "$script" ]; then
+    printf '%s\n' 'MISSING' > "$meta/status"
+    printf '%s\n' 0 > "$meta/timing_ns"
+    printf '%s\n' 1 > "$meta/done"
+    return 0
   fi
-  # ② 日志落地：tee 失败不改 `PIPESTATUS[0]`，只看用例 rc 会静默判 PASS
-  if [ ! -f "$log" ] || [ ! -s "$log" ]; then
-    printf 'LOG_LOST: 用例 %s 的日志未写入（tee 失败 / 缓存目录不可写 / 路径不可写为普通文件）\n' "$id" >&2
-    LOG_LOST_IDS+=("$id")
+  T4_CACHE_DIR="$case_cache" TMPDIR="$case_tmp" bash "$script" 2>&1 \
+    | tee "$log_root" "$log_case" >/dev/null
+  rc="${PIPESTATUS[0]}"
+  if [ "$timings" = 1 ]; then
+    ns=$(( $(_t4_now_ns) - t0 ))
+    [ "$ns" -lt 0 ] && ns=0
+  fi
+  printf '%s\n' "$rc" > "$meta/rc"
+  printf '%s\n' "$ns" > "$meta/timing_ns"
+  printf '%s\n' 1 > "$meta/expected"
+  # ① 身份自证：run 根缓存目录被整体删除 / 重建（inode 变）⇒ 读数作废
+  if [ ! -d "$run_cache" ] || [ "$(stat -c '%d:%i' -- "$run_cache" 2>/dev/null || true)" != "$T4_CACHE_ID" ]; then
+    printf '%s\n' 1 > "$meta/wiped"
+  fi
+  # ② 日志落地：两份日志都必须非空（tee 失败不改 ``PIPESTATUS[0]``）
+  if [ ! -f "$log_root" ] || [ ! -s "$log_root" ] || [ ! -f "$log_case" ] || [ ! -s "$log_case" ]; then
+    printf '%s\n' 1 > "$meta/loglost"
   fi
   case "$rc" in
-    0) results[$id]="PASS" ;;
-    1) results[$id]="FAIL" ;;
-    77) results[$id]="SKIP" ;;
-    78) results[$id]="BLOCKED" ;;
-    124) results[$id]="FAIL(timeout)" ;;
-    *) results[$id]="FAIL(rc=$rc)" ;;
+    0) st="PASS" ;;
+    1) st="FAIL" ;;
+    77) st="SKIP" ;;
+    78) st="BLOCKED" ;;
+    124) st="FAIL(timeout)" ;;
+    *) st="FAIL(rc=$rc)" ;;
   esac
-  [ "$timings" = 1 ] && _t4_timing_row "$id" "$iter_ns"
+  printf '%s\n' "$st" > "$meta/status"
+  printf '%s\n' 1 > "$meta/done"
+  return 0
+}
+
+# 独占用例（并行池里等槽位清空后单独跑）：真机 herdr/真 pi 的 27 与 32 对并发负载/用户环境快照敏感，
+# 单跑以保持与串行基线同形（不以放大超时/放宽断言换稳定）。
+EXCLUSIVE_CASES=(27 32)
+declare -A EXCLUSIVE_SET=()
+for id in "${EXCLUSIVE_CASES[@]}"; do EXCLUSIVE_SET[$id]=1; done
+
+# 并行池：最多 $t4_jobs 个 worker 同时跑；按 CASE_IDS 顺序冲刷已完成用例（输出/汇总确定性）
+t4_jobs="${t4_jobs:-4}"
+run_total=${#run_ids[@]}
+next_run=0
+next_print=0
+active_ids=()
+exclusive_active=0
+while [ "$next_print" -lt "$run_total" ]; do
+  while [ "${#active_ids[@]}" -lt "$t4_jobs" ] && [ "$next_run" -lt "$run_total" ] && [ "$exclusive_active" -eq 0 ]; do
+    id="${run_ids[$next_run]}"
+    if [ -n "${EXCLUSIVE_SET[$id]:-}" ]; then
+      [ "${#active_ids[@]}" -eq 0 ] || break
+      script="$(ls "$HERE/cases/${id}-"*.sh 2>/dev/null | head -1)"
+      _t4_case_worker "$id" "$script" &
+      running_pid[$id]=$!
+      active_ids+=("$id")
+      exclusive_active=1
+      next_run=$((next_run + 1))
+      break
+    fi
+    script="$(ls "$HERE/cases/${id}-"*.sh 2>/dev/null | head -1)"
+    _t4_case_worker "$id" "$script" &
+    running_pid[$id]=$!
+    active_ids+=("$id")
+    next_run=$((next_run + 1))
+  done
+  # 冲刷已完成的队首（严格按 CASE_IDS 顺序）
+  while [ "$next_print" -lt "$run_total" ]; do
+    id="${run_ids[$next_print]}"
+    meta="$T4_CASE_RUN_META/m-$id"
+    [ -f "$meta/done" ] || break
+    printf '\n===== 用例 %s: %s =====\n' "$id" "${CASE_TITLE[$id]:-}"
+    log_root="$T4_CACHE_DIR/case-${id}.log"
+    if [ -f "$log_root" ]; then cat "$log_root"; fi
+    st="$(cat "$meta/status" 2>/dev/null || true)"
+    [ -n "$st" ] || st="NOT_RUN"
+    results[$id]="$st"
+    if [ -f "$meta/wiped" ]; then
+      if [ "$T4_CACHE_TRUST" = "1" ]; then
+        printf 'T4-CACHE-WIPED: 用例 %s 期间缓存目录被删除/重建（起跑 inode=%s）⇒ 本次读数作废\n' \
+          "$id" "${T4_CACHE_ID:-?}" >&2
+      fi
+      T4_CACHE_TRUST=0
+    fi
+    if [ -f "$meta/loglost" ]; then
+      printf 'LOG_LOST: 用例 %s 的日志未写入（tee 失败 / 缓存目录不可写 / 路径不可写为普通文件）\n' "$id" >&2
+      LOG_LOST_IDS+=("$id")
+    fi
+    if [ -f "$meta/expected" ]; then EXPECTED_IDS+=("$id"); fi
+    if [ "$timings" = 1 ]; then
+      tns="$(cat "$meta/timing_ns" 2>/dev/null || true)"
+      _t4_timing_row "$id" "${tns:-0}"
+    fi
+    next_print=$((next_print + 1))
+  done
+  # 回收已完成的 worker 并释放并发槽位
+  if [ "${#active_ids[@]}" -gt 0 ]; then
+    keep_ids=()
+    for aid in "${active_ids[@]}"; do
+      if [ -f "$T4_CASE_RUN_META/m-$aid/done" ]; then
+        wait "${running_pid[$aid]:-}" 2>/dev/null || true
+        unset "running_pid[$aid]"
+        if [ -n "${EXCLUSIVE_SET[$aid]:-}" ]; then exclusive_active=0; fi
+      else
+        keep_ids+=("$aid")
+      fi
+    done
+    active_ids=()
+    [ "${#keep_ids[@]}" -gt 0 ] && active_ids=("${keep_ids[@]}")
+  fi
+  [ "$next_print" -lt "$run_total" ] && sleep 0.05
 done
 
 # ③ 完整性地基：已跑例数 == 有日志份数 == 有收口行（`RESULT:` / `SKIP:`）份数；不齐 ⇒ 读数不完整（不静默）
