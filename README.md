@@ -129,7 +129,7 @@ cd 你的项目
 
 会话命名、任务派生、多仓细节见 [docs/INSTALL.md](docs/INSTALL.md)「会话命名与多仓」。
 
-**多仓编队（可选）**：在仓根写 `.agents/fleet.yaml`，内容就是「联动仓短代号 → 路径」的映射。之后可以把角色派到联动仓干活，仍住在同一个 workspace。用法是 `ensure rd-be@api`，其中 `@api` 是「去哪个仓干活」的选择符，不是名字的一部分。旧写法 `slug:` 已弃用，读到只提示、不生效。不写这个文件，行为与以前完全一致。详见 [docs/INSTALL.md](docs/INSTALL.md)「联动仓 manifest」。
+**多仓编队（可选）**：在仓根写 `.nao-fleet/collaborations.yaml`，内容就是「联动仓短代号 → 路径」的映射（`repos` 列表，可选 `version` / `description` / `default_branch`）。之后可以把角色派到联动仓干活，仍住在同一个 workspace。用法是 `ensure rd-be@api`，其中 `@api` 是「去哪个仓干活」的选择符，不是名字的一部分。旧写法 `slug:` 已弃用，读到只提示、不生效；旧路径 `.agents/fleet.yaml` 仍可读但会打一行弃用提示（请迁移到 `.nao-fleet/collaborations.yaml`，两者并存以新路径为准）。不写这个文件，行为与以前完全一致。详见 [docs/INSTALL.md](docs/INSTALL.md)「联动仓 manifest」。
 
 然后在 **PM 会话里说需求**就行，剩下的它自己流转。大概长这样：
 

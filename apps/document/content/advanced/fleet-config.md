@@ -11,7 +11,7 @@ description: 用 .nao-fleet/config.yaml 定义本项目的角色子集、别名�
 .nao-fleet/config.yaml
 ```
 
-这份文件随仓库提交，团队 clone 后行为一致；不写 = 与默认完全相同。它不替代 `.pi/settings.json`（版本 pin）、`.agents/fleet.yaml`（联动仓清单）或 `AGENTS.md`（项目约定）。
+这份文件随仓库提交，团队 clone 后行为一致；不写 = 与默认完全相同。它不替代 `.pi/settings.json`（版本 pin）、`.nao-fleet/collaborations.yaml`（联动仓清单）或 `AGENTS.md`（项目约定）。
 
 ## 一个例子
 

@@ -30,7 +30,7 @@ title: 第 7 章 · 恢复、审计与多环境
 
 ## 7.3 多项目与联动仓
 
-一个仓一套机制；联动仓用 `.agents/fleet.yaml` 声明，`ensure rd-be@api` 选中目标仓。详见[多项目布局](/advanced/multi-project)。
+一个仓一套机制；联动仓用 `.nao-fleet/collaborations.yaml` 声明（旧 `.agents/fleet.yaml` 兼容并提示迁移），`ensure rd-be@api` 选中目标仓。详见[多项目布局](/advanced/multi-project)。
 
 ## 7.4 宿主能力与插件
 

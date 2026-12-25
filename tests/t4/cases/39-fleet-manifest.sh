@@ -26,11 +26,13 @@ FLEET_MAIN="$T4_ROOT/.agents/scripts/nao-fleet.sh"
 FLEET_BUNDLE="$(t4_fleet_bundle "$T4_ROOT/.agents/scripts")"   # T567-A：只读内容断言按文件集
 LAB="$T4_CACHE_DIR/lab39-$$"
 MAIN="$LAB/fx39-main"; API="$LAB/fx39-api"; WEB="$LAB/fx39-web"; PLAIN="$LAB/fx39-plain"; BAD="$LAB/fx39-bad"
+LEG="$LAB/fx39-legacy"; BOTH="$LAB/fx39-both"
 T39="T4C39$$"
 if command -v git >/dev/null 2>&1; then
   t4_assert_eq "" "$(git -C "$T4_CACHE_DIR" rev-parse --show-toplevel 2>/dev/null || true)" "前提：夹具缓存根不在任何 git 仓内"
 fi
-mkdir -p "$LAB/bin" "$MAIN/.agents" "$API" "$WEB" "$PLAIN" "$BAD/.agents" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
+mkdir -p "$LAB/bin" "$MAIN/.agents" "$MAIN/.nao-fleet" "$API" "$WEB" "$PLAIN" "$BAD/.agents" "$BAD/.nao-fleet" \
+  "$LEG/.nao-fleet" "$LEG/.agents" "$BOTH/.nao-fleet" "$BOTH/.agents" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
 cp -r "$T4_ROOT/.agents" "$LAB/.agents" || { t4_bad "夹具复制 .agents 失败"; t4_exit; }
 cat > "$LAB/bin/pi" <<'SH'
 #!/usr/bin/env bash
@@ -39,10 +41,13 @@ exec sleep 900
 SH
 chmod +x "$LAB/bin/pi"; export PATH="$LAB/bin:$PATH"
 : > "$LAB/not-a-dir"; ln -sfn /etc "$BAD/esc"
-write_manifest() { printf '%s\n' "$1" > "$MAIN/.agents/fleet.yaml"; }
-write_manifest "repos:
+write_manifest() { printf '%s\n' "$1" > "$MAIN/.nao-fleet/collaborations.yaml"; }
+write_manifest "version: 1
+repos:
   - code: api
     path: ../fx39-api
+    description: API 服务
+    default_branch: main
   - code: 'web'
     path: ../fx39-web"
 
@@ -73,7 +78,8 @@ fleet_in() { local d="$1"; shift; be_run_fleet "$d" "$@"; }
 l39_exit_trap() { local rc=$?; be_teardown >/dev/null 2>&1 || true; trap - EXIT; if [ "$rc" = "0" ]; then t4_cache_cleanup 2>/dev/null || true; fi; exit "$rc"; }
 trap l39_exit_trap EXIT
 
-t4_assert_eq "1" "$(grep -cF '"$repo/.agents/fleet.yaml"' "$FLEET_BUNDLE" || true)" "静态 AC10：manifest 路径只在 fleet_manifest_load 内拼一次"
+t4_assert_eq "1" "$(grep -cF '"$repo/.nao-fleet/collaborations.yaml"' "$FLEET_BUNDLE" || true)" "静态 AC10：新 manifest 路径只在 fleet_manifest_load 内拼一次"
+t4_assert_eq "1" "$(grep -cF '"$repo/.agents/fleet.yaml"' "$FLEET_BUNDLE" || true)" "静态 AC10：旧 manifest 兼容路径只在 fleet_manifest_load 内拼一次"
 
 # ================================================================ A 无 manifest
 fleet_in "$PLAIN" ensure rd-be
@@ -125,11 +131,12 @@ t4_assert_eq "$N_BEFORE" "$(pane_count)" "E pane 数不变（零副作用）"
 
 # ================================================================ F 非法字段（8 条保留；3 条退役）
 f_case() {
-  printf '%s\n' "$2" > "$BAD/.agents/fleet.yaml"
+  printf '%s\n' "$2" > "$BAD/.nao-fleet/collaborations.yaml"
+  rm -f "$BAD/.agents/fleet.yaml"
   local before; before="$(pane_count)"
   fleet_in "$BAD" ensure rd-be
   t4_assert_ne "0" "$BE_RC" "F $1：rc≠0"
-  t4_assert_match "$BE_ERR_ANSI" 'fleet\.yaml:[0-9]+' "F $1：点名 文件:行号"
+  t4_assert_match "$BE_ERR_ANSI" '\.nao-fleet/collaborations\.yaml:[0-9]+' "F $1：点名 文件:行号"
   t4_assert_eq "$before" "$(pane_count)" "F $1：零 pane"
 }
 f_case "未知键" "bogus: 1"
@@ -156,12 +163,43 @@ f_case "path 非目录" "repos:
 f_case "symlink 间接逃逸" "repos:
   - code: esc
     path: esc"
+f_case "version 非 1" "version: 2
+repos:
+  - code: api
+    path: ../fx39-api"
+f_case "未知项键" "repos:
+  - code: api
+    path: ../fx39-api
+    bogus: x"
+f_case "repos 缺失" "version: 1"
+f_case "repos 为空" "repos:
+  "
+f_case "default_branch 非法" "repos:
+  - code: api
+    path: ../fx39-api
+    default_branch: bad branch"
+
+# F 报错格式：实际路径 + 行号 + 字段 + 原因
+printf 'version: 2\nrepos:\n  - code: api\n    path: ../fx39-api\n' > "$BAD/.nao-fleet/collaborations.yaml"
+fleet_in "$BAD" ensure rd-be
+t4_assert_ne "0" "$BE_RC" "F 报错格式：rc≠0"
+t4_assert_contains "$BE_ERR_ANSI" ".nao-fleet/collaborations.yaml:1 version" "F 报错格式：点名新路径:行 字段"
+printf 'repos:\n  - code: api\n    path: ../fx39-api\n    bogus: x\n' > "$BAD/.nao-fleet/collaborations.yaml"
+fleet_in "$BAD" ensure rd-be
+t4_assert_ne "0" "$BE_RC" "F 未知项键：rc≠0"
+t4_assert_contains "$BE_ERR_ANSI" ".nao-fleet/collaborations.yaml:4 未知键 bogus" "F 未知项键：点名路径:行 字段"
 
 # F 退役：slug 由 fail → warn + 忽略（rc=0、放置 = 仓基键）
-printf 'slug: alpha\nrepos:\n' > "$BAD/.agents/fleet.yaml"
+printf 'slug: alpha\nrepos:\n  - code: api\n    path: ../fx39-api\n' > "$BAD/.nao-fleet/collaborations.yaml"
 fleet_in "$BAD" ensure rd-be
 t4_assert_eq "0" "$BE_RC" "F 退役：slug 字段 → rc=0（弃用忽略）"
-t4_assert_eq "1" "$(grep -c '弃用：fleet.yaml 的 slug' <<< "$BE_ERR_ANSI" || true)" "F 退役：slug 恰一行弃用 warn"
+t4_assert_eq "1" "$(grep -c '弃用：联动仓 manifest 的 slug' <<< "$BE_ERR_ANSI" || true)" "F 退役：slug 恰一行弃用 warn"
+
+# F 新 schema 正常：version 缺省默认 1 + 无可选字段；无弃用 warn
+printf 'repos:\n  - code: api\n    path: ../fx39-api\n' > "$BAD/.nao-fleet/collaborations.yaml"
+fleet_in "$BAD" ensure qa@api
+t4_assert_eq "0" "$BE_RC" "F 新 schema：version 缺省默认 1、ensure @api rc=0"
+t4_assert_not_contains "$BE_ERR_ANSI" "弃用" "F 新 schema：无弃用 warn"
 
 # ================================================================ G 两来源共存（忽略）
 printf 'alpha\n' > "$MAIN/.agents/fleet-scope"
@@ -231,7 +269,33 @@ N_BEFORE="$(pane_count)"
 write_manifest "bogus: 1"
 fleet_in "$MAIN" ensure rd-fe
 t4_assert_ne "0" "$BE_RC" "L 改坏后下一次调用 rc≠0（无落盘缓存）"
-t4_assert_match "$BE_ERR_ANSI" 'fleet\.yaml:[0-9]+' "L 点名 文件:行号"
+t4_assert_match "$BE_ERR_ANSI" '\.nao-fleet/collaborations\.yaml:[0-9]+' "L 点名 文件:行号"
 t4_assert_eq "$N_BEFORE" "$(pane_count)" "L 零 pane"
+
+# ================================================================ M 仅旧路径（兼容可读 + 恰一行弃用 warn）
+be_fixture_status idle || t4_bad "M 夹具：恢复 idle 失败"
+printf 'repos:\n  - code: api\n    path: ../fx39-api\n' > "$LEG/.agents/fleet.yaml"
+rm -f "$LEG/.nao-fleet/collaborations.yaml"
+N_BEFORE="$(pane_count)"
+fleet_in "$LEG" ensure rd-be@api
+t4_assert_eq "0" "$BE_RC" "M 仅旧路径：旧 manifest 仍可读、@api 生效 rc=0"
+t4_assert_eq "1" "$(grep -c '弃用：联动仓 manifest 旧路径' <<< "$BE_ERR_ANSI" || true)" "M 仅旧路径：stderr 恰一行弃用 warn"
+t4_assert_contains "$BE_ERR_ANSI" ".nao-fleet/collaborations.yaml" "M warn 提示迁移到新路径"
+t4_assert_eq "$((N_BEFORE + 1))" "$(pane_count)" "M 旧 manifest 仍生效（新增 1 pane）"
+
+# ================================================================ N 新旧并存（新路径优先生效 + 恰一行 warn）
+be_fixture_status idle || t4_bad "N 夹具：恢复 idle 失败"
+printf 'version: 1\nrepos:\n  - code: newrepo\n    path: ../fx39-web\n' > "$BOTH/.nao-fleet/collaborations.yaml"
+printf 'repos:\n  - code: oldrepo\n    path: ../fx39-api\n' > "$BOTH/.agents/fleet.yaml"
+N_BEFORE="$(pane_count)"
+fleet_in "$BOTH" ensure pm@newrepo
+t4_assert_eq "0" "$BE_RC" "N 并存：新路径生效 rc=0"
+t4_assert_eq "1" "$(grep -c '弃用：同时存在' <<< "$BE_ERR_ANSI" || true)" "N 并存：stderr 恰一行弃用 warn"
+t4_assert_contains "$BE_ERR_ANSI" ".nao-fleet/collaborations.yaml" "N warn 点名新路径为准"
+t4_assert_eq "$((N_BEFORE + 1))" "$(pane_count)" "N 新 manifest 生效（新增 1 pane）"
+fleet_in "$BOTH" ensure rd-fe@oldrepo
+t4_assert_ne "0" "$BE_RC" "N 并存：旧路径 code 被忽略（@oldrepo 未命中）"
+t4_assert_contains "$BE_ERR_ANSI" "newrepo" "N 报错列出新 manifest 可用 code"
+t4_assert_eq "1" "$(grep -c '弃用：同时存在' <<< "$BE_ERR_ANSI" || true)" "N 并存 warn 每命令恰一行"
 
 t4_exit

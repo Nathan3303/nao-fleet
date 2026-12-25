@@ -8,7 +8,7 @@
  *      已物化的机制包 shim），执行真实 `node bin/nao-skill.js init`，把它的产出作为
  *      「用户仓里本来就有的路径」判定基准（机制 `.agents/` 不在其中）。
  *   2. 确属用户仓、但 init 不生成的路径走显式白名单（见下），打印可见、不静默：
- *        - `.agents/fleet.yaml`（联动仓清单）
+ *        - `.agents/fleet.yaml`（旧联动仓清单，迁移兼容期）
  *        - `.agents/fleet-scope`（旧 scope 提示文件）
  *        - `.agents/prompts/<名>.md`（按需角色卡）
  *        - `.agents/skills/<自定义目录>/...`（项目自定义技能；扁平 `.agents/skills/<名>.md`
@@ -36,7 +36,7 @@ const SCAN_EXTS = new Set(['.md', '.markdown', '.vue', '.html', '.txt'])
 const AGENTS_PATH_RE = /(?<![A-Za-z0-9_-])\.agents(?:\/(?:[A-Za-z0-9._*{}+@-]|<[^<>\s`]+>)+)*\/?/g
 
 const WHITELIST_RULES = [
-  '.agents/fleet.yaml（联动仓清单）',
+  '.agents/fleet.yaml（旧联动仓清单，迁移兼容期；新路径为 .nao-fleet/collaborations.yaml）',
   '.agents/fleet-scope（旧 scope 提示文件）',
   '.agents/prompts/<名>.md（按需角色卡）',
   '.agents/skills/<自定义目录>/...（项目自定义技能；扁平 .md 不豁免）',

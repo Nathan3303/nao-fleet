@@ -19,8 +19,9 @@ title: 多项目布局
 **注意后端差异**：上面说的是 Herdr TUI 形态（名字按 workspace 隔离，跨仓同名互不影响）。用桌面 app 形态（`NAO_TERMINAL=app`）时，终端名字在 `herdr-core` 里**全局唯一** —— 两个仓同时起同名角色会报 `name_taken`，需要给第二个仓让号（`pm2`…）。详见[手机上看舰队](/advanced/mobile)。
 
 - 不用写任何配置文件：两个仓各自在自己的目录里 `ensure rd-be` 即可。
-- 要显式指定目标仓：`ensure rd-be@main` —— `@main` 指 `.agents/fleet.yaml` 所在的主仓，不需要在 manifest 里定义。本仓没有 manifest 时它会直接报错，这时改用 `ensure rd-be@<仓路径>`，或者直接 `cd` 到目标仓再 `ensure`。
-- scope 家族已弃用：`--scope`、`--fleet`、`.agents/fleet-scope`、`fleet.yaml` 的 `slug:` 都只打一行提示后被忽略，放置键恒为仓基键；旧文档里 `rd-be@api` 那种会话名不会再生成。
+- 要显式指定目标仓：`ensure rd-be@main` —— `@main` 指联动仓清单 `.nao-fleet/collaborations.yaml` 所在的主仓，不需要在 manifest 里定义。本仓没有 manifest 时它会直接报错，这时改用 `ensure rd-be@<仓路径>`，或者直接 `cd` 到目标仓再 `ensure`。
+- 联动仓清单写在仓库根 `.nao-fleet/collaborations.yaml`（`version: 1` 可选默认 1；`repos` 必填非空，每项 `code`/`path` 必填，可选 `description`/`default_branch`，未知键 fail loud）。旧路径 `.agents/fleet.yaml` 仍可读并打一行弃用提示（两者并存以新路径为准，旧路径下个 MINOR 移除）。
+- scope 家族已弃用：`--scope`、`--fleet`、`.agents/fleet-scope`、联动仓清单的 `slug:` 都只打一行提示后被忽略，放置键恒为仓基键；旧文档里 `rd-be@api` 那种会话名不会再生成。
 - 同一个仓里的同角色：已在线就跳过（提示「已在运行」，`--force` 才重开）；并行做两个任务用 `--task <编号>` 开派生会话（会话名仍是 `rd-be`、`rd-be2`，任务号只进元数据）。
 - `status` 按事实判定归属（本仓、他仓、归属不可判定）。`close <角色>` 按当前仓解析，同名跨仓歧义时直接报错并列出候选，不猜。
 

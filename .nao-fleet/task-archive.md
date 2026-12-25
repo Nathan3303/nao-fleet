@@ -64,3 +64,4 @@
 - T698 · PM 工作台命令 workbench（验收汇总+巡检） · 已合并 · 2026-12-25 · tasks/T698-workbench/
 - T699 · 通用发布助手 workbench release（prep/verify） · 已合并 · 2026-12-25 · tasks/T699-release-assistant/
 - T700 · 准备 v0.58.0 发布 · 已合并 · 2026-12-25 · tasks/T700-release-v0.58.0/
+- T701 · 联动仓 manifest 迁到 .nao-fleet/collaborations.yaml + PM 写入 · 已合并 · 2026-12-25 · tasks/T701-collaborations-manifest/

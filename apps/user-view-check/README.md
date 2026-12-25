@@ -30,7 +30,7 @@ node apps/user-view-check/check.mjs apps/document/content/skills.md
 
 1. **真实 `init` 夹具**：在临时目录里放最小用户仓夹具（夹具预置：`.pi/settings.json` 声明 `npm:nao-fleet` + 已物化入口 shim + `.git/`），执行 `node bin/nao-skill.js init`。夹具总路径 = 夹具预置项 + init 产出项；`--verbose` 分两节列出（预置项不算 init 产出）。init 实际产出的路径是「用户仓本来就有的路径」判定基准；机制 `.agents/` 不在其中。无论正常结束还是异常退出（rc=2），临时目录都会被清理，不残留 `/tmp`。
 2. **显式白名单**（init 不生成、但确属用户仓手写路径；每次运行都会打印，不静默）：
-   - `.agents/fleet.yaml` —— 联动仓清单；
+   - `.agents/fleet.yaml` —— 旧联动仓清单（迁移兼容期；新路径 `.nao-fleet/collaborations.yaml`）；
    - `.agents/fleet-scope` —— 旧 scope 提示文件；
    - `.agents/prompts/<名>.md` —— 按需角色卡；
    - `.agents/skills/<自定义目录>/...` —— 项目自定义技能。扁平 `.agents/skills/<名>.md` 是机制包的按需读规程，**不豁免**；包内随包技能目录名（如 `nao-fleet/`）同样判违规。

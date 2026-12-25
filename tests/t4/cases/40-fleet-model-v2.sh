@@ -14,8 +14,8 @@ LAB="$T4_CACHE_DIR/lab40-$$"
 RA="$LAB/fx40-api"; RB="$LAB/fx40-web"; RC="$LAB/fx40-plain"
 mkdir -p "$RA" "$RB" "$RC" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
 cp -r "$T4_ROOT/.agents" "$LAB/.agents" || { t4_bad "夹具复制 .agents 失败"; t4_exit; }
-printf 'repos:\n  - code: web\n    path: ../fx40-web\n' > "$RA/.agents/fleet.yaml" 2>/dev/null || {
-  mkdir -p "$RA/.agents"; printf 'repos:\n  - code: web\n    path: ../fx40-web\n' > "$RA/.agents/fleet.yaml"; }
+printf 'repos:\n  - code: web\n    path: ../fx40-web\n' > "$RA/.nao-fleet/collaborations.yaml" 2>/dev/null || {
+  mkdir -p "$RA/.nao-fleet"; printf 'repos:\n  - code: web\n    path: ../fx40-web\n' > "$RA/.nao-fleet/collaborations.yaml"; }
 
 BE_CACHE_ROOT="$T4_CACHE_DIR"
 be_init "$LAB" "lab40" || { t4_bad "be_init 失败"; t4_exit; }
