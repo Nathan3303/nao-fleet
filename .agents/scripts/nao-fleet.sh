@@ -77,6 +77,7 @@ source "$FLEET_DIR/lib/session.sh"
 source "$FLEET_DIR/lib/check.sh"
 source "$FLEET_DIR/lib/status.sh"
 source "$FLEET_DIR/lib/tasks.sh"
+source "$FLEET_DIR/lib/workbench.sh"
 source "$FLEET_DIR/lib/close.sh"
 source "$FLEET_DIR/lib/cleanup.sh"
 source "$FLEET_DIR/lib/ensure.sh"
@@ -264,7 +265,7 @@ case "$CMD" in
   check)  : ;;   # cmd_check 自行先做文本契约体检，再 load_manifest（缩进违例时也能先出报告）
   start)  : ;;   # T634：先 check（绿前不碰后端/清单）→ 通过后 cmd_start 内部再 term_require + load_manifest
   session-start) : ;;
-  tasks|usage)  : ;;   # 只读台账 / 会话记录：不探测端点、不读角色清单
+  tasks|usage|workbench)  : ;;   # 只读台账 / 会话记录 / 工作台：不探测端点、不读角色清单
   ensure|status)
     term_require; load_manifest ;;
   close)
@@ -349,5 +350,6 @@ case "$CMD" in
   start)  cmd_start ;;
   logs)   cmd_logs ;;
   usage)  cmd_usage ;;
+  workbench) cmd_workbench "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" "${TARGETS[3]:-}" ;;
   *) usage ;;
 esac

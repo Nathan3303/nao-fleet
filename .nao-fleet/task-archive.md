@@ -61,3 +61,4 @@
 - T695 · 用量可观测深化（预算告警/历史汇总/接入） · 已合并 · 2026-12-24 · tasks/T695-usage-observability/
 - T696 · 全量测试结构性提速 · 已合并 · 2026-12-25 · tasks/T696-t4-full-speedup/
 - T697 · 准备 v0.57.0 发布 · 已合并 · 2026-12-25 · tasks/T697-release-v0.57.0/
+- T698 · PM 工作台命令 workbench（验收汇总+巡检） · 已合并 · 2026-12-25 · tasks/T698-workbench/

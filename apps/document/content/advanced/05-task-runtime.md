@@ -72,7 +72,16 @@ bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T650
 
 实现与读取规则都在机制包内：`$NAO_SKILLS/.agents/scripts/fleet/lib/sessions.sh`。找不到会话记录目录或记录损坏时会明确报错并返回非 0，不会输出伪造的 0。
 
-## 5.7 用自然语言操作任务现场
+## 5.7 PM 工作台（只读）
+
+```bash
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650   # 验收汇总检查表 + 评论草稿
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale            # 本地台账/分支 + 在线 gh 巡检
+```
+
+`workbench` 只输出到 stdout：不写文件、不发评论、不合并、不关单。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。
+
+## 5.8 用自然语言操作任务现场
 
 这些操作也可以直接对 PM 说，PM 会加载 `nao-fleet-task-runtime` skill 再执行：
 
