@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T698 · PM 工作台命令 workbench（验收汇总+巡检） · 进行中 · rd-infra · feat/510-workbench · tasks/T698-workbench/
 
 
 
