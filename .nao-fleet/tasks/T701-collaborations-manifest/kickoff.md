@@ -8,7 +8,7 @@
 | AC 指针 | `.nao-fleet/tasks/T701-collaborations-manifest/prd.md` §七（AC1–AC5） |
 | 门禁 | `check` rc=0 · `npm run check:agents` rc=0 · `--case 39` · `--case 40`（及受影响用例）rc=0 · 文档站 `build` / `check:links` rc=0 · `user-view-check` rc=0 · 全量 `npm test` 归发版前 |
 | 红线 | 不改 manifest schema / 校验规则 / 放置键语义 · 不改历史冻结文档（docs/adr、prds、reports、releases、tasks-archive）· 不做舰队-仓解耦 · PM 写配置只写 `.nao-fleet/collaborations.yaml`（草案确认后） |
-| 待澄清 / 待拍 | **已拍**：用户 2026-12-25「同意联动仓 manifest，名字和位置改到 `.nao-fleet/collaborations.yaml`，用户跟 PM 交流时 PM 写配置」；**待拍**：无（旧路径兼容 + warn 为默认口径，若你要求直接硬切请说） |
+| 待澄清 / 待拍 | **已拍**：用户 2026-12-25「同意联动仓 manifest，名字和位置改到 `.nao-fleet/collaborations.yaml`，用户跟 PM 交流时 PM 写配置」；schema 三问已拍：复数文件名 `collaborations.yaml` · 顶层键保持 `repos:` · 可选字段都加（`version: 1` 默认 1、`description`、`default_branch` 默认 main）；**待拍**：无 |
 | 设计类 | 不适用：配置路径 + 文案/文档 |
 | 发布节奏 | MINOR（配置路径变更 + 兼容期） |
 | 用户确认结论 | **待确认**（2026-12-25 已出卡，等用户确认开工） |

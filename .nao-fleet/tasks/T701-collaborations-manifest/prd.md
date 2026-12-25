@@ -37,6 +37,11 @@
 
 ## 五、业务规则
 
+- **schema（2026-12-25 用户拍板）**：文件即项目仓根的 `.nao-fleet/collaborations.yaml`（复数命名）。
+  - 顶层允许键：`version`（可选，默认 1，仅接受 1）、`repos`（必填，非空列表）；未知顶层键 fail loud。
+  - `repos` 每项允许键：`code`（必填）、`path`（必填）、`description`（可选，人读说明，不做逻辑/不解析语义）、`default_branch`（可选，默认 `main`，解析+校验；供联动仓相关操作参照，若现有 base/worktree 逻辑有接入点则接入，否则本次仅解析保留并在文档说明，不擅改行为）；未知字段 fail loud。
+  - 校验规则与现状一致：`code` 必填/不重复/不为 `main`/≤16/`^[a-z0-9][a-z0-9_-]*$`；`path` 存在且是目录、symlink 逃逸拒绝；未知键/锚点/别名/流式/多文档/Tab 缩进 ⇒ 拒绝；报错 `文件:行号 字段 原因`（文件名用实际命中路径）。
+  - 旧 `.agents/fleet.yaml` 的 `repos:` 内容可直接搬用（字段兼容，新增的可选字段缺省即可）。
 - **路径优先级**：`.nao-fleet/collaborations.yaml` 存在 ⇒ 以它为准；仅旧 `.agents/fleet.yaml` 存在 ⇒ 读取并输出 1 行弃用 warn（提示迁移到 `.nao-fleet/collaborations.yaml`，下个 MINOR 移除）；两者并存 ⇒ 新路径优先 + warn。
 - **schema/校验不变**：顶层只认 `repos`（`slug` 弃用 warn 照旧）；`code` 必填/不重复/不为 `main`/≤16/`^[a-z0-9][a-z0-9_-]*$`；`path` 存在且是目录、symlink 逃逸拒绝；未知键/锚点/别名/多文档/Tab 拒绝；报错恒 `文件:行号 字段 原因`，文件名用实际命中的路径（新/旧）。
 - **PM 自然语言写入**：走 `nao-fleet-customize` 既有流程：识别层 → 必要缺口才问 → 给草案 diff → 用户确认后写文件（只写 `.nao-fleet/collaborations.yaml`）→ 跑 `check`；不得静默添加默认仓；路径不存在/代号非法时先报错而不是写坏文件。
@@ -56,7 +61,7 @@
 
 ### 主路径
 
-- **AC1**：Given 主仓根有 `.nao-fleet/collaborations.yaml`（合法 `repos`），When `ensure <角色>@<code>` / `status` / `close <core>@<code>`，Then 行为与旧 `.agents/fleet.yaml` 完全等价（pane cwd=目标仓、tab label 前缀、归属/回落同现状），无弃用 warn，rc=0。
+- **AC1**：Given 主仓根有 `.nao-fleet/collaborations.yaml`（合法 `repos`，含 `version: 1` 与可选 `description`/`default_branch`），When `ensure <角色>@<code>` / `status` / `close <core>@<code>`，Then 行为与旧 `.agents/fleet.yaml` 完全等价（pane cwd=目标仓、tab label 前缀、归属/回落同现状），无弃用 warn，rc=0；`version` 缺省默认 1、`description`/`default_branch` 解析校验通过（未知字段 fail loud 点名 文件:行）。
 
 ### 异常
 
