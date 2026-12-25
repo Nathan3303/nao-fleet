@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T701 · 联动仓 manifest 迁到 .nao-fleet/collaborations.yaml + PM 写入 · 进行中 · rd-infra · feat/516-collaborations-manifest · tasks/T701-collaborations-manifest/
 
 
 
