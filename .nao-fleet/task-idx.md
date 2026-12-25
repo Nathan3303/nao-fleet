@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T699 · 通用发布助手 workbench release（prep/verify） · 进行中 · rd-infra · feat/512-release-assistant · tasks/T699-release-assistant/
+
 
 
 
