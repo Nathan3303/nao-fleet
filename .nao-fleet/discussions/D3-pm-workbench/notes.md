@@ -1,7 +1,7 @@
 # 讨论 · PM 工作台自动化（方向 9A）
 
 - 编号：D3
-- 状态：open
+- 状态：decided（2026-12-25 用户拍板，待拆 T 任务）
 - 关联：方向 9（更大产品方向）· 2026-12-25 用户指示「先写一份 D 型讨论」
 - 类型：iteration · D-only（不写代码，只产出讨论）
 
@@ -68,3 +68,24 @@
 ## 下一步
 
 用户拍板选型（推荐 A+B 先做、C 第二批）→ PM 拆 T 任务走 feat（PRD + 开工确认卡 + 派单 rd-infra → qa）；如对 9B（多项目并行治理）/9C（多机团队共享）有兴趣，另开 D4/D5 讨论，不在本讨论范围。
+
+## 决策（2026-12-25 用户拍板）
+
+第一批范围：**A（验收汇总）+ B（生命周期巡检）**；C 发布助手留第二批；E（全自动 PM）不做；D/F 暂缓。
+
+- **Q1 入口**：`nao-fleet.sh workbench <acceptance|stale> <任务号>`（一个命令两子模式；将来发布助手可做 `workbench release`）。
+- **Q2 AC 来源**：从任务目录 `prd.md` §七 宽松解析 `- **ACn**` 列表；解析不到标「未解析」，不猜、不编造。
+- **Q3 门禁数字来源**：从 QA 报告 `qa-verify.md` 文本抽取当前格式（`exit=<n>` / `PASS=<n>`）；读不到标「未核」。
+- **Q4 离线口径**：依赖 `gh` 的在线项（PR/Issue 状态）在无 gh / 未认证 / 超时 ⇒ 标「未核（离线）」，其它项照出，命令 rc 仍 0；草稿里显式标注「未核」，绝不把未核写成通过。
+- **Q5 只读边界**：纯 stdout；绝不写文件、不发评论、不合并、不关单（无 `--write`）。
+- **Q6 清单归属**：先写进 `pm-operations.md`（不动 `checklists/pm.md` 的 G1 计数段）；命令稳定后再考虑进清单。
+- **Q7 用量**：acceptance 顺带读 `token-usage.json` 输出成本一行（文件不存在显示「无记录」）。
+- **Q8 stale 巡检面**：本地扫描（台账/任务目录/git 本地 ref）+ 在线调 `gh` 复核 Issue/PR（有 gh 时；离线降级标未核）；只读不写。
+
+### 落地约束（写进后续 PRD）
+
+- 不改产品脚本/机制行为、不改 QA/PM 红线、不代用户做不可逆动作；不执行 `npm publish`、不打 tag、不点合并。
+- `gh` 依赖可离线降级且失败如实标注；夹具驱动可测（假 gh / 离线夹具）。
+- 命令形态：`.agents/scripts/fleet/lib/` 新子命令 + `help.sh` `FLEET_COMMANDS`/自篇 + t4 用例 + `tests/README.md`（如需）。
+- 待拆任务：T698（workbench acceptance+stale，feat，pm → rd-infra → qa）。
+
