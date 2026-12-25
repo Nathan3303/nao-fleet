@@ -111,6 +111,8 @@ cd 你的项目
 .pi/nao-fleet.sh usage T650                              # 按任务统计 token 用量与估算成本（--since / --until / --json / --write）
 .pi/nao-fleet.sh usage --history                         # 跨任务汇总已落盘用量（--json 机读；NAO_USAGE_WARN_COST 超阈提示）
 .pi/nao-fleet.sh workbench acceptance T650              # PM 验收汇总：检查表 + 评论草稿（stale 巡检台账/在线项，只读）
+.pi/nao-fleet.sh workbench release prep T650           # 发布前核对：发版说明 / 版本 / PR / 门禁 / 归档（只读）
+.pi/nao-fleet.sh workbench release verify 0.57.0       # 发布后核验：按 .nao-fleet/config.yaml 的 release.kind（只读）
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。

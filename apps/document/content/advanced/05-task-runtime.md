@@ -77,9 +77,13 @@ bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T650
 ```bash
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650   # 验收汇总检查表 + 评论草稿
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale            # 本地台账/分支 + 在线 gh 巡检
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650       # 发布前核对：固定 5 节检查表
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0   # 发布后按 release.kind 核验
 ```
 
-`workbench` 只输出到 stdout：不写文件、不发评论、不合并、不关单。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。
+`workbench` 只输出到 stdout：不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。
+
+`release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
 
 ## 5.8 用自然语言操作任务现场
 

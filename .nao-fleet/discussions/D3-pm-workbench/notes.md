@@ -1,7 +1,7 @@
 # 讨论 · PM 工作台自动化（方向 9A）
 
 - 编号：D3
-- 状态：decided（2026-12-25 用户拍板，待拆 T 任务）
+- 状态：decided（2026-12-25 用户拍板；A+B 已落地 T698；C 按用户侧口径更新并立项 T699）
 - 关联：方向 9（更大产品方向）· 2026-12-25 用户指示「先写一份 D 型讨论」
 - 类型：iteration · D-only（不写代码，只产出讨论）
 
@@ -88,4 +88,21 @@
 - `gh` 依赖可离线降级且失败如实标注；夹具驱动可测（假 gh / 离线夹具）。
 - 命令形态：`.agents/scripts/fleet/lib/` 新子命令 + `help.sh` `FLEET_COMMANDS`/自篇 + t4 用例 + `tests/README.md`（如需）。
 - 待拆任务：T698（workbench acceptance+stale，feat，pm → rd-infra → qa）。
+
+## 追加决策（2026-12-25 第二次拍板）：C 按用户侧口径更新
+
+**通用原则（记下）**：**所有功能都需要以用户侧视角过一遍**——以后续用户在自己仓里的环境/形态/步骤来检验，不只是也不主要是本仓视角（NaoFleet 机制仓）。交付前先问「下游用户的仓库里，他能不能用、怎么用、缺什么」。
+
+**C（发布助手）口径更新**：C 不是 NaoFleet 专用（不是只核 npm 发布），而要做成**通用发布助手**，按仓库的发布形态工作：
+
+- `workbench release prep <任务号>`（发布前只读核对）：发版说明存在且状态「待核验」/无表格/标题含版本、`package.json` 与 `package-lock.json` 版本一致（若存在）、PR 正文含「文档同步」与 `Closes #n`（gh 在线核，离线标未核）、发布前全量门禁数字（读 `qa-verify.md`）、归档行/工作区状态。
+- `workbench release verify <版本号>`（发布后核验）：按项目配置的**发布形态**走不同校验：
+  - `npm` 形态（NaoFleet 自身/发 npm 的仓）：`npm view <pkg> dist-tags.latest` = 版本 + `dist.integrity` 与本地 `npm pack` tarball 逐字节一致 → 通过时输出可粘贴回填行（状态改「已核验」+ latest + integrity + 字节数）。
+  - `tag` 形态（只打 tag / GitHub Release 的仓）：核 tag 存在且指向 main 的历史（`merge-base --is-ancestor tag main`）+（gh 在线时）Release 标题裸版本、非 draft；输出回填行。
+  - `custom` 形态（部署类等）：跑配置里的 `release.verify` 命令，rc=0 通过 / 非 0 不通过。
+  - `none` 形态（没有发布环节）：输出「不适用」rc=0。
+  - `auto`（默认）：若仓根 `package.json` 是 npm 发布包（有 name+version 且非 private）→ `npm`，否则 → `tag`。
+- **配置**：`.nao-fleet/config.yaml` 新增 `release:` 段：`kind: auto|npm|tag|none|custom`（非法值 fail loud）+ `verify: <命令>`（custom 用）；模板/文档同步。
+- **口径/红线**：不执行 `npm publish`、不打 tag、不建 Release、不自动改发版说明（只输出可粘贴的回填行）；核验通过（rc=0）/ 不一致（rc=1）/ 无法判定未核（rc=2）；**未实测通过绝不输出「已核验」**；离线/无 gh/npm 网络失败标「未核」，不写成通过。
+- **用户侧视角**：命令帮助与文档写用户仓里怎么用（不假设项目有 `.agents/` 副本，按 `$NAO_SKILLS` 机制包路径口径）。
 

@@ -543,7 +543,414 @@ workbench_stale() {
 }
 
 # ---------------------------------------------------------------------------
-# 入口：workbench <acceptance|stale> [任务号]
+# release · 发布形态解析（auto：仓根 package.json 可发布 ⇒ npm，否则 tag）
+workbench_release_kind() {
+  local k="${CFG_RELEASE_KIND:-auto}" root pkg
+  case "$k" in
+    auto)
+      root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+      pkg="$root/package.json"
+      if [[ -r "$pkg" ]] && command -v node >/dev/null 2>&1; then
+        if node -e '
+          const fs = require("node:fs");
+          let j;
+          try { j = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); } catch (e) { process.exit(1); }
+          const name = j && typeof j.name === "string" ? j.name.trim() : "";
+          const ver = j && typeof j.version === "string" ? j.version.trim() : "";
+          if (name && ver && j.private !== true) process.exit(0);
+          process.exit(1);
+        ' "$pkg" 2>/dev/null; then
+          printf 'npm\n'; return 0
+        fi
+      fi
+      printf 'tag\n'; return 0 ;;
+    npm|tag|none|custom) printf '%s\n' "$k"; return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# release prep：发布前只读核对（固定 5 节；缺项/离线标未核/缺失，不阻断）
+workbench_release_prep() { # <任务号>
+  local task="$1" root idx arch dir repo_root
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
+  dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+  repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+
+  # ---- 1. 发版说明 ----
+  local -a rn_lines=()
+  if [[ -z "$dir" || ! -d "$dir" ]]; then
+    rn_lines=(
+      "- 存在：缺失（任务目录不存在：$task）"
+      "- 状态：未核（缺发版说明）"
+      "- 表格：未核（缺发版说明）"
+      "- 标题版本：未核（缺发版说明）"
+    )
+  else
+    shopt -s nullglob
+    local -a rn_files=("$dir"/release-notes-v*.md)
+    shopt -u nullglob
+    if (( ${#rn_files[@]} == 0 )); then
+      rn_lines=(
+        "- 存在：缺失（任务目录无 release-notes-v*.md）"
+        "- 状态：未核（缺发版说明）"
+        "- 表格：未核（缺发版说明）"
+        "- 标题版本：未核（缺发版说明）"
+      )
+    else
+      local rn_file rn_base rn_status rn_table rn_title rn_expected tline h1
+      rn_file="$(printf '%s\n' "${rn_files[@]}" | LC_ALL=C sort | head -1)"
+      rn_base="${rn_file##*/}"
+      if grep -qE '状态[:：][[:space:]]*待核验' "$rn_file" 2>/dev/null; then
+        rn_status="待核验"
+      elif grep -qE '状态[:：][[:space:]]*已核验' "$rn_file" 2>/dev/null; then
+        rn_status="已核验"
+      else
+        rn_status="$(grep -oE '状态[:：][[:space:]]*[^ ·]+' "$rn_file" 2>/dev/null | head -1 | sed -E 's/^状态[:：][[:space:]]*//' || true)"
+        [[ -n "$rn_status" ]] || rn_status="未核（未找到状态行）"
+      fi
+      tline="$(grep -nE '^[[:space:]]*\|.*\|' "$rn_file" 2>/dev/null | head -1 | cut -d: -f1 || true)"
+      if [[ -n "$tline" ]]; then rn_table="有表格（第 ${tline} 行）"; else rn_table="无表格"; fi
+      h1="$(grep -m1 -E '^#[[:space:]]+' "$rn_file" 2>/dev/null | sed -E 's/^#[[:space:]]+//; s/[[:space:]]+$//' || true)"
+      rn_expected="$(printf '%s' "$rn_base" | sed -nE 's/^release-notes-(v?[0-9][0-9A-Za-z._-]*)\.md$/\1/p')"
+      if [[ -z "$h1" ]]; then
+        rn_title="未核（缺一级标题）"
+      elif [[ -n "$rn_expected" && "$h1" == "$rn_expected" ]]; then
+        rn_title="${h1}（与文件名一致）"
+      elif [[ -n "$rn_expected" && "$h1" == *"$rn_expected"* ]]; then
+        rn_title="${h1}（含版本 ${rn_expected}）"
+      elif [[ -n "$rn_expected" ]]; then
+        rn_title="${h1}（与文件名 ${rn_expected} 不一致）"
+      else
+        rn_title="${h1}（文件名未含版本）"
+      fi
+      rn_lines=(
+        "- 存在：是（${rn_base}）"
+        "- 状态：${rn_status}"
+        "- 表格：${rn_table}"
+        "- 标题版本：${rn_title}"
+      )
+    fi
+  fi
+
+  # ---- 2. 版本一致性（package.json / package-lock.json；不存在 n/a）----
+  local -a ver_lines=()
+  local pkgf="$repo_root/package.json" lockf="$repo_root/package-lock.json"
+  if [[ ! -f "$pkgf" && ! -f "$lockf" ]]; then
+    ver_lines=("- n/a（无 package.json / package-lock.json）")
+  elif [[ ! -f "$pkgf" ]]; then
+    ver_lines=("- n/a（无 package.json，仅有 package-lock.json）")
+  elif ! command -v node >/dev/null 2>&1; then
+    ver_lines=("- 未核（缺 node，无法解析版本）")
+  else
+    local vin="" pv="" lv="" lock_exists=""
+    if vin="$(node -e '
+      const fs = require("node:fs");
+      const p = process.argv[1], l = process.argv[2];
+      let pkg;
+      try { pkg = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { process.exit(2); }
+      const pv = pkg && typeof pkg.version === "string" ? pkg.version.trim() : "";
+      let lv = "", exists = "0";
+      if (fs.existsSync(l)) {
+        exists = "1";
+        let lock;
+        try { lock = JSON.parse(fs.readFileSync(l, "utf8")); } catch (e) { process.exit(3); }
+        if (lock && typeof lock.version === "string") lv = lock.version.trim();
+        else if (lock && lock.packages && lock.packages[""] && typeof lock.packages[""].version === "string") lv = lock.packages[""].version.trim();
+      }
+      process.stdout.write(pv + "\x1f" + lv + "\x1f" + exists);
+    ' "$pkgf" "$lockf" 2>/dev/null)"; then
+      IFS=$'\x1f' read -r pv lv lock_exists <<< "$vin"
+      if [[ -z "$pv" ]]; then
+        ver_lines=("- 未核（package.json 缺 version）")
+      elif [[ "$lock_exists" != "1" ]]; then
+        ver_lines=("- package.json=${pv} · package-lock.json=n/a（不存在）")
+      elif [[ -z "$lv" ]]; then
+        ver_lines=("- 未核（package-lock.json 缺 version）")
+      elif [[ "$pv" == "$lv" ]]; then
+        ver_lines=("- 一致：package.json=${pv} · package-lock.json=${lv}")
+      else
+        ver_lines=("- 不一致：package.json=${pv} · package-lock.json=${lv}")
+      fi
+    else
+      ver_lines=("- 未核（package.json 或 package-lock.json 无法解析）")
+    fi
+  fi
+
+  # ---- 3. PR 检查（gh 在线核「文档同步」+ Closes #n；离线未核）----
+  local -a pr_lines=()
+  local br="" pr_raw="" pr_fields=""
+  br="$(workbench_task_branch "$task" 2>/dev/null || true)"
+  if ! workbench_gh_ok; then
+    pr_lines=(
+      "- 状态：未核（离线）"
+      "- 正文含「文档同步」：未核（离线）"
+      "- 正文含 Closes #n：未核（离线）"
+    )
+  elif [[ -z "$br" ]]; then
+    pr_lines=(
+      "- 状态：未核（未找到任务分支）"
+      "- 正文含「文档同步」：未核（未找到任务分支）"
+      "- 正文含 Closes #n：未核（未找到任务分支）"
+    )
+  else
+    pr_raw="$(workbench_gh pr view "$br" --json number,state,isDraft,body 2>/dev/null || true)"
+    if [[ -n "$pr_raw" ]] && command -v node >/dev/null 2>&1; then
+      pr_fields="$(printf '%s\n' "$pr_raw" | node -e '
+        let s = ""; try { s = require("node:fs").readFileSync(0, "utf8"); } catch (e) {}
+        let j; try { j = JSON.parse(s); } catch (e) { process.exit(2); }
+        const body = typeof j.body === "string" ? j.body : "";
+        const doc = /文档同步/.test(body) ? "是" : "否";
+        const nums = []; const re = /Closes\s+#([0-9]+)/gi; let m;
+        while ((m = re.exec(body))) nums.push(m[1]);
+        const closes = nums.length ? ("是（" + nums.map((n) => "#" + n).join(" ") + "）") : "否";
+        process.stdout.write([j.number === undefined ? "?" : j.number, String(j.state || "未核"), doc, closes].join("\x1f"));
+      ' 2>/dev/null)" || pr_fields=""
+    fi
+    if [[ -n "$pr_fields" ]]; then
+      local pr_num pr_state pr_doc pr_closes
+      IFS=$'\x1f' read -r pr_num pr_state pr_doc pr_closes <<< "$pr_fields"
+      pr_lines=(
+        "- PR：#${pr_num} · ${pr_state}"
+        "- 正文含「文档同步」：${pr_doc}"
+        "- 正文含 Closes #n：${pr_closes}"
+      )
+    else
+      pr_lines=(
+        "- 状态：未核（gh 查询失败）"
+        "- 正文含「文档同步」：未核（gh 查询失败）"
+        "- 正文含 Closes #n：未核（gh 查询失败）"
+      )
+    fi
+  fi
+
+  # ---- 4. 门禁数字（解析 qa-verify.md）----
+  local -a gate_lines=()
+  if [[ -z "$dir" || ! -d "$dir" ]]; then
+    gate_lines=("- 未核（任务目录不存在：$task）")
+  elif [[ ! -r "$dir/qa-verify.md" ]]; then
+    gate_lines=("- 未核（缺 qa-verify.md）")
+  else
+    local qaf="$dir/qa-verify.md" qa_line key vals exit_val
+    declare -A qv=()
+    for key in exit rc PASS SKIP DEGRADE NOTE FAIL; do
+      vals="$(grep -oE "(^|[^A-Za-z0-9_])${key}=[0-9]+" "$qaf" 2>/dev/null | grep -oE '[0-9]+$' | awk '!s[$0]++' | paste -sd/ -)"
+      qv[$key]="$vals"
+    done
+    exit_val="${qv[exit]:-${qv[rc]:-}}"
+    if [[ -z "$exit_val" && -z "${qv[PASS]:-}" && -z "${qv[SKIP]:-}" && -z "${qv[DEGRADE]:-}" && -z "${qv[NOTE]:-}" && -z "${qv[FAIL]:-}" ]]; then
+      gate_lines=("- 未核（qa-verify.md 无门禁数字）")
+    else
+      qa_line="- exit=${exit_val:-未核} · PASS=${qv[PASS]:-未核} · SKIP=${qv[SKIP]:-未核} · DEGRADE=${qv[DEGRADE]:-未核} · NOTE=${qv[NOTE]:-未核}"
+      [[ -n "${qv[FAIL]:-}" ]] && qa_line="$qa_line · FAIL=${qv[FAIL]}"
+      gate_lines=("$qa_line")
+    fi
+    unset qv
+  fi
+
+  # ---- 5. 归档·工作区 ----
+  local idx_state arch_state ws
+  if [[ -r "$idx" ]]; then
+    if grep -qE "^- ${task}([[:space:]]|·)" "$idx"; then
+      idx_state="仍存在 ${task} 行（未删除）"
+    else
+      idx_state="已删除 ${task} 行"
+    fi
+  else
+    idx_state="未核（缺 task-idx.md）"
+  fi
+  if [[ -r "$arch" ]]; then
+    if grep -qE "^- ${task}([[:space:]]|·)" "$arch"; then
+      arch_state="有归档行"
+    else
+      arch_state="缺归档行"
+    fi
+  else
+    arch_state="未核（缺 task-archive.md）"
+  fi
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    if [[ -z "$(git status --porcelain 2>/dev/null)" ]]; then ws="干净"; else ws="有未提交改动"; fi
+  else
+    ws="未核（非 git 仓）"
+  fi
+
+  # ---- 输出（固定 5 节）----
+  printf '工作台 · 发布前核对 · %s\n' "$task"
+  printf '\n== 发版说明 ==\n'
+  printf '%s\n' "${rn_lines[@]}"
+  printf '\n== 版本一致性 ==\n'
+  printf '%s\n' "${ver_lines[@]}"
+  printf '\n== PR 检查 ==\n'
+  printf '%s\n' "${pr_lines[@]}"
+  printf '\n== 门禁数字 ==\n'
+  printf '%s\n' "${gate_lines[@]}"
+  printf '\n== 归档·工作区 ==\n'
+  printf -- '- task-idx：%s\n' "$idx_state"
+  printf -- '- task-archive：%s\n' "$arch_state"
+  printf -- '- 工作区：%s\n' "$ws"
+  return 0
+}
+
+# release verify：发布后核验（rc 0 通过 / 1 不通过 / 2 未核；未通过绝不输出「已核验」）
+workbench_release_verify() { # <版本号>
+  local ver_raw="$1" ver="${1#v}" kind
+  local root; root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  if ! kind="$(workbench_release_kind)"; then
+    printf '工作台 · 发布核验 · %s\n发布形态：未知\n\n== 核验结果 ==\n- 结果：未核（release.kind 非法）\n' "$ver_raw"
+    return 2
+  fi
+  printf '工作台 · 发布核验 · %s\n' "$ver_raw"
+  printf '发布形态：%s\n' "$kind"
+
+  if [[ "$kind" == "npm" ]]; then
+    local pkgf="$root/package.json" pkg="" latest="" reg_int=""
+    if [[ -r "$pkgf" ]] && command -v node >/dev/null 2>&1; then
+      pkg="$(node -e '
+        const fs = require("node:fs");
+        try { const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          if (j && typeof j.name === "string") process.stdout.write(j.name.trim());
+        } catch (e) {}
+      ' "$pkgf" 2>/dev/null || true)"
+    fi
+    if [[ -z "$pkg" ]]; then
+      printf '\n== 核验结果 ==\n- 结果：未核（缺 package.json name）\n'
+      return 2
+    fi
+    if ! command -v npm >/dev/null 2>&1; then
+      printf '\n== 核验结果 ==\n- 结果：未核（无 npm）\n'
+      return 2
+    fi
+    latest="$(npm view "$pkg" dist-tags.latest 2>/dev/null | tr -d '\r\n' || true)"
+    reg_int="$(npm view "$pkg" dist.integrity 2>/dev/null | tr -d '\r\n' || true)"
+    if [[ -z "$latest" || -z "$reg_int" ]]; then
+      printf '\n== 核验结果 ==\n- 结果：未核（npm view 失败或网络不可用）\n'
+      return 2
+    fi
+    local pack_dir="" pack_json="" tarball="" hash_info="" tarball_int="" tarball_bytes=""
+    pack_dir="$(mktemp -d "${TMPDIR:-/tmp}/nao-release-pack-XXXXXX" 2>/dev/null || true)"
+    if [[ -z "$pack_dir" || ! -d "$pack_dir" ]]; then
+      printf '\n== 核验结果 ==\n- 结果：未核（无法创建 npm pack 临时目录）\n'
+      return 2
+    fi
+    if ! pack_json="$(npm pack --json --ignore-scripts --pack-destination "$pack_dir" 2>/dev/null)"; then
+      rm -rf "$pack_dir"
+      printf '\n== 核验结果 ==\n- 结果：未核（npm pack 失败）\n'
+      return 2
+    fi
+    if command -v node >/dev/null 2>&1; then
+      tarball="$(printf '%s\n' "$pack_json" | node -e '
+        let s = ""; try { s = require("node:fs").readFileSync(0, "utf8"); } catch (e) {}
+        let j; try { j = JSON.parse(s); } catch (e) { process.exit(2); }
+        const rec = Array.isArray(j) ? j[0] : j;
+        process.stdout.write(rec && typeof rec.filename === "string" ? rec.filename : "");
+      ' 2>/dev/null || true)"
+    fi
+    if [[ -n "$tarball" && "$tarball" != /* ]]; then tarball="$pack_dir/$tarball"; fi
+    if [[ -z "$tarball" || ! -f "$tarball" ]]; then
+      rm -rf "$pack_dir"
+      printf '\n== 核验结果 ==\n- 结果：未核（npm pack 未产出 tarball）\n'
+      return 2
+    fi
+    if command -v node >/dev/null 2>&1; then
+      hash_info="$(node -e '
+        const fs = require("node:fs"), crypto = require("node:crypto");
+        const b = fs.readFileSync(process.argv[1]);
+        process.stdout.write("sha512-" + crypto.createHash("sha512").update(b).digest("base64") + "\x1f" + b.length);
+      ' "$tarball" 2>/dev/null || true)"
+    fi
+    rm -rf "$pack_dir"
+    if [[ -z "$hash_info" ]]; then
+      printf '\n== 核验结果 ==\n- 结果：未核（无法计算 tarball 摘要）\n'
+      return 2
+    fi
+    IFS=$'\x1f' read -r tarball_int tarball_bytes <<< "$hash_info"
+    if [[ "$latest" != "$ver" ]]; then
+      printf '\n== 核验结果 ==\n- latest=%s · 目标=%s\n- 结果：不通过（latest 与目标版本不一致）\n' "$latest" "$ver"
+      return 1
+    fi
+    if [[ "$tarball_int" != "$reg_int" ]]; then
+      printf '\n== 核验结果 ==\n- latest=%s\n- 本地 integrity=%s\n- registry integrity=%s\n- 结果：不通过（integrity 与本地 tarball 不一致）\n' "$latest" "$tarball_int" "$reg_int"
+      return 1
+    fi
+    printf '\n== 可粘贴回填行 ==\n'
+    printf -- '- 版本：v%s · 状态：已核验 · latest=%s · integrity=%s · 字节数=%s\n' "$ver" "$latest" "$reg_int" "$tarball_bytes"
+    return 0
+
+  elif [[ "$kind" == "tag" ]]; then
+    local tag="v$ver"
+    if ! git rev-parse --git-dir >/dev/null 2>&1; then
+      printf '\n== 核验结果 ==\n- 结果：未核（非 git 仓）\n'
+      return 2
+    fi
+    if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+      printf '\n== 核验结果 ==\n- tag=%s\n- 结果：不通过（tag 不存在）\n' "$tag"
+      return 1
+    fi
+    if ! git rev-parse --verify --quiet main >/dev/null 2>&1; then
+      printf '\n== 核验结果 ==\n- tag=%s\n- 结果：未核（缺 main 分支）\n' "$tag"
+      return 2
+    fi
+    if ! git merge-base --is-ancestor "$tag" main 2>/dev/null; then
+      printf '\n== 核验结果 ==\n- tag=%s\n- 结果：不通过（tag 不是 main 的祖先）\n' "$tag"
+      return 1
+    fi
+    local gh_note="未核（离线）"
+    if workbench_gh_ok; then
+      local rel_raw="" rel_fields="" rel_title="" rel_draft=""
+      rel_raw="$(workbench_gh release view "$tag" --json title,isDraft 2>/dev/null || true)"
+      if [[ -n "$rel_raw" ]] && command -v node >/dev/null 2>&1; then
+        rel_fields="$(printf '%s\n' "$rel_raw" | node -e '
+          let s = ""; try { s = require("node:fs").readFileSync(0, "utf8"); } catch (e) {}
+          let j; try { j = JSON.parse(s); } catch (e) { process.exit(2); }
+          const title = typeof j.title === "string" ? j.title : "";
+          process.stdout.write(title + "\x1f" + (j.isDraft === true ? "true" : "false"));
+        ' 2>/dev/null || true)"
+      fi
+      if [[ -z "$rel_fields" ]]; then
+        printf '\n== 核验结果 ==\n- tag=%s · 在 main 上=是\n- 结果：未核（gh release 查询失败）\n' "$tag"
+        return 2
+      fi
+      IFS=$'\x1f' read -r rel_title rel_draft <<< "$rel_fields"
+      if [[ "$rel_draft" == "true" ]]; then
+        printf '\n== 核验结果 ==\n- tag=%s · 在 main 上=是\n- 结果：不通过（Release 仍是 draft）\n' "$tag"
+        return 1
+      fi
+      if [[ "$rel_title" != "$tag" ]]; then
+        printf '\n== 核验结果 ==\n- tag=%s · 在 main 上=是\n- 结果：不通过（Release 标题非裸版本：%s）\n' "$tag" "${rel_title:-空}"
+        return 1
+      fi
+      gh_note="Release=标题裸版本且非 draft"
+    fi
+    printf '\n== 可粘贴回填行 ==\n'
+    printf -- '- 版本：v%s · 状态：已核验 · tag=%s · 在 main 上=是 · %s\n' "$ver" "$tag" "$gh_note"
+    return 0
+
+  elif [[ "$kind" == "none" ]]; then
+    printf '\n== 核验结果 ==\n- 结果：不适用（release.kind=none）\n'
+    return 0
+
+  elif [[ "$kind" == "custom" ]]; then
+    local vcmd="${CFG_RELEASE_VERIFY:-}"
+    if [[ -z "$vcmd" ]]; then
+      printf '\n== 核验结果 ==\n- 结果：未核（缺 release.verify 命令）\n'
+      return 2
+    fi
+    local vrc=0
+    ( cd "$root" && bash -c "$vcmd" ) >/dev/null 2>&1 || vrc=$?
+    if (( vrc == 0 )); then
+      printf '\n== 可粘贴回填行 ==\n'
+      printf -- '- 版本：v%s · 状态：已核验 · 形态=custom · verify rc=0\n' "$ver"
+      return 0
+    fi
+    printf '\n== 核验结果 ==\n- 形态=custom · 结果：不通过（verify 命令 rc=%s）\n' "$vrc"
+    return 1
+  fi
+
+  printf '\n== 核验结果 ==\n- 结果：未核（未知 release.kind：%s）\n' "$kind"
+  return 2
+}
+
+# ---------------------------------------------------------------------------
+# 入口：workbench <acceptance|stale|release> [任务号]
 cmd_workbench() { # [<子模式>] [<任务号>] [多余参数...]
   local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}"
   case "$sub" in
@@ -569,11 +976,47 @@ cmd_workbench() { # [<子模式>] [<任务号>] [多余参数...]
       fi
       workbench_stale
       return $? ;;
+    release)
+      local rsub="${arg}" rarg="${extra}"
+      if [[ -n "$extra2" ]]; then
+        printf '[fleet] workbench release %s 参数过多：nao-fleet.sh workbench release prep <任务号> | verify <版本号>（%s）\n' "${rsub:-?}" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      case "$rsub" in
+        prep)
+          if [[ -z "$rarg" ]]; then
+            printf '[fleet] workbench release prep 需要任务号：nao-fleet.sh workbench release prep <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ ! "$rarg" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            printf '[fleet] workbench release prep 任务号非法: %s（仅字母/数字/-/_）（%s）\n' "$rarg" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          workbench_release_prep "$rarg"
+          return $? ;;
+        verify)
+          if [[ -z "$rarg" ]]; then
+            printf '[fleet] workbench release verify 需要版本号：nao-fleet.sh workbench release verify <版本号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ ! "$rarg" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            printf '[fleet] workbench release verify 版本号非法: %s（示例：0.57.0 或 v0.57.0；%s）\n' "$rarg" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          workbench_release_verify "$rarg"
+          return $? ;;
+        "")
+          printf '[fleet] workbench release 需要子模式：prep <任务号> | verify <版本号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2 ;;
+        *)
+          printf '[fleet] 未知 workbench release 子模式：%s（可用：prep / verify；%s）\n' "$rsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2 ;;
+      esac ;;
     "")
-      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }

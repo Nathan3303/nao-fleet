@@ -24,6 +24,9 @@
 #     setup: <命令>
 #     shared_dirs: [node_modules, data]
 #     include: [.env]
+#   release:
+#     kind: auto|npm|tag|none|custom
+#     verify: <命令>
 #
 # 本模块只解析与合并；角色/模型/别名的合法性在 load_manifest 之后由 config_apply_manifest 校验。
 # =============================================================================
@@ -40,6 +43,8 @@ CFG_WORKTREE_SETUP=""
 CFG_WORKTREE_SHARED_DIRS=()
 CFG_WORKTREE_INCLUDE=()
 CFG_START=()
+CFG_RELEASE_KIND=""
+CFG_RELEASE_VERIFY=""
 declare -A CFG_ALIAS CFG_MODEL CFG_ENABLED_CANON
 CFG_ALIAS=()
 CFG_MODEL=()
@@ -52,6 +57,7 @@ config_load() {
   CFG_ROLE_ENABLED=(); CFG_ALIAS=(); CFG_MODEL=(); CFG_START=()
   CFG_ENABLED_CANON=(); CFG_START_CANON=()
   CFG_WORKTREE_SETUP=""; CFG_WORKTREE_SHARED_DIRS=(); CFG_WORKTREE_INCLUDE=()
+  CFG_RELEASE_KIND=""; CFG_RELEASE_VERIFY=""
   CFG_LOADED=1
   local f="$PWD/.nao-fleet/config.yaml" legacy="$PWD/.agents/fleet.config.yaml" out
   if [[ -f "$f" ]]; then
@@ -109,6 +115,7 @@ config_load() {
         if ($0 ~ /^runtime:[[:space:]]*$/) { section = "runtime"; next }
         if ($0 ~ /^docs:[[:space:]]*$/) { section = "docs"; next }
         if ($0 ~ /^worktree:[[:space:]]*$/) { section = "worktree"; next }
+        if ($0 ~ /^release:[[:space:]]*$/) { section = "release"; next }
         err(FNR, "顶层未知键: " $0); next
       }
       if ($0 ~ /^  [^ ]/ && section == "roles") {
@@ -157,6 +164,25 @@ config_load() {
         }
         err(FNR, "worktree 下未知键: " $0); next
       }
+      if ($0 ~ /^  [^ ]/ && section == "release") {
+        if ($0 ~ /^  kind:/) {
+          v = $0; sub(/^  kind:[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v)
+          if (v == "") err(FNR, "release.kind 为空（可用：auto|npm|tag|none|custom）")
+          else if (v != "auto" && v != "npm" && v != "tag" && v != "none" && v != "custom")
+            err(FNR, "release.kind 非法值: " v "（可用：auto|npm|tag|none|custom）")
+          else print "RKIND\t" v
+          next
+        }
+        if ($0 ~ /^  verify:/) {
+          v = $0; sub(/^  verify:[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v)
+          if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
+          else if (v ~ /^'.*'$/) v = substr(v, 2, length(v) - 2)
+          if (v == "") err(FNR, "release.verify 为空")
+          else print "RVERIFY\t" v
+          next
+        }
+        err(FNR, "release 下未知键: " $0); next
+      }
       if ($0 ~ /^    [a-z0-9][a-z0-9-]*:[[:space:]]*[^[:space:]][^[:space:]]*[[:space:]]*$/ && section == "roles" && subs != "") {
         key = $0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val = $0; sub(/^    [a-z0-9][a-z0-9-]*:[[:space:]]*/, "", val); sub(/[[:space:]]*$/, "", val)
@@ -191,6 +217,8 @@ config_load() {
       WTSETUP) CFG_WORKTREE_SETUP="$a" ;;
       WTSHARED) CFG_WORKTREE_SHARED_DIRS+=("$a") ;;
       WTINCLUDE) CFG_WORKTREE_INCLUDE+=("$a") ;;
+      RKIND)   CFG_RELEASE_KIND="$a" ;;
+      RVERIFY) CFG_RELEASE_VERIFY="$a" ;;
     esac
   done <<< "$out"
 
