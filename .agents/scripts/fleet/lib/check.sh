@@ -293,6 +293,57 @@ check_prd_structure() {
   return 0
 }
 
+# PM 接续快照探针（T712 · **warn-only**：只提示，**不进 warn 计数、不改 rc**）。
+#   动机：`.nao-fleet/task-idx.md` 的 Tasks 有在办任务，但顶部「PM 接续快照」区缺「当前阶段」或值为空/占位
+#     ⇒ 会话重开后 PM 读不到当前阶段（接续断档）。
+#   判定：TASKS_LAYOUT=nao-fleet；Tasks 段有任务行；快照区（`## PM 接续快照` 到下一个 `## `）内
+#     `- 当前阶段：<值>`（可带引用块 `>` 前缀）缺失，或值 trim 后为空/占位（无 / — / - / 待填）。
+#   Tasks 为空（空闲）或快照齐全 ⇒ 零输出；违反 ⇒ 恰一条 `  ! 快照…`，`-v` 给一行明细。
+check_snapshot_phase() {
+  [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]] || return 0
+  local root idx tasks_n reason="" phase_line tag val
+  root="$(tasks_index_root)"
+  idx="$root/task-idx.md"
+  [[ -r "$idx" ]] || return 0
+  tasks_n="$(awk '
+    /^##[[:space:]]*Tasks[[:space:]]*$/ { sec = 1; next }
+    sec && /^##[[:space:]]/ { sec = 0 }
+    sec && /^[[:space:]]*-[[:space:]]+[^[:space:]]/ { n++ }
+    END { print n + 0 }
+  ' "$idx" 2>/dev/null || echo 0)"
+  [[ "$tasks_n" =~ ^[0-9]+$ ]] || tasks_n=0
+  (( tasks_n > 0 )) || return 0
+  if ! grep -qE '^##[[:space:]]*PM 接续快照([[:space:]]|$)' "$idx" 2>/dev/null; then
+    reason="的「## PM 接续快照」区缺失"
+  else
+    phase_line="$(awk '
+      /^##[[:space:]]*PM 接续快照/ { sec = 1; next }
+      sec && /^##[[:space:]]/ { exit }
+      sec && /^[[:space:]]*(>[[:space:]]*)*[-*]?[[:space:]]*当前阶段[：:]/ {
+        v = $0
+        sub(/^[[:space:]]*(>[[:space:]]*)*[-*]?[[:space:]]*当前阶段[：:][[:space:]]*/, "", v)
+        gsub(/[[:space:]]+$/, "", v)
+        printf "FOUND\037%s", v
+        exit
+      }
+    ' "$idx" 2>/dev/null || true)"
+    if [[ -z "$phase_line" ]]; then
+      reason="的「当前阶段」行缺失"
+    else
+      IFS=$'\x1f' read -r tag val <<< "$phase_line"
+      case "$val" in
+        ""|无|—|-|待填) reason="的「当前阶段」值为空或占位（${val:-空}）" ;;
+        *)
+          if $VERBOSE; then printf '  · 快照：%s 有 %s 个任务行，当前阶段已填\n' "${idx#"$SKILLS_DIR"/}" "$tasks_n"; fi
+          return 0 ;;
+      esac
+    fi
+  fi
+  printf '  ! 快照（warn-only，不计 warn / 不改 rc）：task-idx.md 的 Tasks 有在办任务，但 PM 接续快照区%s ⇒ 先补「当前阶段」行（骨架：$NAO_SKILLS/.agents/templates/project/tasks-state.md.example）\n' "$reason"
+  $VERBOSE && printf '  · 快照：%s · Tasks 在办行 %s · %s\n' "${idx#"$SKILLS_DIR"/}" "$tasks_n" "$reason"
+  return 0
+}
+
 # 任务索引（T645，新布局）：`.nao-fleet/task-idx.md` 与目录/archive/Epic 双向一致。
 #   新布局下索引是唯一发现入口 ⇒ 不一致直接 rc=1（不再 warn-only）；legacy 仍走旧探针。
 check_tasks_index() {
@@ -1327,6 +1378,9 @@ cmd_check() {
 
   # M20261118：PRD 结构探针（warn-only ⇒ 不计 warn、不改 rc；无新 PRD / 结构合格 ⇒ 零输出）
   check_prd_structure || true
+
+  # T712：PM 接续快照探针（warn-only ⇒ 不计 warn、不改 rc；空闲 / 快照齐 ⇒ 零输出）
+  check_snapshot_phase || true
 
   if [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
     # T646：新布局以 .nao-fleet 为准；docs 任务表已冻结，不再要求旧台账同步。

@@ -309,10 +309,11 @@ case "$CMD" in
       # D4（arch 裁 A）：codegraph 任态**不计入** warn 计数 —— 它是常驻第 2 行，不必重复计数；
       # 六条 CG_MSG_* 全以 `codegraph ` 开头 ⇒ 前缀匹配不误伤其它体检项（grep -c 0 命中 rc=1，|| true 别丢）。
       # M20261118：PRD 结构探针同理**不计入**（`  ! PRD 结构` 单列；「不计数的可见性」由它自己那行承担）。
+      # T712：PM 接续快照探针同理**不计入**（`  ! 快照` 单列，同上）。
       # T579：docs 索引一致性探针同理**不计入**（`  ! 索引` 单列，同上）。
       # T580：台账/开工卡结构探针同理**不计入**（`  ! 台账` 单列，同上）。
       # T604：载体三闸（载体标注 / 指针触发 / 判据字段）同理**不计入** warn=（各自单列回显）。
-      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' | grep -c . || true)"
+      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 快照' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' | grep -c . || true)"
       ROLES_N="$(grep -oE '解析成功，[0-9]+ 个角色' "$REPFILE" | grep -oE '[0-9]+' | head -1 || true)"
       FILES_N="$(grep -oE '[0-9]+ 个文本文件全 LF' "$REPFILE" | grep -oE '^[0-9]+' | head -1 || true)"
       if (( WARNS > 0 )); then
@@ -327,6 +328,8 @@ case "$CMD" in
       grep -m1 -E '^  . codegraph ' "$REPFILE" || true
       # M20261118：PRD 结构提示也常驻可见（与 codegraph 同口径：**不计入 warn**，可见性由它自己这行承担）
       grep -m1 -E '^  ! PRD 结构' "$REPFILE" || true
+      # T712：PM 接续快照提示同样常驻回显（不计入 warn；快照齐全 / 空闲 ⇒ 零输出）
+      grep -m1 -E '^  ! 快照' "$REPFILE" || true
       # T579：docs 索引不一致同样常驻回显（同上：不计入 warn，但**不得**藏进 -v —— 索引是唯一发现入口）
       grep -m1 -E '^  ! 索引' "$REPFILE" || true
       # T580：台账/开工卡结构提示同样常驻回显（不计入 warn，但**不得**藏进 -v —— 台账是唯一运行态入口）

@@ -203,6 +203,23 @@ workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐�
   printf 'gates：%s\n' "$out"
 }
 
+# 讨论目录 artifacts（acceptance D<n> 与 stale 共用同一份规则，只读）
+workbench_discussion_artifacts() { # <讨论目录> → `<文件名>\t<状态>` 行（notes.md / research.md）
+  local ddir="${1-}" a
+  for a in notes.md research.md; do
+    if [[ -f "$ddir/$a" ]]; then
+      printf '%s\t%s\n' "$a" "✅ 存在"
+    else
+      printf '%s\t%s\n' "$a" "❌ 缺失"
+    fi
+  done
+}
+
+# 讨论 iteration 三 gate（与 acceptance D<n> 同源：固定三 gate + workbench_gates_line）
+workbench_discussion_gates_line() { # <讨论目录> → gates 行
+  workbench_gates_line "${1-}" "options-and-tradeoffs,recommendation,open-questions"
+}
+
 # acceptance --json：单对象机读输出（stdout 只有 JSON；事实来自与文本同一次计算）
 workbench_acceptance_json() { # 位置参数固定顺序见下（33 项）
   node -e '
@@ -322,15 +339,9 @@ workbench_acceptance() { # <任务号>
       return 0
     fi
     local ddir="${dcands[0]%/}" a missing=0 d_art_lines="" d_gates_line
-    for a in notes.md research.md; do
-      if [[ -f "$ddir/$a" ]]; then
-        d_art_lines+="${d_art_lines:+$'\n'}${a}"$'\t'"✅ 存在"
-      else
-        d_art_lines+="${d_art_lines:+$'\n'}${a}"$'\t'"❌ 缺失"
-        missing=$((missing + 1))
-      fi
-    done
-    d_gates_line="$(workbench_gates_line "$ddir" "options-and-tradeoffs,recommendation,open-questions")"
+    d_art_lines="$(workbench_discussion_artifacts "$ddir")"
+    missing="$(printf '%s\n' "$d_art_lines" | grep -c '❌ 缺失' || true)"
+    d_gates_line="$(workbench_discussion_gates_line "$ddir")"
     if $JSON_OUT; then
       workbench_acceptance_json \
         "$task" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "" "未核（不适用）" \
@@ -737,6 +748,36 @@ workbench_stale_local_lines() {
       relid="${rel#tasks/}"; relid="${relid%%-*}"
       findings+=("${relid}"$'\t'"任务目录未在 task-idx/task-archive 登记（${rel}）")
     fi
+  done
+  shopt -u nullglob
+
+  # 4) open D 讨论：缺 artifacts / iteration 三 gate 证据未核（与 acceptance D<n> 同源；
+  #    decided/promoted/dropped 不报；无 discussions 目录自然零输出）
+  local ddir dbase did a d_art_lines d_gates_line seg uv
+  shopt -s nullglob
+  for ddir in "$root"/discussions/D*/; do
+    [[ -d "$ddir" ]] || continue
+    ddir="${ddir%/}"
+    dbase="${ddir##*/}"
+    did="${dbase%%-*}"
+    [[ "$did" =~ ^D[0-9]+$ ]] || did="$dbase"
+    # 读 notes.md 头部状态：只有 `- 状态：open` 才扫；缺 notes.md 无法判非 open ⇒ 继续报缺产物
+    if [[ -f "$ddir/notes.md" ]] && ! grep -qE '^[[:space:]]*-[[:space:]]*状态[：:][[:space:]]*open([[:space:]]|[（(]|$)' "$ddir/notes.md" 2>/dev/null; then
+      continue
+    fi
+    d_art_lines="$(workbench_discussion_artifacts "$ddir")"
+    while IFS=$'\t' read -r a st; do
+      [[ -n "$a" ]] || continue
+      [[ "$st" == "❌ 缺失" ]] && findings+=("${did}"$'\t'"讨论目录缺 ${a}（${ddir}）")
+    done <<< "$d_art_lines"
+    d_gates_line="$(workbench_discussion_gates_line "$ddir")"
+    uv=""
+    while IFS= read -r seg; do
+      [[ -n "$seg" ]] || continue
+      seg="${seg%% 未核*}"
+      uv="${uv:+${uv}, }${seg}"
+    done < <(printf '%s\n' "${d_gates_line#gates：}" | awk -F' · ' '{ for (i = 1; i <= NF; i++) print $i }' | grep '未核' || true)
+    [[ -n "$uv" ]] && findings+=("${did}"$'\t'"讨论 iteration gate 证据未核：${uv}（${ddir}）")
   done
   shopt -u nullglob
 

@@ -75,3 +75,4 @@
 - T709 · workbench 小增强（acceptance --json + stale --all） · 已合并 · 2026-12-26 · tasks/T709-workbench-mini/
 - T710 · B 列表收尾（D3 research/product 现状能力/workbench 文档/task-idx 快照） · 已合并 · 2026-12-26 · tasks/T710-b-cleanup/
 - T711 · 准备 v0.60.0 发布 · 已合并 · 2026-12-26 · tasks/T711-release-v0.60.0/
+- T712 · workbench 参考页 + stale 扫 D 讨论 + check 快照提醒 · 已合并 · 2026-12-26 · tasks/T712-workbench-reference-d-stale/
