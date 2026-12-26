@@ -29,6 +29,7 @@ description: 当准备发布 NaoFleet 版本、写 release notes、跑发版门�
    - `npm view nao-fleet version` 确认 `latest`
    - 对比 `npm view nao-fleet dist.integrity` 与本地 tarball 的 sha512，确认逐字节一致
    - 只有全部通过后，才把 release notes 状态改为「已核验」、归档发布任务并汇报摘要。
+7. **发布环境防呆（干净目录 / worktree）**：`npm publish` 会触发 `prepack`（本仓为 `npm run test:agents`，需要 `tsc`）。干净检出的目录缺 `node_modules` 时先 `npm ci`，否则 `prepack` 会因缺 `node_modules/.bin/tsc` 失败；门禁已由 QA 跑过时可用 `npm publish --ignore-scripts`。`workbench release prep <任务号>` 在 `package.json` 含 `prepack` 且缺 `node_modules/.bin/tsc` 时会打印这一行提示。
 
 ## 发布后核验异常
 

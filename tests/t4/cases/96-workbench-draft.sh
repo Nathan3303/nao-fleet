@@ -1,0 +1,322 @@
+#!/usr/bin/env bash
+# 用例 96 —— T703：workbench draft（立项/开工卡/派单只读草稿）+ 发布 prep 防呆提示
+#
+# 断言分组（作用域写在标签里）：
+#   AC1（主路径）：夹具任务（prd.md 含 TL;DR / AC1–AC3 / MoSCoW = Must / kickoff.md / 分支）
+#                 ⇒ draft issue 输出摘要+AC 编号范围+优先级+PRD 指针；draft kickoff 10 字段逐字齐；
+#                 draft dispatch 输出派单头、三段字段名逐字、三身份字段、省 token 行、固定末句；
+#                 rc=0、stderr 空、连跑两次逐字一致。
+#   AC2（异常）：缺任务目录 / 缺 prd.md ⇒ 三种草稿均输出骨架/占位（含「未找到 prd.md」）且 rc=0、
+#                 不编造夹具内容；缺角色 / 缺任务号 / 未知 draft 子模式 / 多余参数 ⇒ stderr 提示 + rc=2。
+#   AC3（边界）：仓根 package.json 含 prepack 且缺 node_modules/.bin/tsc ⇒ release prep 输出恰 1 行
+#                 提示（npm ci / --ignore-scripts，不改 rc=0、不写成通过/失败项）、5 节仍齐；
+#                 有 tsc 或非 prepack ⇒ 不出提示；nao-fleet-release/SKILL.md 含对应说明。
+#   AC4（负向闭环）：三 draft 运行前后 git status --porcelain 为空且不变；假 gh/intercom 桩零命中；
+#                 输出不写成已发送/已创建/已写入；变异自证（缺字段或写成已发送 ⇒ 契约校验必红）。
+#   AC5（设计一致性）：workbench -h 可见 draft 用法（≤20 行由 62 另钉）；05-task-runtime / README 同步；
+#                 既有 prep 5 节语义不变（94/95 覆盖 acceptance/stale/verify 输出）。
+#
+# 夹具：纯文件系统临时 git 仓；PATH 前缀假 gh/intercom 记录桩；NAO_WORKBENCH_OFFLINE=1；零网络。
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
+t4_require_cmd git
+t4_require_cmd node
+
+R="$T4_ROOT"
+FLEET="$R/.agents/scripts/nao-fleet.sh"
+t4_assert_file "$FLEET" "前置：被测入口存在"
+
+LAB="$T4_CACHE_DIR/lab96-$$"
+mkdir -p "$LAB" || { t4_bad "夹具：建 $LAB 失败"; t4_exit; }
+
+SPY_BIN="$LAB/bin-spy"
+SPY_LOG="$LAB/spy.log"
+mkdir -p "$SPY_BIN"
+for tool in gh intercom; do
+  cat > "$SPY_BIN/$tool" <<EOF
+#!/usr/bin/env bash
+printf '%s %s\n' "$tool" "\$*" >> "$SPY_LOG"
+exit 1
+EOF
+  chmod +x "$SPY_BIN/$tool"
+done
+spy_count() {
+  if [ -f "$SPY_LOG" ]; then grep -c . "$SPY_LOG" || true; else printf '0\n'; fi
+}
+
+WB_RC=0; WB_OUT=""; WB_ERR=""
+run_wb() { # <repo> [workbench 参数...]
+  local repo="$1"; shift
+  local of ef
+  of="$(mktemp)"; ef="$(mktemp)"
+  ( cd "$repo" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+      NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$SPY_BIN:$PATH" \
+      bash "$FLEET" workbench "$@" ) >"$of" 2>"$ef"
+  WB_RC=$?; WB_OUT="$(cat "$of")"; WB_ERR="$(cat "$ef")"
+  rm -f "$of" "$ef"
+}
+
+init_repo() { # <dir>
+  mkdir -p "$1"
+  git -C "$1" init -q
+  git -C "$1" config user.email "t4@example.invalid"
+  git -C "$1" config user.name "t4"
+  printf 'seed\n' > "$1/.seed"
+  git -C "$1" add .seed
+  git -C "$1" commit -qm "init"
+  git -C "$1" branch -M main
+}
+
+FIXED_TAIL='回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。'
+KICKOFF_FIELDS=('任务号' '目标（一句话）' '角色链' 'AC 指针' '门禁' '红线' '待澄清 / 待拍' '设计类' '发布节奏' '用户确认结论')
+assert_kickoff_fields() { # <文本> <标签前缀>
+  local txt="$1" tag="$2" f
+  t4_assert_contains "$txt" '| 字段 | 内容 |' "$tag：表头逐字 | 字段 | 内容 |"
+  for f in "${KICKOFF_FIELDS[@]}"; do
+    t4_assert_contains "$txt" "| $f |" "$tag：10 字段逐字可见：$f"
+  done
+  t4_assert_contains "$txt" '<待填>' "$tag：含 <待填> 占位"
+}
+
+draft_dispatch_violations() { # <派单草稿文本> → 违背契约项（空 = 合格）
+  local out="$1" bad="" tok
+  for tok in '数据通道：' '各态断言：' '作用域+变异：' '可否：' '范围外（未做）：' '发现：' '省 token：' '[T900] 派单 · rd-infra · 回执 done(lite)'; do
+    if ! printf '%s\n' "$out" | grep -qF -- "$tok"; then bad+="缺 $tok; "; fi
+  done
+  if ! printf '%s\n' "$out" | grep -qF "$FIXED_TAIL"; then bad+="缺固定末句; "; fi
+  if printf '%s\n' "$out" | grep -qF '已发送'; then bad+="写成已发送; "; fi
+  if printf '%s\n' "$out" | grep -qF '已创建'; then bad+="写成已创建; "; fi
+  printf '%s' "$bad"
+}
+
+# ============================================================ AC1 主路径（三草稿）
+REPO="$LAB/repo-draft"
+init_repo "$REPO"
+git -C "$REPO" checkout -q -b feat/900-draft
+mkdir -p "$REPO/.nao-fleet/tasks/T900-demo" "$REPO/.nao-fleet/tasks/T902-noprd"
+cat > "$REPO/.nao-fleet/tasks/T900-demo/prd.md" <<'MD'
+# PRD · 草稿夹具
+
+- 任务：T900 · 类型：feat
+
+## TL;DR
+
+- 做什么：给夹具加草稿命令
+- 给谁：PM
+
+## 七、AC
+
+- **AC1**：草稿输出字段齐全
+- **AC2**：缺数据占位且 rc=0
+- **AC3**：只读不写盘
+
+## 优先级
+
+MoSCoW = Must
+MD
+cat > "$REPO/.nao-fleet/tasks/T900-demo/kickoff.md" <<'MD'
+# 开工确认卡 · T900
+MD
+printf '# 无 prd 夹具\n' > "$REPO/.nao-fleet/tasks/T902-noprd/kickoff.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -qm "feat(900): draft 夹具"
+SNAP_REPO="$(git -C "$REPO" status --porcelain)"
+t4_assert_eq "" "$SNAP_REPO" "AC1 前置：夹具工作区干净"
+
+# ---- issue ----
+run_wb "$REPO" draft issue T900
+t4_assert_eq "0" "$WB_RC" "AC1 draft issue T900 rc=0"
+t4_assert_eq "" "$WB_ERR" "AC1 draft issue stderr 空"
+t4_assert_contains "$WB_OUT" "Issue 草稿 · T900" "AC1 issue 草稿头含任务号"
+t4_assert_contains "$WB_OUT" "做什么：给夹具加草稿命令" "AC1 issue 摘要来自 prd.md TL;DR"
+t4_assert_contains "$WB_OUT" "- AC1–AC3" "AC1 issue 含 AC 编号范围"
+t4_assert_contains "$WB_OUT" "- Must" "AC1 issue 含优先级"
+t4_assert_contains "$WB_OUT" ".nao-fleet/tasks/T900-demo/prd.md" "AC1 issue 含 PRD 路径指针"
+t4_assert_not_contains "$WB_OUT" "已创建" "AC4 issue 不写成已创建"
+t4_assert_not_contains "$WB_OUT" "已发送" "AC4 issue 不写成已发送"
+t4_assert_eq "$SNAP_REPO" "$(git -C "$REPO" status --porcelain)" "AC4 issue 只读：git status 不变"
+t4_assert_eq "0" "$(spy_count)" "AC4 issue 不调用 gh/intercom"
+ISSUE_RUN1="$WB_OUT"
+run_wb "$REPO" draft issue T900
+t4_assert_eq "$ISSUE_RUN1" "$WB_OUT" "AC1 issue 连跑两次逐字一致（确定性）"
+
+# ---- kickoff ----
+run_wb "$REPO" draft kickoff T900
+t4_assert_eq "0" "$WB_RC" "AC1 draft kickoff T900 rc=0"
+t4_assert_eq "" "$WB_ERR" "AC1 draft kickoff stderr 空"
+assert_kickoff_fields "$WB_OUT" "AC1 kickoff"
+t4_assert_contains "$WB_OUT" "| 任务号 | T900 |" "AC1 kickoff 任务号取入参"
+t4_assert_contains "$WB_OUT" "| AC 指针 | .nao-fleet/tasks/T900-demo/prd.md §七（AC1–AC3） |" "AC1 kickoff AC 指针取 PRD 与 AC 范围"
+t4_assert_not_contains "$WB_OUT" "已写入" "AC4 kickoff 不写成已写入文件"
+t4_assert_not_contains "$WB_OUT" "已创建" "AC4 kickoff 不写成已创建"
+t4_assert_eq "$SNAP_REPO" "$(git -C "$REPO" status --porcelain)" "AC4 kickoff 只读：git status 不变"
+t4_assert_eq "0" "$(spy_count)" "AC4 kickoff 不调用 gh/intercom"
+KICKOFF_RUN1="$WB_OUT"
+run_wb "$REPO" draft kickoff T900
+t4_assert_eq "$KICKOFF_RUN1" "$WB_OUT" "AC1 kickoff 连跑两次逐字一致（确定性）"
+
+# ---- dispatch ----
+run_wb "$REPO" draft dispatch T900 rd-infra
+t4_assert_eq "0" "$WB_RC" "AC1 draft dispatch T900 rd-infra rc=0"
+t4_assert_eq "" "$WB_ERR" "AC1 draft dispatch stderr 空"
+t4_assert_contains "$WB_OUT" "[T900] 派单 · rd-infra · 回执 done(lite)" "AC1 dispatch 派单头逐字"
+t4_assert_contains "$WB_OUT" "PRD：.nao-fleet/tasks/T900-demo/prd.md" "AC1 dispatch 含 PRD 指针"
+t4_assert_contains "$WB_OUT" "开工卡：.nao-fleet/tasks/T900-demo/kickoff.md" "AC1 dispatch 含开工卡指针"
+t4_assert_contains "$WB_OUT" "分支：feat/900-draft" "AC1 dispatch 含分支"
+t4_assert_contains "$WB_OUT" "AC：AC1–AC3" "AC1 dispatch 含 AC 范围"
+for seg in '数据通道：' '各态断言：' '作用域+变异：'; do
+  t4_assert_contains "$WB_OUT" "$seg" "AC1 dispatch 三段字段名逐字：$seg"
+done
+for idf in '可否：' '范围外（未做）：' '发现：'; do
+  t4_assert_contains "$WB_OUT" "$idf" "AC1 dispatch 三身份字段：$idf"
+done
+t4_assert_contains "$WB_OUT" "省 token：" "AC1 dispatch 含省 token 行"
+t4_assert_eq "$FIXED_TAIL" "$(printf '%s\n' "$WB_OUT" | tail -1)" "AC1 dispatch 固定末句逐字且在末行"
+t4_assert_eq "" "$(draft_dispatch_violations "$WB_OUT")" "AC1 dispatch 契约校验全过"
+t4_assert_not_contains "$WB_OUT" "已发送" "AC4 dispatch 不写成已发送"
+t4_assert_not_contains "$WB_OUT" "已创建" "AC4 dispatch 不写成已创建"
+t4_assert_eq "$SNAP_REPO" "$(git -C "$REPO" status --porcelain)" "AC4 dispatch 只读：git status 不变"
+t4_assert_eq "0" "$(spy_count)" "AC4 dispatch 不调用 gh/intercom"
+DISPATCH_RUN1="$WB_OUT"
+run_wb "$REPO" draft dispatch T900 rd-infra
+t4_assert_eq "$DISPATCH_RUN1" "$WB_OUT" "AC1 dispatch 连跑两次逐字一致（确定性）"
+
+# ============================================================ AC2 异常（缺数据占位 / 用法错 rc=2）
+# 缺任务目录
+run_wb "$REPO" draft issue T999-nope
+t4_assert_eq "0" "$WB_RC" "AC2 缺任务目录 issue rc=0"
+t4_assert_eq "" "$WB_ERR" "AC2 缺任务目录 issue stderr 空"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺任务目录 issue 输出占位说明"
+t4_assert_not_contains "$WB_OUT" "做什么：给夹具加草稿命令" "AC2 缺任务目录不编造夹具摘要"
+run_wb "$REPO" draft kickoff T999-nope
+t4_assert_eq "0" "$WB_RC" "AC2 缺任务目录 kickoff rc=0"
+assert_kickoff_fields "$WB_OUT" "AC2 缺任务目录 kickoff"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺任务目录 kickoff 输出占位说明"
+run_wb "$REPO" draft dispatch T999-nope rd-infra
+t4_assert_eq "0" "$WB_RC" "AC2 缺任务目录 dispatch rc=0"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺任务目录 dispatch 输出占位说明"
+t4_assert_eq "$FIXED_TAIL" "$(printf '%s\n' "$WB_OUT" | tail -1)" "AC2 缺任务目录 dispatch 仍带固定末句"
+for seg in '数据通道：' '各态断言：' '作用域+变异：'; do
+  t4_assert_contains "$WB_OUT" "$seg" "AC2 缺任务目录 dispatch 骨架字段：$seg"
+done
+
+# 任务目录存在但缺 prd.md
+run_wb "$REPO" draft issue T902
+t4_assert_eq "0" "$WB_RC" "AC2 缺 prd.md issue rc=0"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺 prd.md issue 输出占位说明"
+t4_assert_not_contains "$WB_OUT" "做什么：给夹具加草稿命令" "AC2 缺 prd.md 不编造摘要"
+run_wb "$REPO" draft kickoff T902
+t4_assert_eq "0" "$WB_RC" "AC2 缺 prd.md kickoff rc=0"
+assert_kickoff_fields "$WB_OUT" "AC2 缺 prd.md kickoff"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺 prd.md kickoff 输出占位说明"
+run_wb "$REPO" draft dispatch T902 rd-infra
+t4_assert_eq "0" "$WB_RC" "AC2 缺 prd.md dispatch rc=0"
+t4_assert_contains "$WB_OUT" "未找到 prd.md" "AC2 缺 prd.md dispatch 输出占位说明"
+
+# 用法错 rc=2 + stderr
+run_wb "$REPO" draft dispatch T900
+t4_assert_eq "2" "$WB_RC" "AC2 draft dispatch 缺角色 rc=2"
+t4_assert_contains "$WB_ERR" "需要角色" "AC2 draft dispatch 缺角色 stderr 提示"
+t4_assert_eq "" "$WB_OUT" "AC2 draft dispatch 缺角色 stdout 空"
+run_wb "$REPO" draft bogus T900
+t4_assert_eq "2" "$WB_RC" "AC2 draft 未知子模式 rc=2"
+t4_assert_contains "$WB_ERR" "未知 workbench draft 子模式" "AC2 draft 未知子模式 stderr 点名"
+run_wb "$REPO" draft issue
+t4_assert_eq "2" "$WB_RC" "AC2 draft issue 缺任务号 rc=2"
+t4_assert_contains "$WB_ERR" "需要任务号" "AC2 draft issue 缺任务号 stderr 提示"
+run_wb "$REPO" draft
+t4_assert_eq "2" "$WB_RC" "AC2 draft 缺子模式 rc=2"
+t4_assert_contains "$WB_ERR" "需要子模式" "AC2 draft 缺子模式 stderr 提示"
+run_wb "$REPO" draft issue T900 extra
+t4_assert_eq "2" "$WB_RC" "AC2 draft issue 多余参数 rc=2"
+t4_assert_contains "$WB_ERR" "只接受一个任务号" "AC2 draft issue 多余参数 stderr 提示"
+t4_assert_eq "$SNAP_REPO" "$(git -C "$REPO" status --porcelain)" "AC4 异常态前后工作区仍不变"
+t4_assert_eq "0" "$(spy_count)" "AC4 异常态也不调用 gh/intercom"
+
+# ============================================================ AC3 发布 prep 防呆提示（两态 + 非 prepack）
+REPO_PREP="$LAB/repo-prep"
+init_repo "$REPO_PREP"
+git -C "$REPO_PREP" checkout -q -b feat/901-rel
+mkdir -p "$REPO_PREP/.nao-fleet/tasks/T901-rel"
+cat > "$REPO_PREP/package.json" <<'JSON'
+{"name":"demo-pkg","version":"0.1.0","scripts":{"prepack":"npm run test:agents"}}
+JSON
+cat > "$REPO_PREP/.nao-fleet/tasks/T901-rel/prd.md" <<'MD'
+# PRD · prep 夹具
+
+## 七、AC
+
+- **AC1**：prep 提示夹具
+MD
+printf '# kickoff\n' > "$REPO_PREP/.nao-fleet/tasks/T901-rel/kickoff.md"
+git -C "$REPO_PREP" add -A
+git -C "$REPO_PREP" commit -qm "feat(901): prep 夹具"
+SNAP_PREP="$(git -C "$REPO_PREP" status --porcelain)"
+
+run_wb "$REPO_PREP" release prep T901
+t4_assert_eq "0" "$WB_RC" "AC3 缺 tsc 时 prep rc=0（提示不改 rc）"
+t4_assert_eq "" "$WB_ERR" "AC3 缺 tsc 时 prep stderr 空"
+for sec in "发版说明" "版本一致性" "PR 检查" "门禁数字" "归档·工作区"; do
+  t4_assert_contains "$WB_OUT" "== $sec ==" "AC3 缺 tsc 时 prep 仍输出 5 节：$sec"
+done
+t4_assert_eq "1" "$(printf '%s\n' "$WB_OUT" | grep -c '^提示：' || true)" "AC3 缺 tsc 且 prepack ⇒ 恰 1 行提示"
+HINT_LINE="$(printf '%s\n' "$WB_OUT" | grep '^提示：' || true)"
+t4_assert_contains "$HINT_LINE" "npm ci" "AC3 提示含先 npm ci"
+t4_assert_contains "$HINT_LINE" "--ignore-scripts" "AC3 提示含 --ignore-scripts"
+t4_assert_not_contains "$HINT_LINE" "通过" "AC3 提示不写成通过项"
+t4_assert_not_contains "$HINT_LINE" "失败" "AC3 提示不写成失败项"
+t4_assert_eq "$SNAP_PREP" "$(git -C "$REPO_PREP" status --porcelain)" "AC3 prep 只读：git status 不变"
+t4_assert_eq "0" "$(spy_count)" "AC3 prep 离线不调用 gh/intercom"
+PREP_RUN1="$WB_OUT"
+run_wb "$REPO_PREP" release prep T901
+t4_assert_eq "$PREP_RUN1" "$WB_OUT" "AC3 prep 连跑两次逐字一致（确定性）"
+
+# 有 tsc ⇒ 不出提示
+mkdir -p "$REPO_PREP/node_modules/.bin"
+: > "$REPO_PREP/node_modules/.bin/tsc"
+run_wb "$REPO_PREP" release prep T901
+t4_assert_eq "0" "$WB_RC" "AC3 有 tsc 时 prep rc=0"
+t4_assert_not_contains "$WB_OUT" "提示：" "AC3 有 node_modules/.bin/tsc ⇒ 不出发布提示"
+t4_assert_not_contains "$WB_OUT" "npm ci" "AC3 有 tsc 时无 npm ci 提示"
+
+# 非 prepack（有 package.json 但无 prepack 脚本）⇒ 不出提示
+REPO_NOPREP="$LAB/repo-noprep"
+init_repo "$REPO_NOPREP"
+mkdir -p "$REPO_NOPREP/.nao-fleet/tasks/T903-rel"
+cat > "$REPO_NOPREP/package.json" <<'JSON'
+{"name":"demo-pkg","version":"0.1.0","scripts":{"test":"echo ok"}}
+JSON
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：无 prepack\n' > "$REPO_NOPREP/.nao-fleet/tasks/T903-rel/prd.md"
+git -C "$REPO_NOPREP" add -A
+git -C "$REPO_NOPREP" commit -qm "feat(903): 无 prepack 夹具"
+run_wb "$REPO_NOPREP" release prep T903
+t4_assert_eq "0" "$WB_RC" "AC3 非 prepack prep rc=0"
+t4_assert_not_contains "$WB_OUT" "提示：" "AC3 非 prepack ⇒ 不出发布提示"
+
+# release skill 文档同步
+REL_SKILL="$R/.agents/skills/nao-fleet-release/SKILL.md"
+t4_assert_contains "$(cat "$REL_SKILL")" "npm ci" "AC3 release SKILL 含先 npm ci 说明"
+t4_assert_contains "$(cat "$REL_SKILL")" "--ignore-scripts" "AC3 release SKILL 含 --ignore-scripts 说明"
+t4_assert_contains "$(cat "$REL_SKILL")" "node_modules/.bin/tsc" "AC3 release SKILL 点名缺 tsc 原因"
+
+# ============================================================ AC4 变异自证（缺字段/写成已发送必红）
+MUT_SCRIPTS="$LAB/mut-scripts"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_SCRIPTS" >/dev/null || { t4_bad "AC4 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/数据通道：<待填>/已发送/' "$MUT_SCRIPTS/fleet/lib/workbench.sh"
+MUT_OUT="$( cd "$REPO" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_SCRIPTS/nao-fleet.sh" workbench draft dispatch T900 rd-infra 2>/dev/null )"
+MUT_BAD="$(draft_dispatch_violations "$MUT_OUT")"
+t4_assert_ne "" "$MUT_BAD" "AC4 变异自证：删「数据通道：」并写成已发送 ⇒ 契约校验必红"
+t4_assert_contains "$MUT_BAD" "缺 数据通道：" "AC4 变异自证：点名缺三段字段"
+t4_assert_contains "$MUT_BAD" "写成已发送" "AC4 变异自证：点名写成已发送"
+
+# ============================================================ AC5 帮助与文档同步
+run_wb "$REPO" -h
+t4_assert_eq "0" "$WB_RC" "AC5 workbench -h rc=0"
+t4_assert_contains "$WB_OUT" "workbench draft issue|kickoff|dispatch <任务号> [角色]" "AC5 workbench -h 可见 draft 用法"
+t4_assert_contains "$WB_OUT" "workbench draft dispatch T703 rd-infra" "AC5 workbench -h 可见 draft 示例"
+RT="$R/apps/document/content/advanced/05-task-runtime.md"
+t4_assert_contains "$(cat "$RT")" "workbench draft" "AC5 05-task-runtime 含 workbench draft 用法"
+t4_assert_contains "$(cat "$RT")" 'bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft' "AC5 文档站 draft 示例用用户视角 NAO_SKILLS 路径"
+t4_assert_contains "$(cat "$R/README.md")" "workbench draft" "AC5 README 含 workbench draft 用法"
+
+t4_exit
