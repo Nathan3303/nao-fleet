@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T705 · workflow 可检查（声明类型 + workbench 契约核对） · 进行中 · rd-infra · feat/525-workflow-check · tasks/T705-workflow-check/
 
 
 

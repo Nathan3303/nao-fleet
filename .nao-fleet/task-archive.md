@@ -68,3 +68,4 @@
 - T702 · 准备 v0.59.0 发布（含 0.58.0 跳过说明） · 已合并 · 2026-12-26 · tasks/T702-release-v0.59.0/
 - T703 · workbench draft（立项/开工卡/派单草稿）+ 发布防呆提示 · 已合并 · 2026-12-26 · tasks/T703-workbench-draft/
 - T704 · 补齐 workflow 预设（docs/chore/refactor） · 已合并 · 2026-12-26 · tasks/T704-workflow-presets/
+- T705 · workflow 可检查（声明类型 + workbench 契约核对） · 已合并 · 2026-12-26 · tasks/T705-workflow-check/
