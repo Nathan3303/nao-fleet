@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T708 · 协议与工作流收尾（D 补全/发布模板统一/Onboarding） · 进行中 · rd-infra · feat/531-protocol-wrapup · tasks/T708-protocol-wrapup/
+
 
 
 
