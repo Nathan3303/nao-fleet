@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T707 · workflow 契约收口（brief 兼容 + gates 可核） · 进行中 · rd-infra · feat/529-workflow-contract · tasks/T707-workflow-contract/
+
 
 
 
