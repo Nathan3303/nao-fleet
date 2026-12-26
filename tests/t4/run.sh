@@ -119,7 +119,7 @@ CASE_TITLES=(
   "Overlay v1（T662–T665）：文件覆盖 / 自定义角色 / 模板清单 skills / 非法校验"
   "Workflow / hooks / tools（T666–T668）：任务类型 / beforeLand afterLand / --tools"
   "Overlay 质量改进（T671）：workflow 校验 / description / hook 超时 / status 队列 / 子目录"
-  "Workflow 预设（T673–T675）：feat/fix/iteration / deliverable / D-only / overlay"
+  "Workflow 预设（T673–T675 · T704）：feat/fix/iteration/docs/chore/refactor / deliverable / D-only / overlay"
   "usage 命令（T687）：按任务 token 统计 / 坏行与缺目录 fail loud / pages.yml user-view-check 接线"
   "用量可观测深化（T695）：预算告警三态 / --write 双产物幂等 / --history 三态 / 文档与帮助接入（AC1–AC5）"
   "PM 工作台 workbench（T698）：验收汇总 7 节 / 离线未核 / 本地与在线 stale 巡检 / 只读 + 假 gh（AC1–AC5）"

@@ -22,3 +22,24 @@ types:
     roles: [pm, arch-designer]
     artifacts: [notes.md, research.md]
     gates: [options-and-tradeoffs, recommendation, open-questions]
+  docs:
+    description: 纯文档/文案/文档站内容（不含产品代码行为变更）
+    deliverable: T
+    allow_code: true
+    roles: [pm, rd-infra, qa]
+    artifacts: [kickoff.md, qa-verify.md]
+    gates: [qa-verify.md, check, docs-build]
+  chore:
+    description: 维护/发布准备/配置迁移/台账清账（无产品行为变更）
+    deliverable: T
+    allow_code: true
+    roles: [pm, rd-infra, qa]
+    artifacts: [kickoff.md, qa-verify.md]
+    gates: [qa-verify.md, check]
+  refactor:
+    description: 结构改造（不改外部行为）
+    deliverable: T
+    allow_code: true
+    roles: [pm, arch-designer, rd-fe, rd-be, qa]
+    artifacts: [kickoff.md, prd.md, qa-verify.md]
+    gates: [qa-verify.md, regression-test, check]

@@ -208,7 +208,7 @@ cd <repo> && codegraph init                # 建索引（不带 -i；该 flag �
 ## 自然语言配置与操作技能（T678–T681）
 
 - `nao-fleet-customize`：用户向 PM 描述要新增/修改的 workflow、角色、overlay 或配置，PM 先给草案与 diff，确认后写入 `.nao-fleet/config.yaml` 或 `.nao-fleet/overlay/`，再跑 `check`；可执行 hooks/scripts 交 `rd-infra`。
-- `nao-fleet-workflow`：按内置 `feat` / `fix` / `iteration` 或 overlay 自定义类型执行流程，核对角色、产物、门禁、`deliverable` / `allow_code` 与 D-only 约束。
+- `nao-fleet-workflow`：按内置 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor` 或 overlay 自定义类型执行流程，核对角色、产物、门禁、`deliverable` / `allow_code` 与 D-only 约束。
 - `nao-fleet-task-runtime`：统一任务 brief / memory / deps / worktree / `ensure --task` / `ensure --resume` / `logs --audit` / `tasks land` 的操作协议。
 - `nao-fleet-release`：发布准备与核验流程；`npm publish` 始终由用户在本地执行，PM/rd-infra 不代跑。
 
@@ -261,7 +261,7 @@ worktree:
 - 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
-- 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看。
+- 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]` / `docs [T]` / `chore [T]` / `refactor [T]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看。
 - 任务命令：`tasks brief <T>`（上下文包）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
 - worktree 任务工作区：`create <T>` → `setup <T>`（按 config 的 `worktree.setup` / `shared_dirs` / `include` 初始化）→ `remove`；`remove` 脏目录默认拒绝，`--force` 才删。`cleanup --worktrees` 批量清理（默认跳过脏目录）；`status` 显示任务工作区。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
 - 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程，`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。

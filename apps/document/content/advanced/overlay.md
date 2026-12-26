@@ -22,13 +22,16 @@ description: 用 .nao-fleet/overlay 覆盖角色、模板、技能，并定义�
 
 ## 内置 workflow 预设（v0.53.0）
 
-机制包内置三类流程，项目 overlay 可按类型覆盖或新增：
+机制包内置六类流程，项目 overlay 可按类型覆盖或新增：
 
 | 类型 | deliverable | allow_code | 用途 |
 | :--- | :--- | :--- | :--- |
 | `feat` | `T` | `true` | 新功能：需求 → 方案 → 实现 → QA → 验收 |
 | `fix` | `T` | `true` | 缺陷修复：复现 → 修复 → 回归 → 验收 |
 | `iteration` | `D` | `false` | 方向探索/架构调研，**只产出 D 型讨论** |
+| `docs` | `T` | `true` | 纯文档/文案/文档站内容（不含产品代码行为变更）；免 9 模块 PRD |
+| `chore` | `T` | `true` | 维护/发布准备/配置迁移/台账清账（无产品行为变更） |
+| `refactor` | `T` | `true` | 结构改造（不改外部行为），需既有用例回归自证 |
 
 `iteration` 流程：PM 按用户方向头脑风暴 → `arch-designer` 做架构调研（`research.md`）→ PM 汇总 `discussions/D<编号>-<slug>/notes.md`。D 的状态可走 `open → decided / dropped`；决定实施时 `promoted` 并在 `notes.md` 写 `promoted-to: T/E`，再进入 feat/fix。iteration 不创建 T 任务、分支、worktree 或 PR，也不改业务代码。
 
