@@ -418,17 +418,13 @@ printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；�
 mk_brief_kickoff() { printf '# 开工确认卡 · %s\n\n| 字段 | 内容 |\n| :--- | :--- |\n| 目标（一句话） | %s |\n' "$1" "$2" > "$REPO_BF/.nao-fleet/tasks/$3/kickoff.md"; }
 printf 'chore\n' > "$REPO_BF/.nao-fleet/tasks/T970-chore/workflow.txt"
 mk_brief_kickoff T970 'chore 任务无 prd 仍可 brief' T970-chore
-printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T970-chore/qa-verify.md"
 printf 'docs\n' > "$REPO_BF/.nao-fleet/tasks/T971-docs/workflow.txt"
 mk_brief_kickoff T971 'docs 任务无 prd 仍可 brief' T971-docs
-printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T971-docs/qa-verify.md"
 printf 'feat\n' > "$REPO_BF/.nao-fleet/tasks/T972-feat-noprd/workflow.txt"
 mk_brief_kickoff T972 'feat 缺 prd 必报错' T972-feat-noprd
-printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T972-feat-noprd/qa-verify.md"
 printf 'feat\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/workflow.txt"
 mk_brief_kickoff T973 'feat 缺 AC 必报错' T973-feat-noac
 printf '# PRD · T973\n\n- **做什么**：missing AC\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/prd.md"
-printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/qa-verify.md"
 mk_brief_kickoff T974 '未声明 workflow 缺 prd 保持旧口径' T974-none-noprd
 printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T974-none-noprd/qa-verify.md"
 printf 'bogus\n' > "$REPO_BF/.nao-fleet/tasks/T975-unknown-noprd/workflow.txt"
@@ -455,9 +451,8 @@ cat > "$REPO_BF/.nao-fleet/tasks/T977-feat-ok/prd.md" <<'MD'
 
 - **AC1**：feat 要求 prd + AC
 MD
-printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T977-feat-ok/qa-verify.md"
 printf 'chore\n' > "$REPO_BF/.nao-fleet/tasks/T978-chore-noqa/workflow.txt"
-mk_brief_kickoff T978 'chore 缺 qa-verify 报错点名' T978-chore-noqa
+mk_brief_kickoff T978 'chore 缺 qa-verify 不归 brief' T978-chore-noqa
 git -C "$REPO_BF" add -A
 git -C "$REPO_BF" commit -qm "feat(970): T707 brief workflow 夹具"
 git -C "$REPO_BF" update-ref refs/remotes/origin/feat/970-brief HEAD
@@ -478,12 +473,15 @@ run_brief T970
 t4_assert_eq "0" "$BR_RC" "T707 AC1 chore 无 prd brief rc=0"
 t4_assert_contains "$BR_OUT" "## 验收标准" "T707 AC1 chore 生成上下文包"
 t4_assert_contains "$BR_OUT" "—（workflow: chore 无 prd.md）" "T707 AC1 chore AC 显示无 prd 说明"
-t4_assert_contains "$BR_OUT" "- 文档：kickoff.md / qa-verify.md" "T707 AC1 chore 文档清单按 artifacts"
+t4_assert_contains "$BR_OUT" "- 文档：kickoff.md" "T707 AC1 chore 文档清单只列启动期必需产物"
 t4_assert_not_contains "$BR_OUT" "缺必需文件" "T707 AC1 chore 不报缺必需文件"
 t4_assert_not_contains "$BR_OUT" "缺字段: AC" "T707 AC1 chore 不报缺 AC"
 run_brief T971
-t4_assert_eq "0" "$BR_RC" "T707 AC1 docs 无 prd brief rc=0"
+t4_assert_eq "0" "$BR_RC" "T707 AC1 docs 无 prd 仍可 brief rc=0"
 t4_assert_contains "$BR_OUT" "—（workflow: docs 无 prd.md）" "T707 AC1 docs AC 显示无 prd 说明"
+run_brief T978
+t4_assert_eq "0" "$BR_RC" "T707 AC1 chore 缺 qa-verify brief 仍 rc=0（完成期产物不归 brief）"
+t4_assert_not_contains "$BR_OUT" "缺必需文件" "T707 AC1 chore 缺 qa-verify brief 不报错"
 
 run_brief T972
 t4_assert_ne "0" "$BR_RC" "T707 AC2 feat 缺 prd rc≠0"
@@ -497,16 +495,18 @@ t4_assert_contains "$BR_OUT" "缺必需文件: prd.md" "T707 AC2 未声明缺 pr
 run_brief T975
 t4_assert_ne "0" "$BR_RC" "T707 AC2 未知类型缺 prd rc≠0"
 t4_assert_contains "$BR_OUT" "缺必需文件: prd.md" "T707 AC2 未知类型缺 prd 保持旧口径"
-run_brief T978
-t4_assert_ne "0" "$BR_RC" "T707 AC2 chore 缺 qa-verify rc≠0"
-t4_assert_contains "$BR_OUT" "缺必需文件: qa-verify.md" "T707 AC2 chore 缺其他必需 artifact 仍点名"
+run_wb "$REPO_BF" acceptance T978
+t4_assert_eq "0" "$WB_RC" "T707 AC2 chore 缺 qa-verify acceptance rc=0（artifacts 仍核对）"
+t4_assert_contains "$WB_OUT" "- qa-verify.md：❌ 缺失" "T707 AC2 chore 缺 qa-verify 由 acceptance artifacts 核对点名"
+t4_assert_contains "$WB_OUT" "缺产物：1 个" "T707 AC2 chore 缺 qa-verify acceptance 缺产物 1"
 
 run_brief T976
 t4_assert_eq "0" "$BR_RC" "T707 AC2 未声明完整任务 brief rc=0"
 t4_assert_contains "$BR_OUT" "**AC1**：无 workflow 仍要求 prd + AC" "T707 AC2 未声明仍解析 prd AC"
 run_brief T977
-t4_assert_eq "0" "$BR_RC" "T707 AC2 feat 完整任务 brief rc=0"
+t4_assert_eq "0" "$BR_RC" "T707 AC2 feat 有 kickoff+prd、无 qa-verify brief rc=0"
 t4_assert_contains "$BR_OUT" "**AC1**：feat 要求 prd + AC" "T707 AC2 feat 完整仍解析 prd AC"
+t4_assert_not_contains "$BR_OUT" "缺必需文件" "T707 AC2 feat 无 qa-verify 不报缺必需文件"
 t4_assert_eq "$SNAP_BF_BEFORE" "$(git -C "$REPO_BF" status --porcelain)" "T707 AC4 brief 只读（git status 不变）"
 
 # 变异自证：feat 缺 prd 若被放过 ⇒「缺必需文件: prd.md」断言必红

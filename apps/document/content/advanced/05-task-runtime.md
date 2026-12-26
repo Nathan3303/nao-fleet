@@ -23,7 +23,7 @@ title: 第 5 章 · 任务运行层
 
 `brief.md` 保存人工决策/未决/下一步；`ensure --task <T>` 会自动注入 brief。
 
-`tasks brief` / `ensure --task` 会读任务目录的 `workflow.txt`：声明了合法 workflow 类型时按该类型 `artifacts` 要求产物 —— `prd.md` 不在 artifacts（如 `docs`/`chore`）就不再要求 `prd.md` 与 `## 七、AC`，验收标准显示 `—（workflow: <type> 无 prd.md）`；未声明或未知类型保持旧口径（要求 `prd.md` + AC）。
+`tasks brief` / `ensure --task` 会读任务目录的 `workflow.txt`：声明了合法 workflow 类型时只要求该类型 `artifacts` 中的启动期产物（`kickoff.md` / `prd.md` / `notes.md` / `research.md`）——`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research；`qa-verify.md` / `fix-note.md` 等完成期产物不归 brief（仍由 `workbench acceptance`/`stale` 按完整 artifacts 核对）。`prd.md` 不在 brief 必需产物（如 `docs`/`chore`）时不再要求 `prd.md` 与 `## 七、AC`，验收标准显示 `—（workflow: <type> 无 prd.md）`；未声明或未知类型保持旧口径（要求 `prd.md` + AC）。
 
 ## 5.3 任务依赖图
 

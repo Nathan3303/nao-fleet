@@ -733,6 +733,10 @@ tasks_brief_render() { # <T号>
     for a in "${wf_req[@]}"; do
       a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
       [[ -n "$a" ]] || continue
+      case "$a" in
+        kickoff.md|prd.md|notes.md|research.md) ;;
+        *) continue ;;
+      esac
       [[ "$a" == "prd.md" ]] && need_prd=1
       docs_line="${docs_line:+$docs_line / }$a"
       [[ -r "$dir/$a" ]] || missing="$missing $a"
