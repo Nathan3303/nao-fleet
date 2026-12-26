@@ -1183,6 +1183,125 @@ t4_assert_eq "0" "$(snap_hints "$RUN_CHECK_OUT")" "T712 变异自证：删探针
 run_check "$SNAP_MISS"
 t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 变异复位：恢复原脚本后缺失夹具复绿（提示回 1）"
 
+# ============================================================ T713 AC2 stale 扫发布说明待核验
+REPO_RN="$LAB/repo-stale-notes"
+init_repo "$REPO_RN"
+git -C "$REPO_RN" checkout -q -b feat/713-stale-notes
+for t in T900-pending-tag T901-pending-notag T902-verified-tag T903-pending-tag-vfmt; do
+  mkdir -p "$REPO_RN/.nao-fleet/tasks/$t"
+done
+cat > "$REPO_RN/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_RN/.nao-fleet/task-archive.md" <<'EOF'
+# 已完成任务/Epic/讨论索引（layout 1）
+
+> 一行一条；正文留在原目录，不复制。
+
+- T900 · 待核验有 tag · 已合并 · 2026-12-25 · tasks/T900-pending-tag/
+- T901 · 待核验无 tag · 已合并 · 2026-12-25 · tasks/T901-pending-notag/
+- T902 · 已核验有 tag · 已合并 · 2026-12-25 · tasks/T902-verified-tag/
+- T903 · 待核验版本行格式 · 已合并 · 2026-12-25 · tasks/T903-pending-tag-vfmt/
+EOF
+printf '# v9.9.9\n\n- 状态：待核验\n' > "$REPO_RN/.nao-fleet/tasks/T900-pending-tag/release-notes-v9.9.9.md"
+printf '# v9.8.8\n\n- 状态：待核验\n' > "$REPO_RN/.nao-fleet/tasks/T901-pending-notag/release-notes-v9.8.8.md"
+printf '# v9.7.7\n\n- 状态：已核验\n' > "$REPO_RN/.nao-fleet/tasks/T902-verified-tag/release-notes-v9.7.7.md"
+printf '# v9.6.6\n\n- 版本：v9.6.6 · 发布日：— · 状态：待核验\n' > "$REPO_RN/.nao-fleet/tasks/T903-pending-tag-vfmt/release-notes-v9.6.6.md"
+git -C "$REPO_RN" add -A
+git -C "$REPO_RN" commit -qm "chore: T713 stale 发布说明待核验夹具"
+git -C "$REPO_RN" tag v9.9.9
+git -C "$REPO_RN" tag v9.7.7
+git -C "$REPO_RN" tag v9.6.6
+SNAP_RN_BEFORE="$(git -C "$REPO_RN" status --porcelain)"
+run_wb "$REPO_RN" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "T713 AC2 发布说明待核验 stale rc=0"
+t4_assert_eq "" "$WB_ERR" "T713 AC2 发布说明待核验 stale stderr 空"
+t4_assert_contains "$WB_OUT" "- T900 · 发布说明待核验（.nao-fleet/tasks/T900-pending-tag/release-notes-v9.9.9.md；tag v9.9.9 已存在）" "T713 AC2 待核验+tag 存在被点名（相对路径+版本）"
+t4_assert_contains "$WB_OUT" "- T903 · 发布说明待核验（.nao-fleet/tasks/T903-pending-tag-vfmt/release-notes-v9.6.6.md；tag v9.6.6 已存在）" "T713 AC2 版本行内状态待核验也被点名"
+t4_assert_not_contains "$WB_OUT" "T901 · 发布说明待核验" "T713 AC2 待核验+无 tag 不报（尚未发布）"
+t4_assert_not_contains "$WB_OUT" "T902 · 发布说明待核验" "T713 AC2 已核验+tag 存在不报"
+t4_assert_not_contains "$WB_OUT" "T901 ·" "T713 AC2 待核验无 tag 任务零发现项"
+t4_assert_not_contains "$WB_OUT" "T902 ·" "T713 AC2 已核验任务零发现项"
+t4_assert_contains "$WB_OUT" "== 本地巡检 ==" "T713 AC2 既有本地巡检节不变"
+t4_assert_contains "$WB_OUT" "== 在线复核 ==" "T713 AC2 既有在线复核节不变"
+t4_assert_not_contains "$WB_OUT" "== 发布说明" "T713 AC2 不新增输出节"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "T713 AC2 发布说明待核验不伪造 ✅/通过"
+t4_assert_eq "$SNAP_RN_BEFORE" "$(git -C "$REPO_RN" status --porcelain)" "T713 AC2 stale 只读（git status 不变）"
+STALE_RN_RUN1="$WB_OUT"
+run_wb "$REPO_RN" __offline__ stale
+t4_assert_eq "$STALE_RN_RUN1" "$WB_OUT" "T713 AC2 stale 连跑两次输出一致（确定性）"
+
+# --all 复用同一本地函数：联动仓点名；他仓无 git 不崩
+REPO_RN_NG="$LAB/repo-nogit-notes"
+mkdir -p "$REPO_RN_NG/.nao-fleet/tasks/T910-nogit"
+cat > "$REPO_RN_NG/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+cat > "$REPO_RN_NG/.nao-fleet/task-archive.md" <<'EOF'
+# 已完成任务/Epic/讨论索引（layout 1）
+
+> 一行一条；正文留在原目录，不复制。
+
+- T910 · 无 git 仓待核验 · 已合并 · 2026-12-25 · tasks/T910-nogit/
+EOF
+printf '# v9.5.5\n\n- 状态：待核验\n' > "$REPO_RN_NG/.nao-fleet/tasks/T910-nogit/release-notes-v9.5.5.md"
+REPO_RN_MAIN="$LAB/t713-main"
+init_repo "$REPO_RN_MAIN"
+mkdir -p "$REPO_RN_MAIN/.nao-fleet"
+cat > "$REPO_RN_MAIN/.nao-fleet/collaborations.yaml" <<'EOF'
+repos:
+  - code: notes
+    path: ../repo-stale-notes
+  - code: nogit
+    path: ../repo-nogit-notes
+EOF
+git -C "$REPO_RN_MAIN" add -A
+git -C "$REPO_RN_MAIN" commit -qm "chore: T713 --all 发布说明夹具"
+run_wb "$REPO_RN_MAIN" __offline__ stale --all
+t4_assert_eq "0" "$WB_RC" "T713 AC2 stale --all 发布说明夹具 rc=0"
+t4_assert_eq "" "$WB_ERR" "T713 AC2 stale --all 发布说明夹具 stderr 空"
+t4_assert_contains "$(t709_group "$WB_OUT" notes)" "- T900 · 发布说明待核验（.nao-fleet/tasks/T900-pending-tag/release-notes-v9.9.9.md；tag v9.9.9 已存在）" "T713 AC2 --all 联动仓待核验+tag 被点名"
+t4_assert_not_contains "$(t709_group "$WB_OUT" notes)" "T901 ·" "T713 AC2 --all 联动仓待核验无 tag 不报"
+t4_assert_not_contains "$(t709_group "$WB_OUT" notes)" "T902 ·" "T713 AC2 --all 联动仓已核验不报"
+t4_assert_contains "$(t709_group "$WB_OUT" nogit)" "- 无残留" "T713 AC2 --all 无 git 仓零输出不崩"
+t4_assert_not_contains "$(t709_group "$WB_OUT" nogit)" "发布说明待核验" "T713 AC2 --all 无 git 仓跳过发布说明判定"
+t4_assert_not_contains "$(t709_group "$WB_OUT" nogit)" "无法进入仓路径" "T713 AC2 --all 无 git 仓仍可进入"
+
+# 本仓现状：v0.60.0 已核验 + tag 存在 / 未发布 tag 无待核验 notes ⇒ 零新噪音
+run_wb "$R" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "T713 AC2 本仓 stale rc=0"
+t4_assert_not_contains "$WB_OUT" "发布说明待核验" "T713 AC2 本仓现状零发布说明待核验噪音"
+
+# 变异自证：去掉 tag 判定 ⇒ 未发布必误报；去掉状态判定 ⇒ 已核验必误报
+MUT_RN_TAG="$LAB/mut-rn-tag-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_RN_TAG" >/dev/null || { t4_bad "T713 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'git -C "$repo_root" rev-parse -q --verify "refs/tags/$rn_ver"' "$MUT_RN_TAG/fleet/lib/workbench.sh" || true)" "T713 变异锚点 1：tag 判定恰 1 处"
+sed -i 's#git -C "\$repo_root" rev-parse -q --verify "refs/tags/\$rn_ver" >/dev/null 2>&1 || continue#:#' "$MUT_RN_TAG/fleet/lib/workbench.sh"
+MUT_RN_TAG_OUT="$( cd "$REPO_RN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_RN_TAG/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_contains "$MUT_RN_TAG_OUT" "T901 · 发布说明待核验" "T713 变异自证：去掉 tag 判定 ⇒ 未发布 T901 被误报（原 not-contains 断言必红）"
+MUT_RN_ST="$LAB/mut-rn-status-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_RN_ST" >/dev/null || { t4_bad "T713 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'rn_hdr="$(head -n 20 "$rn_file" 2>/dev/null || true)"' "$MUT_RN_ST/fleet/lib/workbench.sh" || true)" "T713 变异锚点 2：状态读取恰 1 处"
+sed -i 's#^\([[:space:]]*\)rn_hdr=.*#\1rn_hdr="状态：待核验"#' "$MUT_RN_ST/fleet/lib/workbench.sh"
+MUT_RN_ST_OUT="$( cd "$REPO_RN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_RN_ST/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_contains "$MUT_RN_ST_OUT" "T902 · 发布说明待核验" "T713 变异自证：去掉状态判定 ⇒ 已核验 T902 被误报（原 not-contains 断言必红）"
+run_wb "$REPO_RN" __offline__ stale
+t4_assert_not_contains "$WB_OUT" "T902 · 发布说明待核验" "T713 变异复位：原脚本复绿"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"

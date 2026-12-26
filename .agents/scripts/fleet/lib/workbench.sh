@@ -651,8 +651,9 @@ workbench_stale_local_lines() {
     ARCH_STATUS[$id]="$st"; ARCH_PATH[$id]="$path"
   done <<< "$arch_out"
 
-  local base git_ok=1
+  local base git_ok=1 repo_root=""
   git rev-parse --git-dir >/dev/null 2>&1 || git_ok=0
+  (( git_ok )) && repo_root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
   base="$(tasks_base_ref 2>/dev/null || true)"
 
   # 1) active 任务：残留已归档 / 归档缺行 / 任务目录产物 / live 分支证据
@@ -780,6 +781,31 @@ workbench_stale_local_lines() {
     [[ -n "$uv" ]] && findings+=("${did}"$'\t'"讨论 iteration gate 证据未核：${uv}（${ddir}）")
   done
   shopt -u nullglob
+
+  # 5) 发布说明待核验且本地 tag 已存在（发布后忘回填；无 tasks / 非 git 仓零输出不崩）
+  if [[ -n "$repo_root" ]]; then
+    local rn_file rn_tid rn_base rn_ver rn_hdr rn_rel
+    shopt -s nullglob
+    for rn_file in "$root"/tasks/*/release-notes-v*.md; do
+      [[ -f "$rn_file" ]] || continue
+      rn_tid="${rn_file%/*}"; rn_tid="${rn_tid##*/}"; rn_tid="${rn_tid%%-*}"
+      [[ "$rn_tid" =~ ^T[0-9]+$ ]] || continue
+      rn_base="${rn_file##*/}"
+      rn_ver="$(printf '%s' "$rn_base" | sed -nE 's/^release-notes-(v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z._-]*)\.md$/\1/p')"
+      [[ -n "$rn_ver" ]] || continue
+      rn_hdr="$(head -n 20 "$rn_file" 2>/dev/null || true)"
+      if printf '%s\n' "$rn_hdr" | grep -qE '状态[：:][[:space:]]*(\*{0,2})待核验' \
+         && ! printf '%s\n' "$rn_hdr" | grep -qE '状态[：:][[:space:]]*(\*{0,2})已核验'; then
+        git -C "$repo_root" rev-parse -q --verify "refs/tags/$rn_ver" >/dev/null 2>&1 || continue
+        rn_rel="${rn_file#"$repo_root"/}"
+        if [[ "$rn_rel" == "$rn_file" ]]; then
+          rn_rel="${rn_file#"$PWD"/}"
+        fi
+        findings+=("${rn_tid}"$'\t'"发布说明待核验（${rn_rel}；tag ${rn_ver} 已存在）")
+      fi
+    done
+    shopt -u nullglob
+  fi
 
   # 输出本地（确定性排序）
   if (( ${#findings[@]} == 0 )); then
