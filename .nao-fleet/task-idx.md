@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T711 · 准备 v0.60.0 发布 · 进行中 · rd-infra · feat/538-release-v0.60.0 · tasks/T711-release-v0.60.0/
 
 
 
