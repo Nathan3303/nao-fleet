@@ -74,3 +74,4 @@
 - T708 · 协议与工作流收尾（D 补全/发布模板统一/Onboarding） · 已合并 · 2026-12-26 · tasks/T708-protocol-wrapup/
 - T709 · workbench 小增强（acceptance --json + stale --all） · 已合并 · 2026-12-26 · tasks/T709-workbench-mini/
 - T710 · B 列表收尾（D3 research/product 现状能力/workbench 文档/task-idx 快照） · 已合并 · 2026-12-26 · tasks/T710-b-cleanup/
+- T711 · 准备 v0.60.0 发布 · 已合并 · 2026-12-26 · tasks/T711-release-v0.60.0/

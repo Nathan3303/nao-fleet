@@ -1,0 +1,18 @@
+# 开工确认卡 · T711
+
+| 字段 | 内容 |
+| :--- | :--- |
+| 任务号 | T711（Issue [#538](https://github.com/Nathan3303/nao-fleet/issues/538)） |
+| 目标（一句话） | 准备 v0.60.0 发布：版本号 0.60.0（package.json + lockfile）、发版说明覆盖 T703–T710、发布前全量门禁、tag/Release 与 npm 核验。 |
+| 角色链 | `pm` → `rd-infra` → `qa`<br>1. **`pm`**：PRD / notes / 验收 / tag 与 Release / 核验 npm / 归档行随 PR<br>2. **`rd-infra`**：升版本 0.60.0（含 lockfile）+ 文档同步核对 + 开 PR（正文 `Closes #538`）+ 合并<br>3. **`qa`**：发布前全量门禁（`npm run test:t4:full` 等）与数字、放行结论 |
+| AC 指针 | `.nao-fleet/tasks/T711-release-v0.60.0/prd.md` §七（AC1–AC5） |
+| 门禁 | `check` rc=0 · `npm run check:agents` rc=0 · `npm run test:t4:full` rc=0（85/85 PASS · SKIP=0 · DEGRADE=0 · NOTE 白名单，约 14 分钟，QA 执行）· 文档站 `build` / `check:links` rc=0 · `user-view-check` rc=0 |
+| 红线 | 不执行 `npm publish`（用户执行）· 不改功能代码 · 版本号只改 `package.json` + `package-lock.json` 两处版本行（依赖不动）· 不删旧 tag/Release |
+| 待澄清 / 待拍 | **已拍**：发 v0.60.0（用户「做完再发版」）；**待拍**：npm publish 由用户执行 |
+| 设计类 | 不适用：发布准备 |
+| 发布节奏 | MINOR（0.60.0） |
+| 用户确认结论 | **2026-12-26 用户确认「做完再发版」**（开工闸门：现在开工；npm publish 留用户） |
+
+## 变更记录（字段改动只追加，不改原文）
+
+- 无
