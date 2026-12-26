@@ -45,4 +45,8 @@ npx nao-fleet init                 # 写转发入口 + 生成 AGENTS.md
 - 换机器 / 新 clone：`.pi/settings.json` 不在仓库里，需要重装一次 `pi install --local npm:nao-fleet@<版本>`；缺它时入口仍可跑，但 pi 不加载本包的技能与扩展。
 - 两者都不需要碰你的源码。
 
+## 第一次接手
+
+第一次接手路径：init → check → product-brief（product.md）→ 首任务。具体：`npx nao-fleet init`（已装跳过）→ `.pi/nao-fleet.sh check` rc=0 → `ensure pm` 后说「开始做这个项目」触发 `nao-fleet-product-brief`（机制包 `$NAO_SKILLS/.agents/skills/nao-fleet-product-brief/SKILL.md`）产 `.nao-fleet/product.md` → 提第一个任务（PM 按 `nao-fleet-workflow` 选类型，任务目录可选 `workflow.txt`）。
+
 下一步：[拉队开工](/quickstart/fleet)。

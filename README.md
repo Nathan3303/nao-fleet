@@ -96,6 +96,8 @@ pi --version && node -v && git --version && herdr --version
 
 ## 第一次跑起来
 
+第一次接手路径：init → check → product-brief（product.md）→ 首任务。具体：`npx nao-fleet init`（已装跳过）→ `.pi/nao-fleet.sh check` rc=0 → `ensure pm` 后说「开始做这个项目」触发 `nao-fleet-product-brief` 产 `.nao-fleet/product.md` → 提第一个任务（PM 按 `nao-fleet-workflow` 选类型，任务目录可选 `workflow.txt`）。
+
 ```bash
 cd 你的项目
 .pi/nao-fleet.sh check                                    # 体检：exit 0 就能开工（有提示行时加 -v 看明细）

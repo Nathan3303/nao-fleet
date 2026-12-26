@@ -25,7 +25,7 @@ description: 当准备发布 NaoFleet 版本、写 release notes、跑发版门�
    发布前全量门禁按项目约定执行（如 `npm run test:t4:full`），要求 rc=0 且 SKIP=0、DEGRADE=0；测试执行归 QA，不伪造结果。
 4. **写 release notes**：落归属任务目录的 `release-notes-v<X.Y.Z>.md`；面向用户「本次更新」置顶，内部任务号/文件名/属性名放「技术细节」；状态先写「待核验（npm 核验前禁写已核验）」。遵守 `.agents/common/release-notes.md`。
 5. **准备 tag / GitHub Release**：版本号写入 `package.json`；先 `git tag -a v<X.Y.Z> -m ...` → `git push origin v<X.Y.Z>` → `gh release create v<X.Y.Z> --title "v<X.Y.Z>" --notes-file <path> --verify-tag`。不要用 `--target` 指向未 push 的短 sha。
-6. **交给用户发布**：明确告诉用户版本号；**不要运行 `npm publish`**。用户执行后再做核验：
+6. **交给用户发布**：明确告诉用户版本号；**不要运行 `npm publish`**。发版前跑 `workbench release prep <任务号>` 核对准备项，发布后跑 `workbench release verify <版本号>` 核验并回填（未核不写已核验）；未通过/未核实不得写「已核验」。用户执行后再做核验：
    - `npm view nao-fleet version` 确认 `latest`
    - 对比 `npm view nao-fleet dist.integrity` 与本地 tarball 的 sha512，确认逐字节一致
    - 只有全部通过后，才把 release notes 状态改为「已核验」、归档发布任务并汇报摘要。
