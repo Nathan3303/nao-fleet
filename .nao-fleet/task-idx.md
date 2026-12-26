@@ -2,7 +2,6 @@
 
 ## Tasks
 
-- T702 · 准备 v0.59.0 发布（含 0.58.0 跳过说明） · 进行中 · rd-infra · feat/518-release-v0.59.0 · tasks/T702-release-v0.59.0/
 
 
 
