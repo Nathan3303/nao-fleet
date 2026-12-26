@@ -14,6 +14,8 @@
 
 ## Tasks
 
+- T712 · workbench 参考页 + stale 扫 D 讨论 + check 快照提醒 · 进行中 · rd-infra · feat/540-workbench-ref-stale-d · tasks/T712-workbench-reference-d-stale/
+
 
 
 
