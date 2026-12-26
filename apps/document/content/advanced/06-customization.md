@@ -26,7 +26,7 @@ title: 第 6 章 · 项目配置与角色扩展
 
 PM 只写声明式配置；涉及 `overlay/hooks/*.sh`、`$NAO_SKILLS/.agents/scripts/` 等可执行代码时，会先说明边界并交 `rd-infra` 实现，不静默越权。
 
-配置写好之后，执行阶段由 PM 加载 `nao-fleet-workflow` skill 选择 `feat` / `fix` / `iteration` 或自定义类型，并核对必需产物和门禁。
+配置写好之后，执行阶段由 PM 加载 `nao-fleet-workflow` skill 选择 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor` 或自定义类型，并核对必需产物和门禁。
 
 ## PM 的四个操作技能
 
@@ -35,7 +35,7 @@ NaoFleet 把用户最常让 PM 做的舰队操作打包成[四个专有 skill](/
 | Skill | 负责什么 | 典型说法 |
 | --- | --- | --- |
 | `nao-fleet-customize` | 定义/修改 config、overlay、workflow、角色卡与 tools | “加一个 security-review workflow”“新增只读角色” |
-| `nao-fleet-workflow` | 按 `feat` / `fix` / `iteration` 或自定义类型执行流程，核对产物/门禁/D-only | “这个走 fix 还是 feat？”“这个方向先做 iteration 调研” |
+| `nao-fleet-workflow` | 按 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor` 或自定义类型执行流程，核对产物/门禁/D-only | “这个走 fix 还是 feat？”“这个方向先做 iteration 调研”“纯文档走 docs” |
 | `nao-fleet-task-runtime` | 任务 brief / memory / 依赖 / worktree / 恢复 / audit / 合并队列 | “T650 卡在哪？”“恢复上次会话”“任务收尾” |
 | `nao-fleet-release` | 发版准备、release notes、门禁、tag/Release 与 npm 核验 | “准备 v0.55.0 发版”“核验 0.55.0” |
 
@@ -73,7 +73,7 @@ roles:
 
 ## 6.5 自定义 workflow
 
-内置 `feat [T]`、`fix [T]`、`iteration [D]`；`workflow.yaml` 支持 `deliverable` / `allow_code`、`roles` / `artifacts` / `gates`。`iteration` 只产出 D 型讨论，不允许改代码。
+内置 `feat [T]`、`fix [T]`、`iteration [D]`、`docs [T]`、`chore [T]`、`refactor [T]`；`workflow.yaml` 支持 `deliverable` / `allow_code`、`roles` / `artifacts` / `gates`。`iteration` 只产出 D 型讨论，不允许改代码；`docs` / `chore` 免 9 模块 PRD（产物为 `kickoff.md` + `qa-verify.md`），`refactor` 需 `prd.md` 与 `regression-test` 回归自证。
 
 ```bash
 .pi/nao-fleet.sh tasks workflow --list

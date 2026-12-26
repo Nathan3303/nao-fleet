@@ -29,8 +29,8 @@ description: 机制包自带的 15 个随包技能、15 份按需读规程，以
 
 #### nao-fleet-workflow
 
-- 职责：读取内置与 overlay 工作流，判定 `feat` / `fix` / `iteration`，核对角色、产物、门禁、交付类型与 `allow_code` 约束。
-- 何时用：用户提出新功能、修 bug 或方向探索，需要选择并执行任务 workflow 时加载。
+- 职责：读取内置与 overlay 工作流，判定 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor`，核对角色、产物、门禁、交付类型与 `allow_code` 约束。
+- 何时用：用户提出新功能、修 bug、方向探索、纯文档、维护发布清账或结构改造，需要选择并执行任务 workflow 时加载。
 - 归属：NaoFleet 自有。
 
 #### nao-fleet-task-runtime

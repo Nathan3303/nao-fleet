@@ -132,7 +132,14 @@ while [[ $# -gt 0 ]]; do
       [[ "$CMD" == "usage" ]] || die "--history 仅用于 usage 子命令：nao-fleet.sh usage --history（$FLEET_HELP_HINT）"
       USAGE_HISTORY=true; shift ;;
     --raw)   _need_logs "--raw";   LOGS_RAW=true;   shift ;;
-    --list)  _need_logs "--list";  LOGS_LIST=true;  shift ;;
+    --list)
+      # tasks workflow / land 自有 --list 语义（位置参数）；其他命令沿用 logs 专属守卫
+      if [[ "$CMD" == "tasks" && ( "${TARGETS[0]:-}" == "workflow" || "${TARGETS[0]:-}" == "land" ) ]]; then
+        TARGETS+=("$1"); TARGET_CARD+=(""); TARGET_AS+=(""); LAST_CARD_IDX=-1
+      else
+        _need_logs "--list"; LOGS_LIST=true
+      fi
+      shift ;;
     --purge) _need_logs "--purge"; LOGS_PURGE=true; shift ;;
     --audit) _need_logs "--audit"; LOGS_AUDIT=true; shift ;;
     --days)

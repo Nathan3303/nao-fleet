@@ -163,7 +163,7 @@ PM：在 PR 核验收标准并评论 → 验收通过（授权合并）→ rd-be
 你负责描述**舰队要怎么运转**，PM 负责翻译成配置和动作。包内随带了 4 个舰队操作 skill，PM 会按需加载：
 
 - **`nao-fleet-customize`**：用自然语言新增/修改 workflow、角色、角色卡覆盖、overlay 或项目配置。流程固定为：澄清 → 草案与 diff → 你确认 → 写入 `.nao-fleet/` → `check`。
-- **`nao-fleet-workflow`**：选择并执行 `feat` / `fix` / `iteration` 或自定义 workflow，核对角色、产物、门禁与 `allow_code`；`iteration` 只产出讨论/调研，不改代码。
+- **`nao-fleet-workflow`**：选择并执行 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor` 或自定义 workflow，核对角色、产物、门禁与 `allow_code`；`iteration` 只产出讨论/调研，不改代码。
 - **`nao-fleet-task-runtime`**：操作任务现场：brief / memory、依赖、worktree、`ensure --task` / `--resume`、audit 日志与本地合并队列。
 - **`nao-fleet-release`**：准备版本号、release notes、文档同步、门禁、tag / GitHub Release，并在发布后核验 npm `latest` 与 `dist.integrity`。
 
@@ -181,7 +181,7 @@ T650 现在做到哪了？被谁卡住？
 
 ## 项目自定义（Overlay）
 
-内置三类 workflow：`feat`（T）、`fix`（T）、`iteration`（D，仅产出讨论/调研，不改代码）；项目 overlay 可按类型覆盖或新增。
+内置六类 workflow：`feat`（T）、`fix`（T）、`iteration`（D，仅产出讨论/调研，不改代码）、`docs`（T，纯文档/文案/文档站内容，不含产品代码行为变更）、`chore`（T，维护/发布准备/配置迁移/台账清账，无产品行为变更）、`refactor`（T，结构改造，不改外部行为）；项目 overlay 可按类型覆盖或新增。
 
 不想 fork 机制包时，可以在仓库里放一层项目级 overlay（随 Git 提交，不写时行为不变）：
 
@@ -285,7 +285,7 @@ git rm --cached .pi/settings.json    # 仅移出 Git 索引，文件仍在本地
 - **`nao-fleet`** / **`user-guide-writing`**：舰队自身的用法与面向普通用户的文案规范
 - **`nao-fleet-protocol`**：宿主无关协议入口（角色 / 闭环 / 指针）；无 system prompt 注入的宿主用 `nao-role-prompt.sh` 首条读卡
 - **`nao-fleet-customize`**：PM 用自然语言改 `.nao-fleet/config.yaml` / `overlay/` / workflow / 角色；先草案确认，再落盘并 `check`
-- **`nao-fleet-workflow`**：按 `feat` / `fix` / `iteration` 或自定义 workflow 执行交付契约（产物 / 门禁 / D-only）
+- **`nao-fleet-workflow`**：按 `feat` / `fix` / `iteration` / `docs` / `chore` / `refactor` 或自定义 workflow 执行交付契约（产物 / 门禁 / D-only）
 - **`nao-fleet-task-runtime`**：任务 brief / memory / 依赖 / worktree / 会话恢复 / audit / 合并队列操作协议
 - **`nao-fleet-release`**：发版准备、release notes、门禁、tag/Release 与 npm 发布后核验（`npm publish` 仍由用户执行）
 - **`nao-fleet-product-brief`**：PM 专属；首次接手或更新产品方向时先采集仓内事实、缺口向用户提问，确认后产出 `.nao-fleet/product.md`（不编造）

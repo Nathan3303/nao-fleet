@@ -22,7 +22,7 @@
 
 ## 范围与非目标
 
-- 范围内：角色卡与协作协议、workflow（feat / fix / iteration 及 overlay 自定义）、随包技能与按需规程、任务运行层（台账 / worktree / deps / memory / brief）、PM 工作台命令（acceptance / stale / release / draft）、用量统计、文档站与校验、herdr 终端会话管理。
+- 范围内：角色卡与协作协议、workflow（feat / fix / iteration / docs / chore / refactor 及 overlay 自定义）、随包技能与按需规程、任务运行层（台账 / worktree / deps / memory / brief）、PM 工作台命令（acceptance / stale / release / draft）、用量统计、文档站与校验、herdr 终端会话管理。
 - 非目标：非 pi 宿主适配（需另行立项）；生产部署 / 灰度 / 监控 / 回滚执行；替用户执行 `npm publish` / 打 tag / 合并 PR；舰队与仓彻底解耦（一仓一舰队保持，2026-12-25 决定）；多机 / 团队共享与 Pi Durable 应用化（暂缓）。
 
 ## 产品约束与红线
@@ -39,7 +39,7 @@
 
 - 7 个常驻角色（pm / arch-designer / uiux-designer / rd-fe / rd-be / qa / rd-infra）经 `nao-fleet.sh` + herdr 管理；intercom 消息 / 回执 / 回执闸门。
 - 任务运行层：`.nao-fleet/` 台账 + 任务目录、worktree、`tasks brief/ready/blocked/memory/land`、deps。
-- Workflow 预设：`feat` / `fix` / `iteration`（overlay 可覆盖 / 新增）。
+- Workflow 预设：`feat` / `fix` / `iteration` / `docs` / `chore` / `refactor`（overlay 可覆盖 / 新增）。
 - 随包技能 15 个（自有 8 + 通用 7，含 PM 专属 `nao-fleet-product-brief`）；按需读规程 15 份。
 - PM 工作台：`workbench acceptance|stale|release prep|verify|draft`（只读，gh 离线降级）。
 - 用量：`usage <任务号>`（预算告警、`--history`、`token-usage.json`）。
