@@ -145,6 +145,51 @@ workbench_workflow_info() { # <任务目录>
   return 0
 }
 
+workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐项可核状态（只读，不执行门禁）
+  local dir="${1-}" gates="${2-}" out="" g st pat vals v qaf f any0 anybad
+  local -a arr=()
+  qaf=""; [[ -n "$dir" ]] && qaf="$dir/qa-verify.md"
+  IFS=',' read -ra arr <<< "$gates"
+  for g in "${arr[@]}"; do
+    g="$(printf '%s' "$g" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [[ -n "$g" ]] || continue
+    st="未核（人工）"
+    case "$g" in
+      qa-verify.md)
+        if [[ -n "$dir" && -r "$qaf" ]]; then st="✅"; else st="❌"; fi ;;
+      repro)
+        st="❌"
+        if [[ -n "$dir" ]]; then
+          for f in "$dir"/repro.*; do
+            if [[ -f "$f" ]]; then st="✅"; break; fi
+          done
+        fi ;;
+      check|docs-build)
+        if [[ -n "$dir" && -r "$qaf" ]]; then
+          if [[ "$g" == "check" ]]; then
+            pat='(^|[^A-Za-z0-9_-])check([^A-Za-z0-9_-]|$)'
+          else
+            pat='(^|[^A-Za-z0-9_-])(docs-build|build)([^A-Za-z0-9_-]|$)'
+          fi
+          vals="$(grep -iE "$pat" "$qaf" 2>/dev/null | grep -ioE '(exit|rc)[[:space:]]*[=:]?[[:space:]]*[0-9]+' | grep -oE '[0-9]+$' || true)"
+          if [[ -n "$vals" ]]; then
+            any0=0; anybad=0
+            while IFS= read -r v; do
+              [[ -n "$v" ]] || continue
+              if [[ "$v" == "0" ]]; then any0=1; else anybad=1; fi
+            done <<< "$vals"
+            if (( anybad )); then st="❌"; elif (( any0 )); then st="✅"; fi
+          fi
+        fi ;;
+      regression-test)
+        if [[ -n "$dir" && -r "$qaf" ]] && grep -qiE '回归|regression' "$qaf" 2>/dev/null; then st="✅"; fi ;;
+      *) st="未核（人工）" ;;
+    esac
+    out="${out:+$out · }$g $st"
+  done
+  printf 'gates：%s\n' "$out"
+}
+
 # ---------------------------------------------------------------------------
 # acceptance：固定 7 节检查表 + 验收评论草稿
 workbench_acceptance() { # <任务号>
@@ -373,7 +418,7 @@ workbench_acceptance() { # <任务号>
           missing=$((missing + 1))
         fi
       done
-      printf 'gates：%s\n' "$wf_gates"
+      workbench_gates_line "$dir" "$wf_gates"
       printf '缺产物：%d 个\n' "$missing"
       ;;
     unknown)

@@ -35,7 +35,7 @@
 
 - `tasks/.../kickoff.md`：开工卡（必需）。
 - `tasks/.../deps.md`：任务依赖（可选；`blocked-by` / `blocks`，`tasks ready` / `blocked` 读取）。
-- `tasks/.../prd.md`：feat/docs 必需。
+- `tasks/.../prd.md`：仅当任务 `workflow.txt` 声明类型的 `artifacts` 含 `prd.md` 时必需（如 `feat`/`refactor`；`docs`/`chore` 不含，`tasks brief` 不要求；未声明/未知类型保持旧口径要求 `prd.md`）。
 - `tasks/.../roadmap.md`：复杂多阶段任务可选；简单多角色任务写在 kickoff 的可选「执行路线」。
 - `tasks/.../impl-<role>.md` + `qa-verify.md`：交付前必需。
 - `tasks/.../adr-*.md` / `research.md` / `cases.md` / `design.md` / `followups.md` / `review.md`：按需。

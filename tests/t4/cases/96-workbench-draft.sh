@@ -389,6 +389,134 @@ t4_assert_ne "" "$MUT_BAD" "AC4 变异自证：删「数据通道：」并写成
 t4_assert_contains "$MUT_BAD" "缺 数据通道：" "AC4 变异自证：点名缺三段字段"
 t4_assert_contains "$MUT_BAD" "写成已发送" "AC4 变异自证：点名写成已发送"
 
+# ============================================================ T707 AC1/AC2/AC4 brief 产物按 workflow artifacts
+REPO_BF="$LAB/repo-brief-wf"
+init_repo "$REPO_BF"
+for t in T970-chore T971-docs T972-feat-noprd T973-feat-noac T974-none-noprd T975-unknown-noprd T976-none-ok T977-feat-ok T978-chore-noqa; do
+  mkdir -p "$REPO_BF/.nao-fleet/tasks/$t"
+done
+cat > "$REPO_BF/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T970 · chore 无 prd 夹具 · 进行中 · pm · feat/970-brief · tasks/T970-chore/
+- T971 · docs 无 prd 夹具 · 进行中 · pm · feat/970-brief · tasks/T971-docs/
+- T972 · feat 缺 prd 夹具 · 进行中 · pm · feat/970-brief · tasks/T972-feat-noprd/
+- T973 · feat 缺 AC 夹具 · 进行中 · pm · feat/970-brief · tasks/T973-feat-noac/
+- T974 · 未声明缺 prd 夹具 · 进行中 · pm · feat/970-brief · tasks/T974-none-noprd/
+- T975 · 未知类型缺 prd 夹具 · 进行中 · pm · feat/970-brief · tasks/T975-unknown-noprd/
+- T976 · 未声明完整夹具 · 进行中 · pm · feat/970-brief · tasks/T976-none-ok/
+- T977 · feat 完整夹具 · 进行中 · pm · feat/970-brief · tasks/T977-feat-ok/
+- T978 · chore 缺 qa-verify 夹具 · 进行中 · pm · feat/970-brief · tasks/T978-chore-noqa/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_BF/.nao-fleet/task-archive.md"
+mk_brief_kickoff() { printf '# 开工确认卡 · %s\n\n| 字段 | 内容 |\n| :--- | :--- |\n| 目标（一句话） | %s |\n' "$1" "$2" > "$REPO_BF/.nao-fleet/tasks/$3/kickoff.md"; }
+printf 'chore\n' > "$REPO_BF/.nao-fleet/tasks/T970-chore/workflow.txt"
+mk_brief_kickoff T970 'chore 任务无 prd 仍可 brief' T970-chore
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T970-chore/qa-verify.md"
+printf 'docs\n' > "$REPO_BF/.nao-fleet/tasks/T971-docs/workflow.txt"
+mk_brief_kickoff T971 'docs 任务无 prd 仍可 brief' T971-docs
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T971-docs/qa-verify.md"
+printf 'feat\n' > "$REPO_BF/.nao-fleet/tasks/T972-feat-noprd/workflow.txt"
+mk_brief_kickoff T972 'feat 缺 prd 必报错' T972-feat-noprd
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T972-feat-noprd/qa-verify.md"
+printf 'feat\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/workflow.txt"
+mk_brief_kickoff T973 'feat 缺 AC 必报错' T973-feat-noac
+printf '# PRD · T973\n\n- **做什么**：missing AC\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/prd.md"
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T973-feat-noac/qa-verify.md"
+mk_brief_kickoff T974 '未声明 workflow 缺 prd 保持旧口径' T974-none-noprd
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T974-none-noprd/qa-verify.md"
+printf 'bogus\n' > "$REPO_BF/.nao-fleet/tasks/T975-unknown-noprd/workflow.txt"
+mk_brief_kickoff T975 '未知 workflow 缺 prd 保持旧口径' T975-unknown-noprd
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T975-unknown-noprd/qa-verify.md"
+mk_brief_kickoff T976 '未声明 workflow 完整任务' T976-none-ok
+cat > "$REPO_BF/.nao-fleet/tasks/T976-none-ok/prd.md" <<'MD'
+# PRD · T976
+
+- **做什么**：旧口径仍可解析。
+
+## 七、AC
+
+- **AC1**：无 workflow 仍要求 prd + AC
+MD
+printf 'feat\n' > "$REPO_BF/.nao-fleet/tasks/T977-feat-ok/workflow.txt"
+mk_brief_kickoff T977 'feat 完整任务可 brief' T977-feat-ok
+cat > "$REPO_BF/.nao-fleet/tasks/T977-feat-ok/prd.md" <<'MD'
+# PRD · T977
+
+- **做什么**：feat 完整仍可解析。
+
+## 七、AC
+
+- **AC1**：feat 要求 prd + AC
+MD
+printf '# QA\n' > "$REPO_BF/.nao-fleet/tasks/T977-feat-ok/qa-verify.md"
+printf 'chore\n' > "$REPO_BF/.nao-fleet/tasks/T978-chore-noqa/workflow.txt"
+mk_brief_kickoff T978 'chore 缺 qa-verify 报错点名' T978-chore-noqa
+git -C "$REPO_BF" add -A
+git -C "$REPO_BF" commit -qm "feat(970): T707 brief workflow 夹具"
+git -C "$REPO_BF" update-ref refs/remotes/origin/feat/970-brief HEAD
+git -C "$REPO_BF" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_BF_BEFORE="$(git -C "$REPO_BF" status --porcelain)"
+
+BR_RC=0; BR_OUT=""
+run_brief() { # <任务号>
+  local of ef
+  of="$(mktemp)"; ef="$(mktemp)"
+  ( cd "$REPO_BF" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" \
+      bash "$R/.agents/scripts/nao-fleet.sh" tasks brief "$1" ) >"$of" 2>"$ef"
+  BR_RC=$?; BR_OUT="$(cat "$of" 2>/dev/null; cat "$ef" 2>/dev/null)"
+  rm -f "$of" "$ef"
+}
+
+run_brief T970
+t4_assert_eq "0" "$BR_RC" "T707 AC1 chore 无 prd brief rc=0"
+t4_assert_contains "$BR_OUT" "## 验收标准" "T707 AC1 chore 生成上下文包"
+t4_assert_contains "$BR_OUT" "—（workflow: chore 无 prd.md）" "T707 AC1 chore AC 显示无 prd 说明"
+t4_assert_contains "$BR_OUT" "- 文档：kickoff.md / qa-verify.md" "T707 AC1 chore 文档清单按 artifacts"
+t4_assert_not_contains "$BR_OUT" "缺必需文件" "T707 AC1 chore 不报缺必需文件"
+t4_assert_not_contains "$BR_OUT" "缺字段: AC" "T707 AC1 chore 不报缺 AC"
+run_brief T971
+t4_assert_eq "0" "$BR_RC" "T707 AC1 docs 无 prd brief rc=0"
+t4_assert_contains "$BR_OUT" "—（workflow: docs 无 prd.md）" "T707 AC1 docs AC 显示无 prd 说明"
+
+run_brief T972
+t4_assert_ne "0" "$BR_RC" "T707 AC2 feat 缺 prd rc≠0"
+t4_assert_contains "$BR_OUT" "缺必需文件: prd.md" "T707 AC2 feat 缺 prd 点名"
+run_brief T973
+t4_assert_ne "0" "$BR_RC" "T707 AC2 feat 缺 AC rc≠0"
+t4_assert_contains "$BR_OUT" "缺字段: AC" "T707 AC2 feat 缺 AC 点名"
+run_brief T974
+t4_assert_ne "0" "$BR_RC" "T707 AC2 未声明缺 prd rc≠0"
+t4_assert_contains "$BR_OUT" "缺必需文件: prd.md" "T707 AC2 未声明缺 prd 保持旧口径"
+run_brief T975
+t4_assert_ne "0" "$BR_RC" "T707 AC2 未知类型缺 prd rc≠0"
+t4_assert_contains "$BR_OUT" "缺必需文件: prd.md" "T707 AC2 未知类型缺 prd 保持旧口径"
+run_brief T978
+t4_assert_ne "0" "$BR_RC" "T707 AC2 chore 缺 qa-verify rc≠0"
+t4_assert_contains "$BR_OUT" "缺必需文件: qa-verify.md" "T707 AC2 chore 缺其他必需 artifact 仍点名"
+
+run_brief T976
+t4_assert_eq "0" "$BR_RC" "T707 AC2 未声明完整任务 brief rc=0"
+t4_assert_contains "$BR_OUT" "**AC1**：无 workflow 仍要求 prd + AC" "T707 AC2 未声明仍解析 prd AC"
+run_brief T977
+t4_assert_eq "0" "$BR_RC" "T707 AC2 feat 完整任务 brief rc=0"
+t4_assert_contains "$BR_OUT" "**AC1**：feat 要求 prd + AC" "T707 AC2 feat 完整仍解析 prd AC"
+t4_assert_eq "$SNAP_BF_BEFORE" "$(git -C "$REPO_BF" status --porcelain)" "T707 AC4 brief 只读（git status 不变）"
+
+# 变异自证：feat 缺 prd 若被放过 ⇒「缺必需文件: prd.md」断言必红
+MUT_BF="$LAB/mut-brief-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_BF" >/dev/null || { t4_bad "T707 brief 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/for f in kickoff.md prd.md; do/for f in kickoff.md; do/' "$MUT_BF/fleet/lib/tasks.sh"
+MUT_BF_OUT="$( cd "$REPO_BF" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" \
+  bash "$MUT_BF/nao-fleet.sh" tasks brief T974 2>&1 )"
+t4_assert_not_contains "$MUT_BF_OUT" "缺必需文件: prd.md" "T707 AC4 变异自证：feat/未声明缺 prd 被放过 ⇒ 断言必红"
+
 # ============================================================ AC5 帮助与文档同步
 run_wb "$REPO" -h
 t4_assert_eq "0" "$WB_RC" "AC5 workbench -h rc=0"
