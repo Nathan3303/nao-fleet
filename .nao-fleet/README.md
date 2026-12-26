@@ -5,7 +5,7 @@
 
 ## 目录
 
-- `task-idx.md`：唯一索引，三段（Tasks / Epics / Discussions），一行一条。
+- `task-idx.md`：唯一索引，三段（Tasks / Epics / Discussions），一行一条；顶部另有「PM 接续快照」区（引用块 `>` 承载，不参与索引解析，重开会话先读，骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 - `task-archive.md`：已合并/已关闭/已发布索引，一行一条。
 - `tasks/T<数字>-<slug>/`：任务产物。
 - `epics/E<数字>-<slug>/`：Epic（只做聚合，不写代码）。
