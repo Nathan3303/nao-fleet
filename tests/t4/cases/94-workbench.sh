@@ -959,6 +959,230 @@ MUT709_SKIP_OUT="$( cd "$REPO_ALL_MAIN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_H
 t4_assert_not_contains "$MUT709_SKIP_OUT" "仓 gone（" "T709 AC4 变异自证：漏最后一仓 ⇒ 原分组断言必红"
 t4_assert_contains "$MUT709_SKIP_OUT" "仓 api（" "T709 AC4 变异夹具仍输出前两仓（非整体崩坏）"
 
+# ============================================================ T712 AC2 stale 扫 open D 讨论
+REPO_SD="$LAB/repo-stale-d"
+init_repo "$REPO_SD"
+git -C "$REPO_SD" checkout -q -b feat/954-stale-d
+mkdir -p "$REPO_SD/.nao-fleet/discussions/D10-open-research" \
+  "$REPO_SD/.nao-fleet/discussions/D11-open-gates" \
+  "$REPO_SD/.nao-fleet/discussions/D12-decided" \
+  "$REPO_SD/.nao-fleet/discussions/D13-dropped" \
+  "$REPO_SD/.nao-fleet/discussions/D14-open-nonotes"
+cat > "$REPO_SD/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+
+- D10 · open 缺 research · open · pm · — · discussions/D10-open-research/
+- D11 · open gate 未核 · open · pm · — · discussions/D11-open-gates/
+- D12 · decided · decided · pm · — · discussions/D12-decided/
+- D13 · dropped · dropped · pm · — · discussions/D13-dropped/
+- D14 · open 缺 notes · open · pm · — · discussions/D14-open-nonotes/
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_SD/.nao-fleet/task-archive.md"
+cat > "$REPO_SD/.nao-fleet/discussions/D10-open-research/notes.md" <<'EOF'
+# 讨论 · D10
+
+- 编号：D10
+- 状态：open
+
+## 背景
+夹具
+
+## 候选选项
+- A
+- B
+
+## 倾向
+- A
+
+## 未决
+- 待定
+EOF
+cat > "$REPO_SD/.nao-fleet/discussions/D11-open-gates/notes.md" <<'EOF'
+# 讨论 · D11
+
+- 编号：D11
+- 状态：open
+
+## 背景
+没有任何 gate 关键字。
+EOF
+printf '# research\n' > "$REPO_SD/.nao-fleet/discussions/D11-open-gates/research.md"
+cat > "$REPO_SD/.nao-fleet/discussions/D12-decided/notes.md" <<'EOF'
+# 讨论 · D12
+
+- 编号：D12
+- 状态：decided（2026-12-25 拍板）
+
+## 背景
+已结束讨论。
+EOF
+cat > "$REPO_SD/.nao-fleet/discussions/D13-dropped/notes.md" <<'EOF'
+# 讨论 · D13
+
+- 编号：D13
+- 状态：dropped
+
+## 背景
+已丢弃。
+EOF
+printf '# research\n' > "$REPO_SD/.nao-fleet/discussions/D14-open-nonotes/research.md"
+git -C "$REPO_SD" add -A
+git -C "$REPO_SD" commit -qm "chore: T712 stale D 夹具"
+SNAP_SD_BEFORE="$(git -C "$REPO_SD" status --porcelain)"
+run_wb "$REPO_SD" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "T712 AC2 stale D 夹具 rc=0"
+t4_assert_eq "" "$WB_ERR" "T712 AC2 stale D 夹具 stderr 空"
+t4_assert_contains "$WB_OUT" "- D10 · 讨论目录缺 research.md" "T712 AC2 open D 缺 research.md 被点名"
+t4_assert_not_contains "$WB_OUT" "- D10 · 讨论目录缺 notes.md" "T712 AC2 D10 notes.md 存在不误报"
+t4_assert_contains "$WB_OUT" "- D11 · 讨论 iteration gate 证据未核：options-and-tradeoffs, recommendation, open-questions" "T712 AC2 open D iteration 三 gate 未核被点名"
+t4_assert_not_contains "$WB_OUT" "D12 ·" "T712 AC2 decided 讨论不报"
+t4_assert_not_contains "$WB_OUT" "D13 ·" "T712 AC2 dropped 讨论不报"
+t4_assert_contains "$WB_OUT" "- D14 · 讨论目录缺 notes.md" "T712 AC2 open D 缺 notes.md 被点名"
+t4_assert_contains "$WB_OUT" "== 本地巡检 ==" "T712 AC2 既有本地巡检节不变"
+t4_assert_contains "$WB_OUT" "== 在线复核 ==" "T712 AC2 既有在线复核节不变"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "T712 AC2 stale D 未核/缺失不写成 ✅/通过"
+t4_assert_eq "$SNAP_SD_BEFORE" "$(git -C "$REPO_SD" status --porcelain)" "T712 AC2 stale D 只读（git status 不变）"
+STALE_SD_RUN1="$WB_OUT"
+run_wb "$REPO_SD" __offline__ stale
+t4_assert_eq "$STALE_SD_RUN1" "$WB_OUT" "T712 AC2 stale D 连跑两次输出一致"
+
+# 无 discussions 目录的干净夹具：零 D 发现项
+run_wb "$REPO_CLEAN" __offline__ stale
+t4_assert_not_contains "$WB_OUT" "讨论目录缺" "T712 AC2 无 discussions 目录零 D 缺产物输出"
+t4_assert_not_contains "$WB_OUT" "讨论 iteration gate" "T712 AC2 无 discussions 目录零 D gate 输出"
+
+# --all 复用同一本地函数：联动仓内 open D 同样被点名
+REPO_SD_MAIN="$LAB/repo-stale-d-main"
+init_repo "$REPO_SD_MAIN"
+mkdir -p "$REPO_SD_MAIN/.nao-fleet"
+cat > "$REPO_SD_MAIN/.nao-fleet/collaborations.yaml" <<'EOF'
+repos:
+  - code: api
+    path: ../repo-stale-d
+EOF
+git -C "$REPO_SD_MAIN" add -A
+git -C "$REPO_SD_MAIN" commit -qm "chore: T712 --all D 夹具"
+run_wb "$REPO_SD_MAIN" __offline__ stale --all
+t4_assert_eq "0" "$WB_RC" "T712 AC2 stale --all D 夹具 rc=0"
+t4_assert_contains "$(t709_group "$WB_OUT" api)" "- D10 · 讨论目录缺 research.md" "T712 AC2 --all 联动仓 open D 缺产物被点名"
+t4_assert_contains "$(t709_group "$WB_OUT" api)" "- D11 · 讨论 iteration gate 证据未核" "T712 AC2 --all 联动仓 open D gate 未核被点名"
+t4_assert_not_contains "$(t709_group "$WB_OUT" api)" "D12 ·" "T712 AC2 --all 联动仓 decided 不报"
+
+# 变异自证：漏扫 D（原断言必红）+ 误报 decided（原断言必红）
+MUT_SD="$LAB/mut-stale-d-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_SD" >/dev/null || { t4_bad "T712 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -c 'for ddir in "\$root"/discussions/D\*/; do' "$MUT_SD/fleet/lib/workbench.sh" || true)" "T712 变异锚点 1：D 扫描循环恰 1 处"
+sed -i 's#for ddir in "\$root"/discussions/D\*/; do#for ddir in "$root"/discussions/NEVER*/; do#' "$MUT_SD/fleet/lib/workbench.sh"
+MUT_SD_OUT="$( cd "$REPO_SD" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_SD/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_not_contains "$MUT_SD_OUT" "D10 · 讨论目录缺 research.md" "T712 变异自证：stale 漏扫 D ⇒ 原 D10 断言必红"
+MUT_SD2="$LAB/mut-stale-decided-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_SD2" >/dev/null || { t4_bad "T712 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '状态[：:][[:space:]]*open' "$MUT_SD2/fleet/lib/workbench.sh" || true)" "T712 变异锚点 2：状态过滤恰 1 处"
+sed -i '/状态\[：:\]\[\[:space:\]\]\*open.*then/,+1 s/^      continue$/      :/' "$MUT_SD2/fleet/lib/workbench.sh"
+MUT_SD2_OUT="$( cd "$REPO_SD" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_SD2/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_contains "$MUT_SD2_OUT" "D12 · 讨论目录缺 research.md" "T712 变异自证：去掉 open 过滤 ⇒ decided 被误报（原 not-contains 断言必红）"
+
+# ============================================================ T712 AC3 check 快照提醒（warn-only）
+RUN_CHECK_RC=0; RUN_CHECK_OUT=""
+run_check_script() { # <脚本> <仓根> [check 参数...]
+  local script="$1" repo="$2"; shift 2
+  local of; of="$(mktemp)"
+  ( cd "$repo" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+      -u NAO_TASKS_STATE -u NAO_TASKS_ROOT \
+      NAO_FLEET="$R" NAO_STASH_ROOT="$LAB/no-stash" \
+      bash "$script" check "$@" ) >"$of" 2>&1
+  RUN_CHECK_RC=$?; RUN_CHECK_OUT="$(cat "$of")"; rm -f "$of"
+}
+run_check() { local repo="$1"; shift; run_check_script "$FLEET" "$repo" "$@"; }
+snap_hints() { printf '%s\n' "$1" | grep -cE '^  ! 快照' || true; }
+mk_snap_repo() { # <dir> <快照段文本|__none__>
+  local dir="$1" snap="$2"
+  mkdir -p "$dir/.nao-fleet/tasks/T990-x"
+  printf '# kickoff\n' > "$dir/.nao-fleet/tasks/T990-x/kickoff.md"
+  {
+    printf '# 任务/Epic/讨论索引（layout 1）\n\n'
+    if [ "$snap" != "__none__" ]; then printf '%s\n\n' "$snap"; fi
+    printf '## Tasks\n\n- T990 · 快照夹具 · 进行中 · rd-infra · feat/990-snap · tasks/T990-x/\n\n## Epics\n\n## Discussions\n'
+  } > "$dir/.nao-fleet/task-idx.md"
+}
+SNAP_MISS="$LAB/check-snap-miss"; mk_snap_repo "$SNAP_MISS" "__none__"
+run_check "$SNAP_MISS"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 快照缺失：check rc=0（warn-only）"
+t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 快照缺失：恰 1 条快照提示"
+t4_assert_contains "$RUN_CHECK_OUT" "PM 接续快照区" "T712 AC3 快照缺失：点名 PM 接续快照区缺失"
+t4_assert_contains "$RUN_CHECK_OUT" "warn-only，不计 warn / 不改 rc" "T712 AC3 快照提示标明 warn-only 口径"
+t4_assert_contains "$RUN_CHECK_OUT" "check: OK · roles=" "T712 AC3 摘要行仍为 OK"
+t4_assert_not_contains "$RUN_CHECK_OUT" "warn=" "T712 AC3 快照提示不计入 warn 计数"
+run_check "$SNAP_MISS" -v
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 -v check rc=0"
+t4_assert_contains "$RUN_CHECK_OUT" "  · 快照：" "T712 AC3 -v 可见快照明细"
+t4_assert_contains "$RUN_CHECK_OUT" "Tasks 在办行 1" "T712 AC3 -v 明细含在办行数"
+
+SNAP_NOPHASE="$LAB/check-snap-nophase"
+mk_snap_repo "$SNAP_NOPHASE" $'## PM 接续快照\n\n> - 未决决策：无'
+run_check "$SNAP_NOPHASE"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 缺当前阶段行：check rc=0"
+t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 缺当前阶段行：恰 1 条提示"
+t4_assert_contains "$RUN_CHECK_OUT" "「当前阶段」行缺失" "T712 AC3 缺当前阶段行：点名缺失字段"
+
+SNAP_EMPTY="$LAB/check-snap-empty"
+mk_snap_repo "$SNAP_EMPTY" $'## PM 接续快照\n\n> - 当前阶段：'
+run_check "$SNAP_EMPTY"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 当前阶段为空：check rc=0"
+t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 当前阶段为空：恰 1 条提示"
+t4_assert_contains "$RUN_CHECK_OUT" "值为空或占位" "T712 AC3 当前阶段为空：点名空值"
+
+SNAP_PLACEHOLDER="$LAB/check-snap-placeholder"
+mk_snap_repo "$SNAP_PLACEHOLDER" $'## PM 接续快照\n\n> - 当前阶段：—'
+run_check "$SNAP_PLACEHOLDER"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 当前阶段占位：check rc=0"
+t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 当前阶段占位：恰 1 条提示"
+
+SNAP_OK="$LAB/check-snap-ok"
+mk_snap_repo "$SNAP_OK" $'## PM 接续快照\n\n> - 当前阶段：派发中（T990）\n> - 未决决策：无'
+run_check "$SNAP_OK"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 快照齐全：check rc=0"
+t4_assert_eq "0" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 快照齐全：零快照提示"
+
+SNAP_IDLE="$LAB/check-snap-idle"
+mkdir -p "$SNAP_IDLE/.nao-fleet"
+cat > "$SNAP_IDLE/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+run_check "$SNAP_IDLE"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 Tasks 为空（空闲）：check rc=0"
+t4_assert_eq "0" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 空闲且无快照：零快照提示"
+
+run_check "$R"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 AC3 本仓 check rc=0"
+t4_assert_eq "0" "$(snap_hints "$RUN_CHECK_OUT")" "T712 AC3 本仓快照齐全：零快照提示"
+
+# 变异自证：删掉探针调用 ⇒ 同一夹具不再提示（原正控断言必红），还原后复绿
+MUT_CHK="$LAB/mut-snap-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_CHK" >/dev/null || { t4_bad "T712 变异夹具 3：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -c '^  check_snapshot_phase || true$' "$MUT_CHK/fleet/lib/check.sh" || true)" "T712 变异锚点 3：探针调用恰 1 处"
+sed -i '/^  check_snapshot_phase || true$/d' "$MUT_CHK/fleet/lib/check.sh"
+t4_assert_eq "0" "$(grep -c 'check_snapshot_phase || true' "$MUT_CHK/fleet/lib/check.sh" || true)" "T712 变异锚点 3b：副本已删除探针调用"
+run_check_script "$MUT_CHK/nao-fleet.sh" "$SNAP_MISS"
+t4_assert_eq "0" "$RUN_CHECK_RC" "T712 变异自证：删探针 check 仍 rc=0"
+t4_assert_eq "0" "$(snap_hints "$RUN_CHECK_OUT")" "T712 变异自证：删探针调用 ⇒ 缺失夹具不再提示（原正控必红）"
+run_check "$SNAP_MISS"
+t4_assert_eq "1" "$(snap_hints "$RUN_CHECK_OUT")" "T712 变异复位：恢复原脚本后缺失夹具复绿（提示回 1）"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"

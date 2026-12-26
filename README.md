@@ -120,6 +120,8 @@ cd 你的项目
 .pi/nao-fleet.sh workbench release verify 0.57.0       # 发布后核验：按 .nao-fleet/config.yaml 的 release.kind（只读）
 ```
 
+完整参考（五类用法、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
+
 **`acceptance --json` 字段（`schema: 1`，与文本版同事实；`$NAO_SKILLS/.agents/scripts/nao-fleet.sh` 为同一脚本的包内路径）**：`task` · `workflow`（`status`/`type`/`artifacts`/`gates`/`missing`/`line`）· `workflow_type` · `artifacts`（`name`/`status`/`present`）· `gates`（`name`/`status`）· `gates_line` · `pr`（`number`/`state`/`draft`/`mergeable`/`closes`/`summary`/`lines`）· `branch`（`current`/`task_branch`/`unpushed`/`workspace`/`summary`/`lines`）· `archive`（`task_idx`/`task_archive`/`summary`）· `qa`（`line`/`summary`/`exit`/`pass`/`skip`/`degrade`/`note`/`fail`）· `qa_line` · `qa_summary` · `acs`（`id`/`text`）· `ac_lines` · `ac_draft` · `usage`（`summary`/`line`，可选 `calls`/`tokens`/`cost`/`state`）· `usage_summary` · `draft`。缺文件或离线/未核项如实标「未核」「未核（离线）」「无记录」，不伪造通过（`draft` 是可粘贴验收评论草稿全文）。
 
 **`workbench stale --all` 示例**（在调用方仓根执行，读 `.nao-fleet/collaborations.yaml` 的 `repos` 逐仓只读聚合本地 stale 并按仓分组：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」；不跨仓调 `gh`、不写文件，离线可用）：

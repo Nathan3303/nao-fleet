@@ -41,6 +41,7 @@ const sidebar = [
     items: [
       { text: '七个角色', link: '/roles/pm' },
       ...roleItems,
+      { text: 'PM 工作台命令', link: '/reference/workbench' },
       { text: '常见问题', link: '/faq' },
       { text: '随包技能', link: '/skills' },
       { text: '术语表', link: '/glossary' },

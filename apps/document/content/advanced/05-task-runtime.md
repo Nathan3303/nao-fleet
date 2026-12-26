@@ -76,6 +76,8 @@ bash "$NAO_SKILLS/.agents/scripts/nao-worktree.sh" setup T650
 
 ## 5.7 PM 工作台（只读）
 
+完整用法、退出码、状态标记与 `acceptance --json` 字段见 [PM 工作台命令](/reference/workbench)。
+
 ```bash
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650          # 验收汇总检查表 + 评论草稿
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650 --json   # 机读 JSON（schema:1，与文本同事实）
@@ -107,7 +109,7 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0 
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all
 ```
 
-它按 `repos` 逐仓只读聚合本地 stale 并按仓分组输出：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」；不跨仓调 `gh`、不写文件，离线也能跑。
+它按 `repos` 逐仓只读聚合本地 stale 并按仓分组输出：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」；不跨仓调 `gh`、不写文件，离线也能跑。本地巡检同时扫描 `.nao-fleet/discussions/D*/` 下状态为 `open` 的讨论，缺 `notes.md` / `research.md` 或 iteration 三 gate 证据未核时列入候选修补项（`decided` / `promoted` / `dropped` 不报）。
 
 `release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
 
