@@ -25,6 +25,7 @@
 ## 与 nao 机制衔接
 
 - 角色清单与别名：`@.agents/roles.yaml`（唯一事实；卡片 frontmatter 须一致，`check` 校验）
+- 产品基线：`.nao-fleet/product.md`（PM 维护；迭代/PRD 前先读，由 `nao-fleet-product-brief` 产出）
 - 联动仓清单的事实源 = 各仓 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容可读、弃用 warn；本文件与角色卡只给指针；写法见 `docs/INSTALL.md`「联动仓 manifest」）
 - 终端后端与布局语义：`README.md`「前置环境」· `docs/INSTALL.md` · `.agents/common/intercom-protocol.md`
 - 文档规范：`@.agents/checklists/deliverable-docs.md`（PRD / ADR / 报告 / 调研统一骨架）
