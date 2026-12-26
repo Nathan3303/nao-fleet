@@ -4,6 +4,7 @@
 #
 #   `nao-fleet.sh workbench acceptance <任务号>`：固定 7 节检查表 + 可粘贴验收评论草稿。
 #   `nao-fleet.sh workbench stale`：本地台账/任务/分支 + 在线 gh 巡检（离线降级为「未核」）。
+#   `nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]`：只读草稿（只 stdout）。
 #
 # 红线（PRD §五）：
 #   · 纯 stdout 只读：不写文件、不调 gh 写操作、不发评论、不合并、不关单、不打 tag。
@@ -543,6 +544,170 @@ workbench_stale() {
 }
 
 # ---------------------------------------------------------------------------
+# draft：立项/开工卡/派单草稿（T703；只读 stdout，不写文件、不调 gh/intercom）
+
+# 从 prd.md 提取 AC 编号范围（§七 优先，否则全文；连续数字压 AC1–ACN，否则逗号列表）
+workbench_draft_ac_label() { # <prd.md> → AC 编号范围（stdout；无 AC 返回 1）
+  local prd="$1" ids label
+  ids="$(awk '
+    /^##[[:space:]]*七/ { sec = 1; next }
+    sec && /^##[[:space:]]/ { sec = 0 }
+    sec && match($0, /\*\*AC[0-9A-Za-z]+\*\*/) {
+      s = substr($0, RSTART + 2, RLENGTH - 4)
+      if (!(s in seen)) { seen[s] = 1; print s }
+    }
+  ' "$prd" 2>/dev/null || true)"
+  if [[ -z "$ids" ]]; then
+    ids="$(awk '
+      match($0, /\*\*AC[0-9A-Za-z]+\*\*/) {
+        s = substr($0, RSTART + 2, RLENGTH - 4)
+        if (!(s in seen)) { seen[s] = 1; print s }
+      }
+    ' "$prd" 2>/dev/null || true)"
+  fi
+  [[ -n "$ids" ]] || return 0
+  label="$(printf '%s\n' "$ids" | awk '
+    {
+      id = $0; if (id in seen) next; seen[id] = 1
+      order[++k] = id; isnum[k] = 0; num[k] = 0
+      if (id ~ /^AC[0-9]+$/) { tmp = id; sub(/^AC/, "", tmp); num[k] = tmp + 0; isnum[k] = 1 }
+    }
+    END {
+      if (k == 0) exit
+      ok = 1
+      for (i = 1; i <= k; i++) if (!isnum[i]) ok = 0
+      if (ok) for (i = 2; i <= k; i++) if (num[i] != num[i - 1] + 1) ok = 0
+      if (ok && k > 1) printf "AC%d–AC%d", num[1], num[k]
+      else if (ok) printf "%s", order[1]
+      else { for (i = 1; i <= k; i++) printf "%s%s", order[i], (i < k ? ", " : "") }
+    }
+  ')"
+  printf '%s\n' "$label"
+}
+
+workbench_draft_issue() { # <任务号> → Issue 正文草稿（只读）
+  local task="$1" dir prd prd_rel tl ac prio
+  dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+  printf '工作台 · Issue 草稿 · %s（仅草稿，未创建）\n\n' "$task"
+  if [[ -z "$dir" || ! -r "$dir/prd.md" ]]; then
+    printf '## 摘要（TL;DR）\n- <待填（未找到任务目录 / 未找到 prd.md）>\n'
+    printf '\n## AC 编号范围\n- <待填（未找到 prd.md）>\n'
+    printf '\n## 优先级\n- <待填（未找到 prd.md）>\n'
+    printf '\n## PRD 指针\n- <待填（未找到 prd.md）>\n'
+    return 0
+  fi
+  prd="$dir/prd.md"
+  case "$prd" in
+    "$PWD"/*) prd_rel="${prd#"$PWD"/}" ;;
+    *) prd_rel="$prd" ;;
+  esac
+  tl="$(awk '
+    /^##[[:space:]]*TL;DR[[:space:]]*$/ { sec = 1; next }
+    sec && /^##[[:space:]]/ { exit }
+    sec { line = $0; sub(/[[:space:]]+$/, "", line); if (line != "") print line }
+  ' "$prd" 2>/dev/null || true)"
+  ac="$(workbench_draft_ac_label "$prd" 2>/dev/null || true)"
+  prio="$(awk '
+    /MoSCoW[[:space:]]*=/ {
+      s = $0; sub(/.*MoSCoW[[:space:]]*=[[:space:]]*/, "", s); sub(/[[:space:]；;，,。].*/, "", s)
+      if (s != "") { print s; exit }
+    }
+    /优先级[^：:]*[：:]/ {
+      s = $0; sub(/.*优先级[^：:]*[：:][[:space:]]*/, "", s); sub(/[[:space:]；;，,。].*/, "", s)
+      if (s != "") { print s; exit }
+    }
+  ' "$prd" 2>/dev/null || true)"
+  printf '## 摘要（TL;DR）\n'
+  if [[ -n "$tl" ]]; then printf '%s\n' "$tl"; else printf -- '- <待填（prd.md 未找到 TL;DR 段）>\n'; fi
+  printf '\n## AC 编号范围\n'
+  if [[ -n "$ac" ]]; then printf -- '- %s\n' "$ac"; else printf -- '- <待填（prd.md 未解析出 AC 条目）>\n'; fi
+  printf '\n## 优先级\n'
+  if [[ -n "$prio" ]]; then printf -- '- %s\n' "$prio"; else printf -- '- <待填（prd.md 未找到优先级）>\n'; fi
+  printf '\n## PRD 指针\n- %s\n' "$prd_rel"
+  return 0
+}
+
+workbench_draft_kickoff() { # <任务号> → 开工确认卡草稿（10 字段骨架）
+  local task="$1" dir prd_path prd_rel ac ac_point
+  dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+  if [[ -n "$dir" && -r "$dir/prd.md" ]]; then
+    prd_path="$dir/prd.md"
+    case "$prd_path" in
+      "$PWD"/*) prd_rel="${prd_path#"$PWD"/}" ;;
+      *) prd_rel="$prd_path" ;;
+    esac
+    ac="$(workbench_draft_ac_label "$dir/prd.md" 2>/dev/null || true)"
+    if [[ -n "$ac" ]]; then ac_point="${prd_rel} §七（${ac}）"; else ac_point="${prd_rel} §七（AC 未解析）"; fi
+  else
+    ac_point="<待填（未找到任务目录 / 未找到 prd.md）>"
+  fi
+  printf '工作台 · 开工确认卡草稿 · %s（仅草稿，未写入文件）\n\n' "$task"
+  printf '| 字段 | 内容 |\n| :--- | :--- |\n'
+  printf '| 任务号 | %s |\n' "$task"
+  printf '| 目标（一句话） | <待填> |\n'
+  printf '| 角色链 | <待填> |\n'
+  printf '| AC 指针 | %s |\n' "$ac_point"
+  printf '| 门禁 | <待填> |\n'
+  printf '| 红线 | <待填> |\n'
+  printf '| 待澄清 / 待拍 | <待填> |\n'
+  printf '| 设计类 | <待填> |\n'
+  printf '| 发布节奏 | <待填> |\n'
+  printf '| 用户确认结论 | <待填> |\n'
+  return 0
+}
+
+workbench_draft_dispatch() { # <任务号> <角色> → 派单消息草稿（仅 stdout）
+  local task="$1" role="$2" dir prd_path kick_path prd_ref kick_ref br ac ac_ref
+  dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+  if [[ -n "$dir" ]]; then
+    if [[ -r "$dir/prd.md" ]]; then
+      prd_path="$dir/prd.md"
+      case "$prd_path" in
+        "$PWD"/*) prd_ref="${prd_path#"$PWD"/}" ;;
+        *) prd_ref="$prd_path" ;;
+      esac
+      ac="$(workbench_draft_ac_label "$dir/prd.md" 2>/dev/null || true)"
+      if [[ -n "$ac" ]]; then ac_ref="$ac"; else ac_ref="<待填>"; fi
+    else
+      prd_ref="<待填（未找到 prd.md）>"
+      ac_ref="<待填>"
+    fi
+    if [[ -r "$dir/kickoff.md" ]]; then
+      kick_path="$dir/kickoff.md"
+      case "$kick_path" in
+        "$PWD"/*) kick_ref="${kick_path#"$PWD"/}" ;;
+        *) kick_ref="$kick_path" ;;
+      esac
+    else
+      kick_ref="<待填（未找到 kickoff.md）>"
+    fi
+  else
+    prd_ref="<待填（未找到任务目录 / 未找到 prd.md）>"
+    kick_ref="<待填（未找到任务目录 / 未找到 kickoff.md）>"
+    ac_ref="<待填>"
+  fi
+  br="$(workbench_task_branch "$task" 2>/dev/null || true)"
+  [[ -n "$br" ]] || br="<待填>"
+  printf '工作台 · 派单消息草稿 · %s · %s（仅草稿，未发送）\n\n' "$task" "$role"
+  printf '[%s] 派单 · %s · 回执 done(lite)\n\n' "$task" "$role"
+  printf '范围：<待填（一句话范围 + 交付物）>\n'
+  printf 'PRD：%s\n' "$prd_ref"
+  printf '开工卡：%s\n' "$kick_ref"
+  printf '分支：%s\n' "$br"
+  printf 'AC：%s\n\n' "$ac_ref"
+  printf '三身份字段（回执必带）：\n'
+  printf '可否：<待填：能 / 不能(<卡点>) / 需先定(<1–2 项>)>\n'
+  printf '范围外（未做）：<待填>\n'
+  printf '发现：<待填>\n\n'
+  printf '数据通道：<待填>\n'
+  printf '各态断言：<待填>\n'
+  printf '作用域+变异：<待填>\n\n'
+  printf '省 token：读文件先定位再取行段；搜索先 -l/-c 看命中面、同轮不重复；写文件一次到位、后续 edit 增量。\n\n'
+  printf '回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。\n'
+  return 0
+}
+
+# ---------------------------------------------------------------------------
 # release · 发布形态解析（auto：仓根 package.json 可发布 ⇒ npm，否则 tag）
 workbench_release_kind() {
   local k="${CFG_RELEASE_KIND:-auto}" root pkg
@@ -773,6 +938,21 @@ workbench_release_prep() { # <任务号>
     ws="未核（非 git 仓）"
   fi
 
+  # ---- 发布环境防呆（T703：有 prepack 且缺 tsc ⇒ 仅提示，不改 rc/节）----
+  local prepack_present=0
+  if [[ -r "$pkgf" ]]; then
+    if command -v node >/dev/null 2>&1; then
+      if node -e '
+        const fs = require("node:fs");
+        let pkg; try { pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); } catch (e) { process.exit(1); }
+        const p = pkg && pkg.scripts && typeof pkg.scripts.prepack === "string" ? pkg.scripts.prepack.trim() : "";
+        process.exit(p ? 0 : 1);
+      ' "$pkgf" 2>/dev/null; then prepack_present=1; fi
+    elif grep -qE '"prepack"[[:space:]]*:[[:space:]]*"[^"]+"' "$pkgf" 2>/dev/null; then
+      prepack_present=1
+    fi
+  fi
+
   # ---- 输出（固定 5 节）----
   printf '工作台 · 发布前核对 · %s\n' "$task"
   printf '\n== 发版说明 ==\n'
@@ -787,6 +967,9 @@ workbench_release_prep() { # <任务号>
   printf -- '- task-idx：%s\n' "$idx_state"
   printf -- '- task-archive：%s\n' "$arch_state"
   printf -- '- 工作区：%s\n' "$ws"
+  if (( prepack_present )) && [[ ! -e "$repo_root/node_modules/.bin/tsc" ]]; then
+    printf '\n提示：package.json 含 prepack 且缺 node_modules/.bin/tsc；发布前先 npm ci，或门禁已过时用 npm publish --ignore-scripts。\n'
+  fi
   return 0
 }
 
@@ -952,10 +1135,58 @@ workbench_release_verify() { # <版本号>
 }
 
 # ---------------------------------------------------------------------------
-# 入口：workbench <acceptance|stale|release> [任务号]
-cmd_workbench() { # [<子模式>] [<任务号>] [多余参数...]
-  local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}"
+# 入口：workbench <acceptance|stale|draft|release> [任务号/子模式] [...]
+cmd_workbench() { # [<子模式>] [<参数...>]
+  local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}" extra3="${5:-}"
   case "$sub" in
+    draft)
+      local dsub="${arg}" darg="${extra}" drole="${extra2}"
+      if [[ -n "$extra3" ]]; then
+        printf '[fleet] workbench draft 参数过多：nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        return 2
+      fi
+      case "$dsub" in
+        issue|kickoff)
+          if [[ -z "$darg" ]]; then
+            printf '[fleet] workbench draft %s 需要任务号：nao-fleet.sh workbench draft %s <任务号>（%s）\n' "$dsub" "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ ! "$darg" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            printf '[fleet] workbench draft %s 任务号非法: %s（仅字母/数字/-/_）（%s）\n' "$dsub" "$darg" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ -n "$drole" ]]; then
+            printf '[fleet] workbench draft %s 只接受一个任务号：nao-fleet.sh workbench draft %s <任务号>（%s）\n' "$dsub" "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ "$dsub" == "issue" ]]; then workbench_draft_issue "$darg"; else workbench_draft_kickoff "$darg"; fi
+          return $? ;;
+        dispatch)
+          if [[ -z "$darg" ]]; then
+            printf '[fleet] workbench draft dispatch 需要任务号：nao-fleet.sh workbench draft dispatch <任务号> <角色>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ ! "$darg" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            printf '[fleet] workbench draft dispatch 任务号非法: %s（仅字母/数字/-/_）（%s）\n' "$darg" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ -z "$drole" ]]; then
+            printf '[fleet] workbench draft dispatch 需要角色：nao-fleet.sh workbench draft dispatch <任务号> <角色>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ ! "$drole" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            printf '[fleet] workbench draft dispatch 角色非法: %s（仅字母/数字/-/_）（%s）\n' "$drole" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          workbench_draft_dispatch "$darg" "$drole"
+          return $? ;;
+        "")
+          printf '[fleet] workbench draft 需要子模式：issue|kickoff|dispatch <任务号> [角色]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2 ;;
+        *)
+          printf '[fleet] 未知 workbench draft 子模式：%s（可用：issue / kickoff / dispatch；%s）\n' "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2 ;;
+      esac ;;
     acceptance)
       if [[ -n "$extra" || -n "$extra2" ]]; then
         printf '[fleet] workbench acceptance 只接受一个任务号：nao-fleet.sh workbench acceptance <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
@@ -1015,10 +1246,10 @@ cmd_workbench() { # [<子模式>] [<任务号>] [多余参数...]
           return 2 ;;
       esac ;;
     "")
-      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | draft issue|kickoff|dispatch | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / draft issue|kickoff|dispatch / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }

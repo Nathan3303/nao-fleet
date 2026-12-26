@@ -66,3 +66,4 @@
 - T700 · 准备 v0.58.0 发布 · 已合并 · 2026-12-25 · tasks/T700-release-v0.58.0/
 - T701 · 联动仓 manifest 迁到 .nao-fleet/collaborations.yaml + PM 写入 · 已合并 · 2026-12-25 · tasks/T701-collaborations-manifest/
 - T702 · 准备 v0.59.0 发布（含 0.58.0 跳过说明） · 已合并 · 2026-12-26 · tasks/T702-release-v0.59.0/
+- T703 · workbench draft（立项/开工卡/派单草稿）+ 发布防呆提示 · 已合并 · 2026-12-26 · tasks/T703-workbench-draft/

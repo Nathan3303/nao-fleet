@@ -264,21 +264,20 @@ EOF
 用法
   nao-fleet.sh workbench acceptance <任务号>
   nao-fleet.sh workbench stale
+  nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]
   nao-fleet.sh workbench release prep <任务号>
   nao-fleet.sh workbench release verify <版本号>
 
 示例
   nao-fleet.sh workbench acceptance T698
   nao-fleet.sh workbench stale
+  nao-fleet.sh workbench draft dispatch T703 rd-infra
   nao-fleet.sh workbench release prep T699
   nao-fleet.sh workbench release verify 0.57.0
 
 注意
-  只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag/Release、不 publish。
-  acceptance/stale 在线项依赖 gh；无 gh / 未认证 / 超时 / 缺文件标「未核」或「无记录」，rc 仍为 0。
-  release prep 固定 5 节（发版说明/版本一致性/PR 检查/门禁数字/归档·工作区），缺项/离线标未核，rc=0。
-  release verify 按 .nao-fleet/config.yaml 的 release.kind（auto|npm|tag|none|custom）核验：
-  通过 rc=0 输出可粘贴回填行（状态：已核验）；不一致/不通过 rc=1；未核或用法错 rc=2，未通过绝不输出已核验。
+  只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag/Release、不 publish；draft 仅草稿，不调 gh/intercom。
+  acceptance/stale 在线项缺 gh/超时标「未核」；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
 EOF
     ;;
   *) return 1 ;;
