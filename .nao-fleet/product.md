@@ -1,0 +1,73 @@
+# 产品基线 · nao-fleet
+
+- 状态：已确认 · 更新：2026-12-26 · Owner：PM
+
+## 一句话定位
+
+给你的 pi 配一支 AI 开发小队：一个仓库 = 一支舰队（7 个常驻角色会话，PM 接需求、派活、验收），机制单一事实在 npm 包内。
+
+## 问题与目标用户
+
+- 目标用户：使用 pi（≥1.4.0，配合 herdr）的个人开发者与小团队，在自己的项目仓里做需求交付。
+- 问题：单人 coding agent 缺分工、验收与可控交接；长链路任务要纪律（回执 / 门禁 / 验收），不能靠人盯。
+- 非目标用户：Claude Code / Codex / Cursor 等非 pi 宿主用户（当前显式不支持）。
+- 来源：`README.md`「这是什么」「前置环境」· `AGENTS.md`。
+
+## 目标与成功指标
+
+- 交付可追溯：需求 → Issue → 分支 → PR → 验收 → squash 合并 → 发布全链路留痕（`docs/INSTALL.md`、`.agents/skills/github-flow.md`）。
+- 质量门禁：`check` rc=0 才开工；QA 是唯一测试执行者；全量 `test:t4:full` 发布前通过。
+- 成本可观测：`usage <任务号>`（成本 / 告警 / 历史）+ `workbench release verify` 核验发布。
+- 量化目标（采用率 / 交付周期 / 单任务成本基线）：待确认。
+
+## 范围与非目标
+
+- 范围内：角色卡与协作协议、workflow（feat / fix / iteration 及 overlay 自定义）、随包技能与按需规程、任务运行层（台账 / worktree / deps / memory / brief）、PM 工作台命令（acceptance / stale / release / draft）、用量统计、文档站与校验、herdr 终端会话管理。
+- 非目标：非 pi 宿主适配（需另行立项）；生产部署 / 灰度 / 监控 / 回滚执行；替用户执行 `npm publish` / 打 tag / 合并 PR；舰队与仓彻底解耦（一仓一舰队保持，2026-12-25 决定）；多机 / 团队共享与 Pi Durable 应用化（暂缓）。
+
+## 产品约束与红线
+
+- 仅支持 pi ≥1.4.0，终端后端仅 herdr（TUI 默认 / desktop app）。
+- 测试执行只归 QA；全量测试放批次收尾 / 发版前。
+- PM 不改源码 / 测试 / 构建配置；PM 不亲自合并 PR、不 push main；合并由 RD 执行。
+- 不可逆动作用户闸门：`npm publish` 永远由用户执行；破坏性变更 / 删功能须用户拍板。
+- 仓库零敏感值（token / 私钥 / 绝对家目录路径）；脚本 / 安装器幂等。
+- 用户侧视角原则（D3 追加决策 2026-12-25）：所有功能 / 文档 / 命令按下游用户自己仓里的环境过一遍，不只从本仓视角。
+- 一仓一舰队（`README.md`）；联动仓配置在 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容期）。
+
+## 现状能力
+
+- 7 个常驻角色（pm / arch-designer / uiux-designer / rd-fe / rd-be / qa / rd-infra）经 `nao-fleet.sh` + herdr 管理；intercom 消息 / 回执 / 回执闸门。
+- 任务运行层：`.nao-fleet/` 台账 + 任务目录、worktree、`tasks brief/ready/blocked/memory/land`、deps。
+- Workflow 预设：`feat` / `fix` / `iteration`（overlay 可覆盖 / 新增）。
+- 随包技能 15 个（自有 8 + 通用 7，含 PM 专属 `nao-fleet-product-brief`）；按需读规程 15 份。
+- PM 工作台：`workbench acceptance|stale|release prep|verify|draft`（只读，gh 离线降级）。
+- 用量：`usage <任务号>`（预算告警、`--history`、`token-usage.json`）。
+- 文档站 `/skills` 页 + `user-view-check` 用户视角校验；CI 已接入。
+- 测试：t4 全量并行执行池（约 14 分钟）；`check` / `check:agents`。
+- 已发布 npm 版本：0.59.0（以 `README` / `.nao-fleet/tasks/T702-release-v0.59.0/` 为准）。
+
+## 方向与优先级
+
+- 近期优先：丰富协议与工作流（用户 2026-12-25 定调：保持一仓一舰队，转向协议 / 工作流）。
+- 已落地方向：PM 工作台自动化（D3：A 验收汇总 + B 生命周期巡检 + C 通用发布助手）；流程闭环（Closes 自动关单、归档前移）；协作扩展（collaborations.yaml + PM 自然语言写入）；D3 选项 D（draft 草稿命令）已于 T703 落地。
+- 暂缓 / 未启动：9B / 9C（跨仓总览、多机团队共享）先做 D 型讨论再定；Pi Durable 应用化与记忆层 MCP 暂缓。
+
+## 待决问题
+
+- 本仓的量化成功指标（采用率 / 周期 / 成本）待确认。
+- 下一批迭代方向（协议与工作流的下一具体项）待定。
+- 9B（跨仓只读总览）/ 9C（多机团队共享）是否立项待定。
+- 是否采用 Pi Durable 做应用化 / 接入记忆系统 MCP 待定。
+
+## 事实源与指针
+
+- `AGENTS.md` · `README.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md`
+- `.agents/roles.yaml` · `.agents/workflows.yaml` · `.agents/skills/` · `.agents/checklists/`
+- `.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `.nao-fleet/discussions/D3-pm-workbench/notes.md`
+- 文档站：`apps/document/content/`（`/skills`、`advanced/fleet-config.md`、`advanced/multi-project.md`）
+- 发版说明：`.nao-fleet/tasks/T702-release-v0.59.0/release-notes-v0.59.0.md`
+
+## 变更记录
+
+- 2026-12-26 · 首次创建（nao-fleet-product-brief 首次落地，本仓基线） · 确认人：用户确认（2026-12-26）
