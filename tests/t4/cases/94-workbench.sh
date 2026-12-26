@@ -511,7 +511,7 @@ t4_assert_not_contains "$MUT_STALE" "T953 · 未知 workflow 类型：bogus" "T7
 REPO_G="$LAB/repo-gates"
 init_repo "$REPO_G"
 git -C "$REPO_G" checkout -q -b feat/960-gates
-for t in T960-docs-ok T961-docs-bad T962-docs-nosig T963-docs-noqa T964-fix-ok T965-fix-miss T966-iter; do
+for t in T960-docs-ok T961-docs-bad T962-docs-nosig T963-docs-noqa T964-fix-ok T965-fix-miss T966-iter T967-custom; do
   mkdir -p "$REPO_G/.nao-fleet/tasks/$t"
 done
 cat > "$REPO_G/.nao-fleet/task-idx.md" <<'EOF'
@@ -525,7 +525,8 @@ cat > "$REPO_G/.nao-fleet/task-idx.md" <<'EOF'
 - T963 · docs 缺 qa-verify 夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T963-docs-noqa/
 - T964 · fix 全绿夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T964-fix-ok/
 - T965 · fix 缺 repro/回归夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T965-fix-miss/
-- T966 · iteration 未知 gate 夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T966-iter/
+- T966 · iteration 缺关键字夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T966-iter/
+- T967 · 自定义 gate 夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T967-custom/
 
 ## Epics
 
@@ -555,6 +556,19 @@ printf '# QA\n\n- check：exit=0\n' > "$REPO_G/.nao-fleet/tasks/T965-fix-miss/qa
 printf 'iteration\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/workflow.txt"
 printf '# notes\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/notes.md"
 printf '# research\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/research.md"
+mkdir -p "$REPO_G/.nao-fleet/overlay"
+cat > "$REPO_G/.nao-fleet/overlay/workflow.yaml" <<'EOF'
+version: 1
+types:
+  custom-gate-wf:
+    description: 自定义 gate 夹具
+    deliverable: T
+    roles: [pm]
+    artifacts: [kickoff.md]
+    gates: [custom-gate]
+EOF
+printf 'custom-gate-wf\n' > "$REPO_G/.nao-fleet/tasks/T967-custom/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T967-custom/kickoff.md"
 git -C "$REPO_G" add -A
 git -C "$REPO_G" commit -qm "chore: T707 gates 夹具"
 git -C "$REPO_G" update-ref refs/remotes/origin/feat/960-gates HEAD
@@ -591,8 +605,11 @@ t4_assert_eq "gates：repro ❌ · regression-test 未核（人工） · check �
 
 run_wb "$REPO_G" __offline__ acceptance T966
 t4_assert_eq "0" "$WB_RC" "T707 AC3 iteration acceptance rc=0"
-t4_assert_eq "gates：options-and-tradeoffs 未核（人工） · recommendation 未核（人工） · open-questions 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 未知 gate 恒未核（人工）"
+t4_assert_eq "gates：options-and-tradeoffs 未核（人工） · recommendation 未核（人工） · open-questions 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 iteration 缺关键字 ⇒ 未核（人工）"
 t4_assert_contains "$WB_OUT" "缺产物：0 个" "T707 AC3 iteration artifacts 齐时缺产物 0"
+run_wb "$REPO_G" __offline__ acceptance T967
+t4_assert_eq "0" "$WB_RC" "T707 AC3 未知 gate acceptance rc=0"
+t4_assert_eq "gates：custom-gate 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 未知/自定义 gate 恒未核（人工）"
 t4_assert_eq "$SNAP_G_BEFORE" "$(git -C "$REPO_G" status --porcelain)" "T707 AC4 gates 检查只读（git status 不变）"
 
 # 变异自证：把 exit 非 0 写成 ✅ / 未知 gate 写成 ✅ ⇒ 原断言必红
@@ -607,9 +624,79 @@ MUT_G2="$LAB/mut-gates2-$$"
 t4_fleet_clone "$R/.agents/scripts" "$MUT_G2" >/dev/null || { t4_bad "T707 变异夹具 2：克隆 scripts 失败"; t4_exit; }
 sed -i 's/\*) st="未核（人工）"/\*) st="✅"/' "$MUT_G2/fleet/lib/workbench.sh"
 MUT_G_UNK="$( cd "$REPO_G" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
-  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G2/nao-fleet.sh" workbench acceptance T966 2>/dev/null )"
-t4_assert_not_contains "$(gates_line "$MUT_G_UNK")" "options-and-tradeoffs 未核（人工）" "T707 AC4 变异自证：未知 gate 写成 ✅ ⇒ 未核断言必红"
-t4_assert_contains "$(gates_line "$MUT_G_UNK")" "options-and-tradeoffs ✅" "T707 AC4 变异夹具确实把未知 gate 写成了 ✅"
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G2/nao-fleet.sh" workbench acceptance T967 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_G_UNK")" "custom-gate 未核（人工）" "T707 AC4 变异自证：未知 gate 写成 ✅ ⇒ 未核断言必红"
+t4_assert_contains "$(gates_line "$MUT_G_UNK")" "custom-gate ✅" "T707 AC4 变异夹具确实把未知 gate 写成了 ✅"
+
+# ============================================================ T708 D 讨论模板 + acceptance D<编号>
+TPL_N="$R/.agents/templates/discussion/notes.md.example"
+TPL_R="$R/.agents/templates/discussion/research.md.example"
+t4_assert_file "$TPL_N" "T708 AC1 notes.md.example 模板存在"
+t4_assert_file "$TPL_R" "T708 AC1 research.md.example 模板存在"
+for h in 背景 候选选项 倾向 决策 未决; do
+  t4_assert_contains "$(cat "$TPL_N")" "## $h" "T708 AC1 notes 模板固定章节：$h"
+done
+for h in 结论摘要 来源 适配三栏 未检索到; do
+  t4_assert_contains "$(cat "$TPL_R")" "## $h" "T708 AC1 research 模板固定章节：$h"
+done
+REPO_D="$LAB/repo-discussion"
+init_repo "$REPO_D"
+mkdir -p "$REPO_D/.nao-fleet/discussions/D3-good" "$REPO_D/.nao-fleet/discussions/D4-nokw" "$REPO_D/.nao-fleet/discussions/D30-other"
+cat > "$REPO_D/.nao-fleet/discussions/D3-good/notes.md" <<'EOF'
+# 讨论 · D3 夹具
+
+## 背景
+夹具说明。
+
+## 候选选项
+- A：做法一
+- B：做法二
+
+## 倾向
+- 推荐 A。
+
+## 决策
+- 待拍。
+
+## 未决
+- 入口命名。
+EOF
+printf '# 讨论 · 缺关键字夹具\n\n## 背景\n没有任何 gate 关键字。\n' > "$REPO_D/.nao-fleet/discussions/D4-nokw/notes.md"
+printf '# 讨论 · 前缀干扰夹具\n\n## 背景\n不能误匹配 D3。\n' > "$REPO_D/.nao-fleet/discussions/D30-other/notes.md"
+git -C "$REPO_D" add -A
+git -C "$REPO_D" commit -qm "chore: T708 D 夹具"
+SNAP_D_BEFORE="$(git -C "$REPO_D" status --porcelain)"
+run_wb "$REPO_D" __offline__ acceptance D3
+t4_assert_eq "0" "$WB_RC" "T708 AC1 acceptance D3 rc=0"
+t4_assert_eq "" "$WB_ERR" "T708 AC1 acceptance D3 stderr 空"
+t4_assert_contains "$WB_OUT" "类型：iteration" "T708 AC1 输出类型：iteration"
+t4_assert_contains "$WB_OUT" "- notes.md：✅ 存在" "T708 AC1 artifacts notes.md ✅"
+t4_assert_contains "$WB_OUT" "- research.md：❌ 缺失" "T708 AC1 artifacts research.md ❌"
+t4_assert_contains "$WB_OUT" "gates：options-and-tradeoffs ✅ · recommendation ✅ · open-questions ✅" "T708 AC1 iteration 三 gate 关键字命中 ✅"
+t4_assert_contains "$WB_OUT" "缺产物：1 个" "T708 AC1 缺产物计数 1"
+D_RUN1="$WB_OUT"
+run_wb "$REPO_D" __offline__ acceptance D3
+t4_assert_eq "$D_RUN1" "$WB_OUT" "T708 AC1 acceptance D3 连跑两次一致"
+t4_assert_eq "$SNAP_D_BEFORE" "$(git -C "$REPO_D" status --porcelain)" "T708 AC1 D3 只读（git status 不变）"
+t4_assert_eq "" "$(git -C "$REPO_D" status --porcelain)" "T708 AC5 自证：夹具工作区为空"
+run_wb "$REPO_D" __offline__ acceptance D4
+t4_assert_eq "0" "$WB_RC" "T708 AC2 D4 缺关键字 acceptance rc=0"
+t4_assert_contains "$WB_OUT" "gates：options-and-tradeoffs 未核（人工） · recommendation 未核（人工） · open-questions 未核（人工）" "T708 AC2 缺关键字 ⇒ 三 gate 未核（人工）不写成 ✅"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "T708 AC2 未核不写成 ✅/通过"
+run_wb "$REPO_D" __offline__ acceptance D99
+t4_assert_eq "0" "$WB_RC" "T708 AC1 D99 不存在 rc=0"
+t4_assert_contains "$WB_OUT" "未找到讨论目录 D99" "T708 AC1 D99 明确提示"
+run_wb "$REPO_D" __offline__ acceptance D3
+t4_assert_eq "0" "$WB_RC" "T708 AC5 D 夹具 HEAD 后复绿"
+t4_assert_contains "$WB_OUT" "类型：iteration" "T708 AC5 复绿输出含类型"
+MUT_D="$LAB/mut-discussion-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_D" >/dev/null || { t4_bad "T708 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/if (( hit )); then st="✅"; else st="未核（人工）"; fi/if true; then st="✅"; fi/' "$MUT_D/fleet/lib/workbench.sh"
+MUT_D_OUT="$( cd "$REPO_D" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_D/nao-fleet.sh" workbench acceptance D4 2>/dev/null )"
+t4_assert_not_contains "$MUT_D_OUT" "options-and-tradeoffs 未核（人工）" "T708 AC2 变异自证：缺关键字被写成 ✅ ⇒ 未核断言必红"
+t4_assert_contains "$MUT_D_OUT" "options-and-tradeoffs ✅" "T708 AC2 变异夹具确实写成了 ✅"
+t4_assert_eq "" "$(git -C "$REPO_D" status --porcelain)" "T708 AC5 变异后仍只读"
 
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__

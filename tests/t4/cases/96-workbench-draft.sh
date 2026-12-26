@@ -517,6 +517,84 @@ MUT_BF_OUT="$( cd "$REPO_BF" && env "${T4_NAO_UNSET_ARGS[@]}" NAO_FLEET="$R" \
   bash "$MUT_BF/nao-fleet.sh" tasks brief T974 2>&1 )"
 t4_assert_not_contains "$MUT_BF_OUT" "缺必需文件: prd.md" "T707 AC4 变异自证：feat/未声明缺 prd 被放过 ⇒ 断言必红"
 
+# ============================================================ T708 draft 按类型提示 prd + 发布/QA/Onboarding 静态口径
+REPO_PH="$LAB/repo-prd-hint"
+init_repo "$REPO_PH"
+git -C "$REPO_PH" checkout -q -b feat/908-prdhint
+for t in T980-docs T981-chore T982-feat; do
+  mkdir -p "$REPO_PH/.nao-fleet/tasks/$t"
+done
+printf 'docs\n' > "$REPO_PH/.nao-fleet/tasks/T980-docs/workflow.txt"
+printf '# 开工确认卡 · T980\n' > "$REPO_PH/.nao-fleet/tasks/T980-docs/kickoff.md"
+printf 'chore\n' > "$REPO_PH/.nao-fleet/tasks/T981-chore/workflow.txt"
+printf '# 开工确认卡 · T981\n' > "$REPO_PH/.nao-fleet/tasks/T981-chore/kickoff.md"
+printf 'feat\n' > "$REPO_PH/.nao-fleet/tasks/T982-feat/workflow.txt"
+printf '# 开工确认卡 · T982\n' > "$REPO_PH/.nao-fleet/tasks/T982-feat/kickoff.md"
+cat > "$REPO_PH/.nao-fleet/tasks/T982-feat/prd.md" <<'MD'
+# PRD · T982
+
+## TL;DR
+
+- 做什么：feat 类型仍需 prd.md
+
+## 七、AC
+
+- **AC1**：feat 需 prd
+MD
+git -C "$REPO_PH" add -A
+git -C "$REPO_PH" commit -qm "chore: T708 prd 提示夹具"
+SNAP_PH="$(git -C "$REPO_PH" status --porcelain)"
+for t in T980 T981; do
+  d=$( [ "$t" = "T980" ] && printf docs || printf chore )
+  run_wb "$REPO_PH" draft issue "$t"
+  t4_assert_eq "0" "$WB_RC" "T708 AC3 $t draft issue rc=0"
+  t4_assert_contains "$WB_OUT" "契约提示：本类型免 prd.md（9 模块 PRD 不适用）" "T708 AC3 $t draft issue 免 prd 提示"
+  run_wb "$REPO_PH" draft kickoff "$t"
+  t4_assert_eq "0" "$WB_RC" "T708 AC3 $t draft kickoff rc=0"
+  t4_assert_contains "$WB_OUT" "契约提示：本类型免 prd.md（9 模块 PRD 不适用）" "T708 AC3 $t draft kickoff 免 prd 提示"
+  run_wb "$REPO_PH" draft dispatch "$t" rd-infra
+  t4_assert_eq "0" "$WB_RC" "T708 AC3 $t draft dispatch rc=0"
+  t4_assert_contains "$WB_OUT" "契约提示：本类型免 prd.md（9 模块 PRD 不适用）" "T708 AC3 $t draft dispatch 免 prd 提示"
+done
+for sub in issue kickoff dispatch; do
+  if [ "$sub" = "dispatch" ]; then run_wb "$REPO_PH" draft dispatch T982 rd-infra; else run_wb "$REPO_PH" draft "$sub" T982; fi
+  t4_assert_eq "0" "$WB_RC" "T708 AC3 feat draft $sub rc=0"
+  t4_assert_not_contains "$WB_OUT" "本类型免 prd.md" "T708 AC3 feat draft $sub 不含免 prd 提示"
+  t4_assert_contains "$WB_OUT" "workflow：feat（必需产物：kickoff.md, prd.md, qa-verify.md" "T708 AC3 feat draft $sub 明列需 prd"
+done
+run_wb "$REPO_PH" draft kickoff T980
+PH_RUN1="$WB_OUT"
+run_wb "$REPO_PH" draft kickoff T980
+t4_assert_eq "$PH_RUN1" "$WB_OUT" "T708 AC3 免 prd 提示连跑一致"
+t4_assert_eq "$SNAP_PH" "$(git -C "$REPO_PH" status --porcelain)" "T708 AC5 draft prd 提示只读（git status 不变）"
+t4_assert_eq "0" "$(spy_count)" "T708 AC5 draft prd 提示不调 gh/intercom"
+MUT_PH="$LAB/mut-prdhint-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_PH" >/dev/null || { t4_bad "T708 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/本类型免 prd.md（9 模块 PRD 不适用）/变异免 prd/' "$MUT_PH/fleet/lib/workbench.sh"
+MUT_PH_OUT="$( cd "$REPO_PH" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$SPY_BIN:$PATH" bash "$MUT_PH/nao-fleet.sh" workbench draft kickoff T980 2>/dev/null )"
+t4_assert_not_contains "$MUT_PH_OUT" "本类型免 prd.md（9 模块 PRD 不适用）" "T708 AC3 变异自证：免 prd 提示被改掉 ⇒ 断言必红"
+t4_assert_contains "$MUT_PH_OUT" "变异免 prd" "T708 AC3 变异夹具确实生效"
+
+# 发布 / QA 口径静态断言
+REL_SKILL="$R/.agents/skills/nao-fleet-release/SKILL.md"
+QA_CL="$R/.agents/checklists/qa.md"
+t4_assert_contains "$(cat "$REL_SKILL")" "workbench release prep <任务号>" "T708 AC3 release SKILL 含 workbench release prep 流程句"
+t4_assert_contains "$(cat "$REL_SKILL")" "workbench release verify <版本号>" "T708 AC3 release SKILL 含 workbench release verify 流程句"
+t4_assert_contains "$(cat "$REL_SKILL")" "未核不写已核验" "T708 AC3 release SKILL 含未核不写已核验"
+t4_assert_contains "$(cat "$QA_CL")" "<命令> → exit=<n>" "T708 AC3 QA 清单含门禁数字机读口径"
+t4_assert_contains "$(cat "$QA_CL")" "门禁数字机读口径" "T708 AC3 QA 清单条目名可见"
+# Onboarding 三处同口径路径（入口 skill / 文档站 / README）
+ONB_PH='init → check → product-brief（product.md）→ 首任务'
+for f in "$R/.agents/skills/nao-fleet/SKILL.md" "$R/apps/document/content/quickstart/install.md" "$R/README.md"; do
+  t4_assert_contains "$(cat "$f")" "$ONB_PH" "T708 AC4 Onboarding 同口径路径：$f"
+  t4_assert_contains "$(cat "$f")" ".nao-fleet/product.md" "T708 AC4 Onboarding 含 product.md 落点：$f"
+done
+t4_assert_contains "$(cat "$R/apps/document/content/quickstart/install.md")" '$NAO_SKILLS/.agents/skills/nao-fleet-product-brief/SKILL.md' "T708 AC4 文档站用用户视角 NAO_SKILLS 路径"
+t4_assert_eq "" "$(git -C "$R" diff --name-only HEAD -- .nao-fleet/discussions/D1-multibackend-tmux .nao-fleet/discussions/D2-per-role-host-fallback .nao-fleet/discussions/D3-pm-workbench 2>/dev/null || true)" "T708 AC4 D1–D3 历史文件未改（git diff 空）"
+t4_assert_contains "$(cat "$R/.agents/skills/nao-fleet-workflow/SKILL.md")" "workbench acceptance D<编号>" "T708 AC5 workflow SKILL 同步 D 契约"
+t4_assert_contains "$(cat "$R/.agents/checklists/deliverable-docs.md")" "templates/discussion/notes.md.example" "T708 AC5 deliverable-docs §十 指向 discussion 模板"
+
 # ============================================================ AC5 帮助与文档同步
 run_wb "$REPO" -h
 t4_assert_eq "0" "$WB_RC" "AC5 workbench -h rc=0"

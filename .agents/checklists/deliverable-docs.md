@@ -18,7 +18,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **ADR**：上限 ≤60 行；必须留下 决策、对照模式、参考来源；禁止 大段代码、教程式背景。
 - **评审报告**：上限 ≤60 行；必须留下 可行性、风险、取舍、待拍板点；禁止 复述 PRD。
 - **测试报告**：上限 ≤80 行；必须留下 范围、结果数字、缺陷、风险、建议；禁止 日志/截图全文。
-- **调研报告**：上限 ≤120 行；必须留下 结论摘要、来源、适配三栏；禁止 无来源断言。
+- **调研报告**：上限 ≤120 行；必须留下 结论摘要、来源、适配三栏；禁止 无来源断言。骨架见 @.agents/templates/discussion/research.md.example。
 - **设计报告**：上限 ≤80 行；必须留下 9 项骨架（信息架构 / 流程 / 视觉规范 / token / 状态 / 断点 / 可用性 / 无障碍 / 降级产物）+ 降级档位 + 逐条 AC 结论；禁止 贴实现源码、把「缺工具」写成阻塞、写真实实例 URL/凭证。骨架与禁写清单见 §九。
 - **发布说明**：上限 ≤60 行；必须留下 版本号、**用户可读**行为变化、升级/回滚说明；禁止 复述提交日志全文、纯编号/类名。写法见 @.agents/common/release-notes.md。
 - **任务回报**：上限 ≤50 行；必须留下 变更清单、门禁数字、未过项、风险；禁止 复述需求、贴 diff。
@@ -166,6 +166,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **目录**：`.nao-fleet/tasks/<任务号>-<slug>/`。任务号 = `T<编号>` 或维护型 `M<YYYYMMDD>-<slug>`（**共用同一命名空间**，不靠前缀区分）；slug 全小写连字符。一次任务 = 一个目录 = 一个 PR。
 - **历史冻结**：`docs/{prds,reports,adr,designs,research,releases}/` 为 2026-11-27 前历史 —— 不改名、不迁移、不建软链、不追加；既有 Issue / PR 里的老链接继续有效。
 - **目录内文件**（扁放，唯一允许的子目录 `assets/`）：**8 类主产物固定名** —— `prd.md` · `arch-review.md` · `adr-<topic>.md` · `design.md` · `impl-<role>.md` · `qa-verify.md` · `followups.md` · `release-notes-v<X.Y.Z>.md`；**其余用自由后缀**（`user-acceptance.md` · `retro.md` · `review.md` · `cases.md` · `research.md` · `repro.*` · `<topic>-调研.md`）。固定名只锁主产物，不锁全集。**可选声明**：`workflow.txt`（单行 workflow 类型名，须在 `workflows.yaml` 含 overlay 中存在；不自动写，未声明不阻断）。`tasks brief`/`ensure --task` 声明了合法类型时只要求该类型 `artifacts` ∩ 启动期产物 {`kickoff.md`, `prd.md`, `notes.md`, `research.md`}（`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research；`qa-verify.md`/`fix-note.md` 等完成期产物不归 brief）。`prd.md` 不在 brief 必需产物时（如 `docs`/`chore`）不要求 `prd.md` 与 `## 七、AC`（AC 字段显示「—（workflow: <type> 无 prd.md）」）；`prd.md` 属于 brief 必需产物时仍要求存在且 `## 七、AC` 可解析；未声明/未知类型保持旧口径。`workbench acceptance/stale/draft` 据此按完整 artifacts 核对（含完成期产物）；`acceptance` 的 `gates：` 行逐项标 `✅`/`❌`/`未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁；未知 gate 恒未核）。
+- **讨论目录（D 型）**：`.nao-fleet/discussions/D<编号>-<slug>/`（索引 `task-idx.md` 的 Discussions 段）；骨架 @.agents/templates/discussion/notes.md.example（背景 / 候选选项 / 倾向 / 决策 / 未决）与 research.md.example（结论摘要 / 来源 / 适配三栏 / 未检索到）。`workbench acceptance D<编号>` 按 iteration artifacts（`notes.md`/`research.md` ✅/❌）与三条 gates 关键字只读核对（选项/options · 倾向/推荐/决策/recommendation · 未决/待决/open questions；无关键字/未知 gate 恒 `未核（人工）`）；未找到讨论目录明确提示 rc=0。
 - **索引 = 唯一一级入口**：`docs/README.md`，三段固定顺序、每段一张表、**表头逐字**：
   - 任务批次（**4 列**）：`任务号 | 目录 | 一句话 | Issue/PR` —— 机读前两列；**不含版本列**（版本只在版本段，防双源）
   - 版本（3 列）：`版本 | 权威路径 | 发布日期`
@@ -176,7 +177,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **活文件例外**（位置不变、不属于任何任务，**就这 6 项**）：`.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md` · `docs/design-preferences.md`（设计偏好，跨需求，首个设计类需求创建） · 索引 `docs/README.md` 本身。新增例外须同时改本节 + `check` 断言 + 该 PRD §五。
 - **现行基准例外**（2026-11-27，与上一条**分开列**：基准是活文档，不在那 5 项里）：`docs/designs/2026-11-16-docs-site.md`（站点视觉基准）与 `docs/designs/2026-11-13-portal-site.md`（门户基准）**不随「历史冻结」只读**；改动须在任务 PR 里声明「改的是基准的哪一条、为什么」。判据：冻结的本意是**历史批次产物不许改写**，而现行基准若不能改就会与实现永久漂移（比改它更危险）。本例外**只覆盖这两个文件**；`docs/designs/` 下其它文件仍是历史设计稿，只读。
 - **ADR 登记**：`adr-<topic>.md` 进任务目录，同时必须在索引「决策时间线」恰 1 行；`docs/adr/README.md` 为历史索引，冻结不追加。**出具日** = 时间线那一行的日期（历史 ADR 仍用文件名日期前缀）。
-- **骨架**：@.agents/templates/task/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）。
+- **骨架**：@.agents/templates/task/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）· @.agents/templates/discussion/notes.md.example + research.md.example（D 型讨论 / 调研）。
 
 ## 十一、开工确认卡与台账（结构正文唯一）
 

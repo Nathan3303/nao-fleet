@@ -26,6 +26,13 @@
 | `adr.md.example` · `adr-index.md.example` | ADR 与决策时间线骨架 | 架构评审产出 ADR 时 |
 | `user-acceptance.md.example` | 用户验收单骨架 | 需要用户手动验收时 |
 
+## discussion/（讨论目录 `.nao-fleet/discussions/D<编号>-<slug>/`）
+
+| 文件 | 用途 | 什么时候用 |
+| :--- | :--- | :--- |
+| `notes.md.example` | D 型讨论骨架（背景 / 候选选项 / 倾向 / 决策 / 未决） | 方向探索 / 方案对比讨论 |
+| `research.md.example` | 调研骨架（结论摘要 / 来源 / 适配三栏 / 未检索到） | D 型讨论需要外部调研时 |
+
 ## ui/（项目前端资产）
 
 | 文件 | 用途 | 什么时候用 |

@@ -183,6 +183,17 @@ workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐�
         fi ;;
       regression-test)
         if [[ -n "$dir" && -r "$qaf" ]] && grep -qiE '回归|regression' "$qaf" 2>/dev/null; then st="✅"; fi ;;
+      options-and-tradeoffs|recommendation|open-questions)
+        local nf="" hit=0
+        [[ -n "$dir" ]] && nf="$dir/notes.md"
+        if [[ -n "$nf" && -r "$nf" ]]; then
+          case "$g" in
+            options-and-tradeoffs) grep -qiE '选项|options' "$nf" 2>/dev/null && hit=1 ;;
+            recommendation) grep -qiE '倾向|推荐|决策|recommendation' "$nf" 2>/dev/null && hit=1 ;;
+            open-questions) grep -qiE '未决|待决|open[[:space:]]+questions' "$nf" 2>/dev/null && hit=1 ;;
+          esac
+        fi
+        if (( hit )); then st="✅"; else st="未核（人工）"; fi ;;
       *) st="未核（人工）" ;;
     esac
     out="${out:+$out · }$g $st"
@@ -203,6 +214,32 @@ workbench_acceptance() { # <任务号>
   local wf_info wf_status wf_type wf_artifacts wf_gates
 
   root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
+  # D 编号（讨论目录 artifacts/gates，仅 iteration 契约；只读、不调 gh）
+  if [[ "$task" =~ ^D[0-9]+$ ]]; then
+    local -a dcands=()
+    shopt -s nullglob
+    dcands=("$root/discussions/${task}-"*/)
+    shopt -u nullglob
+    printf '工作台 · 验收汇总 · %s\n' "$task"
+    if (( ${#dcands[@]} == 0 )); then
+      printf '\n未找到讨论目录 %s\n' "$task"
+      return 0
+    fi
+    local ddir="${dcands[0]%/}" a missing=0
+    printf '\n== workflow 契约 ==\n'
+    printf '类型：iteration\n'
+    for a in notes.md research.md; do
+      if [[ -f "$ddir/$a" ]]; then
+        printf -- '- %s：✅ 存在\n' "$a"
+      else
+        printf -- '- %s：❌ 缺失\n' "$a"
+        missing=$((missing + 1))
+      fi
+    done
+    workbench_gates_line "$ddir" "options-and-tradeoffs,recommendation,open-questions"
+    printf '缺产物：%d 个\n' "$missing"
+    return 0
+  fi
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
   if br="$(workbench_task_branch "$task" 2>/dev/null)"; then :; else br=""; fi
   cur="$(git symbolic-ref --short -q HEAD 2>/dev/null || true)"
@@ -725,17 +762,19 @@ workbench_draft_ac_label() { # <prd.md> → AC 编号范围（stdout；无 AC �
 
 workbench_draft_issue() { # <任务号> → Issue 正文草稿（只读）
   local task="$1" dir prd prd_rel tl ac prio
-  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line
+  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line prd_hint
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
   wf_info="$(workbench_workflow_info "${dir:-}")"
   IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"
-  wf_line=""
+  wf_line=""; prd_hint=""
   case "$wf_status" in
-    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）" ;;
+    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）"
+        [[ -n "$wf_artifacts" && ",${wf_artifacts// /}," != *",prd.md,"* ]] && prd_hint="契约提示：本类型免 prd.md（9 模块 PRD 不适用）" ;;
     unknown) wf_line="workflow：未核（未知 workflow 类型：${wf_type}）" ;;
   esac
   printf '工作台 · Issue 草稿 · %s（仅草稿，未创建）\n' "$task"
   [[ -n "$wf_line" ]] && printf '%s\n' "$wf_line"
+  [[ -n "$prd_hint" ]] && printf '%s\n' "$prd_hint"
   printf '\n'
   if [[ -z "$dir" || ! -r "$dir/prd.md" ]]; then
     printf '## 摘要（TL;DR）\n- <待填（未找到任务目录 / 未找到 prd.md）>\n'
@@ -777,13 +816,14 @@ workbench_draft_issue() { # <任务号> → Issue 正文草稿（只读）
 
 workbench_draft_kickoff() { # <任务号> → 开工确认卡草稿（10 字段骨架）
   local task="$1" dir prd_path prd_rel ac ac_point
-  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line
+  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line prd_hint
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
   wf_info="$(workbench_workflow_info "${dir:-}")"
   IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"
-  wf_line=""
+  wf_line=""; prd_hint=""
   case "$wf_status" in
-    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）" ;;
+    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）"
+        [[ -n "$wf_artifacts" && ",${wf_artifacts// /}," != *",prd.md,"* ]] && prd_hint="契约提示：本类型免 prd.md（9 模块 PRD 不适用）" ;;
     unknown) wf_line="workflow：未核（未知 workflow 类型：${wf_type}）" ;;
   esac
   if [[ -n "$dir" && -r "$dir/prd.md" ]]; then
@@ -799,6 +839,7 @@ workbench_draft_kickoff() { # <任务号> → 开工确认卡草稿（10 字段�
   fi
   printf '工作台 · 开工确认卡草稿 · %s（仅草稿，未写入文件）\n' "$task"
   [[ -n "$wf_line" ]] && printf '%s\n' "$wf_line"
+  [[ -n "$prd_hint" ]] && printf '%s\n' "$prd_hint"
   printf '\n'
   printf '| 字段 | 内容 |\n| :--- | :--- |\n'
   printf '| 任务号 | %s |\n' "$task"
@@ -816,13 +857,14 @@ workbench_draft_kickoff() { # <任务号> → 开工确认卡草稿（10 字段�
 
 workbench_draft_dispatch() { # <任务号> <角色> → 派单消息草稿（仅 stdout）
   local task="$1" role="$2" dir prd_path kick_path prd_ref kick_ref br ac ac_ref
-  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line
+  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line prd_hint
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
   wf_info="$(workbench_workflow_info "${dir:-}")"
   IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"
-  wf_line=""
+  wf_line=""; prd_hint=""
   case "$wf_status" in
-    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）" ;;
+    ok) wf_line="workflow：${wf_type}（必需产物：${wf_artifacts}；gates：${wf_gates}）"
+        [[ -n "$wf_artifacts" && ",${wf_artifacts// /}," != *",prd.md,"* ]] && prd_hint="契约提示：本类型免 prd.md（9 模块 PRD 不适用）" ;;
     unknown) wf_line="workflow：未核（未知 workflow 类型：${wf_type}）" ;;
   esac
   if [[ -n "$dir" ]]; then
@@ -862,6 +904,7 @@ workbench_draft_dispatch() { # <任务号> <角色> → 派单消息草稿（仅
   printf '分支：%s\n' "$br"
   printf 'AC：%s\n' "$ac_ref"
   [[ -n "$wf_line" ]] && printf '%s\n' "$wf_line"
+  [[ -n "$prd_hint" ]] && printf '%s\n' "$prd_hint"
   printf '\n'
   printf '三身份字段（回执必带）：\n'
   printf '可否：<待填：能 / 不能(<卡点>) / 需先定(<1–2 项>)>\n'
