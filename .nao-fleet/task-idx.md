@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T704 · 补齐 workflow 预设（docs/chore/refactor） · 进行中 · rd-infra · feat/523-workflow-presets · tasks/T704-workflow-presets/
+
 
 
 
