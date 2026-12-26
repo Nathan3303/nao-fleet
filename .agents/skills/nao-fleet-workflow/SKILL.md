@@ -40,7 +40,7 @@ workflow 是**声明式交付契约**，不是自动调度器。先选择类型�
 
 1. 读取类型定义：`roles` / `artifacts` / `gates` / `deliverable` / `allow_code`。
 2. 创建对应台账实体：`T` 任务或 `D` 讨论；D 讨论不创建 T 分支/worktree/PR。
-3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件。
+3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件；并把当前任务类型写入任务目录 `workflow.txt`（单行类型名，供 `workbench` 按 `workflows.yaml` 核对 artifacts/gates）。
 4. 按角色链派发；只有 `allow_code: true` 才允许实现代码；D-only workflow 只产出
    `discussions/D<编号>-<slug>/notes.md` 与 `research.md`。
 5. 交付前核对必需产物与门禁；缺产物/门禁未过不得进入验收。

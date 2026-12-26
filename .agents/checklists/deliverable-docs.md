@@ -165,7 +165,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 
 - **目录**：`.nao-fleet/tasks/<任务号>-<slug>/`。任务号 = `T<编号>` 或维护型 `M<YYYYMMDD>-<slug>`（**共用同一命名空间**，不靠前缀区分）；slug 全小写连字符。一次任务 = 一个目录 = 一个 PR。
 - **历史冻结**：`docs/{prds,reports,adr,designs,research,releases}/` 为 2026-11-27 前历史 —— 不改名、不迁移、不建软链、不追加；既有 Issue / PR 里的老链接继续有效。
-- **目录内文件**（扁放，唯一允许的子目录 `assets/`）：**8 类主产物固定名** —— `prd.md` · `arch-review.md` · `adr-<topic>.md` · `design.md` · `impl-<role>.md` · `qa-verify.md` · `followups.md` · `release-notes-v<X.Y.Z>.md`；**其余用自由后缀**（`user-acceptance.md` · `retro.md` · `review.md` · `cases.md` · `research.md` · `repro.*` · `<topic>-调研.md`）。固定名只锁主产物，不锁全集。
+- **目录内文件**（扁放，唯一允许的子目录 `assets/`）：**8 类主产物固定名** —— `prd.md` · `arch-review.md` · `adr-<topic>.md` · `design.md` · `impl-<role>.md` · `qa-verify.md` · `followups.md` · `release-notes-v<X.Y.Z>.md`；**其余用自由后缀**（`user-acceptance.md` · `retro.md` · `review.md` · `cases.md` · `research.md` · `repro.*` · `<topic>-调研.md`）。固定名只锁主产物，不锁全集。**可选声明**：`workflow.txt`（单行 workflow 类型名，须在 `workflows.yaml` 含 overlay 中存在；不自动写，未声明不阻断；`workbench acceptance/stale/draft` 据此核对 artifacts/gates）。
 - **索引 = 唯一一级入口**：`docs/README.md`，三段固定顺序、每段一张表、**表头逐字**：
   - 任务批次（**4 列**）：`任务号 | 目录 | 一句话 | Issue/PR` —— 机读前两列；**不含版本列**（版本只在版本段，防双源）
   - 版本（3 列）：`版本 | 权威路径 | 发布日期`

@@ -277,7 +277,7 @@ EOF
 
 注意
   只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag/Release、不 publish；draft 仅草稿，不调 gh/intercom。
-  acceptance/stale 在线项缺 gh/超时标「未核」；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
+  acceptance/stale 在线项缺 gh/超时标「未核」；acceptance/stale/draft 按任务目录 workflow.txt（可选声明，单行类型名）输出 workflow 契约核对（缺产物点名、未知类型标未核、不阻断）；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
 EOF
     ;;
   *) return 1 ;;

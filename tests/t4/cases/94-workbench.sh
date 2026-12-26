@@ -386,6 +386,127 @@ t4_assert_eq "4" "$(printf '%s\n' "$WB_OUT" | grep -cE '^- T94[01] .*未核（�
   "DEF-698-01 两个已合并任务共 4 条在线项均点名未核（无漏任务）"
 t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "DEF-698-01 gh 失败未核不写成 ✅/通过"
 
+# ============================================================ T705 workflow 契约（acceptance/stale）
+REPO_WF="$LAB/repo-wf"
+init_repo "$REPO_WF"
+git -C "$REPO_WF" checkout -q -b feat/950-wf
+for t in T950-full T951-gap T952-none T953-unknown T954-space; do
+  mkdir -p "$REPO_WF/.nao-fleet/tasks/$t"
+done
+cat > "$REPO_WF/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T950 · workflow 完整夹具 · 进行中 · rd-infra · feat/950-wf · tasks/T950-full/
+- T951 · workflow 缺产物夹具 · 进行中 · rd-infra · feat/950-wf · tasks/T951-gap/
+- T952 · 未声明 workflow 夹具 · 进行中 · rd-infra · feat/950-wf · tasks/T952-none/
+- T953 · 未知 workflow 夹具 · 进行中 · rd-infra · feat/950-wf · tasks/T953-unknown/
+- T954 · workflow 空白夹具 · 进行中 · rd-infra · feat/950-wf · tasks/T954-space/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_WF/.nao-fleet/task-archive.md"
+printf 'docs\n' > "$REPO_WF/.nao-fleet/tasks/T950-full/workflow.txt"
+printf '# kickoff\n' > "$REPO_WF/.nao-fleet/tasks/T950-full/kickoff.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_WF/.nao-fleet/tasks/T950-full/qa-verify.md"
+printf 'feat\n' > "$REPO_WF/.nao-fleet/tasks/T951-gap/workflow.txt"
+printf '# kickoff\n' > "$REPO_WF/.nao-fleet/tasks/T951-gap/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：缺 qa-verify 夹具\n' > "$REPO_WF/.nao-fleet/tasks/T951-gap/prd.md"
+printf '# kickoff\n' > "$REPO_WF/.nao-fleet/tasks/T952-none/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：未声明夹具\n' > "$REPO_WF/.nao-fleet/tasks/T952-none/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_WF/.nao-fleet/tasks/T952-none/qa-verify.md"
+printf 'bogus\n' > "$REPO_WF/.nao-fleet/tasks/T953-unknown/workflow.txt"
+printf '# kickoff\n' > "$REPO_WF/.nao-fleet/tasks/T953-unknown/kickoff.md"
+printf '# PRD\n' > "$REPO_WF/.nao-fleet/tasks/T953-unknown/prd.md"
+printf '# QA\n' > "$REPO_WF/.nao-fleet/tasks/T953-unknown/qa-verify.md"
+printf '\n  docs  \n\n' > "$REPO_WF/.nao-fleet/tasks/T954-space/workflow.txt"
+printf '# kickoff\n' > "$REPO_WF/.nao-fleet/tasks/T954-space/kickoff.md"
+printf '# QA\n' > "$REPO_WF/.nao-fleet/tasks/T954-space/qa-verify.md"
+git -C "$REPO_WF" add -A
+git -C "$REPO_WF" commit -qm "chore: T705 workflow 契约夹具"
+git -C "$REPO_WF" update-ref refs/remotes/origin/feat/950-wf HEAD
+git -C "$REPO_WF" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_WF_BEFORE="$(git -C "$REPO_WF" status --porcelain)"
+
+run_wb "$REPO_WF" __offline__ acceptance T950
+t4_assert_eq "0" "$WB_RC" "T705 AC1 合法类型 acceptance rc=0"
+t4_assert_eq "" "$WB_ERR" "T705 AC1 合法类型 stderr 空"
+for sec in PR 分支 归档 "QA 门禁" "AC 列表" 用量 验收评论草稿; do
+  t4_assert_contains "$WB_OUT" "== $sec ==" "T705 AC1 既有 7 节不回归：$sec"
+done
+t4_assert_contains "$WB_OUT" "== workflow 契约 ==" "T705 AC1 新增 workflow 契约节"
+t4_assert_eq "1" "$(printf '%s\n' "$WB_OUT" | awk '/^== 验收评论草稿 ==/{d=NR} /^== workflow 契约 ==/{w=NR} END{print (d>0 && w>d)?1:0}')" \
+  "T705 AC1 workflow 契约节在既有 7 节之后"
+t4_assert_contains "$WB_OUT" "类型：docs" "T705 AC1 类型来自 workflow.txt"
+t4_assert_contains "$WB_OUT" "- kickoff.md：✅ 存在" "T705 AC1 artifact kickoff.md 存在"
+t4_assert_contains "$WB_OUT" "- qa-verify.md：✅ 存在" "T705 AC1 artifact qa-verify.md 存在"
+t4_assert_contains "$WB_OUT" "gates：qa-verify.md, check, docs-build" "T705 AC1 gates 来自 workflows.yaml"
+t4_assert_contains "$WB_OUT" "缺产物：0 个" "T705 AC1 全产物齐 ⇒ 缺产物 0"
+t4_assert_not_contains "$WB_OUT" "❌ 缺失" "T705 AC1 全产物齐无 ❌"
+t4_assert_eq "$SNAP_WF_BEFORE" "$(git -C "$REPO_WF" status --porcelain)" "T705 AC4 acceptance 只读"
+WF_RUN1="$WB_OUT"
+run_wb "$REPO_WF" __offline__ acceptance T950
+t4_assert_eq "$WF_RUN1" "$WB_OUT" "T705 acceptance 连跑两次一致（确定性）"
+
+run_wb "$REPO_WF" __offline__ acceptance T951
+t4_assert_eq "0" "$WB_RC" "T705 AC1 缺产物 acceptance 仍 rc=0"
+t4_assert_contains "$WB_OUT" "类型：feat" "T705 AC1 缺产物夹具类型 feat"
+t4_assert_contains "$WB_OUT" "- kickoff.md：✅ 存在" "T705 AC1 缺产物夹具 kickoff 存在"
+t4_assert_contains "$WB_OUT" "- prd.md：✅ 存在" "T705 AC1 缺产物夹具 prd 存在"
+t4_assert_contains "$WB_OUT" "- qa-verify.md：❌ 缺失" "T705 AC1 缺 qa-verify 标 ❌ 缺失"
+t4_assert_contains "$WB_OUT" "gates：qa-verify.md, check" "T705 AC1 feat gates 清单"
+t4_assert_contains "$WB_OUT" "缺产物：1 个" "T705 AC1 缺产物数 1"
+t4_assert_not_contains "$WB_OUT" "- qa-verify.md：✅ 存在" "T705 AC1 缺失不得写成存在"
+
+run_wb "$REPO_WF" __offline__ acceptance T952
+t4_assert_eq "0" "$WB_RC" "T705 AC2 未声明 acceptance rc=0"
+t4_assert_contains "$WB_OUT" "== workflow 契约 ==" "T705 AC2 未声明仍有 workflow 契约节"
+t4_assert_contains "$WB_OUT" "workflow：未声明（跳过契约核对）" "T705 AC2 未声明口径"
+t4_assert_eq "0" "$(printf '%s\n' "$WB_OUT" | grep -c '^类型：' || true)" "T705 AC2 未声明不猜类型"
+
+run_wb "$REPO_WF" __offline__ acceptance T953
+t4_assert_eq "0" "$WB_RC" "T705 AC2 未知类型 acceptance rc=0"
+t4_assert_contains "$WB_OUT" "workflow：未核（未知 workflow 类型：bogus）" "T705 AC2 未知类型标未核并点名"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "T705 AC2 未核不写成 ✅/通过"
+t4_assert_eq "0" "$(printf '%s\n' "$WB_OUT" | grep -c '^类型：' || true)" "T705 AC2 未知类型不当作合法类型输出"
+
+run_wb "$REPO_WF" __offline__ acceptance T954
+t4_assert_eq "0" "$WB_RC" "T705 AC1 空白包裹 workflow.txt rc=0"
+t4_assert_contains "$WB_OUT" "类型：docs" "T705 AC1 workflow.txt 忽略首尾空白/空行"
+
+run_wb "$REPO_WF" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "T705 AC3 workflow stale rc=0"
+t4_assert_eq "" "$WB_ERR" "T705 AC3 workflow stale stderr 空"
+t4_assert_contains "$WB_OUT" "T951 · 任务目录缺 qa-verify.md" "T705 AC3 stale 点名缺产物任务号与文件"
+t4_assert_not_contains "$WB_OUT" "T951 · 任务目录缺 kickoff.md" "T705 AC3 声明 feat 不缺 kickoff 不误报"
+t4_assert_not_contains "$WB_OUT" "T951 · 任务目录缺 prd.md" "T705 AC3 声明 feat 不缺 prd 不误报"
+t4_assert_contains "$WB_OUT" "T953 · 未知 workflow 类型：bogus" "T705 AC3 stale 未知类型报一条"
+t4_assert_eq "1" "$(printf '%s\n' "$WB_OUT" | grep -c '^- T953 .*未知 workflow 类型' || true)" "T705 AC3 未知类型仅一条"
+t4_assert_not_contains "$WB_OUT" "T950 · 任务目录缺" "T705 AC3 齐产物任务不报缺"
+t4_assert_not_contains "$WB_OUT" "T952 · 任务目录缺" "T705 AC3 未声明类型不报 workflow 缺失"
+t4_assert_not_contains "$WB_OUT" "T954 · 任务目录缺" "T705 AC3 空白包裹声明齐产物不报缺"
+t4_assert_eq "$SNAP_WF_BEFORE" "$(git -C "$REPO_WF" status --porcelain)" "T705 AC4 stale 只读"
+STALE_WF_RUN1="$WB_OUT"
+run_wb "$REPO_WF" __offline__ stale
+t4_assert_eq "$STALE_WF_RUN1" "$WB_OUT" "T705 AC3 stale 连跑两次一致（确定性）"
+
+# 变异自证：缺产物写成存在 / 未知类型去掉「未核」/ stale 不报未知 ⇒ 原断言必红
+MUT_WF="$LAB/mut-wf-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_WF" >/dev/null || { t4_bad "T705 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/❌ 缺失/✅ 存在/g; s/未知 workflow 类型：/类型提示：/g' "$MUT_WF/fleet/lib/workbench.sh"
+MUT_ACC="$( cd "$REPO_WF" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_WF/nao-fleet.sh" workbench acceptance T951 2>/dev/null )"
+t4_assert_not_contains "$MUT_ACC" "- qa-verify.md：❌ 缺失" "T705 变异自证：缺产物写成存在 ⇒ ❌ 断言必红"
+MUT_UNK="$( cd "$REPO_WF" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_WF/nao-fleet.sh" workbench acceptance T953 2>/dev/null )"
+t4_assert_not_contains "$MUT_UNK" "workflow：未核（未知 workflow 类型：bogus）" "T705 变异自证：未知类型去未核 ⇒ 口径断言必红"
+MUT_STALE="$( cd "$REPO_WF" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_WF/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_not_contains "$MUT_STALE" "T953 · 未知 workflow 类型：bogus" "T705 变异自证：stale 未知类型文案丢失 ⇒ 断言必红"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"
