@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T703 · workbench draft（立项/开工卡/派单草稿）+ 发布防呆提示 · 进行中 · rd-infra · feat/520-workbench-draft · tasks/T703-workbench-draft/
+
 
 
 
