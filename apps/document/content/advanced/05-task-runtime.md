@@ -82,7 +82,7 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650     
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0   # 发布后按 release.kind 核验
 ```
 
-`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch 只输出草稿（不写文件、不调 gh/intercom）；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。
+`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch 只输出草稿（不写文件、不调 gh/intercom）；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。若任务目录有 `workflow.txt`（可选声明，单行类型名），`acceptance/stale/draft` 会输出 workflow 契约：按 `workflows.yaml` 的 artifacts/gates 核对并点名缺产物；未声明跳过、未知类型标未核，均不阻断。
 
 `release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
 

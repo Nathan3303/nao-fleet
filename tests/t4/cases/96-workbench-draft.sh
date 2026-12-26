@@ -232,6 +232,86 @@ t4_assert_contains "$WB_ERR" "只接受一个任务号" "AC2 draft issue 多余�
 t4_assert_eq "$SNAP_REPO" "$(git -C "$REPO" status --porcelain)" "AC4 异常态前后工作区仍不变"
 t4_assert_eq "0" "$(spy_count)" "AC4 异常态也不调用 gh/intercom"
 
+# ============================================================ T705 workflow 契约（draft）
+REPO_WFD="$LAB/repo-draft-wf"
+init_repo "$REPO_WFD"
+git -C "$REPO_WFD" checkout -q -b feat/905-wf
+mkdir -p "$REPO_WFD/.nao-fleet/tasks/T905-wf" "$REPO_WFD/.nao-fleet/tasks/T906-unk"
+printf 'feat\n' > "$REPO_WFD/.nao-fleet/tasks/T905-wf/workflow.txt"
+cat > "$REPO_WFD/.nao-fleet/tasks/T905-wf/prd.md" <<'MD'
+# PRD · workflow 草稿夹具
+
+## 七、AC
+
+- **AC1**：draft 带 workflow 契约
+MD
+printf '# 开工确认卡 · T905\n' > "$REPO_WFD/.nao-fleet/tasks/T905-wf/kickoff.md"
+printf 'nope\n' > "$REPO_WFD/.nao-fleet/tasks/T906-unk/workflow.txt"
+printf '# PRD · 未知 workflow 夹具\n\n- **AC1**：未知类型标未核\n' > "$REPO_WFD/.nao-fleet/tasks/T906-unk/prd.md"
+printf '# 开工确认卡 · T906\n' > "$REPO_WFD/.nao-fleet/tasks/T906-unk/kickoff.md"
+git -C "$REPO_WFD" add -A
+git -C "$REPO_WFD" commit -qm "feat(905): workflow 草稿夹具"
+SNAP_WFD="$(git -C "$REPO_WFD" status --porcelain)"
+
+run_wb "$REPO_WFD" draft kickoff T905
+t4_assert_eq "0" "$WB_RC" "T705 draft kickoff 声明类型 rc=0"
+t4_assert_eq "" "$WB_ERR" "T705 draft kickoff 声明类型 stderr 空"
+assert_kickoff_fields "$WB_OUT" "T705 draft kickoff 声明类型"
+t4_assert_contains "$WB_OUT" "workflow：feat（必需产物：kickoff.md, prd.md, qa-verify.md；gates：qa-verify.md, check）" \
+  "T705 draft kickoff 输出 workflow 类型与 artifacts/gates 提示"
+t4_assert_contains "$WB_OUT" "| 任务号 | T905 |" "T705 draft kickoff 既有字段不回归"
+t4_assert_eq "$SNAP_WFD" "$(git -C "$REPO_WFD" status --porcelain)" "T705 draft kickoff 只读"
+t4_assert_eq "0" "$(spy_count)" "T705 draft kickoff 不调用 gh/intercom"
+KICK_WF_RUN1="$WB_OUT"
+run_wb "$REPO_WFD" draft kickoff T905
+t4_assert_eq "$KICK_WF_RUN1" "$WB_OUT" "T705 draft kickoff 连跑两次一致（确定性）"
+
+run_wb "$REPO_WFD" draft issue T905
+t4_assert_eq "0" "$WB_RC" "T705 draft issue 声明类型 rc=0"
+t4_assert_contains "$WB_OUT" "workflow：feat（必需产物：kickoff.md, prd.md, qa-verify.md；gates：qa-verify.md, check）" \
+  "T705 draft issue 输出 workflow 契约提示"
+t4_assert_contains "$WB_OUT" "## 摘要（TL;DR）" "T705 draft issue 既有节不回归"
+
+run_wb "$REPO_WFD" draft dispatch T905 rd-infra
+t4_assert_eq "0" "$WB_RC" "T705 draft dispatch 声明类型 rc=0"
+t4_assert_contains "$WB_OUT" "workflow：feat（必需产物：kickoff.md, prd.md, qa-verify.md；gates：qa-verify.md, check）" \
+  "T705 draft dispatch 输出 workflow 契约提示"
+t4_assert_eq "$FIXED_TAIL" "$(printf '%s\n' "$WB_OUT" | tail -1)" "T705 draft dispatch 固定末句仍在末行"
+t4_assert_contains "$WB_OUT" "[T905] 派单 · rd-infra · 回执 done(lite)" "T705 draft dispatch 既有派单头不回归"
+for seg in '数据通道：' '各态断言：' '作用域+变异：'; do
+  t4_assert_contains "$WB_OUT" "$seg" "T705 draft dispatch 既有三段字段不回归：$seg"
+done
+
+# 未声明：维持原样，不误报 workflow 行
+run_wb "$REPO_WFD" draft kickoff T904-none
+t4_assert_eq "0" "$WB_RC" "T705 draft 未声明 kickoff rc=0"
+t4_assert_not_contains "$WB_OUT" "workflow：" "T705 draft 未声明不输出 workflow 行"
+assert_kickoff_fields "$WB_OUT" "T705 draft 未声明 kickoff"
+run_wb "$REPO" draft kickoff T900
+t4_assert_not_contains "$WB_OUT" "workflow：" "T705 draft 未声明（已有夹具）不误报"
+
+# 未知类型：标未核并点名，不写成通过
+run_wb "$REPO_WFD" draft kickoff T906
+t4_assert_eq "0" "$WB_RC" "T705 draft 未知类型 kickoff rc=0"
+t4_assert_contains "$WB_OUT" "workflow：未核（未知 workflow 类型：nope）" "T705 draft 未知类型标未核"
+t4_assert_eq "" "$(unknown_claimed "$WB_OUT")" "T705 draft 未知类型未核不写成 ✅/通过"
+run_wb "$REPO_WFD" draft issue T906
+t4_assert_contains "$WB_OUT" "workflow：未核（未知 workflow 类型：nope）" "T705 draft issue 未知类型标未核"
+run_wb "$REPO_WFD" draft dispatch T906 rd-infra
+t4_assert_contains "$WB_OUT" "workflow：未核（未知 workflow 类型：nope）" "T705 draft dispatch 未知类型标未核"
+
+t4_assert_eq "$SNAP_WFD" "$(git -C "$REPO_WFD" status --porcelain)" "T705 draft 全态只读：git status 不变"
+t4_assert_eq "0" "$(spy_count)" "T705 draft 全态不调用 gh/intercom"
+
+# 变异自证：draft 去掉 workflow 行 ⇒ 断言必红
+MUT_DRAFT="$LAB/mut-draft-wf-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_DRAFT" >/dev/null || { t4_bad "T705 draft 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/workflow：/工作流：/g' "$MUT_DRAFT/fleet/lib/workbench.sh"
+MUT_OUT="$( cd "$REPO_WFD" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$SPY_BIN:$PATH" \
+  bash "$MUT_DRAFT/nao-fleet.sh" workbench draft kickoff T905 2>/dev/null )"
+t4_assert_not_contains "$MUT_OUT" "workflow：feat（" "T705 变异自证：draft workflow 行丢失 ⇒ 断言必红"
+
 # ============================================================ AC3 发布 prep 防呆提示（两态 + 非 prepack）
 REPO_PREP="$LAB/repo-prep"
 init_repo "$REPO_PREP"
@@ -318,5 +398,10 @@ RT="$R/apps/document/content/advanced/05-task-runtime.md"
 t4_assert_contains "$(cat "$RT")" "workbench draft" "AC5 05-task-runtime 含 workbench draft 用法"
 t4_assert_contains "$(cat "$RT")" 'bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft' "AC5 文档站 draft 示例用用户视角 NAO_SKILLS 路径"
 t4_assert_contains "$(cat "$R/README.md")" "workbench draft" "AC5 README 含 workbench draft 用法"
+t4_assert_contains "$(cat "$R/.agents/checklists/deliverable-docs.md")" "workflow.txt" "T705 AC5 deliverable-docs §十 含 workflow.txt 可选声明"
+t4_assert_contains "$(cat "$R/.agents/skills/nao-fleet-workflow/SKILL.md")" "workflow.txt" "T705 AC5 workflow SKILL 执行顺序含落 workflow.txt"
+t4_assert_contains "$(cat "$RT")" "workflow.txt" "T705 AC5 05-task-runtime 含 workflow.txt 契约提示"
+t4_assert_contains "$(cat "$RT")" "workflow 契约" "T705 AC5 05-task-runtime 含 workflow 契约说明"
+t4_assert_contains "$(cat "$R/README.md")" "workflow" "T705 AC5 README 含 workflow 契约提示"
 
 t4_exit
