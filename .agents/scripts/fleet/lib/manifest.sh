@@ -308,10 +308,11 @@ fleet_name_parse() {
 # 联动仓 manifest（`.nao-fleet/collaborations.yaml` · T701 迁移；旧路径 `.agents/fleet.yaml` 兼容 + 弃用 warn）
 #
 # 数据通道（单一读点在本节）：
-#   fleet_manifest_load <repo_phys> → stdout 记录流，rc 承载「合法 / 非法」：
+#   fleet_manifest_load <repo_phys> [lenient] → stdout 记录流，rc 承载「合法 / 非法」：
 #     NONE                             无 manifest（**合法事实**，不是错误）
 #     ROOT<TAB><repo_phys>              manifest 所在仓根（`@main` 的目标）
 #     REPO<TAB><code><TAB><path_phys>  ×N
+#     MISSING<TAB><code><TAB><path_phys><TAB><missing|notdir>  ×N（仅 lenient：缺路径/非目录不拒绝，交调用方标未核；lenient 亦允许空 repos 列表）
 #   rc=1 ⇒ stderr 单行 `<文件>:<行号> <字段> <原因>`（fail loud；文件名为实际命中路径）。
 #   禁：用 rc / 空行承载「不可知」· 空输出当 NONE（那是实现缺陷，调用方 die）· 落盘缓存
 #   （AC8 由「每命令一次、无落地」构造性满足）。
@@ -335,14 +336,14 @@ fleet_manifest_root() {  # <dir> → 仓根物理路径（git toplevel；非 git
   _fleet_phys "$top"
 }
 
-fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法（stderr 点名文件:行号 字段 原因）
-  local repo="${1-}" f="" old="" new="" line="" indent="" rest="" key="" val="" sec=""
+fleet_manifest_load() {  # <repo_phys> [lenient] → 记录流（见上）· rc=1 非法（stderr 点名文件:行号 字段 原因）
+  local repo="${1-}" allow_lenient="${2-}" f="" old="" new="" line="" indent="" rest="" key="" val="" sec=""
   local slug_seen=0 in_item=0 istart=0 icode="" ipath="" idesc="" idef=""
   local icno=0 ipno=0 idescno=0 idefno=0 version_seen=0 version_line=0
   local repos_seen=0 repos_line=0
   local no=0 why="" i=0 j=0 pp="" need_in=0 brv="" dep_old=0 dep_both=0
   local -a codes=() cpaths=() cnos=() plits=() istarts=()
-  local -a descs=() descnos=() defs=() defnos=()
+  local -a descs=() descnos=() defs=() defnos=() mreasons=()
 
   [[ -n "$repo" ]] || { printf 'fleet_manifest_load：缺仓路径\n' >&2; return 1; }
   repo="$(_fleet_phys "$repo")"
@@ -457,7 +458,7 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
     printf '%s:1 repos 缺失（必填，非空列表）\n' "$f" >&2; return 1
   fi
   if (( ${#codes[@]} == 0 )); then
-    printf '%s:%d repos 不能为空（至少一个联动仓）\n' "$f" "$repos_line" >&2; return 1
+    [[ "$allow_lenient" == "lenient" ]] || { printf '%s:%d repos 不能为空（至少一个联动仓）\n' "$f" "$repos_line" >&2; return 1; }
   fi
   for i in "${!codes[@]}"; do
     if [[ -z "${codes[$i]}" ]]; then
@@ -491,8 +492,14 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
     if (( need_in )) && ! repo_contains_path "$repo" "$pp"; then
       printf '%s:%d path 经 symlink 逃出仓根（%s → %s；显式 ../ 或绝对路径才允许出仓）\n' "$f" "${plits[$i]}" "${cpaths[$i]}" "$pp" >&2; return 1
     fi
-    [[ -e "$pp" ]] || { printf '%s:%d path 不存在（%s → %s）\n' "$f" "${plits[$i]}" "${cpaths[$i]}" "$pp" >&2; return 1; }
-    [[ -d "$pp" ]] || { printf '%s:%d path 不是目录（%s → %s）\n' "$f" "${plits[$i]}" "${cpaths[$i]}" "$pp" >&2; return 1; }
+    if [[ ! -e "$pp" ]]; then
+      if [[ "$allow_lenient" == "lenient" ]]; then mreasons[$i]="missing"; continue; fi
+      printf '%s:%d path 不存在（%s → %s）\n' "$f" "${plits[$i]}" "${cpaths[$i]}" "$pp" >&2; return 1
+    fi
+    if [[ ! -d "$pp" ]]; then
+      if [[ "$allow_lenient" == "lenient" ]]; then mreasons[$i]="notdir"; continue; fi
+      printf '%s:%d path 不是目录（%s → %s）\n' "$f" "${plits[$i]}" "${cpaths[$i]}" "$pp" >&2; return 1
+    fi
   done
 
   (( slug_seen )) && printf 'DEPRECATED\tslug\n'
@@ -500,6 +507,7 @@ fleet_manifest_load() {  # <repo_phys> → 记录流（见上）· rc=1 非法�
   (( dep_both )) && printf 'DEPRECATED\tpath-both\n'
   printf 'ROOT\t%s\n' "$repo"
   for i in "${!codes[@]}"; do
+    [[ -n "${mreasons[$i]:-}" ]] && printf 'MISSING\t%s\t%s\t%s\n' "${codes[$i]}" "$(_fleet_phys "$repo/${cpaths[$i]}")" "${mreasons[$i]}"
     printf 'REPO\t%s\t%s\n' "${codes[$i]}" "$(_fleet_phys "$repo/${cpaths[$i]}")"
   done
   return 0

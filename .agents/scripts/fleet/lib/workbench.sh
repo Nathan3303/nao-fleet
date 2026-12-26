@@ -2,8 +2,10 @@
 # =============================================================================
 # fleet/lib/workbench.sh — T698 · PM 工作台命令（只读验收汇总 + 生命周期巡检）
 #
-#   `nao-fleet.sh workbench acceptance <任务号>`：固定 7 节检查表 + 可粘贴验收评论草稿。
-#   `nao-fleet.sh workbench stale`：本地台账/任务/分支 + 在线 gh 巡检（离线降级为「未核」）。
+#   `nao-fleet.sh workbench acceptance <任务号> [--json]`：固定 7 节检查表 + 可粘贴验收评论草稿；
+#     --json 输出单对象机读 JSON（schema:1，与文本版同事实）。
+#   `nao-fleet.sh workbench stale [--all]`：本地台账/任务/分支 + 在线 gh 巡检（离线降级为「未核」）；
+#     --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale。
 #   `nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]`：只读草稿（只 stdout）。
 #
 # 红线（PRD §五）：
@@ -201,6 +203,88 @@ workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐�
   printf 'gates：%s\n' "$out"
 }
 
+# acceptance --json：单对象机读输出（stdout 只有 JSON；事实来自与文本同一次计算）
+workbench_acceptance_json() { # 位置参数固定顺序见下（33 项）
+  node -e '
+const g = (i) => (process.argv[i + 1] === undefined ? "" : process.argv[i + 1]);
+const splitLines = (t) => (t === "" ? [] : t.split("\n"));
+const artifacts = splitLines(g(28)).map((l) => {
+  const p = l.indexOf("\t");
+  const name = p < 0 ? l : l.slice(0, p);
+  const status = p < 0 ? "" : l.slice(p + 1);
+  return { name, status, present: status.indexOf("✅") === 0 };
+});
+const gatesText = g(29);
+const gatesBody = gatesText.replace(/^gates：/, "");
+const gates = gatesBody === "" ? [] : gatesBody.split(" · ").filter(Boolean).map((p) => {
+  const i = p.lastIndexOf(" ");
+  return i < 0 ? { name: p, status: "" } : { name: p.slice(0, i), status: p.slice(i + 1) };
+});
+const acLines = splitLines(g(23));
+const acs = acLines.map((l) => {
+  const m = l.match(/^- (AC[^：:]+)[：:](.*)$/);
+  if (m) return { id: m[1].trim(), text: m[2].trim() };
+  return { id: "", text: l.replace(/^- /, "") };
+});
+const usageSummary = g(25);
+const um = usageSummary.match(/calls=([0-9]+) · token=([0-9]+) · cost=([0-9.]+) USD/);
+const usage = { summary: usageSummary, line: usageSummary };
+if (um) { usage.calls = Number(um[1]); usage.tokens = Number(um[2]); usage.cost = Number(um[3]); }
+else if (/^未核/.test(usageSummary)) usage.state = usageSummary;
+else if (usageSummary === "无记录") usage.state = "无记录";
+const prNumber = g(5);
+const pr = {
+  number: prNumber === "" ? null : (/^[0-9]+$/.test(prNumber) ? Number(prNumber) : prNumber),
+  state: g(1), draft: g(2), mergeable: g(3), closes: g(4), summary: g(6),
+  lines: [
+    `- 状态：${g(1)}`,
+    `- Draft：${g(2)}`,
+    `- 可合并：${g(3)}`,
+    `- 正文含 Closes #n：${g(4)}`
+  ]
+};
+const branch = {
+  current: g(7), task_branch: g(8), unpushed: g(9), workspace: g(10), summary: g(11),
+  lines: [
+    `- 当前分支：${g(7) || "—"}`,
+    `- 任务分支：${g(8) || "—"}`,
+    `- 未推送提交：${g(9)}`,
+    `- 工作区：${g(10)}`
+  ]
+};
+const archive = { task_idx: g(12), task_archive: g(13), summary: g(14) };
+const qa = {
+  line: g(15), summary: g(16), exit: g(17), pass: g(18), skip: g(19),
+  degrade: g(20), note: g(21), fail: g(22)
+};
+const obj = {
+  schema: 1,
+  task: g(0),
+  workflow: {
+    status: g(26), type: g(27), artifacts, gates,
+    missing: Number(g(30) || 0), line: g(31)
+  },
+  workflow_type: g(27),
+  artifacts,
+  gates,
+  gates_line: gatesText,
+  pr,
+  branch,
+  archive,
+  qa,
+  qa_line: g(15),
+  qa_summary: g(16),
+  acs,
+  ac_lines: acLines,
+  ac_draft: g(24),
+  usage,
+  usage_summary: usageSummary,
+  draft: g(32)
+};
+process.stdout.write(JSON.stringify(obj, null, 2) + "\n");
+' "$@"
+}
+
 # ---------------------------------------------------------------------------
 # acceptance：固定 7 节检查表 + 验收评论草稿
 workbench_acceptance() { # <任务号>
@@ -209,9 +293,12 @@ workbench_acceptance() { # <任务号>
   local branch_summary unpushed ws
   local idx_state arch_state archive_summary
   local qa_summary qa_line
+  local qa_exit="未核" qa_pass="未核" qa_skip="未核" qa_degrade="未核" qa_note="未核" qa_fail=""
   local ac_lines ac_draft
   local usage_summary
-  local wf_info wf_status wf_type wf_artifacts wf_gates
+  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line wf_gates_line wf_missing=0
+  local -a wf_art_lines=()
+  local pr_num="" pr_state="未核（离线）" pr_draft="未核（离线）" pr_merge="未核（离线）" pr_closes="未核（离线）"
 
   root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
   # D 编号（讨论目录 artifacts/gates，仅 iteration 契约；只读、不调 gh）
@@ -220,24 +307,47 @@ workbench_acceptance() { # <任务号>
     shopt -s nullglob
     dcands=("$root/discussions/${task}-"*/)
     shopt -u nullglob
-    printf '工作台 · 验收汇总 · %s\n' "$task"
     if (( ${#dcands[@]} == 0 )); then
-      printf '\n未找到讨论目录 %s\n' "$task"
+      if $JSON_OUT; then
+        workbench_acceptance_json \
+          "$task" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "" "未核（不适用）" \
+          "" "" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" \
+          "- 未核（未找到讨论目录）" "未核（未找到讨论目录）" "未核" "未核" "未核" "未核" "未核" "" \
+          "" "" "无记录" "unknown" "iteration" "" "workflow：未核（未找到讨论目录）" "0" "workflow：未核（未找到讨论目录）" \
+          "未找到讨论目录 $task"
+      else
+        printf '工作台 · 验收汇总 · %s\n' "$task"
+        printf '\n未找到讨论目录 %s\n' "$task"
+      fi
       return 0
     fi
-    local ddir="${dcands[0]%/}" a missing=0
-    printf '\n== workflow 契约 ==\n'
-    printf '类型：iteration\n'
+    local ddir="${dcands[0]%/}" a missing=0 d_art_lines="" d_gates_line
     for a in notes.md research.md; do
       if [[ -f "$ddir/$a" ]]; then
-        printf -- '- %s：✅ 存在\n' "$a"
+        d_art_lines+="${d_art_lines:+$'\n'}${a}"$'\t'"✅ 存在"
       else
-        printf -- '- %s：❌ 缺失\n' "$a"
+        d_art_lines+="${d_art_lines:+$'\n'}${a}"$'\t'"❌ 缺失"
         missing=$((missing + 1))
       fi
     done
-    workbench_gates_line "$ddir" "options-and-tradeoffs,recommendation,open-questions"
-    printf '缺产物：%d 个\n' "$missing"
+    d_gates_line="$(workbench_gates_line "$ddir" "options-and-tradeoffs,recommendation,open-questions")"
+    if $JSON_OUT; then
+      workbench_acceptance_json \
+        "$task" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "" "未核（不适用）" \
+        "" "" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" \
+        "- 未核（iteration 契约）" "未核（iteration 契约）" "未核" "未核" "未核" "未核" "未核" "" \
+        "" "" "无记录" "ok" "iteration" "$d_art_lines" "$d_gates_line" "$missing" "类型：iteration" "验收汇总草稿 · $task（workflow iteration）"
+    else
+      printf '工作台 · 验收汇总 · %s\n' "$task"
+      printf '\n== workflow 契约 ==\n'
+      printf '类型：iteration\n'
+      while IFS=$'\t' read -r a st; do
+        [[ -n "$a" ]] || continue
+        printf -- '- %s：%s\n' "$a" "$st"
+      done <<< "$d_art_lines"
+      printf '%s\n' "$d_gates_line"
+      printf '缺产物：%d 个\n' "$missing"
+    fi
     return 0
   fi
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
@@ -270,7 +380,6 @@ workbench_acceptance() { # <任务号>
       fi
     fi
     if [[ -n "$pr_fields" ]]; then
-      local pr_num pr_state pr_draft pr_merge pr_closes
       IFS=$'\x1f' read -r pr_num pr_state pr_draft pr_merge pr_closes <<< "$pr_fields"
       pr_l1="- 状态：$pr_state"
       pr_l2="- Draft：$pr_draft"
@@ -358,6 +467,8 @@ workbench_acceptance() { # <任务号>
       qa_line="- exit=${exit_val:-未核} · PASS=${qv[PASS]:-未核} · SKIP=${qv[SKIP]:-未核} · DEGRADE=${qv[DEGRADE]:-未核} · NOTE=${qv[NOTE]:-未核}"
       qa_summary="exit=${exit_val:-未核} · PASS=${qv[PASS]:-未核} · SKIP=${qv[SKIP]:-未核} · DEGRADE=${qv[DEGRADE]:-未核} · NOTE=${qv[NOTE]:-未核}"
       [[ -n "${qv[FAIL]:-}" ]] && { qa_line="$qa_line · FAIL=${qv[FAIL]}"; qa_summary="$qa_summary · FAIL=${qv[FAIL]}"; }
+      qa_exit="${exit_val:-未核}"; qa_pass="${qv[PASS]:-未核}"; qa_skip="${qv[SKIP]:-未核}"
+      qa_degrade="${qv[DEGRADE]:-未核}"; qa_note="${qv[NOTE]:-未核}"; qa_fail="${qv[FAIL]:-}"
     fi
   fi
 
@@ -407,6 +518,54 @@ workbench_acceptance() { # <任务号>
     fi
   fi
 
+  # ---- workflow 契约事实（文本与 JSON 共用同一份计算；只报告事实，不阻断）----
+  wf_info="$(workbench_workflow_info "$dir")"
+  IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"
+  case "$wf_status" in
+    ok)
+      wf_line="类型：$wf_type"
+      local -a wf_arts=()
+      local a
+      IFS=',' read -ra wf_arts <<< "$wf_artifacts"
+      for a in "${wf_arts[@]}"; do
+        a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+        [[ -n "$a" ]] || continue
+        if [[ -n "$dir" && -f "$dir/$a" ]]; then
+          wf_art_lines+=("$a"$'\t'"✅ 存在")
+        else
+          wf_art_lines+=("$a"$'\t'"❌ 缺失")
+          wf_missing=$((wf_missing + 1))
+        fi
+      done
+      wf_gates_line="$(workbench_gates_line "$dir" "$wf_gates")"
+      ;;
+    unknown)
+      wf_line="workflow：未核（未知 workflow 类型：$wf_type）"
+      ;;
+    *)
+      wf_line="workflow：未声明（跳过契约核对）"
+      ;;
+  esac
+
+  # ---- JSON 分支（stdout 只有单个合法 JSON 对象；事实与文本版同源）----
+  if $JSON_OUT; then
+    local json_arts="" aline
+    for aline in "${wf_art_lines[@]}"; do
+      json_arts+="${json_arts:+$'\n'}${aline}"
+    done
+    local draft_text
+    draft_text="$(printf '验收汇总草稿 · %s\n- PR：%s\n- 分支：%s\n- 归档：%s\n- QA 门禁：%s\n- 用量：%s\n- AC（仅列事实，是否满足由 PM 人工判定）：\n%s' \
+      "$task" "$pr_summary" "$branch_summary" "$archive_summary" "$qa_summary" "$usage_summary" "$ac_draft")"
+    workbench_acceptance_json "$task" "$pr_state" "$pr_draft" "$pr_merge" "$pr_closes" "$pr_num" "$pr_summary" \
+      "$cur" "$br" "$unpushed" "$ws" "$branch_summary" \
+      "$idx_state" "$arch_state" "$archive_summary" \
+      "$qa_line" "$qa_summary" "$qa_exit" "$qa_pass" "$qa_skip" "$qa_degrade" "$qa_note" "$qa_fail" \
+      "$ac_lines" "$ac_draft" "$usage_summary" \
+      "$wf_status" "$wf_type" "$json_arts" "$wf_gates_line" "$wf_missing" "$wf_line" \
+      "$draft_text"
+    return 0
+  fi
+
   # ---- 输出（固定 7 节）----
   printf '工作台 · 验收汇总 · %s\n' "$task"
   printf '\n== PR ==\n'
@@ -437,53 +596,36 @@ workbench_acceptance() { # <任务号>
 
   # ---- workflow 契约（末尾追加；只报告事实，不阻断）----
   printf '\n== workflow 契约 ==\n'
-  wf_info="$(workbench_workflow_info "$dir")"
-  IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"
   case "$wf_status" in
     ok)
-      printf '类型：%s\n' "$wf_type"
-      local -a wf_arts=()
-      local a missing=0
-      IFS=',' read -ra wf_arts <<< "$wf_artifacts"
-      for a in "${wf_arts[@]}"; do
-        a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-        [[ -n "$a" ]] || continue
-        if [[ -n "$dir" && -f "$dir/$a" ]]; then
-          printf -- '- %s：✅ 存在\n' "$a"
-        else
-          printf -- '- %s：❌ 缺失\n' "$a"
-          missing=$((missing + 1))
-        fi
+      printf '%s\n' "$wf_line"
+      local wline
+      for wline in "${wf_art_lines[@]}"; do
+        printf -- '- %s\n' "${wline/$'\t'/：}"
       done
-      workbench_gates_line "$dir" "$wf_gates"
-      printf '缺产物：%d 个\n' "$missing"
-      ;;
-    unknown)
-      printf 'workflow：未核（未知 workflow 类型：%s）\n' "$wf_type"
+      printf '%s\n' "$wf_gates_line"
+      printf '缺产物：%d 个\n' "$wf_missing"
       ;;
     *)
-      printf 'workflow：未声明（跳过契约核对）\n'
+      printf '%s\n' "$wf_line"
       ;;
   esac
   return 0
 }
 
 # ---------------------------------------------------------------------------
-# stale：本地台账/任务/分支 + 在线 gh 巡检（只报告候选修补项，只读）
-workbench_stale() {
+# stale 本地巡检（单仓规则；--all 每仓在子 shell 里复用同一函数，只读、不调 gh）
+workbench_stale_local_lines() {
   local root idx arch
   root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
-  local -a findings=() online_lines=()
-  printf '工作台 · 生命周期巡检\n'
+  local -a findings=()
   if [[ ! -r "$idx" ]]; then
-    printf '\n== 本地巡检 ==\n- 未核（缺 task-idx.md：%s）\n' "$idx"
-    printf '\n== 在线复核 ==\n- 未核（离线）\n'
+    printf -- '- 未核（缺 task-idx.md：%s）\n' "$idx"
     return 0
   fi
   local active_out arch_out
   if ! active_out="$(tasks_index_parse "$idx" 2>/dev/null)"; then
-    printf '\n== 本地巡检 ==\n- 未核（task-idx.md 解析失败：%s）\n' "$idx"
-    printf '\n== 在线复核 ==\n- 未核（离线）\n'
+    printf -- '- 未核（task-idx.md 解析失败：%s）\n' "$idx"
     return 0
   fi
   arch_out="$(tasks_index_parse_archive "$arch" 2>/dev/null || true)"
@@ -599,7 +741,6 @@ workbench_stale() {
   shopt -u nullglob
 
   # 输出本地（确定性排序）
-  printf '\n== 本地巡检 ==\n'
   if (( ${#findings[@]} == 0 )); then
     printf -- '- 无残留\n'
   else
@@ -608,6 +749,99 @@ workbench_stale() {
       printf -- '- %s · %s\n' "$id" "$path"
     done < <(printf '%s\n' "${findings[@]}" | LC_ALL=C sort)
   fi
+  return 0
+}
+
+# stale --all：按调用方仓根联动仓清单逐仓只读扫本地 stale（不跨仓调 gh）
+workbench_stale_all() {
+  local repo_root stream
+  repo_root="$(fleet_manifest_root "$PWD")"
+  printf '工作台 · 生命周期巡检（--all 联动仓本地只读）\n'
+  if ! stream="$(fleet_manifest_load "$repo_root" lenient)"; then
+    return 2
+  fi
+  fleet_manifest_warn_deprecated "$stream"
+  case "$stream" in
+    NONE|"") printf '\n无联动仓（--all 无可扫）\n'; return 0 ;;
+  esac
+  local -a r_codes=() r_paths=()
+  local -A r_missing=()
+  local kind a b c
+  while IFS=$'\t' read -r kind a b c; do
+    case "$kind" in
+      REPO) r_codes+=("$a"); r_paths+=("$b") ;;
+      MISSING) r_missing["$a"]="$c" ;;
+    esac
+  done <<< "$stream"
+  if (( ${#r_codes[@]} == 0 )); then
+    printf '\n无联动仓（--all 无可扫）\n'
+    return 0
+  fi
+  local i code rpath local_out
+  for i in "${!r_codes[@]}"; do
+    code="${r_codes[$i]}"; rpath="${r_paths[$i]}"
+    printf '\n仓 %s（%s）\n' "$code" "$rpath"
+    case "${r_missing[$code]:-}" in
+      missing)
+        printf -- '- 未核（路径不存在）\n'
+        continue ;;
+      notdir)
+        printf -- '- 未核（路径不是目录）\n'
+        continue ;;
+    esac
+    local_out="$( ( cd "$rpath" 2>/dev/null || exit 1; NAO_TASKS_ROOT="$rpath/.nao-fleet"; export NAO_TASKS_ROOT; workbench_stale_local_lines ) 2>/dev/null )"
+    if [[ -n "$local_out" ]]; then
+      printf '%s\n' "$local_out"
+    else
+      printf -- '- 未核（无法进入仓路径）\n'
+    fi
+  done
+  return 0
+}
+
+# ---------------------------------------------------------------------------
+# stale：本地台账/任务/分支 + 在线 gh 巡检（只报告候选修补项，只读）
+workbench_stale() {
+  local root idx arch
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
+  local -a online_lines=()
+  printf '工作台 · 生命周期巡检\n'
+  if [[ ! -r "$idx" ]]; then
+    printf '\n== 本地巡检 ==\n'
+    workbench_stale_local_lines
+    printf '\n== 在线复核 ==\n- 未核（离线）\n'
+    return 0
+  fi
+  local active_out
+  if ! active_out="$(tasks_index_parse "$idx" 2>/dev/null)"; then
+    printf '\n== 本地巡检 ==\n'
+    workbench_stale_local_lines
+    printf '\n== 在线复核 ==\n- 未核（离线）\n'
+    return 0
+  fi
+  printf '\n== 本地巡检 ==\n'
+  workbench_stale_local_lines
+
+  local arch_out
+  arch_out="$(tasks_index_parse_archive "$arch" 2>/dev/null || true)"
+  declare -A A_STATUS=() A_PATH=() A_BRANCH=() ARCH_STATUS=() ARCH_PATH=()
+  local type line id st owner br path d
+  while IFS=$'\t' read -r type line id st owner br path; do
+    [[ "$type" == "T" ]] || continue
+    A_STATUS[$id]="$st"; A_PATH[$id]="$path"; A_BRANCH[$id]="$br"
+  done <<< "$active_out"
+  while IFS=$'\t' read -r type line id st d path; do
+    [[ "$type" == "T" ]] || continue
+    ARCH_STATUS[$id]="$st"; ARCH_PATH[$id]="$path"
+  done <<< "$arch_out"
+
+  local -a active_ids=() arch_ids=()
+  while IFS= read -r id; do
+    [[ -n "$id" ]] && active_ids+=("$id")
+  done <<< "$(printf '%s\n' "${!A_STATUS[@]}" | LC_ALL=C sort)"
+  while IFS= read -r id; do
+    [[ -n "$id" ]] && arch_ids+=("$id")
+  done <<< "$(printf '%s\n' "${!ARCH_STATUS[@]}" | LC_ALL=C sort)"
 
   # 4) 在线复核：已合并/已发布的 active 与 archive 任务
   local -A MERGED=()
@@ -688,7 +922,7 @@ workbench_stale() {
             let j; try { j=JSON.parse(s); } catch (e) { process.exit(2); }
             const body = typeof j.body === "string" ? j.body : "";
             const iss = process.env.WB_ISSUE || "";
-            const re = iss ? new RegExp("Closes\\s+#" + iss + "(?![0-9])", "i") : /Closes\s+#[0-9]+/i;
+            const re = iss ? new RegExp("Closes\\s+#" + iss + "(?![0-9])", "i") : /Closes\\s+#[0-9]+/i;
             process.stdout.write([j.number === undefined ? "?" : j.number, re.test(body) ? "是" : "否"].join("\x1f"));
           ' 2>/dev/null)" || pr_fields=""
           if [[ -z "$pr_fields" ]]; then
@@ -1349,6 +1583,10 @@ workbench_release_verify() { # <版本号>
 # 入口：workbench <acceptance|stale|draft|release> [任务号/子模式] [...]
 cmd_workbench() { # [<子模式>] [<参数...>]
   local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}" extra3="${5:-}"
+  if $JSON_OUT && [[ "$sub" != "acceptance" ]]; then
+    printf '[fleet] --json 仅用于 workbench acceptance <任务号>：nao-fleet.sh workbench acceptance <任务号> --json（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+    return 2
+  fi
   case "$sub" in
     draft)
       local dsub="${arg}" darg="${extra}" drole="${extra2}"
@@ -1414,8 +1652,16 @@ cmd_workbench() { # [<子模式>] [<参数...>]
       workbench_acceptance "$arg"
       return $? ;;
     stale)
+      if [[ "$arg" == "--all" ]]; then
+        if [[ -n "$extra" || -n "$extra2" ]]; then
+          printf '[fleet] workbench stale --all 不接受额外参数：nao-fleet.sh workbench stale --all（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2
+        fi
+        workbench_stale_all
+        return $?
+      fi
       if [[ -n "$arg" || -n "$extra" || -n "$extra2" ]]; then
-        printf '[fleet] workbench stale 不接受参数：nao-fleet.sh workbench stale（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        printf '[fleet] workbench stale 只接受 --all（或省略）：nao-fleet.sh workbench stale [--all]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
         return 2
       fi
       workbench_stale

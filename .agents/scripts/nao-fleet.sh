@@ -241,7 +241,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 # 悬挂修饰符：命令末尾缺目标 ⇒ 用法错（非 0 + 单行，照 -S 守卫先例；AC7②）
-if $JSON_OUT && [[ "$CMD" != "status" && "$CMD" != "usage" ]]; then
+if $JSON_OUT && [[ "$CMD" != "status" && "$CMD" != "usage" && "$CMD" != "workbench" ]]; then
   die "--json 仅用于 status / usage 子命令：nao-fleet.sh status --json 或 nao-fleet.sh usage <任务号> --json（当前子命令：${CMD:-<无>}；$FLEET_HELP_HINT）"
 fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi
