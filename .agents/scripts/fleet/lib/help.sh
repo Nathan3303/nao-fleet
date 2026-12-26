@@ -262,22 +262,22 @@ EOF
   workbench) cat <<'EOF'
 
 用法
-  nao-fleet.sh workbench acceptance <任务号>
-  nao-fleet.sh workbench stale
+  nao-fleet.sh workbench acceptance <任务号> [--json]
+  nao-fleet.sh workbench stale [--all]
   nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]
   nao-fleet.sh workbench release prep <任务号>
   nao-fleet.sh workbench release verify <版本号>
 
 示例
-  nao-fleet.sh workbench acceptance T698
-  nao-fleet.sh workbench stale
+  nao-fleet.sh workbench acceptance T698 --json
+  nao-fleet.sh workbench stale --all
   nao-fleet.sh workbench draft dispatch T703 rd-infra
   nao-fleet.sh workbench release prep T699
   nao-fleet.sh workbench release verify 0.57.0
 
 注意
   只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag/Release、不 publish；draft 仅草稿，不调 gh/intercom。
-  acceptance/stale 在线项缺 gh/超时标「未核」；acceptance/stale/draft 按任务目录 workflow.txt（可选声明，单行类型名）输出 workflow 契约核对（缺产物点名、未知类型标未核、不阻断）；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
+  acceptance/stale 在线项缺 gh/超时标「未核」；acceptance/stale/draft 按任务目录 workflow.txt（可选声明，单行类型名）输出 workflow 契约核对（缺产物点名、未知类型标未核、不阻断）；acceptance --json 输出单个合法 JSON（schema:1，与文本同事实）；stale --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale（缺路径标未核、不跨仓调 gh）；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
 EOF
     ;;
   *) return 1 ;;

@@ -101,6 +101,7 @@ cat > "$REPO_ACC/.nao-fleet/tasks/T900-demo/token-usage.json" <<'EOF'
 }
 EOF
 printf '# 开工卡\n' > "$REPO_ACC/.nao-fleet/tasks/T900-demo/kickoff.md"
+printf 'docs\n' > "$REPO_ACC/.nao-fleet/tasks/T900-demo/workflow.txt"
 git -C "$REPO_ACC" add -A
 git -C "$REPO_ACC" commit -qm "feat(900): 验收夹具"
 git -C "$REPO_ACC" update-ref refs/remotes/origin/feat/900-demo HEAD
@@ -698,6 +699,266 @@ t4_assert_not_contains "$MUT_D_OUT" "options-and-tradeoffs 未核（人工）" "
 t4_assert_contains "$MUT_D_OUT" "options-and-tradeoffs ✅" "T708 AC2 变异夹具确实写成了 ✅"
 t4_assert_eq "" "$(git -C "$REPO_D" status --porcelain)" "T708 AC5 变异后仍只读"
 
+# ============================================================ T709 AC1/AC2 acceptance --json（主路径 + 异常/缺项）
+json_valid() { # <文本> → 0=合法单个 JSON 对象 / 2=非法
+  printf '%s' "$1" | node -e '
+    let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+      try { const j=JSON.parse(s); process.exit(j && typeof j==="object" && !Array.isArray(j) ? 0 : 2); }
+      catch (e) { process.exit(2); }
+    });
+  '
+}
+json_expr() { # <文本> <js 表达式（j 为解析结果）> → stdout
+  printf '%s' "$1" | EXPR="$2" node -e '
+    const fs=require("fs");
+    const j=JSON.parse(fs.readFileSync(0,"utf8"));
+    const v=eval(process.env.EXPR);
+    process.stdout.write(typeof v==="string" ? v : JSON.stringify(v));
+  '
+}
+SNAP_JSON_BEFORE="$(git -C "$REPO_ACC" status --porcelain)"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900 --json
+t4_assert_eq "0" "$WB_RC" "T709 AC1 acceptance T900 --json rc=0"
+t4_assert_eq "" "$WB_ERR" "T709 AC1 --json stderr 空"
+t4_assert_eq "0" "$(json_valid "$WB_OUT"; echo $?)" "T709 AC1 stdout 恰为单个合法 JSON（无杂行）"
+t4_assert_eq "1" "$(json_expr "$WB_OUT" 'j.schema')" "T709 AC1 JSON 含 schema:1"
+t4_assert_eq "T900" "$(json_expr "$WB_OUT" 'j.task')" "T709 AC1 task 字段 = T900"
+t4_assert_eq "docs" "$(json_expr "$WB_OUT" 'j.workflow.type')" "T709 AC1 workflow.type 来自 workflow.txt"
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.workflow.status')" "T709 AC1 workflow.status=ok"
+t4_assert_eq "kickoff.md:true,qa-verify.md:true" \
+  "$(json_expr "$WB_OUT" 'j.artifacts.map(a=>a.name+":"+a.present).join(",")')" \
+  "T709 AC1 artifacts 逐项存在性与文本版一致"
+t4_assert_eq "qa-verify.md:✅,check:未核（人工）,docs-build:未核（人工）" \
+  "$(json_expr "$WB_OUT" 'j.gates.map(g=>g.name+":"+g.status).join(",")')" \
+  "T709 AC1 workflow gates 逐项状态与文本版一致（含未核）"
+t4_assert_eq "901" "$(json_expr "$WB_OUT" 'j.pr.number')" "T709 AC1 PR 号来自假 gh"
+t4_assert_eq "OPEN" "$(json_expr "$WB_OUT" 'j.pr.state')" "T709 AC1 PR 状态事实一致"
+t4_assert_eq "否" "$(json_expr "$WB_OUT" 'j.pr.draft')" "T709 AC1 PR Draft 事实一致"
+t4_assert_eq "MERGEABLE" "$(json_expr "$WB_OUT" 'j.pr.mergeable')" "T709 AC1 PR 可合并事实一致"
+t4_assert_eq "是（#510）" "$(json_expr "$WB_OUT" 'j.pr.closes')" "T709 AC1 Closes #510 事实一致"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.branch.unpushed')" "T709 AC1 未推送提交事实一致"
+t4_assert_eq "干净" "$(json_expr "$WB_OUT" 'j.branch.workspace')" "T709 AC1 工作区事实一致"
+t4_assert_eq "已删除 T900 行" "$(json_expr "$WB_OUT" 'j.archive.task_idx')" "T709 AC1 归档 task-idx 事实一致"
+t4_assert_eq "有归档行" "$(json_expr "$WB_OUT" 'j.archive.task_archive')" "T709 AC1 归档 task-archive 事实一致"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.qa.exit')" "T709 AC1 QA exit 门禁数字一致"
+t4_assert_eq "42" "$(json_expr "$WB_OUT" 'j.qa.pass')" "T709 AC1 QA PASS 门禁数字一致"
+t4_assert_eq "1" "$(json_expr "$WB_OUT" 'j.qa.skip')" "T709 AC1 QA SKIP 门禁数字一致"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.qa.degrade')" "T709 AC1 QA DEGRADE 门禁数字一致"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.qa.note')" "T709 AC1 QA NOTE 门禁数字一致"
+t4_assert_eq "exit=0 · PASS=42 · SKIP=1 · DEGRADE=0 · NOTE=2" "$(json_expr "$WB_OUT" 'j.qa.summary')" \
+  "T709 AC1 QA 门禁汇总与文本一致"
+t4_assert_eq "AC1,AC2" "$(json_expr "$WB_OUT" 'j.acs.map(a=>a.id).join(",")')" "T709 AC1 AC 列表逐条一致"
+t4_assert_eq "验收汇总输出固定 7 节" "$(json_expr "$WB_OUT" 'j.acs[0].text')" "T709 AC1 AC 正文一致"
+t4_assert_eq "calls=3 · token=150 · cost=0.020000 USD" "$(json_expr "$WB_OUT" 'j.usage.summary')" \
+  "T709 AC1 用量汇总与文本一致"
+t4_assert_eq "3" "$(json_expr "$WB_OUT" 'j.usage.calls')" "T709 AC1 usage.calls 来自 token-usage.json"
+t4_assert_eq "150" "$(json_expr "$WB_OUT" 'j.usage.tokens')" "T709 AC1 usage.tokens 汇总一致"
+t4_assert_eq "0.02" "$(json_expr "$WB_OUT" 'j.usage.cost')" "T709 AC1 usage.cost 一致"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.draft')" "验收汇总草稿 · T900" "T709 AC1 draft 含验收评论草稿头"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.draft')" "- PR：PR #901 · OPEN" "T709 AC1 draft PR 摘要一致"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.draft')" "- QA 门禁：exit=0 · PASS=42 · SKIP=1 · DEGRADE=0 · NOTE=2" \
+  "T709 AC1 draft QA 门禁摘要一致"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.draft')" "  - AC1：验收汇总输出固定 7 节" "T709 AC1 draft 含 AC 列表"
+t4_assert_eq "$SNAP_JSON_BEFORE" "$(git -C "$REPO_ACC" status --porcelain)" "T709 AC4 --json 只读（git status 不变）"
+JSON_RUN1="$WB_OUT"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900 --json
+t4_assert_eq "$JSON_RUN1" "$WB_OUT" "T709 AC1 --json 连跑两次逐字一致（确定性）"
+
+# 缺内容/离线：JSON 如实标未核/无记录/未声明，不伪造通过
+run_wb "$REPO_ACC2" __offline__ acceptance T901 --json
+t4_assert_eq "0" "$WB_RC" "T709 AC2 缺文件/离线 acceptance --json rc=0"
+t4_assert_eq "" "$WB_ERR" "T709 AC2 缺文件/离线 --json stderr 空"
+t4_assert_eq "0" "$(json_valid "$WB_OUT"; echo $?)" "T709 AC2 缺文件/离线仍输出单个合法 JSON"
+t4_assert_eq "未核（离线）" "$(json_expr "$WB_OUT" 'j.pr.state')" "T709 AC2 离线 PR 标未核"
+t4_assert_eq "未核（缺 qa-verify.md）" "$(json_expr "$WB_OUT" 'j.qa.summary')" "T709 AC2 缺 qa-verify 标未核"
+t4_assert_eq "未核" "$(json_expr "$WB_OUT" 'j.qa.pass')" "T709 AC2 缺门禁数字不伪造 PASS"
+t4_assert_eq "无记录" "$(json_expr "$WB_OUT" 'j.usage.summary')" "T709 AC2 缺 token-usage 标无记录"
+t4_assert_eq "undeclared" "$(json_expr "$WB_OUT" 'j.workflow.status')" "T709 AC2 未声明 workflow 如实标 undeclared"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.artifacts.length')" "T709 AC2 未声明 workflow 不编造 artifacts"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.gates.length')" "T709 AC2 未声明 workflow 不编造 gates"
+
+# AC2 用法错误：--json 仅 acceptance；未知旗标/多余参数 ⇒ stderr + rc=2 且 stdout 空
+run_wb "$REPO_ACC" "$FAKE_OK" stale --json
+t4_assert_eq "2" "$WB_RC" "T709 AC2 stale --json rc=2"
+t4_assert_contains "$WB_ERR" "--json 仅用于 workbench acceptance" "T709 AC2 stale --json stderr 点名"
+t4_assert_eq "" "$WB_OUT" "T709 AC2 stale --json stdout 空"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance --json
+t4_assert_eq "2" "$WB_RC" "T709 AC2 acceptance --json 缺任务号 rc=2"
+t4_assert_contains "$WB_ERR" "需要任务号" "T709 AC2 acceptance --json 缺任务号 stderr 提示"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900 --json extra
+t4_assert_eq "2" "$WB_RC" "T709 AC2 acceptance --json 多余参数 rc=2"
+t4_assert_contains "$WB_ERR" "只接受一个任务号" "T709 AC2 acceptance --json 多余参数 stderr 提示"
+t4_assert_eq "" "$WB_OUT" "T709 AC2 acceptance --json 多余参数 stdout 空"
+run_wb "$REPO_ACC" "$FAKE_OK" acceptance T900 --bogus
+t4_assert_eq "2" "$WB_RC" "T709 AC2 acceptance 未知旗标 rc=2"
+t4_assert_eq "" "$WB_OUT" "T709 AC2 acceptance 未知旗标 stdout 空"
+run_wb "$REPO_ACC" "$FAKE_OK" stale --bogus
+t4_assert_eq "2" "$WB_RC" "T709 AC2 stale 未知旗标 rc=2"
+t4_assert_contains "$WB_ERR" "只接受 --all" "T709 AC2 stale 未知旗标 stderr 指向 --all"
+run_wb "$REPO_ACC" "$FAKE_OK" stale --all extra
+t4_assert_eq "2" "$WB_RC" "T709 AC2 stale --all 多余参数 rc=2"
+t4_assert_contains "$WB_ERR" "不接受额外参数" "T709 AC2 stale --all 多余参数 stderr 提示"
+run_wb "$REPO_ACC" "$FAKE_OK" bogus --json
+t4_assert_eq "2" "$WB_RC" "T709 AC2 未知子模式 + --json rc=2"
+t4_assert_eq "" "$WB_OUT" "T709 AC2 未知子模式 + --json stdout 空"
+
+# ============================================================ T709 AC3/AC4 stale --all（逐仓分组/缺路径/无联动/只读/不调 gh）
+t709_group() { # <文本> <code> → 该仓分组正文（到下一个「仓 」或结尾）
+  printf '%s\n' "$1" | awk -v p="仓 $2（" 'index($0,p)==1{f=1;next} /^仓 /{f=0} f{print}'
+}
+REPO_ALL_MAIN="$LAB/t709-main"
+REPO_ALL_API="$LAB/t709-api"
+REPO_ALL_CLEAN="$LAB/t709-clean"
+REPO_ALL_GONE="$LAB/t709-gone"
+init_repo "$REPO_ALL_API"
+mkdir -p "$REPO_ALL_API/.nao-fleet/tasks/T920-gap"
+cat > "$REPO_ALL_API/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T920 · 联动脏仓 · 进行中 · rd-infra · feat/920-gone · tasks/T920-gap/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_ALL_API/.nao-fleet/task-archive.md"
+printf '# kickoff\n' > "$REPO_ALL_API/.nao-fleet/tasks/T920-gap/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：联动脏仓\n' > "$REPO_ALL_API/.nao-fleet/tasks/T920-gap/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_ALL_API/.nao-fleet/tasks/T920-gap/qa-verify.md"
+git -C "$REPO_ALL_API" add -A
+git -C "$REPO_ALL_API" commit -qm "chore: T709 联动脏仓夹具"
+git -C "$REPO_ALL_API" update-ref refs/remotes/origin/main refs/heads/main
+
+init_repo "$REPO_ALL_CLEAN"
+git -C "$REPO_ALL_CLEAN" checkout -q -b feat/911-clean
+mkdir -p "$REPO_ALL_CLEAN/.nao-fleet/tasks/T911-clean"
+cat > "$REPO_ALL_CLEAN/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T911 · 联动干净仓 · 进行中 · rd-infra · feat/911-clean · tasks/T911-clean/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_ALL_CLEAN/.nao-fleet/task-archive.md"
+printf '# kickoff\n' > "$REPO_ALL_CLEAN/.nao-fleet/tasks/T911-clean/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：联动干净仓\n' > "$REPO_ALL_CLEAN/.nao-fleet/tasks/T911-clean/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_ALL_CLEAN/.nao-fleet/tasks/T911-clean/qa-verify.md"
+git -C "$REPO_ALL_CLEAN" add -A
+git -C "$REPO_ALL_CLEAN" commit -qm "chore: T709 联动干净仓夹具"
+git -C "$REPO_ALL_CLEAN" update-ref refs/remotes/origin/main refs/heads/main
+git -C "$REPO_ALL_CLEAN" update-ref refs/remotes/origin/feat/911-clean HEAD
+
+init_repo "$REPO_ALL_MAIN"
+mkdir -p "$REPO_ALL_MAIN/.nao-fleet"
+cat > "$REPO_ALL_MAIN/.nao-fleet/collaborations.yaml" <<'EOF'
+repos:
+  - code: api
+    path: ../t709-api
+  - code: clean
+    path: ../t709-clean
+  - code: gone
+    path: ../t709-gone
+EOF
+git -C "$REPO_ALL_MAIN" add -A
+git -C "$REPO_ALL_MAIN" commit -qm "chore: T709 联动仓清单夹具"
+
+SPY709_BIN="$LAB/t709-bin"
+SPY709_LOG="$LAB/t709-spy.log"
+mkdir -p "$SPY709_BIN"
+cat > "$SPY709_BIN/gh" <<EOF
+#!/usr/bin/env bash
+printf 'gh %s\\n' "\$*" >> "$SPY709_LOG"
+exit 1
+EOF
+chmod +x "$SPY709_BIN/gh"
+spy709_count() { if [ -f "$SPY709_LOG" ]; then grep -c . "$SPY709_LOG" || true; else printf '0\n'; fi; }
+SNAP709_MAIN="$(git -C "$REPO_ALL_MAIN" status --porcelain)"
+SNAP709_API="$(git -C "$REPO_ALL_API" status --porcelain)"
+SNAP709_CLEAN="$(git -C "$REPO_ALL_CLEAN" status --porcelain)"
+run_wb "$REPO_ALL_MAIN" "$SPY709_BIN" stale --all
+t4_assert_eq "0" "$WB_RC" "T709 AC3 stale --all rc=0"
+t4_assert_eq "" "$WB_ERR" "T709 AC3 stale --all stderr 空（无无谓告警）"
+t4_assert_contains "$WB_OUT" "仓 api（" "T709 AC3 逐仓分组：仓 api"
+t4_assert_contains "$WB_OUT" "仓 clean（" "T709 AC3 逐仓分组：仓 clean"
+t4_assert_contains "$WB_OUT" "仓 gone（" "T709 AC3 逐仓分组：仓 gone"
+t4_assert_contains "$(t709_group "$WB_OUT" api)" "- T920 · 分支缺失（feat/920-gone）" "T709 AC3 有 stale 仓逐条点名"
+t4_assert_contains "$(t709_group "$WB_OUT" clean)" "- 无残留" "T709 AC3 干净仓打印「无残留」"
+t4_assert_not_contains "$(t709_group "$WB_OUT" clean)" "T920" "T709 AC3 干净仓不串入脏仓发现项"
+t4_assert_contains "$(t709_group "$WB_OUT" gone)" "- 未核（路径不存在）" "T709 AC3 缺路径仓标「未核（路径不存在）」"
+t4_assert_not_contains "$(t709_group "$WB_OUT" gone)" "无残留" "T709 AC3 缺路径仓不伪造无残留"
+t4_assert_not_contains "$(t709_group "$WB_OUT" gone)" "✅" "T709 AC3 缺路径仓未核不写成通过"
+t4_assert_eq "0" "$(spy709_count)" "T709 AC3/A4 --all 不调用 gh（不跨仓调 gh）"
+t4_assert_eq "$SNAP709_MAIN" "$(git -C "$REPO_ALL_MAIN" status --porcelain)" "T709 AC4 --all 只读：调用方仓 git status 不变"
+t4_assert_eq "$SNAP709_API" "$(git -C "$REPO_ALL_API" status --porcelain)" "T709 AC4 --all 只读：脏仓 git status 不变"
+t4_assert_eq "$SNAP709_CLEAN" "$(git -C "$REPO_ALL_CLEAN" status --porcelain)" "T709 AC4 --all 只读：干净仓 git status 不变"
+ALL_RUN1="$WB_OUT"
+run_wb "$REPO_ALL_MAIN" "$SPY709_BIN" stale --all
+t4_assert_eq "$ALL_RUN1" "$WB_OUT" "T709 AC3 --all 连跑两次逐字一致（确定性）"
+
+# 无 collaborations ⇒ 无联动仓 rc=0
+REPO_ALL_NONE="$LAB/t709-none"
+init_repo "$REPO_ALL_NONE"
+run_wb "$REPO_ALL_NONE" "$SPY709_BIN" stale --all
+t4_assert_eq "0" "$WB_RC" "T709 AC3 无 collaborations stale --all rc=0"
+t4_assert_eq "" "$WB_ERR" "T709 AC3 无 collaborations stderr 空"
+t4_assert_contains "$WB_OUT" "无联动仓" "T709 AC3 无 collaborations 提示无联动仓"
+t4_assert_not_contains "$WB_OUT" "仓 " "T709 AC3 无 collaborations 无仓分组"
+
+# 空列表 manifest ⇒ 无联动仓 rc=0（lenient 仅 --all 用）
+REPO_ALL_EMPTY="$LAB/t709-empty"
+init_repo "$REPO_ALL_EMPTY"
+mkdir -p "$REPO_ALL_EMPTY/.nao-fleet"
+printf 'version: 1\nrepos:\n' > "$REPO_ALL_EMPTY/.nao-fleet/collaborations.yaml"
+run_wb "$REPO_ALL_EMPTY" "$SPY709_BIN" stale --all
+t4_assert_eq "0" "$WB_RC" "T709 AC3 空 repos 列表 stale --all rc=0"
+t4_assert_contains "$WB_OUT" "无联动仓" "T709 AC3 空 repos 列表提示无联动仓"
+
+# 旧路径 .agents/fleet.yaml 兼容 + 弃用 warn（同 manifest 口径）
+REPO_ALL_LEG="$LAB/t709-legacy"
+init_repo "$REPO_ALL_LEG"
+mkdir -p "$REPO_ALL_LEG/.agents"
+printf 'repos:\n  - code: clean\n    path: ../t709-clean\n' > "$REPO_ALL_LEG/.agents/fleet.yaml"
+run_wb "$REPO_ALL_LEG" "$SPY709_BIN" stale --all
+t4_assert_eq "0" "$WB_RC" "T709 AC3 旧路径 manifest stale --all rc=0"
+t4_assert_contains "$WB_ERR" "弃用：联动仓 manifest 旧路径" "T709 AC3 旧路径 manifest 弃用 warn"
+t4_assert_contains "$WB_OUT" "仓 clean（" "T709 AC3 旧路径 manifest 仍可扫联动仓"
+t4_assert_contains "$(t709_group "$WB_OUT" clean)" "- 无残留" "T709 AC3 旧路径 manifest 干净仓无残留"
+run_wb "$REPO_ALL_LEG" "$SPY709_BIN" stale
+t4_assert_eq "0" "$WB_RC" "T709 AC4 既有 stale（无 --all）rc=0 不回归"
+t4_assert_contains "$WB_OUT" "== 本地巡检 ==" "T709 AC4 既有 stale 仍输出本地巡检节"
+t4_assert_contains "$WB_OUT" "== 在线复核 ==" "T709 AC4 既有 stale 仍输出在线复核节"
+t4_assert_not_contains "$WB_OUT" "仓 clean（" "T709 AC4 既有 stale 不输出 --all 仓分组"
+
+# 变异自证：JSON 伪造 PASS / 缺路径写成通过 / 漏仓 ⇒ 断言必红（在 scripts 克隆副本上变异）
+MUT709_JSON="$LAB/t709-mut-json-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT709_JSON" >/dev/null || { t4_bad "T709 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+sed -i 's/local qa_exit="未核" qa_pass="未核"/local qa_exit="未核" qa_pass="42"/' "$MUT709_JSON/fleet/lib/workbench.sh"
+MUT709_JSON_OUT="$( cd "$REPO_ACC2" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT709_JSON/nao-fleet.sh" workbench acceptance T901 --json 2>/dev/null )"
+t4_assert_eq "42" "$(json_expr "$MUT709_JSON_OUT" 'j.qa.pass')" "T709 AC4 变异自证：缺门禁被伪造成 PASS=42 ⇒ 原「未核」断言必红"
+
+MUT709_STALE="$LAB/t709-mut-stale-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT709_STALE" >/dev/null || { t4_bad "T709 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+sed -i 's/未核（路径不存在）/✅ 通过/g' "$MUT709_STALE/fleet/lib/workbench.sh"
+MUT709_STALE_OUT="$( cd "$REPO_ALL_MAIN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" PATH="$SPY709_BIN:$PATH" bash "$MUT709_STALE/nao-fleet.sh" workbench stale --all 2>/dev/null )"
+t4_assert_contains "$(t709_group "$MUT709_STALE_OUT" gone)" "- ✅ 通过" "T709 AC4 变异自证：缺路径未核被伪造成通过（原「未核（路径不存在）」断言必红）"
+t4_assert_not_contains "$(t709_group "$MUT709_STALE_OUT" gone)" "未核（路径不存在）" "T709 AC4 变异自证：伪造通过后原未核文案不再存在"
+
+MUT709_SKIP="$LAB/t709-mut-skip-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT709_SKIP" >/dev/null || { t4_bad "T709 变异夹具 3：克隆 scripts 失败"; t4_exit; }
+sed -i '0,/for i in "\${!r_codes\[@\]}"; do/s//for i in 0 1; do/' "$MUT709_SKIP/fleet/lib/workbench.sh"
+MUT709_SKIP_OUT="$( cd "$REPO_ALL_MAIN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" PATH="$SPY709_BIN:$PATH" bash "$MUT709_SKIP/nao-fleet.sh" workbench stale --all 2>/dev/null )"
+t4_assert_not_contains "$MUT709_SKIP_OUT" "仓 gone（" "T709 AC4 变异自证：漏最后一仓 ⇒ 原分组断言必红"
+t4_assert_contains "$MUT709_SKIP_OUT" "仓 api（" "T709 AC4 变异夹具仍输出前两仓（非整体崩坏）"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"
@@ -714,5 +975,10 @@ t4_assert_contains "$TOP_HELP" "workbench" "帮助：顶层 --help 可见 workbe
 WB_HELP="$( cd "$R" && env "${T4_NAO_UNSET_ARGS[@]}" bash "$FLEET" workbench -h 2>&1 )"
 t4_assert_contains "$WB_HELP" "nao-fleet.sh workbench acceptance <任务号>" "帮助：workbench -h 可见 acceptance 用法"
 t4_assert_contains "$WB_HELP" "nao-fleet.sh workbench stale" "帮助：workbench -h 可见 stale 用法"
+t4_assert_contains "$WB_HELP" "--json" "T709 AC5 帮助：workbench -h 含 --json"
+t4_assert_contains "$WB_HELP" "--all" "T709 AC5 帮助：workbench -h 含 --all"
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "workbench acceptance T650 --json" "T709 AC5 05-task-runtime 同步 --json"
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "workbench stale --all" "T709 AC5 05-task-runtime 同步 --all"
+t4_assert_contains "$(cat "$R/README.md")" "workbench stale --all" "T709 AC5 README 同步 --all"
 
 t4_exit
