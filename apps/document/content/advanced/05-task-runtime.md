@@ -86,7 +86,28 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650     
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0   # 发布后按 release.kind 核验
 ```
 
-`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch 只输出草稿（不写文件、不调 gh/intercom）；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。`acceptance <任务号> --json` 输出单个合法 JSON 对象（schema:1；字段与文本版同事实，缺文件/未核项如实标未核）；`stale --all` 读调用方仓根 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容并提示弃用），对 `repos` 逐仓只读扫本地 stale 并按仓分组（无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」），不跨仓调 gh、不写文件。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。若任务目录有 `workflow.txt`（可选声明，单行类型名），`acceptance/stale/draft` 会输出 workflow 契约：按 `workflows.yaml` 的 artifacts 核对并点名缺产物；`acceptance` 的 `gates：` 行逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁：`qa-verify.md` 看文件、`repro` 看 `repro.*`、`check`/`docs-build` 看文本中的 exit/rc、`regression-test` 看文本含「回归」/regression，未知 gate 恒未核）；未声明跳过、未知类型标未核，均不阻断。
+`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch 只输出草稿（不写文件、不调 gh/intercom）；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。`acceptance <任务号> --json` 输出单个合法 JSON 对象（schema:1；字段与文本版同一次计算，缺文件/未核项如实标未核）；`stale --all` 读调用方仓根 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容并提示弃用），对 `repos` 逐仓只读扫本地 stale 并按仓分组（无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」），不跨仓调 gh、不写文件。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。若任务目录有 `workflow.txt`（可选声明，单行类型名），`acceptance/stale/draft` 会输出 workflow 契约：按 `workflows.yaml` 的 artifacts 核对并点名缺产物；`acceptance` 的 `gates：` 行逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁：`qa-verify.md` 看文件、`repro` 看 `repro.*`、`check`/`docs-build` 看文本中的 exit/rc、`regression-test` 看文本含「回归」/regression，未知 gate 恒未核）；未声明跳过、未知类型标未核，均不阻断。
+
+`acceptance <任务号> --json`（`schema: 1`）字段：
+
+- `schema`：固定为 `1`；`task`：任务编号（也可为 `D<编号>`）。
+- `workflow`：`{ status, type, artifacts, gates, missing, line }`；`status` 取 `ok` / `undeclared` / `unknown`；`artifacts` 每项 `{ name, status, present }`；`gates` 每项 `{ name, status }`；`missing` 为缺产物数；`line` 为契约类型行。
+- 顶层镜像：`workflow_type` / `artifacts` / `gates` / `gates_line` 与 `workflow` 同事实（`gates_line` 对应文本 `gates：…` 行）。
+- `pr`：`{ number, state, draft, mergeable, closes, summary, lines }`；离线/无 `gh` 时在线项如实写「未核（离线）」，`number` 为 `null`。
+- `branch`：`{ current, task_branch, unpushed, workspace, summary, lines }`。
+- `archive`：`{ task_idx, task_archive, summary }`。
+- `qa`：`{ line, summary, exit, pass, skip, degrade, note, fail }`；`qa_line` / `qa_summary` 为同值镜像，缺 `qa-verify.md` 时门禁数字标「未核」不伪造。
+- `acs`：`[{ id, text }]`；`ac_lines` / `ac_draft` 为 AC 原文行与草稿片段。
+- `usage`：`{ summary, line }`，有统计时附 `calls` / `tokens` / `cost`，无记录时 `state` 标「无记录」；`usage_summary` 为同值镜像。
+- `draft`：可粘贴的验收评论草稿全文。
+
+`stale --all` 用法示例（在调用方仓根执行，读 `.nao-fleet/collaborations.yaml`；没有联动仓时提示「无联动仓」）：
+
+```bash
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all
+```
+
+它按 `repos` 逐仓只读聚合本地 stale 并按仓分组输出：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」；不跨仓调 `gh`、不写文件，离线也能跑。
 
 `release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
 

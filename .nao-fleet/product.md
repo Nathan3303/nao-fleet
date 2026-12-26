@@ -38,13 +38,15 @@
 ## 现状能力
 
 - 7 个常驻角色（pm / arch-designer / uiux-designer / rd-fe / rd-be / qa / rd-infra）经 `nao-fleet.sh` + herdr 管理；intercom 消息 / 回执 / 回执闸门。
-- 任务运行层：`.nao-fleet/` 台账 + 任务目录、worktree、`tasks brief/ready/blocked/memory/land`、deps。
-- Workflow 预设：`feat` / `fix` / `iteration` / `docs` / `chore` / `refactor`（overlay 可覆盖 / 新增）。
+- 任务运行层：`.nao-fleet/` 台账（`task-idx.md` 顶部 PM 接续快照区 + 三段索引、`task-archive.md`）+ 任务目录、worktree、`tasks brief/ready/blocked/memory/land`、deps；`tasks brief` 按任务目录 `workflow.txt` 判定启动期产物（`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research；未声明/未知类型维持旧口径）。
+- Workflow 内置六类：`feat` / `fix` / `iteration` / `docs` / `chore` / `refactor`（overlay 可覆盖 / 新增）；任务目录 `workflow.txt` 可选声明类型；`workbench acceptance` 输出「workflow 契约」节（artifacts ✅/❌、gates 逐项状态、缺产物计数）；`workbench acceptance D<n>` 按 iteration 契约核对 D 型讨论（notes/research 与三条 gates）。
+- PM 工作台（只读）：`workbench acceptance <任务号> [--json]`（schema:1 单个合法 JSON：task / workflow / artifacts / gates / QA 门禁 / AC / usage / draft）；`stale` 与 `stale --all`（读 `.nao-fleet/collaborations.yaml` 联动仓清单、逐仓只读聚合本地 stale）；`draft issue|kickoff|dispatch`（只输出草稿到 stdout）；`release prep <任务号>` 与 `release verify <版本号>`（按 `.nao-fleet/config.yaml` 的 `release.kind`：`auto|npm|tag|none|custom`）；gh 离线降级标「未核」，不写文件、不发评论、不合并、不 publish。
+- D 型讨论：`.nao-fleet/discussions/D<n>-<slug>/`（`notes.md` / `research.md` 模板，索引在 `task-idx.md` Discussions 段）；`workbench acceptance D<n>` 只读核对 iteration artifacts 与 gates。
+- Onboarding 首次接手路径：init → check → product-brief（产 `.nao-fleet/product.md`）→ 首任务（`README.md`「第一次跑起来」/ 文档站）。
 - 随包技能 15 个（自有 8 + 通用 7，含 PM 专属 `nao-fleet-product-brief`）；按需读规程 15 份。
-- PM 工作台：`workbench acceptance|stale|release prep|verify|draft`（只读，gh 离线降级）。
-- 用量：`usage <任务号>`（预算告警、`--history`、`token-usage.json`）。
+- 用量：`usage <任务号>`（预算告警 `NAO_USAGE_WARN_COST`、`--since/--until`、`--json`、`--write` 落盘 `token-usage.json`、`--history` 跨任务汇总）。
 - 文档站 `/skills` 页 + `user-view-check` 用户视角校验；CI 已接入。
-- 测试：t4 全量并行执行池（约 14 分钟）；`check` / `check:agents`。
+- 测试：t4 全量并行执行池（约 14 分钟，85 例）；`check` / `check:agents`。
 - 已发布 npm 版本：0.59.0（以 `README` / `.nao-fleet/tasks/T702-release-v0.59.0/` 为准）。
 
 ## 方向与优先级
@@ -70,3 +72,4 @@
 
 - 2026-12-26 · 首次创建（nao-fleet-product-brief 首次落地，本仓基线） · 确认人：用户确认（2026-12-26）
 - 2026-12-26 · 量化目标暂不设硬性指标；9B/9C 暂不立项；Pi Durable / 记忆系统 MCP 不在本仓关注（列入非目标）；下一步方向为持续协议/工作流迭代；待决问题清空 · 确认人：用户确认（2026-12-26）
+- 2026-12-26 · 现状能力补 T703–T709（workbench draft/--json/stale --all、发布助手、workflow 六类与契约、D 验收、Onboarding） · 确认人：用户确认（2026-12-26）

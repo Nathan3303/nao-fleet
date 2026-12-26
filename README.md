@@ -113,10 +113,20 @@ cd 你的项目
 .pi/nao-fleet.sh usage T650                              # 按任务统计 token 用量与估算成本（--since / --until / --json / --write）
 .pi/nao-fleet.sh usage --history                         # 跨任务汇总已落盘用量（--json 机读；NAO_USAGE_WARN_COST 超阈提示）
 .pi/nao-fleet.sh workbench acceptance T650              # PM 验收汇总：检查表 + 评论草稿 + workflow 契约（只读；--json 机读）
+.pi/nao-fleet.sh workbench acceptance T650 --json       # 同上机读版（schema:1 单个合法 JSON）
 .pi/nao-fleet.sh workbench stale --all                 # 按 .nao-fleet/collaborations.yaml 逐仓只读聚合本地 stale
 .pi/nao-fleet.sh workbench draft dispatch T650 rd-infra # 立项/开工卡/派单草稿（issue|kickoff|dispatch，只读 stdout）
 .pi/nao-fleet.sh workbench release prep T650           # 发布前核对：发版说明 / 版本 / PR / 门禁 / 归档（只读）
 .pi/nao-fleet.sh workbench release verify 0.57.0       # 发布后核验：按 .nao-fleet/config.yaml 的 release.kind（只读）
+```
+
+**`acceptance --json` 字段（`schema: 1`，与文本版同事实；`$NAO_SKILLS/.agents/scripts/nao-fleet.sh` 为同一脚本的包内路径）**：`task` · `workflow`（`status`/`type`/`artifacts`/`gates`/`missing`/`line`）· `workflow_type` · `artifacts`（`name`/`status`/`present`）· `gates`（`name`/`status`）· `gates_line` · `pr`（`number`/`state`/`draft`/`mergeable`/`closes`/`summary`/`lines`）· `branch`（`current`/`task_branch`/`unpushed`/`workspace`/`summary`/`lines`）· `archive`（`task_idx`/`task_archive`/`summary`）· `qa`（`line`/`summary`/`exit`/`pass`/`skip`/`degrade`/`note`/`fail`）· `qa_line` · `qa_summary` · `acs`（`id`/`text`）· `ac_lines` · `ac_draft` · `usage`（`summary`/`line`，可选 `calls`/`tokens`/`cost`/`state`）· `usage_summary` · `draft`。缺文件或离线/未核项如实标「未核」「未核（离线）」「无记录」，不伪造通过（`draft` 是可粘贴验收评论草稿全文）。
+
+**`workbench stale --all` 示例**（在调用方仓根执行，读 `.nao-fleet/collaborations.yaml` 的 `repos` 逐仓只读聚合本地 stale 并按仓分组：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」；不跨仓调 `gh`、不写文件，离线可用）：
+
+```bash
+.pi/nao-fleet.sh workbench stale --all
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all
 ```
 
 角色名可以写**别名**或规范名，两者等价：`arch` 就是 `arch-designer`，`infra` 就是 `rd-infra`。上例混着写也照常拉起。完整别名见 `.agents/roles.yaml` 或 `nao-fleet.sh --help`。

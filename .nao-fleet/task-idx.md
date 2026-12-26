@@ -1,6 +1,19 @@
 # 任务/Epic/讨论索引（layout 1）
 
+## PM 接续快照
+
+> 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
+> 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
+>
+> - 当前阶段：空闲：无在办任务（上一批 T709 已收尾/产品基线已确认）
+> - 当前 PRD：无（无在办任务；上一批 T709 已合并归档）
+> - 未决决策：无
+> - 待用户回答：无
+> - 下次唤醒条件：用户新需求 / 下一批任务派发
+> - 会话体检：未记录（PM 归档后按 `/session` 回填）
+
 ## Tasks
+
 
 
 
