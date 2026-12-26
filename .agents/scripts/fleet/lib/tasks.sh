@@ -669,8 +669,36 @@ _tasks_brief_section() { # <file> <exact heading line>
   ' "$file" | sed -e '/^[[:space:]]*$/d'
 }
 
+_tasks_brief_workflow() { # <任务目录> → status\x1f类型\x1fartifacts（undeclared/unknown 兼容旧口径）
+  local dir="${1-}" f line val="" n=0 rows kind t k v found=0 artifacts=""
+  f="$dir/workflow.txt"
+  [[ -n "$dir" && -f "$f" ]] || { printf 'undeclared\x1f\x1f\x1f\n'; return 0; }
+  [[ -r "$f" ]] || { printf 'unknown\x1f\x1f\x1f\n'; return 0; }
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [[ -z "$line" ]] && continue
+    if (( n == 0 )); then val="$line"; else val="$val/$line"; fi
+    n=$((n + 1))
+  done < "$f"
+  (( n == 0 )) && { printf 'undeclared\x1f\x1f\x1f\n'; return 0; }
+  rows="$(workflow_effective_rows 2>/dev/null || true)"
+  while IFS=$'\t' read -r kind t k v; do
+    [[ "$kind" == "TYPE" && "$t" == "$val" ]] || continue
+    found=1
+    [[ "$k" == "artifacts" ]] && artifacts="$v"
+  done <<< "$rows"
+  if (( found )); then
+    printf 'ok\x1f%s\x1f%s\n' "$val" "$artifacts"
+  else
+    printf 'unknown\x1f%s\x1f\n' "$val"
+  fi
+  return 0
+}
+
 tasks_brief_render() { # <T号>
   local task="${1:-}" title="" root idx out row type line id st owner br path dir f missing goal decisions undecided next ac git_info wt base ev kind tip ahead unpushed last
+  local wf_status="" wf_type="" wf_artifacts="" need_prd=1 docs_line="" a
   [[ -n "$task" ]] || {
     printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
     return 2
@@ -697,15 +725,37 @@ tasks_brief_render() { # <T号>
     return 1
   }
   missing=""
-  for f in kickoff.md prd.md; do
-    [[ -r "$dir/$f" ]] || missing="$missing $f"
-  done
+  IFS=$'\x1f' read -r wf_status wf_type wf_artifacts <<< "$(_tasks_brief_workflow "$dir")"
+  if [[ "$wf_status" == "ok" ]]; then
+    local -a wf_req=()
+    IFS=',' read -ra wf_req <<< "$wf_artifacts"
+    need_prd=0
+    for a in "${wf_req[@]}"; do
+      a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+      [[ -n "$a" ]] || continue
+      case "$a" in
+        kickoff.md|prd.md|notes.md|research.md) ;;
+        *) continue ;;
+      esac
+      [[ "$a" == "prd.md" ]] && need_prd=1
+      docs_line="${docs_line:+$docs_line / }$a"
+      [[ -r "$dir/$a" ]] || missing="$missing $a"
+    done
+  else
+    for f in kickoff.md prd.md; do
+      [[ -r "$dir/$f" ]] || missing="$missing $f"
+    done
+    docs_line="kickoff.md / prd.md"
+  fi
+  [[ -r "$dir/brief.md" ]] && docs_line="$docs_line / brief.md"
   [[ -z "$missing" ]] || {
     printf '[fleet] tasks brief：任务 %s 缺必需文件:%s\n' "$task" "$missing" >&2
     return 1
   }
-  goal="$(awk -F'|' '$0 ~ /^\| 目标（一句话） \|/ { gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3; exit }' "$dir/kickoff.md")"
-  [[ -n "$goal" ]] || goal="$(sed -n 's/^- \*\*做什么\*\*：//p' "$dir/prd.md" | head -1)"
+  goal="$(awk -F'|' '$0 ~ /^\| 目标（一句话） \|/ { gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3; exit }' "$dir/kickoff.md" 2>/dev/null || true)"
+  if [[ -z "$goal" && -r "$dir/prd.md" ]]; then
+    goal="$(sed -n 's/^- \*\*做什么\*\*：//p' "$dir/prd.md" | head -1)"
+  fi
   [[ -n "$goal" ]] || {
     printf '[fleet] tasks brief：任务 %s 缺字段: 目标（kickoff 目标行或 prd TL;DR「做什么」）\n' "$task" >&2
     return 1
@@ -719,11 +769,15 @@ tasks_brief_render() { # <T号>
   [[ -n "$decisions" ]] || decisions="（未记录）"
   [[ -n "$undecided" ]] || undecided="（未记录）"
   [[ -n "$next" ]] || next="（未记录）"
-  ac="$(_tasks_brief_section "$dir/prd.md" '## 七、AC' | head -40)"
-  [[ -n "$ac" ]] || {
-    printf '[fleet] tasks brief：任务 %s 缺字段: AC（prd.md 的 ## 七、AC 段）\n' "$task" >&2
-    return 1
-  }
+  if [[ "$need_prd" == "1" ]]; then
+    ac="$(_tasks_brief_section "$dir/prd.md" '## 七、AC' | head -40)"
+    [[ -n "$ac" ]] || {
+      printf '[fleet] tasks brief：任务 %s 缺字段: AC（prd.md 的 ## 七、AC 段）\n' "$task" >&2
+      return 1
+    }
+  else
+    ac="—（workflow: $wf_type 无 prd.md）"
+  fi
   git_info="（无）"
   if [[ "$br" != "—" && -n "$br" ]] && git rev-parse --git-dir >/dev/null 2>&1; then
     base="$(tasks_base_ref)"
@@ -748,7 +802,7 @@ tasks_brief_render() { # <T号>
     "- 目标：$goal" \
     "- worktree：$wt" \
     "- 最近提交：$git_info" \
-    "- 文档：kickoff.md / prd.md$( [[ -r "$dir/brief.md" ]] && printf ' / brief.md' || true )" \
+    "- 文档：$docs_line" \
     "" \
     "## 已确认决策" \
     "$decisions" \

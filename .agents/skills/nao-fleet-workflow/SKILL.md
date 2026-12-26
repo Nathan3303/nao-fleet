@@ -40,10 +40,10 @@ workflow 是**声明式交付契约**，不是自动调度器。先选择类型�
 
 1. 读取类型定义：`roles` / `artifacts` / `gates` / `deliverable` / `allow_code`。
 2. 创建对应台账实体：`T` 任务或 `D` 讨论；D 讨论不创建 T 分支/worktree/PR。
-3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件；并把当前任务类型写入任务目录 `workflow.txt`（单行类型名，供 `workbench` 按 `workflows.yaml` 核对 artifacts/gates）。
+3. PM 写 `kickoff.md`，把角色链、必需产物、门禁、用户确认结论落到文件；并把当前任务类型写入任务目录 `workflow.txt`（单行类型名，供 `tasks brief`/`ensure --task` 按 `workflows.yaml` 的 artifacts 判必需产物，以及 `workbench` 核对 artifacts/gates）。声明了合法类型时，`tasks brief`/`ensure --task` 只要求该类型 `artifacts` ∩ 启动期产物 {`kickoff.md`, `prd.md`, `notes.md`, `research.md`}（`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research）；完成期产物（`qa-verify.md`/`fix-note.md` 等）不归 brief，由 `workbench acceptance`/`stale` 的 workflow 契约节按完整 artifacts 核对。`prd.md` 不属于 brief 必需产物时（如 `docs`/`chore`）不要求 `prd.md` 与 `## 七、AC`（AC 显示「—（workflow: <type> 无 prd.md）」）；属于时（`feat`/`refactor` 等）仍要求存在且 AC 可解析；未声明/未知类型保持旧口径（要求 `prd.md` + AC）。
 4. 按角色链派发；只有 `allow_code: true` 才允许实现代码；D-only workflow 只产出
    `discussions/D<编号>-<slug>/notes.md` 与 `research.md`。
-5. 交付前核对必需产物与门禁；缺产物/门禁未过不得进入验收。
+5. 交付前核对必需产物与门禁；缺产物/门禁未过不得进入验收。`workbench acceptance` 的 workflow 契约节 `gates：` 行按规则逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁）：`qa-verify.md` 看文件存在；`repro` 看 `repro.*`；`check`/`docs-build` 解析 `qa-verify.md` 文本中的 exit/rc；`regression-test` 看文本含「回归」或 regression；未知 gate（iteration 三项/自定义）恒未核（人工）。
 6. 需要从 D 型讨论转为代码任务时，先写 `promoted-to` 并新建 T 任务，再切换到 feat/fix/docs/chore/refactor 等相关类型。
 
 ## 常见检查

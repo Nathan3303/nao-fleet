@@ -443,7 +443,7 @@ t4_assert_eq "1" "$(printf '%s\n' "$WB_OUT" | awk '/^== 验收评论草稿 ==/{d
 t4_assert_contains "$WB_OUT" "类型：docs" "T705 AC1 类型来自 workflow.txt"
 t4_assert_contains "$WB_OUT" "- kickoff.md：✅ 存在" "T705 AC1 artifact kickoff.md 存在"
 t4_assert_contains "$WB_OUT" "- qa-verify.md：✅ 存在" "T705 AC1 artifact qa-verify.md 存在"
-t4_assert_contains "$WB_OUT" "gates：qa-verify.md, check, docs-build" "T705 AC1 gates 来自 workflows.yaml"
+t4_assert_contains "$WB_OUT" "gates：qa-verify.md ✅ · check 未核（人工） · docs-build 未核（人工）" "T705/T707 AC1 gates 来自 workflows.yaml 且未核不伪造通过"
 t4_assert_contains "$WB_OUT" "缺产物：0 个" "T705 AC1 全产物齐 ⇒ 缺产物 0"
 t4_assert_not_contains "$WB_OUT" "❌ 缺失" "T705 AC1 全产物齐无 ❌"
 t4_assert_eq "$SNAP_WF_BEFORE" "$(git -C "$REPO_WF" status --porcelain)" "T705 AC4 acceptance 只读"
@@ -457,7 +457,7 @@ t4_assert_contains "$WB_OUT" "类型：feat" "T705 AC1 缺产物夹具类型 fea
 t4_assert_contains "$WB_OUT" "- kickoff.md：✅ 存在" "T705 AC1 缺产物夹具 kickoff 存在"
 t4_assert_contains "$WB_OUT" "- prd.md：✅ 存在" "T705 AC1 缺产物夹具 prd 存在"
 t4_assert_contains "$WB_OUT" "- qa-verify.md：❌ 缺失" "T705 AC1 缺 qa-verify 标 ❌ 缺失"
-t4_assert_contains "$WB_OUT" "gates：qa-verify.md, check" "T705 AC1 feat gates 清单"
+t4_assert_contains "$WB_OUT" "gates：qa-verify.md ❌ · check 未核（人工）" "T705/T707 AC1 feat gates 逐项状态"
 t4_assert_contains "$WB_OUT" "缺产物：1 个" "T705 AC1 缺产物数 1"
 t4_assert_not_contains "$WB_OUT" "- qa-verify.md：✅ 存在" "T705 AC1 缺失不得写成存在"
 
@@ -506,6 +506,110 @@ t4_assert_not_contains "$MUT_UNK" "workflow：未核（未知 workflow 类型：
 MUT_STALE="$( cd "$REPO_WF" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
   NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_WF/nao-fleet.sh" workbench stale 2>/dev/null )"
 t4_assert_not_contains "$MUT_STALE" "T953 · 未知 workflow 类型：bogus" "T705 变异自证：stale 未知类型文案丢失 ⇒ 断言必红"
+
+# ============================================================ T707 AC3/AC4 gates 可核状态（只读解析）
+REPO_G="$LAB/repo-gates"
+init_repo "$REPO_G"
+git -C "$REPO_G" checkout -q -b feat/960-gates
+for t in T960-docs-ok T961-docs-bad T962-docs-nosig T963-docs-noqa T964-fix-ok T965-fix-miss T966-iter; do
+  mkdir -p "$REPO_G/.nao-fleet/tasks/$t"
+done
+cat > "$REPO_G/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T960 · docs 全绿夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T960-docs-ok/
+- T961 · docs 门禁非零夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T961-docs-bad/
+- T962 · docs 无门禁信号夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T962-docs-nosig/
+- T963 · docs 缺 qa-verify 夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T963-docs-noqa/
+- T964 · fix 全绿夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T964-fix-ok/
+- T965 · fix 缺 repro/回归夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T965-fix-miss/
+- T966 · iteration 未知 gate 夹具 · 进行中 · rd-infra · feat/960-gates · tasks/T966-iter/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_G/.nao-fleet/task-archive.md"
+printf 'docs\n' > "$REPO_G/.nao-fleet/tasks/T960-docs-ok/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T960-docs-ok/kickoff.md"
+printf '# QA\n\n- check：exit=0 · PASS=1\n- docs-build：rc=0 · PASS=1\n' > "$REPO_G/.nao-fleet/tasks/T960-docs-ok/qa-verify.md"
+printf 'docs\n' > "$REPO_G/.nao-fleet/tasks/T961-docs-bad/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T961-docs-bad/kickoff.md"
+printf '# QA\n\n- check：exit=1 · FAIL=1\n- docs-build：exit=2 · FAIL=1\n' > "$REPO_G/.nao-fleet/tasks/T961-docs-bad/qa-verify.md"
+printf 'docs\n' > "$REPO_G/.nao-fleet/tasks/T962-docs-nosig/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T962-docs-nosig/kickoff.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1\n' > "$REPO_G/.nao-fleet/tasks/T962-docs-nosig/qa-verify.md"
+printf 'docs\n' > "$REPO_G/.nao-fleet/tasks/T963-docs-noqa/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T963-docs-noqa/kickoff.md"
+printf 'fix\n' > "$REPO_G/.nao-fleet/tasks/T964-fix-ok/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T964-fix-ok/kickoff.md"
+printf '# fix note\n' > "$REPO_G/.nao-fleet/tasks/T964-fix-ok/fix-note.md"
+printf '#!/usr/bin/env bash\n' > "$REPO_G/.nao-fleet/tasks/T964-fix-ok/repro.sh"
+printf '# QA\n\n- check：exit=0\n- 回归：已跑全绿\n' > "$REPO_G/.nao-fleet/tasks/T964-fix-ok/qa-verify.md"
+printf 'fix\n' > "$REPO_G/.nao-fleet/tasks/T965-fix-miss/workflow.txt"
+printf '# kickoff\n' > "$REPO_G/.nao-fleet/tasks/T965-fix-miss/kickoff.md"
+printf '# fix note\n' > "$REPO_G/.nao-fleet/tasks/T965-fix-miss/fix-note.md"
+printf '# QA\n\n- check：exit=0\n' > "$REPO_G/.nao-fleet/tasks/T965-fix-miss/qa-verify.md"
+printf 'iteration\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/workflow.txt"
+printf '# notes\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/notes.md"
+printf '# research\n' > "$REPO_G/.nao-fleet/tasks/T966-iter/research.md"
+git -C "$REPO_G" add -A
+git -C "$REPO_G" commit -qm "chore: T707 gates 夹具"
+git -C "$REPO_G" update-ref refs/remotes/origin/feat/960-gates HEAD
+git -C "$REPO_G" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_G_BEFORE="$(git -C "$REPO_G" status --porcelain)"
+
+gates_line() { printf '%s\n' "$1" | grep '^gates：' || true; }
+run_wb "$REPO_G" __offline__ acceptance T960
+t4_assert_eq "0" "$WB_RC" "T707 AC3 docs 全绿 acceptance rc=0"
+t4_assert_eq "gates：qa-verify.md ✅ · check ✅ · docs-build ✅" "$(gates_line "$WB_OUT")" "T707 AC3 docs check/docs-build exit=0 均 ✅"
+G_RUN1="$WB_OUT"
+run_wb "$REPO_G" __offline__ acceptance T960
+t4_assert_eq "$G_RUN1" "$WB_OUT" "T707 acceptance 连跑两次一致（确定性）"
+
+run_wb "$REPO_G" __offline__ acceptance T961
+t4_assert_eq "0" "$WB_RC" "T707 AC3 docs 门禁非零 acceptance 仍 rc=0"
+t4_assert_eq "gates：qa-verify.md ✅ · check ❌ · docs-build ❌" "$(gates_line "$WB_OUT")" "T707 AC3/AC4 check/docs-build exit 非 0 ⇒ ❌（不写成 ✅）"
+
+run_wb "$REPO_G" __offline__ acceptance T962
+t4_assert_eq "0" "$WB_RC" "T707 AC3 docs 无门禁信号 acceptance rc=0"
+t4_assert_eq "gates：qa-verify.md ✅ · check 未核（人工） · docs-build 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 解析不到 ⇒ 未核（人工）"
+
+run_wb "$REPO_G" __offline__ acceptance T963
+t4_assert_eq "0" "$WB_RC" "T707 AC3 docs 缺 qa-verify acceptance rc=0"
+t4_assert_eq "gates：qa-verify.md ❌ · check 未核（人工） · docs-build 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 缺 qa-verify ⇒ qa-verify.md ❌ / 其余未核（人工）"
+
+run_wb "$REPO_G" __offline__ acceptance T964
+t4_assert_eq "0" "$WB_RC" "T707 AC3 fix 全绿 acceptance rc=0"
+t4_assert_eq "gates：repro ✅ · regression-test ✅ · check ✅" "$(gates_line "$WB_OUT")" "T707 AC3 repro 有文件/回归/check 均 ✅"
+
+run_wb "$REPO_G" __offline__ acceptance T965
+t4_assert_eq "0" "$WB_RC" "T707 AC3 fix 缺 repro/回归 acceptance rc=0"
+t4_assert_eq "gates：repro ❌ · regression-test 未核（人工） · check ✅" "$(gates_line "$WB_OUT")" "T707 AC3 无 repro.* ⇒ ❌ / 无回归字样 ⇒ 未核（人工）"
+
+run_wb "$REPO_G" __offline__ acceptance T966
+t4_assert_eq "0" "$WB_RC" "T707 AC3 iteration acceptance rc=0"
+t4_assert_eq "gates：options-and-tradeoffs 未核（人工） · recommendation 未核（人工） · open-questions 未核（人工）" "$(gates_line "$WB_OUT")" "T707 AC3 未知 gate 恒未核（人工）"
+t4_assert_contains "$WB_OUT" "缺产物：0 个" "T707 AC3 iteration artifacts 齐时缺产物 0"
+t4_assert_eq "$SNAP_G_BEFORE" "$(git -C "$REPO_G" status --porcelain)" "T707 AC4 gates 检查只读（git status 不变）"
+
+# 变异自证：把 exit 非 0 写成 ✅ / 未知 gate 写成 ✅ ⇒ 原断言必红
+MUT_G="$LAB/mut-gates-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_G" >/dev/null || { t4_bad "T707 变异夹具：克隆 scripts 失败"; t4_exit; }
+sed -i 's/if (( anybad )); then st="❌"; elif (( any0 )); then st="✅"; fi/if (( any0 || anybad )); then st="✅"; fi/' "$MUT_G/fleet/lib/workbench.sh"
+MUT_G_BAD="$( cd "$REPO_G" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G/nao-fleet.sh" workbench acceptance T961 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_G_BAD")" "check ❌" "T707 AC4 变异自证：exit 非 0 被写成 ✅ ⇒ ❌ 断言必红"
+t4_assert_contains "$(gates_line "$MUT_G_BAD")" "check ✅" "T707 AC4 变异夹具确实把非 0 写成了 ✅"
+MUT_G2="$LAB/mut-gates2-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_G2" >/dev/null || { t4_bad "T707 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+sed -i 's/\*) st="未核（人工）"/\*) st="✅"/' "$MUT_G2/fleet/lib/workbench.sh"
+MUT_G_UNK="$( cd "$REPO_G" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G2/nao-fleet.sh" workbench acceptance T966 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_G_UNK")" "options-and-tradeoffs 未核（人工）" "T707 AC4 变异自证：未知 gate 写成 ✅ ⇒ 未核断言必红"
+t4_assert_contains "$(gates_line "$MUT_G_UNK")" "options-and-tradeoffs ✅" "T707 AC4 变异夹具确实把未知 gate 写成了 ✅"
 
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
