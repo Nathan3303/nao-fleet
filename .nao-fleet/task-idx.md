@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T710 · B 列表收尾（D3 research/product 现状能力/workbench 文档/task-idx 快照） · 进行中 · rd-infra · feat/536-b-cleanup · tasks/T710-b-cleanup/
+
 
 
 
