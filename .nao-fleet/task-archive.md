@@ -71,3 +71,4 @@
 - T705 · workflow 可检查（声明类型 + workbench 契约核对） · 已合并 · 2026-12-26 · tasks/T705-workflow-check/
 - T706 · PM 角色卡 workflow 指针同步六类（bump v55 + 广播） · 已合并 · 2026-12-26 · tasks/T706-pm-card-workflows/
 - T707 · workflow 契约收口（brief 兼容 + gates 可核） · 已合并 · 2026-12-26 · tasks/T707-workflow-contract/
+- T708 · 协议与工作流收尾（D 补全/发布模板统一/Onboarding） · 已合并 · 2026-12-26 · tasks/T708-protocol-wrapup/
