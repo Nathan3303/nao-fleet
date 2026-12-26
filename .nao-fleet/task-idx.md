@@ -2,6 +2,8 @@
 
 ## Tasks
 
+- T709 · workbench 小增强（acceptance --json + stale --all） · 进行中 · rd-infra · feat/533-workbench-mini · tasks/T709-workbench-mini/
+
 
 
 
