@@ -81,3 +81,4 @@
 - T715 · 验收证据绑定 commit + draft release-notes · 已合并 · 2026-12-27 · tasks/T715-evidence-commit-notes-draft/
 - T716 · tasks ready/blocked --json 与 stale 待验收缺 QA 报告提醒 · 已合并 · 2026-12-27 · tasks/T716-ready-json-stale-qa/
 - T717 · 更新产品基线并发布 v0.62.0 · 已合并 · 2026-12-27 · tasks/T717-release-v0.62.0/
+- T718 · 发布说明用户正文体检 + draft acceptance-comment · 已合并 · 2026-12-27 · tasks/T718-notes-lint-acceptance-draft/
