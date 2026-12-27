@@ -84,3 +84,4 @@
 - T718 · 发布说明用户正文体检 + draft acceptance-comment · 已合并 · 2026-12-27 · tasks/T718-notes-lint-acceptance-draft/
 - T719 · 固化产品重心与迭代偏离口径（product.md） · 已合并 · 2026-12-27 · tasks/T719-product-focus/
 - T720 · 产品重心补机制沉淀自迭代闭环 + 机制沉淀规程 · 已合并 · 2026-12-27 · tasks/T720-mechanism-evolution/
+- T721 · QA 门禁标准行与 workbench acceptance 门禁可核解析 · 已合并 · 2026-12-27 · tasks/T721-gates-canonical/
