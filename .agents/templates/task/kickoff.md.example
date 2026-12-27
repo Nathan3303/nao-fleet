@@ -2,6 +2,7 @@
 
 > 形态：**表格**（10 个固定字段，一个不多一个不少）。本卡是「开工确认」的唯一落盘载体；台账只放 6 列摘要 + 本文件指针。
 > 字段集与台账结构正文见 @.agents/checklists/deliverable-docs.md §十一（本节是唯一正文）；报告类写法见同文件 §一（报告正文仍禁表格）。
+> 产物归属：开工卡用于 feat / fix / docs / chore / refactor；类型与产物/门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`，D 型讨论用 `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`。
 
 | 字段 | 内容 |
 | :--- | :--- |

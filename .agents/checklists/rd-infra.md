@@ -47,6 +47,8 @@ description: 工程基座交付核对清单（按需，交付前读取）
 
 ## 交付检查清单（完整 14 项）
 
+> 产物模板指针（按任务 workflow 选）：fix 说明 `$NAO_SKILLS/.agents/templates/task/fix-note.md.example` · 复现记录 `$NAO_SKILLS/.agents/templates/task/repro.md.example` · QA 报告 `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example` · 开工卡/PRD 及 D 型讨论模板见同目录 `*.md.example`（类型与门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`）。
+
 - [ ] 边界已自评（工程基座类；业务语义部分已拆单回 `rd-fe`/`rd-be`）
 - [ ] 幂等已验证（同命令连跑 2 次：effect = 0 且 rc = 0）
 - [ ] 零密钥/零机器特定值入仓（grep 复核 token/私钥/家目录路径）

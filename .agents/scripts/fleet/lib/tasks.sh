@@ -716,11 +716,11 @@ _tasks_brief_section() { # <file> <exact heading line>
   ' "$file" | sed -e '/^[[:space:]]*$/d'
 }
 
-_tasks_brief_workflow() { # <任务目录> → status\x1f类型\x1fartifacts（undeclared/unknown 兼容旧口径）
-  local dir="${1-}" f line val="" n=0 rows kind t k v found=0 artifacts=""
+_tasks_brief_workflow() { # <任务目录> → status\x1f类型\x1fartifacts\x1fgates（undeclared/unknown 兼容旧口径）
+  local dir="${1-}" f line val="" n=0 rows kind t k v found=0 artifacts="" gates=""
   f="$dir/workflow.txt"
-  [[ -n "$dir" && -f "$f" ]] || { printf 'undeclared\x1f\x1f\x1f\n'; return 0; }
-  [[ -r "$f" ]] || { printf 'unknown\x1f\x1f\x1f\n'; return 0; }
+  [[ -n "$dir" && -f "$f" ]] || { printf 'undeclared\x1f\x1f\x1f\x1f\n'; return 0; }
+  [[ -r "$f" ]] || { printf 'unknown\x1f\x1f\x1f\x1f\n'; return 0; }
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
@@ -728,24 +728,27 @@ _tasks_brief_workflow() { # <任务目录> → status\x1f类型\x1fartifacts（u
     if (( n == 0 )); then val="$line"; else val="$val/$line"; fi
     n=$((n + 1))
   done < "$f"
-  (( n == 0 )) && { printf 'undeclared\x1f\x1f\x1f\n'; return 0; }
+  (( n == 0 )) && { printf 'undeclared\x1f\x1f\x1f\x1f\n'; return 0; }
   rows="$(workflow_effective_rows 2>/dev/null || true)"
   while IFS=$'\t' read -r kind t k v; do
     [[ "$kind" == "TYPE" && "$t" == "$val" ]] || continue
     found=1
     [[ "$k" == "artifacts" ]] && artifacts="$v"
+    [[ "$k" == "gates" ]] && gates="$v"
   done <<< "$rows"
   if (( found )); then
-    printf 'ok\x1f%s\x1f%s\n' "$val" "$artifacts"
+    printf 'ok\x1f%s\x1f%s\x1f%s\n' "$val" "$artifacts" "$gates"
   else
-    printf 'unknown\x1f%s\x1f\n' "$val"
+    printf 'unknown\x1f%s\x1f\x1f\n' "$val"
   fi
   return 0
 }
 
 tasks_brief_render() { # <T号>
   local task="${1:-}" title="" root idx out row type line id st owner br path dir f missing goal decisions undecided next ac git_info wt base ev kind tip ahead unpushed last
-  local wf_status="" wf_type="" wf_artifacts="" need_prd=1 docs_line="" a
+  local wf_status="" wf_type="" wf_artifacts="" wf_gates="" need_prd=1 docs_line="" a
+  local tpl_src="" item rel tpl_lines="" seen_tpl="" tpl_found=0
+  local -a wf_req tpl_items
   [[ -n "$task" ]] || {
     printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
     return 2
@@ -772,7 +775,7 @@ tasks_brief_render() { # <T号>
     return 1
   }
   missing=""
-  IFS=$'\x1f' read -r wf_status wf_type wf_artifacts <<< "$(_tasks_brief_workflow "$dir")"
+  IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$(_tasks_brief_workflow "$dir")"
   if [[ "$wf_status" == "ok" ]]; then
     local -a wf_req=()
     IFS=',' read -ra wf_req <<< "$wf_artifacts"
@@ -862,6 +865,64 @@ tasks_brief_render() { # <T号>
     "" \
     "## 验收标准" \
     "$ac"
+  # T722：末尾追加「模板与门禁」段（既有段逐字不变）；模板指针统一 $NAO_SKILLS/.agents/templates/...
+  printf '\n## 模板与门禁\n\n'
+  if [[ "$wf_status" == "ok" ]]; then
+    local arts_disp="" gates_disp="" sep=""
+    wf_req=()
+    IFS=',' read -ra wf_req <<< "$wf_artifacts"
+    for a in "${wf_req[@]}"; do
+      a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+      [[ -n "$a" ]] || continue
+      arts_disp="${arts_disp}${sep}${a}"; sep=" / "
+    done
+    [[ -n "$arts_disp" ]] || arts_disp="—"
+    sep=""; wf_req=()
+    IFS=',' read -ra wf_req <<< "$wf_gates"
+    for a in "${wf_req[@]}"; do
+      a="$(printf '%s' "$a" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+      [[ -n "$a" ]] || continue
+      gates_disp="${gates_disp}${sep}${a}"; sep=" · "
+    done
+    [[ -n "$gates_disp" ]] || gates_disp="—"
+    printf -- '- 工作流：%s\n- 必交产物：%s\n- 门禁：%s\n' "$wf_type" "$arts_disp" "$gates_disp"
+    tpl_src="$wf_artifacts,$wf_gates"
+  else
+    if [[ "$wf_status" == "unknown" ]]; then
+      printf -- '- 工作流：%s（未知类型；旧口径：kickoff.md / prd.md；可在任务目录写 workflow.txt 声明 feat/fix/iteration/docs/chore/refactor）\n' "$wf_type"
+    else
+      printf -- '- 工作流：未声明（旧口径：kickoff.md / prd.md；可在任务目录写 workflow.txt 声明 feat/fix/iteration/docs/chore/refactor）\n'
+    fi
+    printf -- '- 必交产物：kickoff.md / prd.md\n- 门禁：—（未声明 workflow）\n'
+    tpl_src="kickoff.md,prd.md"
+  fi
+  tpl_items=()
+  IFS=',' read -ra tpl_items <<< "$tpl_src"
+  for item in "${tpl_items[@]}"; do
+    item="$(printf '%s' "$item" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [[ -n "$item" ]] || continue
+    case " $seen_tpl " in *" $item "*) continue ;; esac
+    case "$item" in
+      kickoff.md) rel="task/kickoff.md.example" ;;
+      prd.md) rel="task/prd.md.example" ;;
+      qa-verify.md) rel="task/qa-verify.md.example" ;;
+      fix-note.md) rel="task/fix-note.md.example" ;;
+      repro) rel="task/repro.md.example" ;;
+      notes.md) rel="discussion/notes.md.example" ;;
+      research.md) rel="discussion/research.md.example" ;;
+      *) continue ;;
+    esac
+    seen_tpl="${seen_tpl}${seen_tpl:+ }$item"
+    if [[ -f "$SKILLS_DIR/.agents/templates/$rel" ]]; then
+      tpl_lines="${tpl_lines}  - $item → \$NAO_SKILLS/.agents/templates/$rel"$'\n'
+    else
+      tpl_lines="${tpl_lines}  - $item → 缺模板（\$NAO_SKILLS/.agents/templates/$rel）"$'\n'
+    fi
+    tpl_found=1
+  done
+  if (( tpl_found )); then
+    printf -- '- 模板：\n%s' "$tpl_lines"
+  fi
 }
 
 cmd_tasks() { # <子命令> [<参数>]...

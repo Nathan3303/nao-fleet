@@ -17,13 +17,43 @@ title: 第 5 章 · 任务运行层
 ## 5.2 任务上下文包与记忆
 
 ```bash
-.pi/nao-fleet.sh tasks brief T650     # 目标/状态/决策/下一步/AC
+.pi/nao-fleet.sh tasks brief T650     # 目标/状态/决策/下一步/AC + 模板与门禁
 .pi/nao-fleet.sh tasks memory T650    # 结构化记忆；--check 校验
 ```
 
 `brief.md` 保存人工决策/未决/下一步；`ensure --task <T>` 会自动注入 brief。
 
 `tasks brief` / `ensure --task` 会读任务目录的 `workflow.txt`：声明了合法 workflow 类型时只要求该类型 `artifacts` 中的启动期产物（`kickoff.md` / `prd.md` / `notes.md` / `research.md`）——`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research；`qa-verify.md` / `fix-note.md` 等完成期产物不归 brief（仍由 `workbench acceptance`/`stale` 按完整 artifacts 核对）。`prd.md` 不在 brief 必需产物（如 `docs`/`chore`）时不再要求 `prd.md` 与 `## 七、AC`，验收标准显示 `—（workflow: <type> 无 prd.md）`；未声明或未知类型保持旧口径（要求 `prd.md` + AC）。
+
+`tasks brief <任务号>` 在既有输出末尾固定追加 `## 模板与门禁` 段（既有段逐字不变）：声明了合法 workflow 时列出工作流类型、必交产物、门禁与模板指针；未声明或未知类型给旧口径提示与既有产物指针（未知类型在「工作流：」后点名）。示例（声明 `feat` 的任务）：
+
+```text
+## 模板与门禁
+
+- 工作流：feat
+- 必交产物：kickoff.md / prd.md / qa-verify.md
+- 门禁：qa-verify.md · check
+- 模板：
+  - kickoff.md → $NAO_SKILLS/.agents/templates/task/kickoff.md.example
+  - prd.md → $NAO_SKILLS/.agents/templates/task/prd.md.example
+  - qa-verify.md → $NAO_SKILLS/.agents/templates/task/qa-verify.md.example
+```
+
+未声明（或未知）类型示例：
+
+```text
+## 模板与门禁
+
+- 工作流：未声明（旧口径：kickoff.md / prd.md；可在任务目录写 workflow.txt 声明 feat/fix/iteration/docs/chore/refactor）
+- 必交产物：kickoff.md / prd.md
+- 门禁：—（未声明 workflow）
+- 模板：
+  - kickoff.md → $NAO_SKILLS/.agents/templates/task/kickoff.md.example
+  - prd.md → $NAO_SKILLS/.agents/templates/task/prd.md.example
+```
+
+- 模板指针统一 `$NAO_SKILLS/.agents/templates/...`：`kickoff.md` → `task/kickoff.md.example`、`prd.md` → `task/prd.md.example`、`qa-verify.md` → `task/qa-verify.md.example`、`fix-note.md` → `task/fix-note.md.example`、`repro` → `task/repro.md.example`、`notes.md` → `discussion/notes.md.example`、`research.md` → `discussion/research.md.example`；映射文件不存在标 `缺模板（…）`，无映射项不列。
+- 模板目录：`$NAO_SKILLS/.agents/templates/task/`（`kickoff.md.example` · `prd.md.example` · `qa-verify.md.example` · `fix-note.md.example` · `repro.md.example` 等）与 `$NAO_SKILLS/.agents/templates/discussion/`（`notes.md.example` · `research.md.example`）。`qa-verify.md.example` 含 canonical 门禁行 `- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0`（按本任务 workflow gates 保留适用项，不适用写 `na`）与 `被测：分支 … · 提交 <sha>` 提示。
 
 ## 5.3 任务依赖图
 
