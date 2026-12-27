@@ -1,7 +1,7 @@
 # v0.62.0
 
-- 版本：v0.62.0 · 发布日：2026-12-27 · 状态：待核验
-- npm：待核验后回填（latest / dist.integrity / tarball 字节数）
+- 版本：v0.62.0 · 发布日：2026-12-27 · 状态：已核验
+- npm：`latest=0.62.0` · `dist.integrity = sha512-0PQpgvkxTrFuJT7nmhztJb6sFnNRdkbK578Nl1Nnky+g73fIgstLok1FGTF0Q2/XcZ45Cg2RtsltGUykkNQPMA==`（与本地 tarball 逐字节一致 · 483467 字节）
 
 ## 本次更新
 
