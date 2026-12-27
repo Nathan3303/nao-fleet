@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T717 已验收，合并后归档；v0.62.0 待 npm 发布核验）
-> - 当前 PRD：无（无在办任务；T717 已验收待合并）
+> - 当前阶段：进行中：T718（notes 用户正文体检 + draft acceptance-comment）
+> - 当前 PRD：.nao-fleet/tasks/T718-notes-lint-acceptance-draft/prd.md
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / 用户 npm publish 结果
+> - 下次唤醒条件：T718 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T718 · 发布说明用户正文体检 + draft acceptance-comment · 进行中 · rd-infra · feat/552-t718 · tasks/T718-notes-lint-acceptance-draft/
 
 
 
