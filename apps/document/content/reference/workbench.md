@@ -36,8 +36,23 @@ title: PM 工作台命令
 
 - 固定 7 节：`PR`、`分支`、`归档`、`QA 门禁`、`AC 列表`、`用量`、`验收评论草稿`；之后总是追加 `workflow 契约` 节（未声明时标「未声明（跳过契约核对）」；有声明时按契约核对；`D<编号>` 按 `iteration` 契约输出）。
 - `✅`：已核实存在/通过；`❌`：已核实缺失/不通过；`未核` / `未核（离线）` / `未核（人工）`：缺少证据或当前离线、无法下结论；`无记录`：没有对应记录（如未写入用量）。
+- `gates：…` 行各 gate 优先读 `qa-verify.md` canonical「门禁结果」行（格式与映射见下），缺失该 gate 时回退既有启发式；状态符号保持 `✅` / `❌` / `未核（人工）`，canonical 另引入 `未核（未跑）` / `未核（格式无效）`；无 canonical 行时输出与既有逐字一致。
 - `QA 门禁` 节后追加一行 `证据提交：…`，把 `qa-verify.md` 记录的提交（优先「被测…提交 `<hex>`」，兼容 `HEAD=<hex>`）与当前 `HEAD` 比对：`✅ 一致`（证据提交 = 当前 HEAD）· `⚠️ 证据过期（仅文档/台账变更 ×N 文件：…）`（差异仅在 `.nao-fleet/`、`docs/`、`*.md`）· `⚠️ 证据过期（代码等变更 ×N 文件，需 QA 复验：…）`（存在脚本/源码/测试/包配置等其它路径）· `⚠️ 证据不可比（需人工）`（记录提交不是 HEAD 祖先或无法比较）· `未记录（人工核）`（`qa-verify.md` 未写提交 hash）· `未核（非 git/无法解析）`（非 git 仓或 hash 无法解析）· `无记录（缺 qa-verify.md）`（无 `qa-verify.md`，保持既有「无记录」口径）。只读、不改退出码。
 - 任何「未核」都不会被写成 `✅` 或「通过」；只读、不改文件，也不替代 PM 对 AC 与合并的人工判断。
+
+**canonical「门禁结果」行与回退规则**：
+
+- 格式：在 `qa-verify.md` 写一行 `- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0`。行首允许缩进及 `- `/`* ` 列表符号，标签接受全角/半角冒号 `门禁结果：` / `门禁结果:`；条目以 `·` 分隔（兼容 `,` `，` `;` `；`），每段严格为 `<gate>=<value>`（`<gate>` 匹配 `[a-z][a-z0-9-]*`，比较时小写化）。固定可机读 gate：`check` / `docs-build` / `repro` / `regression-test`；顺序不敏感、缺项允许，未知 gate 键忽略，同一 gate 重复取首个，多行 canonical 取第一行。普通叙述提到「门禁结果」但行内没有合法 `gate=value` 不算 canonical 行。
+- 状态映射：
+
+| `<value>` | 文本 `gates：` | `gates_evidence.status` | `gates_evidence.value` |
+| :--- | :--- | :--- | :--- |
+| `0` | `✅` | `ok` | `0`（整数） |
+| 正整数（如 `2`） | `❌` | `fail` | 对应整数 |
+| `na` / `n-a` / `未跑` / `未适用`（大小写不敏感） | `未核（未跑）` | `not_run` | `null` |
+| 其它非法值（如 `abc`） | `未核（格式无效）` | `invalid` | `null` |
+
+- 回退规则：逐 gate 判定。canonical 行含该 gate ⇒ 用 canonical 结论（`invalid` 不回退，其它 gate 不受影响）；canonical 行存在但缺该 gate ⇒ 回退既有启发式（`qa-verify.md` 看文件、`repro` 看 `repro.*` 文件存在、`check`/`docs-build` 看文本 exit/rc、`regression-test` 看文本含「回归」/regression、D 三 gate 看 `notes.md` 关键字、未知 gate 恒未核）；无 canonical 行 ⇒ 全部沿用既有启发式，输出与改动前逐字一致。启发式命中记 `source=heuristic`、`value=null`，无证据记 `source=none`、`status=unverified`，缺产物记 `status=missing`。
 
 **退出码**：正常路径（含缺文件/离线未核）`rc=0`；缺任务号、参数过多、未知旗标等用法错误 `rc=2`。
 
@@ -46,6 +61,14 @@ title: PM 工作台命令
 - `schema`：固定为 `1`；`task`：任务编号（也可为 `D<编号>`）。
 - `workflow`：`status`（`ok` / `undeclared` / `unknown`）、`type`、`artifacts`（每项 `{ name, status, present }`）、`gates`（每项 `{ name, status }`）、`missing`（缺产物数）、`line`。
 - 顶层镜像：`workflow_type`、`artifacts`、`gates`、`gates_line`（对应文本 `gates：…` 行）。
+- `gates_evidence`：门禁证据对象，键为 workflow 声明的每个 gate（D 讨论三 gate 同样给条目；未声明/无 gate 时为 `{}`）。每项 `{ status, value, source, file, line, raw }`：
+  - `status`：`ok` / `fail` / `not_run` / `invalid` / `unverified` / `missing`（`ok` 对应文本 ✅、`fail`/`missing` 对应 ❌、`not_run` 对应 `未核（未跑）`、`invalid` 对应 `未核（格式无效）`、`unverified` 对应 `未核（人工）`）。
+  - `value`：canonical 为整数 exit code（`0` 或正整数），`not_run`/`invalid`/启发式/无证据为 `null`。
+  - `source`：`canonical`（命中 `qa-verify.md` canonical 行）/ `heuristic`（既有启发式）/ `none`（无证据）。
+  - `file`：相对任务目录的文件名（如 `qa-verify.md` / `repro.*` 的实际文件名 / `notes.md`），无则 `null`。
+  - `line`：canonical 命中时 `qa-verify.md` 的真实 1-based 行号，其余为 `null`。
+  - `raw`：canonical 命中的原始条目段（如 `check=0`），其余为 `null`。
+  - 无证据条目标 `status=unverified`、`source=none`；缺产物（如缺 `qa-verify.md`、缺 `repro.*`）标 `missing`；启发式命中标 `source=heuristic`、`value=null`。
 - `pr`：`{ number, state, draft, mergeable, closes, summary, lines }`；离线/无 `gh` 时在线项写「未核（离线）」，`number` 为 `null`。
 - `branch`：`{ current, task_branch, unpushed, workspace, summary, lines }`。
 - `archive`：`{ task_idx, task_archive, summary }`。

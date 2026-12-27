@@ -149,23 +149,90 @@ workbench_workflow_info() { # <任务目录>
   return 0
 }
 
-workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐项可核状态（只读，不执行门禁）
-  local dir="${1-}" gates="${2-}" out="" g st pat vals v qaf f any0 anybad
+# QA 门禁 canonical「门禁结果」行（仅 qa-verify.md；只读）
+# → key<US>value<US>line<US>raw 行（固定四类 gate，首行命中、重复取首、未知键忽略、无 key=val 不算）
+workbench_gates_canonical_parse() { # <qa-verify.md>
+  local qaf="${1-}" line rest normalized out seg key val raw ln=0 any=0
+  local -A seen=()
+  [[ -n "$qaf" && -r "$qaf" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    ln=$((ln + 1))
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*([-*][[:space:]]+)?门禁结果(：|:)[[:space:]]*(.*)$ ]] || continue
+    rest="${BASH_REMATCH[3]}"
+    normalized="$(printf '%s' "$rest" | sed 's/[·,，;；]/\n/g')"
+    any=0
+    out=""
+    while IFS= read -r seg || [[ -n "$seg" ]]; do
+      seg="${seg#"${seg%%[![:space:]]*}"}"
+      seg="${seg%"${seg##*[![:space:]]}"}"
+      [[ -n "$seg" ]] || continue
+      [[ "$seg" =~ ^([A-Za-z][A-Za-z0-9-]*)[[:space:]]*=[[:space:]]*([^[:space:]=]+)$ ]] || continue
+      key="${BASH_REMATCH[1],,}"
+      val="${BASH_REMATCH[2]}"
+      raw="$seg"
+      any=1
+      case "$key" in
+        check|docs-build|repro|regression-test) ;;
+        *) continue ;;
+      esac
+      [[ -n "${seen[$key]:-}" ]] && continue
+      seen[$key]=1
+      out+="$key"$'\x1f'"$val"$'\x1f'"$ln"$'\x1f'"$raw"$'\n'
+    done <<< "$normalized"
+    if (( any )); then
+      printf '%s' "$out"
+      return 0
+    fi
+  done < "$qaf"
+  return 0
+}
+
+# 逐 gate 评估（canonical 优先；缺失/非四类回退既有启发式）
+# → gate<US>text<US>status<US>value<US>source<US>file<US>line<US>raw
+workbench_gates_eval() { # <任务目录> <gates 逗号列表>
+  local dir="${1-}" gates="${2-}" qaf="" g st status value source file line raw val vlow
+  local pat vals v any0 anybad f nf hit ck cv cl cr
   local -a arr=()
+  local -A C_VAL=() C_LINE=() C_RAW=() seen=()
   qaf=""; [[ -n "$dir" ]] && qaf="$dir/qa-verify.md"
+  while IFS=$'\x1f' read -r ck cv cl cr; do
+    [[ -n "$ck" ]] || continue
+    C_VAL["$ck"]="$cv"; C_LINE["$ck"]="$cl"; C_RAW["$ck"]="$cr"
+  done < <(workbench_gates_canonical_parse "$qaf")
   IFS=',' read -ra arr <<< "$gates"
   for g in "${arr[@]}"; do
     g="$(printf '%s' "$g" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
     [[ -n "$g" ]] || continue
-    st="未核（人工）"
+    # 1) canonical 优先（仅四类可机读 gate；命中即不回退启发式）
+    if [[ -n "${C_VAL[$g]:-}" ]]; then
+      val="${C_VAL[$g]}"; value=""
+      if [[ "$val" =~ ^[0-9]+$ ]]; then
+        value=$((10#$val))
+        if (( value == 0 )); then st="✅"; status="ok"; else st="❌"; status="fail"; fi
+      else
+        vlow="${val,,}"
+        case "$vlow" in
+          na|n-a|未跑|未适用) st="未核（未跑）"; status="not_run" ;;
+          *) st="未核（格式无效）"; status="invalid" ;;
+        esac
+      fi
+      source="canonical"; file="qa-verify.md"; line="${C_LINE[$g]}"; raw="${C_RAW[$g]}"
+      printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\n' \
+        "$g" "$st" "$status" "$value" "$source" "$file" "$line" "$raw"
+      continue
+    fi
+    # 2) 既有启发式（无 canonical 项时回退）
+    st="未核（人工）"; status="unverified"; value=""; source="none"; file=""; line=""; raw=""
     case "$g" in
       qa-verify.md)
-        if [[ -n "$dir" && -r "$qaf" ]]; then st="✅"; else st="❌"; fi ;;
+        if [[ -n "$dir" && -r "$qaf" ]]; then st="✅"; status="ok"; source="heuristic"; file="qa-verify.md"
+        else st="❌"; status="missing"; source="heuristic"; file="qa-verify.md"; fi ;;
       repro)
-        st="❌"
+        st="❌"; status="missing"; source="heuristic"
         if [[ -n "$dir" ]]; then
           for f in "$dir"/repro.*; do
-            if [[ -f "$f" ]]; then st="✅"; break; fi
+            if [[ -f "$f" ]]; then st="✅"; status="ok"; source="heuristic"; file="$(basename "$f")"; break; fi
           done
         fi ;;
       check|docs-build)
@@ -182,13 +249,16 @@ workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐�
               [[ -n "$v" ]] || continue
               if [[ "$v" == "0" ]]; then any0=1; else anybad=1; fi
             done <<< "$vals"
-            if (( anybad )); then st="❌"; elif (( any0 )); then st="✅"; fi
+            if (( anybad )); then st="❌"; status="fail"; elif (( any0 )); then st="✅"; status="ok"; fi
+            source="heuristic"; file="qa-verify.md"
           fi
         fi ;;
       regression-test)
-        if [[ -n "$dir" && -r "$qaf" ]] && grep -qiE '回归|regression' "$qaf" 2>/dev/null; then st="✅"; fi ;;
+        if [[ -n "$dir" && -r "$qaf" ]] && grep -qiE '回归|regression' "$qaf" 2>/dev/null; then
+          st="✅"; status="ok"; source="heuristic"; file="qa-verify.md"
+        fi ;;
       options-and-tradeoffs|recommendation|open-questions)
-        local nf="" hit=0
+        nf=""; hit=0
         [[ -n "$dir" ]] && nf="$dir/notes.md"
         if [[ -n "$nf" && -r "$nf" ]]; then
           case "$g" in
@@ -197,11 +267,20 @@ workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐�
             open-questions) grep -qiE '未决|待决|open[[:space:]]+questions' "$nf" 2>/dev/null && hit=1 ;;
           esac
         fi
-        if (( hit )); then st="✅"; else st="未核（人工）"; fi ;;
-      *) st="未核（人工）" ;;
+        if (( hit )); then st="✅"; status="ok"; source="heuristic"; file="notes.md"; fi ;;
+      *) ;;
     esac
-    out="${out:+$out · }$g $st"
+    printf '%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\n' \
+      "$g" "$st" "$status" "$value" "$source" "$file" "$line" "$raw"
   done
+}
+
+workbench_gates_line() { # <任务目录> <gates 逗号列表> → gates：逐项可核状态（只读，不执行门禁）
+  local dir="${1-}" gates="${2-}" g t status value source file line raw out=""
+  while IFS=$'\x1f' read -r g t status value source file line raw; do
+    [[ -n "$g" ]] || continue
+    out="${out:+$out · }$g $t"
+  done < <(workbench_gates_eval "$dir" "$gates")
   printf 'gates：%s\n' "$out"
 }
 
@@ -300,7 +379,7 @@ workbench_qa_evidence() { # <任务目录>
 }
 
 # acceptance --json：单对象机读输出（stdout 只有 JSON；事实来自与文本同一次计算）
-workbench_acceptance_json() { # 位置参数固定顺序见下（40 项）
+workbench_acceptance_json() { # 位置参数固定顺序见下（41 项）
   node -e '
 const g = (i) => (process.argv[i + 1] === undefined ? "" : process.argv[i + 1]);
 const splitLines = (t) => (t === "" ? [] : t.split("\n"));
@@ -316,6 +395,28 @@ const gates = gatesBody === "" ? [] : gatesBody.split(" · ").filter(Boolean).ma
   const i = p.lastIndexOf(" ");
   return i < 0 ? { name: p, status: "" } : { name: p.slice(0, i), status: p.slice(i + 1) };
 });
+const gatesEvidenceRaw = g(40);
+const gates_evidence = {};
+if (gatesEvidenceRaw !== "") {
+  for (const l of gatesEvidenceRaw.split("\n")) {
+    if (l === "") continue;
+    const p = l.split("\x1f");
+    const name = p[0];
+    if (!name) continue;
+    const valRaw = p[3] === undefined ? "" : p[3];
+    const lineRaw = p[6] === undefined ? "" : p[6];
+    const fileRaw = p[5] === undefined ? "" : p[5];
+    const rawRaw = p[7] === undefined ? "" : p[7];
+    gates_evidence[name] = {
+      status: p[2] || "",
+      value: valRaw === "" ? null : (/^-?[0-9]+$/.test(valRaw) ? Number(valRaw) : valRaw),
+      source: p[4] || "",
+      file: fileRaw === "" ? null : fileRaw,
+      line: lineRaw === "" ? null : Number(lineRaw),
+      raw: rawRaw === "" ? null : rawRaw
+    };
+  }
+}
 const acLines = splitLines(g(23));
 const acs = acLines.map((l) => {
   const m = l.match(/^- (AC[^：:]+)[：:](.*)$/);
@@ -369,6 +470,7 @@ const obj = {
   artifacts,
   gates,
   gates_line: gatesText,
+  gates_evidence,
   pr,
   branch,
   archive,
@@ -399,7 +501,7 @@ workbench_acceptance() { # <任务号>
   local ac_lines ac_draft
   local usage_summary
   local ev_status ev_sha ev_head ev_changed ev_total ev_note ev_line ev_raw
-  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line wf_gates_line wf_missing=0
+  local wf_info wf_status wf_type wf_artifacts wf_gates wf_line wf_gates_line wf_gates_evidence="" wf_missing=0
   local -a wf_art_lines=()
   local pr_num="" pr_state="未核（离线）" pr_draft="未核（离线）" pr_merge="未核（离线）" pr_closes="未核（离线）"
 
@@ -418,24 +520,27 @@ workbench_acceptance() { # <任务号>
           "- 未核（未找到讨论目录）" "未核（未找到讨论目录）" "未核" "未核" "未核" "未核" "未核" "" \
           "" "" "无记录" "unknown" "iteration" "" "workflow：未核（未找到讨论目录）" "0" "workflow：未核（未找到讨论目录）" \
           "未找到讨论目录 $task" \
-          "not_applicable" "" "" "" "0" "不适用（讨论 D<编号>）" "证据提交：不适用（讨论 D<编号>）"
+          "not_applicable" "" "" "" "0" "不适用（讨论 D<编号>）" "证据提交：不适用（讨论 D<编号>）" \
+          ""
       else
         printf '工作台 · 验收汇总 · %s\n' "$task"
         printf '\n未找到讨论目录 %s\n' "$task"
       fi
       return 0
     fi
-    local ddir="${dcands[0]%/}" a missing=0 d_art_lines="" d_gates_line
+    local ddir="${dcands[0]%/}" a missing=0 d_art_lines="" d_gates_line d_gates_evidence=""
     d_art_lines="$(workbench_discussion_artifacts "$ddir")"
     missing="$(printf '%s\n' "$d_art_lines" | grep -c '❌ 缺失' || true)"
     d_gates_line="$(workbench_discussion_gates_line "$ddir")"
+    d_gates_evidence="$(workbench_gates_eval "$ddir" "options-and-tradeoffs,recommendation,open-questions")"
     if $JSON_OUT; then
       workbench_acceptance_json \
         "$task" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "" "未核（不适用）" \
         "" "" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" "未核（不适用）" \
         "- 未核（iteration 契约）" "未核（iteration 契约）" "未核" "未核" "未核" "未核" "未核" "" \
         "" "" "无记录" "ok" "iteration" "$d_art_lines" "$d_gates_line" "$missing" "类型：iteration" "验收汇总草稿 · $task（workflow iteration）" \
-        "not_applicable" "" "" "" "0" "不适用（讨论 D<编号>）" "证据提交：不适用（讨论 D<编号>）"
+        "not_applicable" "" "" "" "0" "不适用（讨论 D<编号>）" "证据提交：不适用（讨论 D<编号>）" \
+        "$d_gates_evidence"
     else
       printf '工作台 · 验收汇总 · %s\n' "$task"
       printf '\n== workflow 契约 ==\n'
@@ -637,6 +742,7 @@ workbench_acceptance() { # <任务号>
         fi
       done
       wf_gates_line="$(workbench_gates_line "$dir" "$wf_gates")"
+      wf_gates_evidence="$(workbench_gates_eval "$dir" "$wf_gates")"
       ;;
     unknown)
       wf_line="workflow：未核（未知 workflow 类型：$wf_type）"
@@ -666,7 +772,8 @@ workbench_acceptance() { # <任务号>
       "$ac_lines" "$ac_draft" "$usage_summary" \
       "$wf_status" "$wf_type" "$json_arts" "$wf_gates_line" "$wf_missing" "$wf_line" \
       "$draft_text" \
-      "$ev_status" "$ev_sha" "$ev_head" "$ev_changed" "$ev_total" "$ev_note" "$ev_line"
+      "$ev_status" "$ev_sha" "$ev_head" "$ev_changed" "$ev_total" "$ev_note" "$ev_line" \
+      "$wf_gates_evidence"
     return 0
   fi
 
