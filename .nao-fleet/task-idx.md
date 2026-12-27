@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（上一批 T713 已收尾，合并后归档）
-> - 当前 PRD：无（无在办任务；T713 已合并归档）
+> - 当前阶段：进行中：T714（产品基线事实更新 + 准备 v0.61.0 发布）
+> - 当前 PRD：.nao-fleet/tasks/T714-release-v0.61.0/prd.md
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：用户新需求 / 下一批任务派发
+> - 下次唤醒条件：T714 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T714 · 更新产品基线并准备 v0.61.0 发布 · 进行中 · rd-infra · feat/544-release-v0.61.0 · tasks/T714-release-v0.61.0/
 
 
 
