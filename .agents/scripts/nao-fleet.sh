@@ -360,6 +360,6 @@ case "$CMD" in
   start)  cmd_start ;;
   logs)   cmd_logs ;;
   usage)  cmd_usage ;;
-  workbench) cmd_workbench "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" "${TARGETS[3]:-}" ;;
+  workbench) cmd_workbench "${TARGETS[0]:-}" "${TARGETS[1]:-}" "${TARGETS[2]:-}" "${TARGETS[3]:-}" "${TARGETS[4]:-}" ;;
   *) usage ;;
 esac

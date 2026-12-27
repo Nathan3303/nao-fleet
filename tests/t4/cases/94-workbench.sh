@@ -1302,6 +1302,331 @@ t4_assert_contains "$MUT_RN_ST_OUT" "T902 · 发布说明待核验" "T713 变异
 run_wb "$REPO_RN" __offline__ stale
 t4_assert_not_contains "$WB_OUT" "T902 · 发布说明待核验" "T713 变异复位：原脚本复绿"
 
+# ============================================================ T715 AC1 验收证据绑定 commit
+REPO_EV="$LAB/repo-evidence"
+init_repo "$REPO_EV"
+git -C "$REPO_EV" checkout -q -b feat/930-evidence
+mkdir -p "$REPO_EV/.nao-fleet/tasks/T930-demo" "$REPO_EV/.nao-fleet/tasks/T931-unrecorded" \
+  "$REPO_EV/.nao-fleet/tasks/T932-noverify" "$REPO_EV/.nao-fleet/tasks/T935-badsha" \
+  "$REPO_EV/.nao-fleet/tasks/T936-sibling"
+cat > "$REPO_EV/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+: > "$REPO_EV/.nao-fleet/task-archive.md"
+for _t in T930-demo T931-unrecorded T932-noverify T935-badsha T936-sibling; do
+  printf '# PRD · %s\n\n## 七、AC\n\n- **AC1**：夹具\n' "$_t" > "$REPO_EV/.nao-fleet/tasks/$_t/prd.md"
+done
+cat > "$REPO_EV/.nao-fleet/tasks/T930-demo/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+cat > "$REPO_EV/.nao-fleet/tasks/T931-unrecorded/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+cat > "$REPO_EV/.nao-fleet/tasks/T935-badsha/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 结论：放行
+- 提交：`deadbeefdeadbeef`
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+cat > "$REPO_EV/.nao-fleet/tasks/T936-sibling/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+printf 'doc base\n' > "$REPO_EV/docs-base.md"
+git -C "$REPO_EV" add -A
+git -C "$REPO_EV" commit -qm "feat(930): 证据提交夹具"
+SHA_EV1="$(git -C "$REPO_EV" rev-parse HEAD)"
+# 兄弟分支提交（不是当前分支 HEAD 的祖先）
+git -C "$REPO_EV" checkout -q -b side
+printf 'side\n' > "$REPO_EV/side.txt"
+git -C "$REPO_EV" add side.txt
+git -C "$REPO_EV" commit -qm "chore: 兄弟分支提交"
+SHA_SIDE="$(git -C "$REPO_EV" rev-parse HEAD)"
+git -C "$REPO_EV" checkout -q feat/930-evidence
+cat > "$REPO_EV/.nao-fleet/tasks/T930-demo/qa-verify.md" <<EOF
+# QA 验收
+
+- 结论：放行
+- 被测：分支 \`feat/930-evidence\` · 提交 \`$SHA_EV1\` · PR #1
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+cat > "$REPO_EV/.nao-fleet/tasks/T936-sibling/qa-verify.md" <<EOF
+# QA 验收
+
+- 结论：放行
+- 被测：提交 \`$SHA_SIDE\`
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+printf 'doc notes\n' > "$REPO_EV/docs-notes.md"
+git -C "$REPO_EV" add -A
+git -C "$REPO_EV" commit -qm "docs: 记录证据提交 + 文档变更"
+SNAP_EV_BEFORE="$(git -C "$REPO_EV" status --porcelain)"
+run_wb "$REPO_EV" __offline__ acceptance T930
+t4_assert_eq "0" "$WB_RC" "T715 AC1 过期仅文档 acceptance rc=0"
+t4_assert_eq "" "$WB_ERR" "T715 AC1 过期仅文档 stderr 空"
+t4_assert_contains "$WB_OUT" "证据提交：⚠️ 证据过期（仅文档/台账变更 ×3 文件：" "T715 AC1 仅文档/台账变更标过期（含文件数）"
+t4_assert_contains "$WB_OUT" "== QA 门禁 ==" "T715 AC1 QA 门禁节保留"
+run_wb "$REPO_EV" __offline__ acceptance T930 --json
+t4_assert_eq "0" "$WB_RC" "T715 AC1 过期仅文档 --json rc=0"
+t4_assert_eq "1" "$(json_expr "$WB_OUT" 'j.schema')" "T715 AC1 --json schema:1 不变"
+t4_assert_eq "stale_docs" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json stale_docs 状态"
+t4_assert_eq "$SHA_EV1" "$(json_expr "$WB_OUT" 'j.qa_evidence.sha')" "T715 AC1 --json sha 为证据提交"
+t4_assert_eq "$(git -C "$REPO_EV" rev-parse HEAD)" "$(json_expr "$WB_OUT" 'j.qa_evidence.head')" "T715 AC1 --json head 为当前 HEAD"
+t4_assert_eq "3" "$(json_expr "$WB_OUT" 'j.qa_evidence.changed_files_total')" "T715 AC1 --json changed_files_total"
+t4_assert_eq "3" "$(json_expr "$WB_OUT" 'j.qa_evidence.changed_files.length')" "T715 AC1 --json changed_files 数组"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.qa_evidence.line')" "证据提交：⚠️ 证据过期（仅文档/台账变更" "T715 AC1 --json line 同文本"
+# 追加代码变更（scripts/）⇒ 过期代码需复验
+mkdir -p "$REPO_EV/scripts"
+printf 'echo demo\n' > "$REPO_EV/scripts/demo.sh"
+git -C "$REPO_EV" add -A
+git -C "$REPO_EV" commit -qm "feat: 脚本变更"
+SHA_EV3="$(git -C "$REPO_EV" rev-parse HEAD)"
+SNAP_EV_CODE="$(git -C "$REPO_EV" status --porcelain)"
+run_wb "$REPO_EV" __offline__ acceptance T930
+t4_assert_eq "0" "$WB_RC" "T715 AC1 过期代码 acceptance rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：⚠️ 证据过期（代码等变更 ×4 文件，需 QA 复验：" "T715 AC1 代码等变更标需 QA 复验"
+run_wb "$REPO_EV" __offline__ acceptance T930 --json
+t4_assert_eq "stale_code" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json stale_code 状态"
+t4_assert_eq "4" "$(json_expr "$WB_OUT" 'j.qa_evidence.changed_files_total')" "T715 AC1 --json stale_code 文件数"
+t4_assert_contains "$(json_expr "$WB_OUT" 'j.qa_evidence.changed_files')" "scripts/demo.sh" "T715 AC1 --json changed_files 含代码路径"
+t4_assert_eq "$SNAP_EV_CODE" "$(git -C "$REPO_EV" status --porcelain)" "T715 AC1 过期代码 acceptance 只读"
+# 未记录 hash / 无 qa-verify / 无法解析 / 不可比
+run_wb "$REPO_EV" __offline__ acceptance T931
+t4_assert_eq "0" "$WB_RC" "T715 AC1 未记录 hash rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：未记录（人工核）" "T715 AC1 未记录 hash 标未记录（人工核）"
+run_wb "$REPO_EV" __offline__ acceptance T931 --json
+t4_assert_eq "unrecorded" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json unrecorded 状态"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'j.qa_evidence.sha')" "T715 AC1 --json unrecorded sha=null"
+run_wb "$REPO_EV" __offline__ acceptance T932
+t4_assert_eq "0" "$WB_RC" "T715 AC1 无 qa-verify rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：无记录（缺 qa-verify.md）" "T715 AC1 无 qa-verify 保持无记录口径"
+t4_assert_contains "$WB_OUT" "未核（缺 qa-verify.md）" "T715 AC1 既有 QA 门禁未核口径不回归"
+run_wb "$REPO_EV" __offline__ acceptance T932 --json
+t4_assert_eq "no_record" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json no_record 状态"
+run_wb "$REPO_EV" __offline__ acceptance T935
+t4_assert_eq "0" "$WB_RC" "T715 AC1 hash 无法解析 rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：未核（非 git/无法解析）" "T715 AC1 hash 无法解析标未核"
+run_wb "$REPO_EV" __offline__ acceptance T935 --json
+t4_assert_eq "unknown" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json unknown 状态"
+run_wb "$REPO_EV" __offline__ acceptance T936
+t4_assert_eq "0" "$WB_RC" "T715 AC1 非祖先提交 rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：⚠️ 证据不可比（需人工）" "T715 AC1 非祖先提交标不可比"
+run_wb "$REPO_EV" __offline__ acceptance T936 --json
+t4_assert_eq "not_comparable" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json not_comparable 状态"
+# 一致：记录提交 = 当前 HEAD（HEAD=<hex> 兼容写法）
+mkdir -p "$REPO_EV/.nao-fleet/tasks/T934-ok"
+printf '# PRD · T934\n\n## 七、AC\n\n- **AC1**：一致夹具\n' > "$REPO_EV/.nao-fleet/tasks/T934-ok/prd.md"
+cat > "$REPO_EV/.nao-fleet/tasks/T934-ok/qa-verify.md" <<EOF
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=7 · SKIP=0 · DEGRADE=0 · NOTE=0
+- HEAD=$SHA_EV3
+EOF
+SNAP_EV_OK="$(git -C "$REPO_EV" status --porcelain)"
+run_wb "$REPO_EV" __offline__ acceptance T934
+t4_assert_eq "0" "$WB_RC" "T715 AC1 一致 acceptance rc=0"
+t4_assert_eq "" "$WB_ERR" "T715 AC1 一致 stderr 空"
+t4_assert_contains "$WB_OUT" "证据提交：✅ 一致" "T715 AC1 记录提交=HEAD 标一致（HEAD= 兼容）"
+run_wb "$REPO_EV" __offline__ acceptance T934 --json
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json ok 状态"
+t4_assert_eq "$SHA_EV3" "$(json_expr "$WB_OUT" 'j.qa_evidence.sha')" "T715 AC1 --json ok sha"
+t4_assert_eq "$SHA_EV3" "$(json_expr "$WB_OUT" 'j.qa_evidence.head')" "T715 AC1 --json ok head"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.qa_evidence.changed_files_total')" "T715 AC1 --json ok changed_files_total=0"
+t4_assert_eq "$SNAP_EV_OK" "$(git -C "$REPO_EV" status --porcelain)" "T715 AC1 一致 acceptance 只读"
+# 非 git 仓：记录 hash 但无法解析 ⇒ 未核（非 git/无法解析）
+REPO_EV_NG="$LAB/repo-evidence-nogit"
+mkdir -p "$REPO_EV_NG/.nao-fleet/tasks/T938-nogit"
+cat > "$REPO_EV_NG/.nao-fleet/tasks/T938-nogit/prd.md" <<'EOF'
+# PRD · 非 git 夹具
+
+## 七、AC
+
+- **AC1**：非 git 仓标未核
+EOF
+cat > "$REPO_EV_NG/.nao-fleet/tasks/T938-nogit/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 被测：提交 `abc1234`
+- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+run_wb "$REPO_EV_NG" __offline__ acceptance T938
+t4_assert_eq "0" "$WB_RC" "T715 AC1 非 git 仓 rc=0"
+t4_assert_contains "$WB_OUT" "证据提交：未核（非 git/无法解析）" "T715 AC1 非 git 仓标未核不崩"
+run_wb "$REPO_EV_NG" __offline__ acceptance T938 --json
+t4_assert_eq "unknown" "$(json_expr "$WB_OUT" 'j.qa_evidence.status')" "T715 AC1 --json 非 git unknown 状态"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'j.qa_evidence.head')" "T715 AC1 --json 非 git head=null"
+# 变异 1：去过期判定 ⇒ 旧提交误标一致（原过期断言必红）
+MUT_EV_OK="$LAB/mut-ev-ok-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_EV_OK" >/dev/null || { t4_bad "T715 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'elif [[ "$sha" == "$head" ]]; then' "$MUT_EV_OK/fleet/lib/workbench.sh" || true)" "T715 变异锚点 1：HEAD 相等判定恰 1 处"
+sed -i 's/^  elif \[\[ "\$sha" == "\$head" \]\]; then$/  elif [[ -n "$sha" ]]; then/' "$MUT_EV_OK/fleet/lib/workbench.sh"
+MUT_EV_OK_OUT="$( cd "$REPO_EV" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_EV_OK/nao-fleet.sh" workbench acceptance T930 2>/dev/null )"
+t4_assert_contains "$MUT_EV_OK_OUT" "证据提交：✅ 一致" "T715 变异自证：去掉过期判定 ⇒ 旧提交误标一致（原过期断言必红）"
+# 变异 2：代码变更归为仅文档 ⇒ 必红
+MUT_EV_DOC="$LAB/mut-ev-doc-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_EV_DOC" >/dev/null || { t4_bad "T715 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '        *) any_code=1 ;;' "$MUT_EV_DOC/fleet/lib/workbench.sh" || true)" "T715 变异锚点 2：代码分类恰 1 处"
+sed -i 's/^        \*) any_code=1 ;;$/        *) any_doc=1 ;;/' "$MUT_EV_DOC/fleet/lib/workbench.sh"
+MUT_EV_DOC_OUT="$( cd "$REPO_EV" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_EV_DOC/nao-fleet.sh" workbench acceptance T930 2>/dev/null )"
+t4_assert_contains "$MUT_EV_DOC_OUT" "仅文档/台账变更" "T715 变异自证：代码变更归为仅文档 ⇒ 误标仅文档（原需复验断言必红）"
+t4_assert_not_contains "$MUT_EV_DOC_OUT" "需 QA 复验" "T715 变异自证：误标后不再出现需 QA 复验"
+run_wb "$REPO_EV" __offline__ acceptance T930
+t4_assert_contains "$WB_OUT" "需 QA 复验" "T715 变异复位：原脚本复绿"
+
+# ============================================================ T715 AC2 draft release-notes
+REPO_RN2="$LAB/repo-draft-notes"
+init_repo "$REPO_RN2"
+git -C "$REPO_RN2" checkout -q -b feat/940-notes
+mkdir -p "$REPO_RN2/.nao-fleet/tasks/T940-release"
+cat > "$REPO_RN2/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+printf '# PRD · T940\n\n## 七、AC\n\n- **AC1**：草稿\n' > "$REPO_RN2/.nao-fleet/tasks/T940-release/prd.md"
+git -C "$REPO_RN2" add -A
+git -C "$REPO_RN2" commit -qm "chore: 夹具任务"
+printf 'old\n' > "$REPO_RN2/old.txt"
+git -C "$REPO_RN2" add old.txt
+git -C "$REPO_RN2" commit -qm "chore: 旧提交不应出现在本次更新"
+git -C "$REPO_RN2" tag v9.0.0
+printf 'a\n' > "$REPO_RN2/a.txt"
+git -C "$REPO_RN2" add a.txt
+git -C "$REPO_RN2" commit -qm "feat(720): 添加用户可见功能 T720"
+printf 'b\n' > "$REPO_RN2/b.txt"
+git -C "$REPO_RN2" add b.txt
+git -C "$REPO_RN2" commit -qm "docs(721): 更新使用说明 T721"
+git -C "$REPO_RN2" commit -q --allow-empty -m "feat(720): 添加用户可见功能 T720"
+printf 'c\n' > "$REPO_RN2/c.txt"
+git -C "$REPO_RN2" add c.txt
+git -C "$REPO_RN2" commit -qm "chore: 杂项整理"
+git -C "$REPO_RN2" tag v9.1.0
+SNAP_RN2="$(git -C "$REPO_RN2" status --porcelain)"
+TODAY="$(date +%Y-%m-%d)"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940 9.1.0
+t4_assert_eq "0" "$WB_RC" "T715 AC2 draft release-notes rc=0"
+t4_assert_eq "" "$WB_ERR" "T715 AC2 draft release-notes stderr 空"
+t4_assert_contains "$WB_OUT" "# v9.1.0" "T715 AC2 草稿标题 # v9.1.0"
+t4_assert_contains "$WB_OUT" "版本：v9.1.0 · 发布日：$TODAY · 状态：待核验" "T715 AC2 头部版本/发布日/待核验"
+t4_assert_contains "$WB_OUT" "v9.0.0..HEAD" "T715 AC2 范围排除当前版本 tag（上一 tag..HEAD）"
+t4_assert_contains "$WB_OUT" "## 本次更新" "T715 AC2 本次更新节"
+t4_assert_contains "$WB_OUT" "草稿：源自 git log v9.0.0..HEAD，请 PM 改写为用户语言并核对。" "T715 AC2 本次更新草稿提示"
+t4_assert_contains "$WB_OUT" "## ⚠️ 请留意" "T715 AC2 请留意占位节"
+t4_assert_contains "$WB_OUT" "## 升级说明" "T715 AC2 升级说明节"
+t4_assert_contains "$WB_OUT" 'pi install --local npm:nao-fleet@9.1.0' "T715 AC2 升级说明含 install 命令"
+t4_assert_contains "$WB_OUT" 'pi update --extensions' "T715 AC2 升级说明含 update 命令"
+t4_assert_contains "$WB_OUT" "## 技术细节（可略过）" "T715 AC2 技术细节节"
+t4_assert_contains "$WB_OUT" "T720" "T715 AC2 含任务号 T720"
+t4_assert_contains "$WB_OUT" "T721" "T715 AC2 含任务号 T721"
+t4_assert_contains "$WB_OUT" "添加用户可见功能" "T715 AC2 本次更新含提交主题"
+t4_assert_not_contains "$WB_OUT" "已核验" "T715 AC2 生成内容不出现已核验"
+t4_assert_not_contains "$WB_OUT" "旧提交不应出现在本次更新" "T715 AC2 范围过滤排除上一 tag 之前提交"
+RN2_UPD="$(printf '%s\n' "$WB_OUT" | sed -n '/^## 本次更新$/,/^## /p')"
+t4_assert_eq "1" "$(printf '%s\n' "$RN2_UPD" | grep -cF "添加用户可见功能" || true)" "T715 AC2 本次更新提交主题去重"
+t4_assert_eq "$SNAP_RN2" "$(git -C "$REPO_RN2" status --porcelain)" "T715 AC2 draft release-notes 只读（git status 不变）"
+RN2_RUN1="$WB_OUT"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940 9.1.0
+t4_assert_eq "$RN2_RUN1" "$WB_OUT" "T715 AC2 draft release-notes 连跑两次一致"
+# 用法错误：缺参/版本非法/多余参数/任务号非法 ⇒ rc=2 且 stdout 空
+run_wb "$REPO_RN2" __offline__ draft release-notes
+t4_assert_eq "2" "$WB_RC" "T715 AC2 release-notes 缺任务号 rc=2"
+t4_assert_contains "$WB_ERR" "需要任务号" "T715 AC2 缺任务号 stderr 点名"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940
+t4_assert_eq "2" "$WB_RC" "T715 AC2 release-notes 缺版本号 rc=2"
+t4_assert_contains "$WB_ERR" "需要版本号" "T715 AC2 缺版本号 stderr 点名"
+for _badver in 9.1 v9.1.0 abc; do
+  run_wb "$REPO_RN2" __offline__ draft release-notes T940 "$_badver"
+  t4_assert_eq "2" "$WB_RC" "T715 AC2 release-notes 版本非法($_badver) rc=2"
+  t4_assert_contains "$WB_ERR" "版本号非法" "T715 AC2 版本非法($_badver) stderr 点名"
+  t4_assert_eq "" "$WB_OUT" "T715 AC2 版本非法($_badver) stdout 空"
+done
+run_wb "$REPO_RN2" __offline__ draft release-notes 'bad!' 9.1.0
+t4_assert_eq "2" "$WB_RC" "T715 AC2 release-notes 任务号非法 rc=2"
+t4_assert_contains "$WB_ERR" "任务号非法" "T715 AC2 任务号非法 stderr 点名"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940 9.1.0 extra
+t4_assert_eq "2" "$WB_RC" "T715 AC2 release-notes 多余参数 rc=2"
+t4_assert_contains "$WB_ERR" "参数过多" "T715 AC2 多余参数 stderr 点名"
+# 无上一 tag 降级不崩
+REPO_NOTAG="$LAB/repo-draft-notag"
+init_repo "$REPO_NOTAG"
+mkdir -p "$REPO_NOTAG/.nao-fleet/tasks/T950-demo"
+printf '# PRD · T950\n' > "$REPO_NOTAG/.nao-fleet/tasks/T950-demo/prd.md"
+git -C "$REPO_NOTAG" add -A
+git -C "$REPO_NOTAG" commit -qm "feat(950): 无 tag 夹具"
+SNAP_NOTAG="$(git -C "$REPO_NOTAG" status --porcelain)"
+run_wb "$REPO_NOTAG" __offline__ draft release-notes T950 0.1.0
+t4_assert_eq "0" "$WB_RC" "T715 AC2 无上一 tag rc=0（降级不崩）"
+t4_assert_contains "$WB_OUT" "# v0.1.0" "T715 AC2 无 tag 仍输出标题"
+t4_assert_contains "$WB_OUT" "未找到上一 tag" "T715 AC2 无 tag 输出降级说明"
+t4_assert_contains "$WB_OUT" "状态：待核验" "T715 AC2 无 tag 状态待核验"
+t4_assert_not_contains "$WB_OUT" "已核验" "T715 AC2 无 tag 不出现已核验"
+t4_assert_eq "$SNAP_NOTAG" "$(git -C "$REPO_NOTAG" status --porcelain)" "T715 AC2 无 tag 只读"
+# 非 git 仓降级不崩
+REPO_RN2_NG="$LAB/repo-draft-notgit"
+mkdir -p "$REPO_RN2_NG/.nao-fleet/tasks/T951-demo"
+printf '# PRD · T951\n' > "$REPO_RN2_NG/.nao-fleet/tasks/T951-demo/prd.md"
+run_wb "$REPO_RN2_NG" __offline__ draft release-notes T951 0.2.0
+t4_assert_eq "0" "$WB_RC" "T715 AC2 非 git 仓 release-notes rc=0（降级不崩）"
+t4_assert_contains "$WB_OUT" "未找到 git 仓" "T715 AC2 非 git 仓输出降级说明"
+t4_assert_not_contains "$WB_OUT" "已核验" "T715 AC2 非 git 仓不出现已核验"
+# 变异 3：draft 写文件 ⇒ 只读断言必红
+MUT_RN_WRITE="$LAB/mut-rn-write-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_RN_WRITE" >/dev/null || { t4_bad "T715 变异夹具 3：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '  local task="$1" ver="$2"' "$MUT_RN_WRITE/fleet/lib/workbench.sh" || true)" "T715 变异锚点 3：release-notes 函数入口恰 1 处"
+sed -i 's/^  local task="\$1" ver="\$2"/  : > .nao-fleet-draft-leak\n  local task="$1" ver="$2"/' "$MUT_RN_WRITE/fleet/lib/workbench.sh"
+( cd "$REPO_RN2" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+    NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_RN_WRITE/nao-fleet.sh" workbench draft release-notes T940 9.1.0 >/dev/null 2>&1 ) || true
+t4_assert_file "$REPO_RN2/.nao-fleet-draft-leak" "T715 变异自证：draft 写文件 ⇒ 只读断言必红（泄漏文件产生）"
+t4_assert_ne "$SNAP_RN2" "$(git -C "$REPO_RN2" status --porcelain)" "T715 变异自证：写文件后 git status 变化被只读断言捕获"
+rm -f "$REPO_RN2/.nao-fleet-draft-leak"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940 9.1.0
+t4_assert_eq "$SNAP_RN2" "$(git -C "$REPO_RN2" status --porcelain)" "T715 变异复位：原脚本只读（git status 复绿）"
+# 变异 4：去掉范围过滤 ⇒ 上一 tag 之前提交混入
+MUT_RN_RANGE="$LAB/mut-rn-range-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_RN_RANGE" >/dev/null || { t4_bad "T715 变异夹具 4：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'git log --pretty=format:'"'"'%h%x1f%s'"'"' "$range"' "$MUT_RN_RANGE/fleet/lib/workbench.sh" || true)" "T715 变异锚点 4：提交范围过滤恰 1 处"
+sed -i 's#"\$range" 2>/dev/null || true)#HEAD 2>/dev/null || true)#' "$MUT_RN_RANGE/fleet/lib/workbench.sh"
+MUT_RN_RANGE_OUT="$( cd "$REPO_RN2" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_RN_RANGE/nao-fleet.sh" workbench draft release-notes T940 9.1.0 2>/dev/null )"
+t4_assert_contains "$MUT_RN_RANGE_OUT" "旧提交不应出现在本次更新" "T715 变异自证：去掉范围过滤 ⇒ 旧提交混入（原范围断言必红）"
+run_wb "$REPO_RN2" __offline__ draft release-notes T940 9.1.0
+t4_assert_not_contains "$WB_OUT" "旧提交不应出现在本次更新" "T715 变异复位：原脚本范围过滤复绿"
+# 帮助/文档同步（AC3）
+T715_WB_HELP="$( cd "$R" && env "${T4_NAO_UNSET_ARGS[@]}" bash "$FLEET" workbench -h 2>&1 )"
+t4_assert_contains "$T715_WB_HELP" "workbench draft release-notes <任务号> <X.Y.Z>" "T715 AC3 workbench -h 含 release-notes 用法"
+t4_assert_contains "$T715_WB_HELP" "draft release-notes T715 0.62.0" "T715 AC3 workbench -h 含 release-notes 示例"
+t4_assert_contains "$T715_WB_HELP" "证据提交" "T715 AC3 workbench -h 含证据提交说明"
+t4_assert_contains "$T715_WB_HELP" "qa_evidence" "T715 AC3 workbench -h 含 --json qa_evidence 说明"
+REF_WB="$R/apps/document/content/reference/workbench.md"
+REF_TXT="$(cat "$REF_WB")"
+for _tok in "✅ 一致" "仅文档/台账变更" "需 QA 复验" "⚠️ 证据不可比（需人工）" "未记录（人工核）" "未核（非 git/无法解析）" "无记录（缺 qa-verify.md）" "qa_evidence" "changed_files_total" "draft release-notes <任务号> <X.Y.Z>" "pi install --local npm:nao-fleet@" "未找到上一 tag"; do
+  t4_assert_contains "$REF_TXT" "$_tok" "T715 AC3 参考页含：$_tok"
+done
+t4_assert_contains "$(cat "$R/README.md")" "workbench draft release-notes" "T715 AC3 README 含 release-notes 用法"
+t4_assert_contains "$(cat "$R/README.md")" "qa_evidence" "T715 AC3 README 含 qa_evidence 字段说明"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"
