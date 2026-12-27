@@ -1888,7 +1888,7 @@ types:
     artifacts: [kickoff.md, qa-verify.md]
     gates: [check, docs-build, repro, regression-test]
 EOF
-for t in T980-canon-ok T981-canon-fail T982-canon-narun T983-canon-invalid T984-canon-fallback T985-no-canon T986-narrative T987-canon-misc T988-variant; do
+for t in T980-canon-ok T981-canon-fail T982-canon-narun T983-canon-invalid T984-canon-fallback T985-no-canon T986-narrative T987-canon-misc T988-variant T989-cn-notrun T990-cn-invalid; do
   mkdir -p "$REPO_CN/.nao-fleet/tasks/$t"
   printf 'all-gates\n' > "$REPO_CN/.nao-fleet/tasks/$t/workflow.txt"
   printf '# kickoff\n' > "$REPO_CN/.nao-fleet/tasks/$t/kickoff.md"
@@ -1907,6 +1907,8 @@ cat > "$REPO_CN/.nao-fleet/task-idx.md" <<'EOF'
 - T986 · 普通叙述防误命中 · 进行中 · rd-infra · feat/980-canonical · tasks/T986-narrative/
 - T987 · canonical 重复/未知/多分隔/多行 · 进行中 · rd-infra · feat/980-canonical · tasks/T987-canon-misc/
 - T988 · canonical 缩进/半角冒号变体 · 进行中 · rd-infra · feat/980-canonical · tasks/T988-variant/
+- T989 · canonical 中文未跑/未适用 · 进行中 · rd-infra · feat/980-canonical · tasks/T989-cn-notrun/
+- T990 · canonical 非法中文值 · 进行中 · rd-infra · feat/980-canonical · tasks/T990-cn-invalid/
 
 ## Epics
 
@@ -1956,6 +1958,14 @@ EOF
 cat > "$REPO_CN/.nao-fleet/tasks/T988-variant/qa-verify.md" <<'EOF'
 # QA 验收
   * 门禁结果: check=0
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T989-cn-notrun/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：repro=未跑 · docs-build=未适用
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T990-cn-invalid/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：repro=失败 · check=0
 EOF
 git -C "$REPO_CN" add -A
 git -C "$REPO_CN" commit -qm "chore: T721 canonical 门禁结果夹具"
@@ -2007,6 +2017,16 @@ t4_assert_eq "gates：check ✅ · docs-build ✅ · repro 未核（未跑） ·
 run_wb "$REPO_CN" __offline__ acceptance T988
 t4_assert_eq "gates：check ✅ · docs-build 未核（人工） · repro ❌ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
   "T721 AC1 canonical 支持缩进/星号列表/半角冒号"
+
+run_wb "$REPO_CN" __offline__ acceptance T989
+t4_assert_eq "0" "$WB_RC" "T721 AC1 canonical 中文未跑/未适用 rc=0"
+t4_assert_eq "gates：check 未核（人工） · docs-build 未核（未跑） · repro 未核（未跑） · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 中文 repro=未跑 / docs-build=未适用 ⇒ 未核（未跑）"
+
+run_wb "$REPO_CN" __offline__ acceptance T990
+t4_assert_eq "0" "$WB_RC" "T721 AC1 canonical 非法中文值不崩 rc=0"
+t4_assert_eq "gates：check ✅ · docs-build 未核（人工） · repro 未核（格式无效） · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 非法中文 repro=失败 ⇒ 未核（格式无效）（不回退）"
 
 # --- AC2 --json gates_evidence（字段/行号/value/raw/source；旧 schema:1 键不变）
 run_wb "$REPO_CN" __offline__ acceptance T980 --json
@@ -2091,6 +2111,27 @@ t4_assert_eq "not_run" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" 
 run_wb "$REPO_CN" __offline__ acceptance T988 --json
 t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.source')" "T721 AC2 缩进/星号/半角冒号变体 canonical 命中"
 t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.line')" "T721 AC2 变体行号=2"
+
+run_wb "$REPO_CN" __offline__ acceptance T989 --json
+t4_assert_eq "0" "$(json_valid "$WB_OUT"; echo $?)" "T721 AC2 中文未跑 JSON 合法"
+t4_assert_eq "not_run" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" "T721 AC2 repro=未跑 status=not_run"
+t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.source')" "T721 AC2 repro=未跑 source=canonical"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.value)')" "T721 AC2 repro=未跑 value=null"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.line')" "T721 AC2 repro=未跑 line=真实行号 2"
+t4_assert_eq "repro=未跑" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.raw')" "T721 AC2 repro=未跑 raw 原段保留中文"
+t4_assert_eq "not_run" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].status')" "T721 AC2 docs-build=未适用 status=not_run"
+t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].source')" "T721 AC2 docs-build=未适用 source=canonical"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence["docs-build"].value)')" "T721 AC2 docs-build=未适用 value=null"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].line')" "T721 AC2 docs-build=未适用 line=真实行号 2"
+t4_assert_eq "docs-build=未适用" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].raw')" "T721 AC2 docs-build=未适用 raw 原段保留中文"
+
+run_wb "$REPO_CN" __offline__ acceptance T990 --json
+t4_assert_eq "invalid" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" "T721 AC2 非法中文 repro=失败 status=invalid"
+t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.source')" "T721 AC2 非法中文 repro=失败 不回退（source=canonical）"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.value)')" "T721 AC2 非法中文 repro=失败 value=null"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.line')" "T721 AC2 非法中文 repro=失败 line=2"
+t4_assert_eq "repro=失败" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.raw')" "T721 AC2 非法中文 repro=失败 raw 原段保留"
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.status')" "T721 AC2 非法中文值不影响其它 gate"
 t4_assert_eq "$SNAP_CN_BEFORE" "$(git -C "$REPO_CN" status --porcelain)" "T721 AC4 acceptance 只读（git status 不变）"
 
 # --- AC4 变异自证：去掉 canonical 判定 / 去掉启发式回退 ⇒ 原断言必红
@@ -2105,6 +2146,13 @@ t4_assert_not_contains "$(gates_line "$MUT_T721_CANON_OUT")" "check ❌" \
   "T721 AC4 变异自证：去掉 canonical 判定 ⇒ T981 check=2 不再 ❌（原断言必红）"
 t4_assert_contains "$(gates_line "$MUT_T721_CANON_OUT")" "check 未核（人工）" \
   "T721 AC4 变异夹具确实回落到启发式未核（非崩坏）"
+
+MUT_T721_CN_OUT="$( cd "$REPO_CN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_T721_CANON/nao-fleet.sh" workbench acceptance T989 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_T721_CN_OUT")" "repro 未核（未跑）" \
+  "T721 AC4 变异自证：去掉 canonical 判定 ⇒ T989 中文 未跑 canonical 消失（原断言必红）"
+t4_assert_contains "$(gates_line "$MUT_T721_CN_OUT")" "repro ❌" \
+  "T721 AC4 变异夹具 T989 确实回落到启发式缺 repro"
 
 MUT_T721_FB="$LAB/mut-t721-fallback-$$"
 t4_fleet_clone "$R/.agents/scripts" "$MUT_T721_FB" >/dev/null || { t4_bad "T721 变异夹具 2：克隆 scripts 失败"; t4_exit; }

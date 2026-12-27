@@ -167,7 +167,7 @@ workbench_gates_canonical_parse() { # <qa-verify.md>
       seg="${seg#"${seg%%[![:space:]]*}"}"
       seg="${seg%"${seg##*[![:space:]]}"}"
       [[ -n "$seg" ]] || continue
-      [[ "$seg" =~ ^([A-Za-z][A-Za-z0-9-]*)[[:space:]]*=[[:space:]]*([A-Za-z0-9_-]+)$ ]] || continue
+      [[ "$seg" =~ ^([A-Za-z][A-Za-z0-9-]*)[[:space:]]*=[[:space:]]*([^[:space:]=]+)$ ]] || continue
       key="${BASH_REMATCH[1],,}"
       val="${BASH_REMATCH[2]}"
       raw="$seg"
