@@ -87,3 +87,4 @@
 - T721 · QA 门禁标准行与 workbench acceptance 门禁可核解析 · 已合并 · 2026-12-27 · tasks/T721-gates-canonical/
 - T722 · Workflow 产物模板统一与 tasks brief 模板指针 · 已合并 · 2026-12-27 · tasks/T722-workflow-templates/
 - T723 · 文档站新增「角色与模型推荐搭配」页 · 已合并 · 2026-12-27 · tasks/T723-model-recommendations/
+- T724 · 更新产品基线并发布 v0.63.0 · 已合并 · 2026-12-27 · tasks/T724-release-v0.63.0/
