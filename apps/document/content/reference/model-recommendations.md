@@ -29,7 +29,7 @@ roles:
     qa: <模型 id>
 ```
 
-- 键写角色 id（`pm` / `arch-designer` / `uiux-designer` / `rd-fe` / `rd-be` / `qa` / `rd-infra`），不是别名。
+- 键写角色 id（`pm` / `arch-designer` / `uiux-designer` / `rd-fe` / `rd-be` / `qa` / `rd-infra`，推荐）；写别名会被归一到角色 id。
 - 没写的角色回退到下一层；不用每个角色都写。
 - 文件随仓库提交，团队共享。
 
