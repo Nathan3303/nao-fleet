@@ -5,16 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T717（产品基线事实同步 + 发布 v0.62.0）
-> - 当前 PRD：.nao-fleet/tasks/T717-release-v0.62.0/prd.md
+> - 当前阶段：空闲：无在办任务（T717 已验收，合并后归档；v0.62.0 待 npm 发布核验）
+> - 当前 PRD：无（无在办任务；T717 已验收待合并）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：T717 回执 / 用户指令
+> - 下次唤醒条件：合并回执 / 用户 npm publish 结果
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
 
-- T717 · 更新产品基线并发布 v0.62.0 · 进行中 · rd-infra · feat/550-release-v0.62.0 · tasks/T717-release-v0.62.0/
 
 
 
