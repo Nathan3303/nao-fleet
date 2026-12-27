@@ -177,7 +177,7 @@ description: 交付文档写作规范（PRD/ADR/报告/调研：简洁、可读�
 - **活文件例外**（位置不变、不属于任何任务，**就这 6 项**）：`.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md` · `docs/design-preferences.md`（设计偏好，跨需求，首个设计类需求创建） · 索引 `docs/README.md` 本身。新增例外须同时改本节 + `check` 断言 + 该 PRD §五。
 - **现行基准例外**（2026-11-27，与上一条**分开列**：基准是活文档，不在那 5 项里）：`docs/designs/2026-11-16-docs-site.md`（站点视觉基准）与 `docs/designs/2026-11-13-portal-site.md`（门户基准）**不随「历史冻结」只读**；改动须在任务 PR 里声明「改的是基准的哪一条、为什么」。判据：冻结的本意是**历史批次产物不许改写**，而现行基准若不能改就会与实现永久漂移（比改它更危险）。本例外**只覆盖这两个文件**；`docs/designs/` 下其它文件仍是历史设计稿，只读。
 - **ADR 登记**：`adr-<topic>.md` 进任务目录，同时必须在索引「决策时间线」恰 1 行；`docs/adr/README.md` 为历史索引，冻结不追加。**出具日** = 时间线那一行的日期（历史 ADR 仍用文件名日期前缀）。
-- **骨架**：@.agents/templates/task/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）· @.agents/templates/discussion/notes.md.example + research.md.example（D 型讨论 / 调研）。
+- **骨架**：@.agents/templates/task/prd.md.example（PRD）· report.md.example（实现 / 评审 / QA / 复盘）· release-notes.md.example（发版说明）· @.agents/templates/discussion/notes.md.example + research.md.example（D 型讨论 / 调研）。产物模板目录 task / discussion 另见 `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example`（QA 报告）· `$NAO_SKILLS/.agents/templates/task/fix-note.md.example`（fix 说明）· `$NAO_SKILLS/.agents/templates/task/repro.md.example`（fix 复现记录）· `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`。
 
 ## 十一、开工确认卡与台账（结构正文唯一）
 

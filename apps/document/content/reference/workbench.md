@@ -22,6 +22,24 @@ title: PM 工作台命令
 
 通用退出码：正常输出或只读巡检/草稿完成 `rc=0`；用法错误（未知子模式、缺任务号/角色、非法参数）`rc=2` 并打印 stderr 提示。`release verify` 另有 `rc=1`（核验不通过）。
 
+## 与 `tasks brief` 的「模板与门禁」段
+
+`tasks brief <任务号>` 不属于 `workbench` 子命令，但它给 PM 的上下文包末尾会附上本任务 workflow 的产物/门禁/模板指针（工作台验收可据此核对）。完整说明见 [第 5 章 · 任务运行层](/advanced/05-task-runtime)「任务上下文包与记忆」。声明 `feat` 时该段逐字如下：
+
+```text
+## 模板与门禁
+
+- 工作流：feat
+- 必交产物：kickoff.md / prd.md / qa-verify.md
+- 门禁：qa-verify.md · check
+- 模板：
+  - kickoff.md → $NAO_SKILLS/.agents/templates/task/kickoff.md.example
+  - prd.md → $NAO_SKILLS/.agents/templates/task/prd.md.example
+  - qa-verify.md → $NAO_SKILLS/.agents/templates/task/qa-verify.md.example
+```
+
+未声明或未知 workflow 类型输出旧口径提示（`workflow.txt` 可声明 `feat/fix/iteration/docs/chore/refactor`）与既有产物指针；模板文件缺失标 `缺模板（…）`。
+
 ## acceptance：验收汇总
 
 **做什么**：核对一个任务（也支持 `D<编号>` 讨论）的 PR、分支、归档、QA 门禁、AC 列表与用量，输出固定检查表，并附一段可粘贴的验收评论草稿。无论任务目录是否带 `workflow.txt`，末尾都会输出 `workflow 契约` 节：有合法声明时按契约核对（缺产物点名、gates 逐项标状态）；未知类型标未核；未声明时标「未声明（跳过契约核对）」。`D<编号>` 讨论按 `iteration` 契约输出。

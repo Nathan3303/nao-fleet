@@ -104,7 +104,7 @@ cd 你的项目
 .pi/nao-fleet.sh start                                    # 一键开工：先体检（不过就停），通过后只拉起 PM；其他角色用 ensure
 .pi/nao-fleet.sh ensure pm arch rd-fe rd-be qa rd-infra uiux    # 拉起 7 个会话
 .pi/nao-fleet.sh tasks status                             # 任务看板：谁在做什么、卡在等谁、在哪条分支
-.pi/nao-fleet.sh tasks brief T650                          # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
+.pi/nao-fleet.sh tasks brief T650                          # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC / 模板与门禁
 .pi/nao-fleet.sh tasks ready                             # 依赖就绪的待开工任务
 .pi/nao-fleet.sh tasks ready --json                      # 机读 JSON（schema:1；含 workflow/blocking）
 .pi/nao-fleet.sh tasks blocked                           # 被依赖阻塞的任务与原因
@@ -125,6 +125,8 @@ cd 你的项目
 ```
 
 完整参考（含验收证据提交态 `qa_evidence`、门禁证据 `gates_evidence`、canonical「门禁结果」行与回退规则、验收评论草稿 `draft acceptance-comment`、发版说明草稿 `draft release-notes`、`release prep` 的 notes 用户正文核对口径、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
+
+`tasks brief <任务号>` 末尾的 `## 模板与门禁` 段给出该任务 workflow 的必交产物、门禁与模板指针（指针统一 `$NAO_SKILLS/.agents/templates/...`；模板见 `$NAO_SKILLS/.agents/templates/task/kickoff.md.example` 与 `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`，未声明/未知类型保持旧口径提示）。
 
 **`tasks ready|blocked --json` 字段（`schema: 1`）**：`schema`（固定 `1`）· `mode`（`ready` / `blocked`）· `items`（每项含 `id` / `title` / `status` / `owner` / `branch` / `path` / `workflow` / `blocking`）；`workflow` 读任务目录 `workflow.txt` 首行去空白，未声明或读不到为「未声明」；`blocking` 为阻塞项数组，每项 `{ id, status }`，`ready` 恒为 `[]`。无 `--json` 时文本输出逐字不变；`--json` 只允许放在 `ready` / `blocked` 子命令之后，其它组合给用法错 `rc=2`。
 

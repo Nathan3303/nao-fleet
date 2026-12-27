@@ -2,6 +2,7 @@
 
 > 用法：复制本文件到任务目录的 `prd.md`，逐节填空；每节 ≤3 句（不适用写「不适用：<理由>」）。
 > 结构契约（9 模块 / AC 五覆盖 / ≤150 行）见 @.agents/checklists/deliverable-docs.md §三；目录与索引约定见 @.agents/checklists/deliverable-docs.md §十。
+> 产物归属：PRD 用于 feat / refactor；同批模板见 `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example`、`$NAO_SKILLS/.agents/templates/task/fix-note.md.example`、`$NAO_SKILLS/.agents/templates/task/repro.md.example`（类型/门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`）。
 
 - 任务：**T<编号>**（或 `M<YYYYMMDD>-<slug>`）· 分支 `<branch>` · 类型：机制约定 / feat / fix / 维护
 - 状态：草稿 / 待确认 / 已定稿 · 更新：YYYY-MM-DD · Owner：PM
