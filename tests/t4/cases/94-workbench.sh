@@ -1627,6 +1627,84 @@ done
 t4_assert_contains "$(cat "$R/README.md")" "workbench draft release-notes" "T715 AC3 README 含 release-notes 用法"
 t4_assert_contains "$(cat "$R/README.md")" "qa_evidence" "T715 AC3 README 含 qa_evidence 字段说明"
 
+# ============================================================ T716 F stale 扫待验收缺 qa-verify.md
+REPO_QA="$LAB/repo-t716-stale"
+init_repo "$REPO_QA"
+git -C "$REPO_QA" checkout -q -b feat/716-stale
+mkdir -p "$REPO_QA/.nao-fleet/tasks/T970-noqa" \
+  "$REPO_QA/.nao-fleet/tasks/T971-withqa" \
+  "$REPO_QA/.nao-fleet/tasks/T972-ongoing"
+cat > "$REPO_QA/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T970 · 待验收缺 QA 报告 · 待验收 · rd-infra · feat/716-stale · tasks/T970-noqa/
+- T971 · 待验收有 QA 报告 · 待验收 · rd-infra · feat/716-stale · tasks/T971-withqa/
+- T972 · 进行中缺 QA 报告 · 进行中 · rd-infra · feat/716-stale · tasks/T972-ongoing/
+- T973 · 待验收目录缺失 · 待验收 · rd-infra · feat/716-stale · tasks/T973-gone/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_QA/.nao-fleet/task-archive.md"
+for t in T970-noqa T972-ongoing; do
+  printf '# kickoff\n' > "$REPO_QA/.nao-fleet/tasks/$t/kickoff.md"
+  printf '# PRD\n\n## 七、AC\n\n- **AC1**：T716 夹具\n' > "$REPO_QA/.nao-fleet/tasks/$t/prd.md"
+done
+printf '# kickoff\n' > "$REPO_QA/.nao-fleet/tasks/T971-withqa/kickoff.md"
+printf '# PRD\n\n## 七、AC\n\n- **AC1**：T716 夹具\n' > "$REPO_QA/.nao-fleet/tasks/T971-withqa/prd.md"
+printf '# QA\n\n- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0\n' > "$REPO_QA/.nao-fleet/tasks/T971-withqa/qa-verify.md"
+git -C "$REPO_QA" add -A
+git -C "$REPO_QA" commit -qm "chore: T716 stale 待验收夹具"
+git -C "$REPO_QA" update-ref refs/remotes/origin/feat/716-stale HEAD
+git -C "$REPO_QA" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_QA_BEFORE="$(git -C "$REPO_QA" status --porcelain)"
+run_wb "$REPO_QA" __offline__ stale
+t4_assert_eq "0" "$WB_RC" "T716 F stale 待验收夹具 rc=0"
+t4_assert_eq "" "$WB_ERR" "T716 F stale 待验收夹具 stderr 空"
+t4_assert_contains "$WB_OUT" "- T970 · 待验收缺 qa-verify.md（.nao-fleet/tasks/T970-noqa/qa-verify.md）" "T716 F 待验收缺 qa-verify 被点名（任务号+相对路径）"
+t4_assert_not_contains "$WB_OUT" "T971 · 待验收缺 qa-verify.md" "T716 F 有 qa-verify.md 不报本条"
+t4_assert_not_contains "$WB_OUT" "T972 · 待验收缺 qa-verify.md" "T716 F 状态非待验收不报本条"
+t4_assert_not_contains "$WB_OUT" "T973 · 待验收缺 qa-verify.md" "T716 F 任务目录缺失不报本条"
+t4_assert_contains "$WB_OUT" "- T973 · 任务目录缺失" "T716 F 目录缺失仍由既有规则点名"
+t4_assert_contains "$WB_OUT" "== 本地巡检 ==" "T716 F 既有本地巡检节不变"
+t4_assert_contains "$WB_OUT" "== 在线复核 ==" "T716 F 既有在线复核节不变"
+t4_assert_eq "2" "$(printf '%s\n' "$WB_OUT" | grep -c '^== ' || true)" "T716 F 不新增输出节（仍 2 节）"
+t4_assert_eq "$SNAP_QA_BEFORE" "$(git -C "$REPO_QA" status --porcelain)" "T716 F stale 只读（git status 不变）"
+STALE_QA_RUN1="$WB_OUT"
+run_wb "$REPO_QA" __offline__ stale
+t4_assert_eq "$STALE_QA_RUN1" "$WB_OUT" "T716 F stale 连跑两次输出一致（确定性）"
+
+# --all 复用同一本地函数：联动仓同样点名待验收缺 qa-verify
+REPO_QA_MAIN="$LAB/t716-main"
+init_repo "$REPO_QA_MAIN"
+mkdir -p "$REPO_QA_MAIN/.nao-fleet"
+cat > "$REPO_QA_MAIN/.nao-fleet/collaborations.yaml" <<'EOF'
+repos:
+  - code: qa
+    path: ../repo-t716-stale
+EOF
+git -C "$REPO_QA_MAIN" add -A
+git -C "$REPO_QA_MAIN" commit -qm "chore: T716 联动仓清单夹具"
+run_wb "$REPO_QA_MAIN" __offline__ stale --all
+t4_assert_eq "0" "$WB_RC" "T716 F stale --all rc=0"
+t4_assert_contains "$WB_OUT" "仓 qa（" "T716 F --all 输出联动仓分组"
+t4_assert_contains "$WB_OUT" "- T970 · 待验收缺 qa-verify.md（.nao-fleet/tasks/T970-noqa/qa-verify.md）" "T716 F --all 复用本地函数点名待验收缺 qa-verify"
+
+# 变异自证：去掉状态过滤 ⇒ 非待验收任务误报，原 not_contains 断言必红
+MUT_QA="$LAB/mut-t716-qa-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_QA" >/dev/null || { t4_bad "T716 F 变异夹具：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '[[ "$st" == "待验收" && ! -f "$d/qa-verify.md" ]]' "$MUT_QA/fleet/lib/workbench.sh" || true)" "T716 F 变异锚点：待验收状态过滤恰 1 处"
+sed -i 's/\[\[ "\$st" == "待验收" && ! -f "\$d\/qa-verify.md" \]\]/[[ ! -f "$d\/qa-verify.md" ]]/' "$MUT_QA/fleet/lib/workbench.sh"
+MUT_QA_OUT="$( cd "$REPO_QA" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_QA/nao-fleet.sh" workbench stale 2>/dev/null )"
+t4_assert_contains "$MUT_QA_OUT" "T970 · 待验收缺 qa-verify.md" "T716 F 变异后仍报待验收缺报告任务（非空转）"
+t4_assert_contains "$MUT_QA_OUT" "T972 · 待验收缺 qa-verify.md" "T716 F 变异自证：去状态过滤 ⇒ 非待验收误报（原 not_contains 断言必红）"
+run_wb "$REPO_QA" __offline__ stale
+t4_assert_not_contains "$WB_OUT" "T972 · 待验收缺 qa-verify.md" "T716 F 变异复位：原脚本不误报非待验收任务"
+
 # ============================================================ 帮助 / 用法错误
 run_wb "$REPO_CLEAN" __offline__
 t4_assert_eq "2" "$WB_RC" "用法：workbench 缺子模式 ⇒ rc=2"

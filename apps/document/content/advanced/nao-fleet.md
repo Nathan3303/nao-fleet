@@ -45,8 +45,8 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 .nao-fleet 对应的入口：.pi/nao-fleet.sh
 .pi/nao-fleet.sh tasks brief <T>     # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
 .pi/nao-fleet.sh tasks memory <T>    # 任务记忆：brief 三节；--check 校验齐全
-.pi/nao-fleet.sh tasks ready         # 依赖已满足的待开工任务
-.pi/nao-fleet.sh tasks blocked       # 被依赖阻塞的任务与原因
+.pi/nao-fleet.sh tasks ready         # 依赖已满足的待开工任务（--json 机读 schema:1，含 workflow/blocking）
+.pi/nao-fleet.sh tasks blocked       # 被依赖阻塞的任务与原因（--json 含阻塞 id/status）
 .pi/nao-fleet.sh tasks land <T>      # 待验收任务进入本地合并队列
 .pi/nao-fleet.sh tasks workflow <类型> # 查看 overlay 任务类型的角色 / 产物 / 门禁
 ```

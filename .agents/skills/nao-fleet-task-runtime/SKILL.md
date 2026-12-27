@@ -19,7 +19,7 @@ description: 当需要操作 NaoFleet 的任务运行层时加载：读取任务
 | --- | --- |
 | 看任务上下文 | `.pi/nao-fleet.sh tasks brief <T>` |
 | 看/校验结构化记忆 | `.pi/nao-fleet.sh tasks memory <T>` · `--check` |
-| 查依赖就绪 | `.pi/nao-fleet.sh tasks ready` / `tasks blocked` |
+| 查依赖就绪 | `.pi/nao-fleet.sh tasks ready` / `tasks blocked`（`--json` 机读 schema:1，含 workflow/blocking） |
 | 看会话与工作区 | `.pi/nao-fleet.sh status` |
 | 看任务记录 | `.pi/nao-fleet.sh logs --audit --task <T>` |
 | 派任务会话 | `.pi/nao-fleet.sh ensure <角色> --task <T>` |
