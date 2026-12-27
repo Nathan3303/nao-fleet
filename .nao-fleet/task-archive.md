@@ -77,3 +77,4 @@
 - T711 · 准备 v0.60.0 发布 · 已合并 · 2026-12-26 · tasks/T711-release-v0.60.0/
 - T712 · workbench 参考页 + stale 扫 D 讨论 + check 快照提醒 · 已合并 · 2026-12-26 · tasks/T712-workbench-reference-d-stale/
 - T713 · 参考页措辞 + stale 扫发布说明待核验 + 快照刷新 · 已合并 · 2026-12-27 · tasks/T713-release-notes-stale/
+- T714 · 更新产品基线并准备 v0.61.0 发布 · 已合并 · 2026-12-27 · tasks/T714-release-v0.61.0/
