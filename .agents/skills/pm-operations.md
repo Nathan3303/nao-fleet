@@ -125,6 +125,7 @@ PM 是舰队唯一常驻长寿会话：上下文过长时丢的是**纪律**（�
 - 归档动作：在 `.nao-fleet/task-idx.md` 删除本任务行，并在 `.nao-fleet/task-archive.md` 追加归档行（`- <任务号> · <标题> · <状态> · <完成日期> · <目录>`，形态见 @.agents/checklists/deliverable-docs.md §十一）；该改动由 PM 提交到本任务分支并 push，随任务 PR 进 main。
 - 归档同时：更新 `.nao-fleet/task-idx.md` 接续快照；「派发记录」末行记**会话体检**（`contextTokens / 压缩次数 / cacheRead 占比`，取自 `/session`）；随后按本文件 §三「PM 会话生命周期」重开 PM 会话（归档 = 批次终态）。
 - 发布后事实（`npm` 核验结果 / Release 标题核验 / 角色卡广播登记 / 会话交接快照）不属此处，仍按 `@.agents/skills/github-flow.md` BR5 随发布提交或下一任务 PR 首提交落地。
+- 机制沉淀自检：每任务收尾 / 批次复盘按 @.agents/skills/mechanism-evolution.md 判断是否需要沉淀（证据 / 最小载体 / 可达性 / 退役）。
 
 ## 六、机制包版本自检（`ensure pm` 注入，仅提示不自动升级）
 
