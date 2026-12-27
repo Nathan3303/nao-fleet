@@ -598,7 +598,7 @@ t4_assert_contains "$(cat "$R/.agents/checklists/deliverable-docs.md")" "templat
 # ============================================================ AC5 帮助与文档同步
 run_wb "$REPO" -h
 t4_assert_eq "0" "$WB_RC" "AC5 workbench -h rc=0"
-t4_assert_contains "$WB_OUT" "workbench draft issue|kickoff|dispatch <任务号> [角色]" "AC5 workbench -h 可见 draft 用法"
+t4_assert_contains "$WB_OUT" "workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色]" "AC5 workbench -h 可见 draft 用法（含 acceptance-comment）"
 t4_assert_contains "$WB_OUT" "workbench draft dispatch T703 rd-infra" "AC5 workbench -h 可见 draft 示例"
 RT="$R/apps/document/content/advanced/05-task-runtime.md"
 t4_assert_contains "$(cat "$RT")" "workbench draft" "AC5 05-task-runtime 含 workbench draft 用法"

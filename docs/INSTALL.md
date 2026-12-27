@@ -11,7 +11,7 @@
 
 缺任何一项都跑不起来，且不会「降级偷偷跑」——`check` / `ensure` 会直接报错退出。
 
-> **模型可选，但有推荐**：舰队推荐配合 **`deepseek-v4.1-flash`**（7 个常驻会话 + 长链路交接，长上下文稳定性与单轮成本更省心）。这不是硬依赖——换成别的模型也能跑，差异在纪律遵守与回执质量。
+> **模型可选，但有推荐**：舰队推荐配合 **`deepseek-v4.1-flash`**（7 个常驻会话 + 长链路交接，长上下文稳定性与单轮成本更省心）。这不是硬依赖——换成别的模型也能跑，差异在纪律遵守与回执质量；默认继承 pi 的默认模型，按角色配置模型的优先级与各角色能力画像见[角色与模型推荐搭配](../apps/document/content/reference/model-recommendations.md)。
 
 - **pi（≥ 1.4.0）**：唯一的运行宿主。本机制**只支持 pi**，不为其他编程 Agent（Claude Code / Codex / Cursor 等）提供适配或支持承诺。
 - **支持级别（三档）**：`supported`（已验证）· `experimental`（实验，可能不兼容）· `unsupported`（不支持，显式拒绝）。当前 pi = `supported`，其他 = `unsupported`；矩阵与弃用节奏见 [`docs/T641-test-matrix/support-matrix.md`](T641-test-matrix/support-matrix.md)。

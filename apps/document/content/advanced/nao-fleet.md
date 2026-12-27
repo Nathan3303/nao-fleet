@@ -32,7 +32,8 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 ## 任务目录放什么
 
 - `kickoff.md`（必需）
-- `prd.md`（feat/docs）
+- `workflow.txt`（可选：声明 workflow 类型：feat / fix / iteration / docs / chore / refactor）
+- 按 workflow 的产物（如 `prd.md` / `fix-note.md` / `qa-verify.md` / `repro.*`，模板在 `$NAO_SKILLS/.agents/templates/task/`；`tasks brief` 末尾「模板与门禁」段列出本任务必交产物与模板指针）
 - `brief.md`（任务上下文包 / 交接记忆：已确认决策、未决问题、下一步）
 - `deps.md`（任务依赖：`- blocked-by: T…` / `- blocks: T…`）
 - `impl-<role>.md` + `qa-verify.md`（交付前）
@@ -43,7 +44,7 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 
 ```bash
 .nao-fleet 对应的入口：.pi/nao-fleet.sh
-.pi/nao-fleet.sh tasks brief <T>     # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
+.pi/nao-fleet.sh tasks brief <T>     # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC / 模板与门禁
 .pi/nao-fleet.sh tasks memory <T>    # 任务记忆：brief 三节；--check 校验齐全
 .pi/nao-fleet.sh tasks ready         # 依赖已满足的待开工任务（--json 机读 schema:1，含 workflow/blocking）
 .pi/nao-fleet.sh tasks blocked       # 被依赖阻塞的任务与原因（--json 含阻塞 id/status）
