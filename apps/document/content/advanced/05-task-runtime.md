@@ -88,6 +88,7 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650 --json
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale                   # 本地台账/分支 + 在线 gh 巡检
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all             # 按联动仓清单逐仓只读聚合本地 stale
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft dispatch T650 rd-infra   # 立项/开工卡/派单草稿（issue|kickoff|dispatch，只读 stdout）
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft release-notes T650 0.62.0 # 发版说明草稿（上一 tag..HEAD，只读 stdout、状态待核验）
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650       # 发布前核对：固定 5 节检查表
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0   # 发布后按 release.kind 核验
 ```
@@ -103,6 +104,7 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0 
 - `branch`：`{ current, task_branch, unpushed, workspace, summary, lines }`。
 - `archive`：`{ task_idx, task_archive, summary }`。
 - `qa`：`{ line, summary, exit, pass, skip, degrade, note, fail }`；`qa_line` / `qa_summary` 为同值镜像，缺 `qa-verify.md` 时门禁数字标「未核」不伪造。
+- `qa_evidence`：验收证据提交比对，`{ status, sha, head, changed_files, changed_files_total, note, line }`；`status` 取 `ok` / `stale_docs` / `stale_code` / `not_comparable` / `unrecorded` / `unknown` / `no_record` / `not_applicable`（`D<编号>` 讨论）。
 - `acs`：`[{ id, text }]`；`ac_lines` / `ac_draft` 为 AC 原文行与草稿片段。
 - `usage`：`{ summary, line }`，有统计时附 `calls` / `tokens` / `cost`，无记录时 `state` 标「无记录」；`usage_summary` 为同值镜像。
 - `draft`：可粘贴的验收评论草稿全文。
