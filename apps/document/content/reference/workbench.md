@@ -63,7 +63,7 @@ title: PM 工作台命令
 
 ## stale：生命周期巡检
 
-**做什么**：检查本地台账/任务/分支的残留与缺项，并在线复核已合并/已发布任务的 Issue 与 PR（Issue 是否仍 Open、PR 正文是否含 `Closes #n`）。本地巡检还会扫描 `.nao-fleet/discussions/D*/` 下状态为 `open` 的讨论：缺 `notes.md` / `research.md`，或 iteration 三个 gate 证据未核时，在候选修补项里点名；`decided` / `promoted` / `dropped` 不报。无 `discussions/` 目录时零输出。本地巡检还会扫描任务目录的 `release-notes-v*.md`：头部状态为「待核验」且本地已存在对应 tag `v<X.Y.Z>` 时，在候选修补项里点名「发布说明待核验」；tag 未建或状态「已核验」不报，非 git 仓跳过。
+**做什么**：检查本地台账/任务/分支的残留与缺项，并在线复核已合并/已发布任务的 Issue 与 PR（Issue 是否仍 Open、PR 正文是否含 `Closes #n`）。本地巡检还会扫描 `.nao-fleet/discussions/D*/` 下状态为 `open` 的讨论：缺 `notes.md` / `research.md`，或 iteration 三个 gate 证据未核时，在候选修补项里点名；`decided` / `promoted` / `dropped` 不报。无 `discussions/` 目录时零输出。本地巡检还会扫描任务目录的 `release-notes-v*.md`：头部状态为「待核验」且本地已存在对应 tag `v<X.Y.Z>` 时，在候选修补项里点名「发布说明待核验」；tag 未建或状态「已核验」不报，非 git 仓跳过。本地巡检还会扫描台账中状态为 `待验收` 的任务：任务目录存在但缺 `qa-verify.md` 时，在候选修补项里点名「待验收缺 qa-verify.md（.nao-fleet/tasks/<任务目录>/qa-verify.md）」；已有 `qa-verify.md`、状态非 `待验收` 或任务目录缺失（由既有规则点名）不报本条。
 
 **怎么用**：
 

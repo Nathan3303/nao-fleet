@@ -100,6 +100,7 @@ usage() { # [<命令>]
 CMD=""; FORCE=false; STRICT=false; MODEL=""; TASK=""; TRUST_PROJECT=false; RESUME=false; CLEANUP_SOCK=""; SESSION_ARG=""; CLEANUP_WORKTREES=false; TARGETS=()
 # T567-B：`status --json`（编排器唯一跨进程契约）。默认关 ⇒ 文本路径逐字不变（AC1）。
 JSON_OUT=false
+TASKS_JSON_OK=false
 USAGE_SINCE=""; USAGE_UNTIL=""; USAGE_WRITE=false; USAGE_HISTORY=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
@@ -112,8 +113,14 @@ TARGET_CARD=(); TARGET_AS=(); PEND_CARD=false; PEND_AS=""; LAST_CARD_IDX=-1
 _need_ensure() { [[ "$CMD" == "ensure" ]] || die "$1 仅用于 ensure 子命令：nao-fleet.sh ensure [<角色>[@<code>]] [--card <卡路径>[@<repo>]] [--task <编号>] [--as <会话名>]（$FLEET_HELP_HINT）"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    # T567-B · --json：只给 status（其它子命令/空命令 ⇒ 用法错，不静默吞参）
+    # T567-B · --json：status/usage/workbench，以及 tasks ready|blocked --json（位置须在子命令之后）
     --json)
+      if [[ "$CMD" == "tasks" ]]; then
+        if ! $TASKS_JSON_OK && (( ${#TARGETS[@]} == 1 )) && [[ "${TARGETS[0]}" == "ready" || "${TARGETS[0]}" == "blocked" ]]; then
+          TASKS_JSON_OK=true
+        fi
+        TARGETS+=("$1"); TARGET_CARD+=(""); TARGET_AS+=(""); LAST_CARD_IDX=-1
+      fi
       JSON_OUT=true; shift ;;
     --since)
       [[ "$CMD" == "usage" ]] || die "--since 仅用于 usage 子命令：nao-fleet.sh usage <任务号> --since <ISO>（$FLEET_HELP_HINT）"
@@ -241,7 +248,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 # 悬挂修饰符：命令末尾缺目标 ⇒ 用法错（非 0 + 单行，照 -S 守卫先例；AC7②）
-if $JSON_OUT && [[ "$CMD" != "status" && "$CMD" != "usage" && "$CMD" != "workbench" ]]; then
+if $JSON_OUT && [[ "$CMD" == "tasks" ]]; then
+  if ! $TASKS_JSON_OK; then
+    printf '[fleet] --json 仅用于 tasks ready|blocked：nao-fleet.sh tasks ready --json 或 nao-fleet.sh tasks blocked --json（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+    exit 2
+  fi
+elif $JSON_OUT && [[ "$CMD" != "status" && "$CMD" != "usage" && "$CMD" != "workbench" ]]; then
   die "--json 仅用于 status / usage 子命令：nao-fleet.sh status --json 或 nao-fleet.sh usage <任务号> --json（当前子命令：${CMD:-<无>}；$FLEET_HELP_HINT）"
 fi
 if $PEND_CARD; then die "--card 后缺少卡路径参数（该怎么办：ensure --card .agents/prompts/<name>.md）"; fi

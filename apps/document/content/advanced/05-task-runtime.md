@@ -32,9 +32,13 @@ title: 第 5 章 · 任务运行层
 ```bash
 .pi/nao-fleet.sh tasks ready
 .pi/nao-fleet.sh tasks blocked
+.pi/nao-fleet.sh tasks ready --json
+.pi/nao-fleet.sh tasks blocked --json
 ```
 
-未知依赖和循环依赖会被 `check` 拒绝。
+`--json` 输出单个合法 JSON 对象（`schema: 1`）：`mode` 为 `ready` / `blocked`，`items` 每项含 `id` / `title` / `status` / `owner` / `branch` / `path` / `workflow` / `blocking`。`workflow` 读任务目录 `workflow.txt` 首行去空白，未声明或读不到为「未声明」；`blocking` 每项为 `{ id, status }`，`ready` 恒为 `[]`。无 `--json` 时文本输出逐字不变；`--json` 须写在子命令之后，其它参数组合给用法错 `rc=2`。
+
+未知依赖和循环依赖会被 `check` 拒绝；`tasks ready/blocked` 解析失败或未知/循环依赖时 stderr 点名并返回非 0，不输出半截 JSON。
 
 ## 5.4 worktree 任务工作区
 
@@ -102,6 +106,8 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0 
 - `acs`：`[{ id, text }]`；`ac_lines` / `ac_draft` 为 AC 原文行与草稿片段。
 - `usage`：`{ summary, line }`，有统计时附 `calls` / `tokens` / `cost`，无记录时 `state` 标「无记录」；`usage_summary` 为同值镜像。
 - `draft`：可粘贴的验收评论草稿全文。
+
+本地巡检还会扫描台账中状态为 `待验收` 的任务：任务目录存在但缺 `qa-verify.md` 时在候选修补项里点名「待验收缺 qa-verify.md（.nao-fleet/tasks/<任务目录>/qa-verify.md）」；已有报告、状态非 `待验收` 或任务目录缺失（由既有规则点名）不报本条。输出到既有「候选修补项」节，不新增输出节、不改变退出码。
 
 `stale --all` 用法示例（在调用方仓根执行，读 `.nao-fleet/collaborations.yaml`；没有联动仓时提示「无联动仓」）：
 

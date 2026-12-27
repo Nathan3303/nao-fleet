@@ -568,10 +568,11 @@ tasks_deps_validate() { # → 错误逐条 stdout；rc=1 表示有错
   return $errs
 }
 
-tasks_deps_view() { # <ready|blocked>
-  local mode="${1-}" root idx out line id st owner br path title dep_file parsed k ln kk target from to d dst printed=0 vout
-  local active_ids=()
-  local -A ACTIVE STATUS DEPS TITLE
+tasks_deps_view() { # <ready|blocked> [--json]
+  local mode="${1-}" json_out=0 root idx out line id st owner br path title dep_file parsed k ln kk target from to d dst printed=0 vout
+  [[ "${2:-}" == "--json" ]] && json_out=1
+  local active_ids=() json_rows=""
+  local -A ACTIVE STATUS DEPS TITLE A_OWNER A_BRANCH A_PATH
   if ! vout="$(tasks_deps_validate)"; then
     printf '%s\n' "$vout" >&2
     return 1
@@ -582,6 +583,7 @@ tasks_deps_view() { # <ready|blocked>
     [[ -n "$id" ]] || continue
     TITLE["$id"]="$(awk -v n="$line" 'NR == n { row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t]+|[ \t]+$/, "", C[2]); print C[2]; exit }' "$idx")"
     ACTIVE["$id"]=1; STATUS["$id"]="$st"; active_ids+=("$id")
+    A_OWNER["$id"]="$owner"; A_BRANCH["$id"]="$br"; A_PATH["$id"]="$path"
   done <<< "$out"
   while IFS=$'\t' read -r type line id st owner br path; do
     [[ -n "$id" ]] || continue
@@ -609,24 +611,69 @@ tasks_deps_view() { # <ready|blocked>
         fi
       done
       (( ok )) || continue
-      printf -- '- %s · %s · %s · %s · 无阻塞\n' "$id" "${TITLE[$id]}" "$st" "$owner"
+      if (( json_out )); then
+        local wf_file="$root/${path%/}/workflow.txt" wf_val="未声明"
+        if [[ -r "$wf_file" ]]; then
+          wf_val="$(awk '{ line=$0; sub(/\r$/, "", line); gsub(/^[ \t]+|[ \t]+$/, "", line); if (line != "") { print line; found=1; exit } } END { if (!found) print "未声明" }' "$wf_file" 2>/dev/null || true)"
+          [[ -n "$wf_val" ]] || wf_val="未声明"
+        fi
+        json_rows+="I"$'\x1f'"${id}"$'\x1f'"${TITLE[$id]}"$'\x1f'"${st}"$'\x1f'"${A_OWNER[$id]}"$'\x1f'"${A_BRANCH[$id]}"$'\x1f'"${path}"$'\x1f'"${wf_val}"$'\n'
+      else
+        printf -- '- %s · %s · %s · %s · 无阻塞\n' "$id" "${TITLE[$id]}" "$st" "$owner"
+      fi
       printed=1
     else
       [[ "$st" == "待开工" || "$st" == "进行中" || "$st" == "待验收" ]] || continue
       local reasons=()
+      local -a block_pairs=()
       for d in ${DEPS[$id]:-}; do
         if [[ -n "${ACTIVE[$d]:-}" ]]; then
           dst="${STATUS[$d]:-}"
-          case "$dst" in 已合并|已发布|已关闭) ;; *) reasons+=("$d($dst)") ;; esac
+          case "$dst" in 已合并|已发布|已关闭) ;; *) reasons+=("$d($dst)"); block_pairs+=("${d}"$'\x1f'"${dst}") ;; esac
         fi
       done
       (( ${#reasons[@]} > 0 )) || continue
-      local sep="" reason_str="" r
-      for r in "${reasons[@]}"; do reason_str="${reason_str}${sep}${r}"; sep=", "; done
-      printf -- '- %s · %s · %s · %s · 阻塞: %s\n' "$id" "${TITLE[$id]}" "$st" "$owner" "$reason_str"
+      if (( json_out )); then
+        local wf_file="$root/${path%/}/workflow.txt" wf_val="未声明"
+        if [[ -r "$wf_file" ]]; then
+          wf_val="$(awk '{ line=$0; sub(/\r$/, "", line); gsub(/^[ \t]+|[ \t]+$/, "", line); if (line != "") { print line; found=1; exit } } END { if (!found) print "未声明" }' "$wf_file" 2>/dev/null || true)"
+          [[ -n "$wf_val" ]] || wf_val="未声明"
+        fi
+        json_rows+="I"$'\x1f'"${id}"$'\x1f'"${TITLE[$id]}"$'\x1f'"${st}"$'\x1f'"${A_OWNER[$id]}"$'\x1f'"${A_BRANCH[$id]}"$'\x1f'"${path}"$'\x1f'"${wf_val}"$'\n'
+        local bp
+        for bp in "${block_pairs[@]}"; do
+          json_rows+="B"$'\x1f'"${bp}"$'\n'
+        done
+      else
+        local sep="" reason_str="" r
+        for r in "${reasons[@]}"; do reason_str="${reason_str}${sep}${r}"; sep=", "; done
+        printf -- '- %s · %s · %s · %s · 阻塞: %s\n' "$id" "${TITLE[$id]}" "$st" "$owner" "$reason_str"
+      fi
       printed=1
     fi
   done <<< "$out"
+  if (( json_out )); then
+    printf '%s' "$json_rows" | node -e '
+const mode = process.argv[1];
+let buf = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (d) => { buf += d; });
+process.stdin.on("end", () => {
+  const items = [];
+  for (const line of buf.split("\n")) {
+    if (!line) continue;
+    const f = line.split("\x1f");
+    if (f[0] === "I") {
+      items.push({ id: f[1], title: f[2], status: f[3], owner: f[4], branch: f[5], path: f[6], workflow: f[7], blocking: [] });
+    } else if (f[0] === "B" && items.length) {
+      items[items.length - 1].blocking.push({ id: f[1], status: f[2] });
+    }
+  }
+  process.stdout.write(JSON.stringify({ schema: 1, mode, items }) + "\n");
+});
+' "$mode"
+    return 0
+  fi
   (( printed )) || printf '（无）\n'
   return 0
 }
@@ -843,11 +890,15 @@ cmd_tasks() { # <子命令> [<参数>]...
       fi
       tasks_brief_render "$arg" ;;
     ready|blocked)
-      if [[ -n "$arg" || -n "$extra" ]]; then
-        printf '[fleet] tasks %s 不接受参数：nao-fleet.sh tasks %s（%s）\n' "$sub" "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
-        return 2
-      fi
-      tasks_deps_view "$sub" ;;
+      if [[ -n "$arg" ]]; then
+        if [[ "$arg" != "--json" || -n "$extra" || -n "$extra2" ]]; then
+          printf '[fleet] tasks %s 仅接受 --json：nao-fleet.sh tasks %s [--json]（%s）\n' "$sub" "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2
+        fi
+        tasks_deps_view "$sub" "--json"
+      else
+        tasks_deps_view "$sub"
+      fi ;;
     land)
       tasks_land "$arg" "$extra" "$extra2" ;;
     memory)

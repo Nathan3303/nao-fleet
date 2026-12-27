@@ -769,6 +769,15 @@ workbench_stale_local_lines() {
     if [[ ! -d "$d" ]]; then
       findings+=("${id}"$'\t'"任务目录缺失（${d}）")
     else
+      if [[ "$st" == "待验收" && ! -f "$d/qa-verify.md" ]]; then
+        local qrel="${d}/qa-verify.md"
+        if [[ -n "$repo_root" && "$qrel" == "$repo_root"/* ]]; then
+          qrel="${qrel#"$repo_root"/}"
+        elif [[ "$qrel" == "$PWD"/* ]]; then
+          qrel="${qrel#"$PWD"/}"
+        fi
+        findings+=("${id}"$'\t'"待验收缺 qa-verify.md（${qrel}）")
+      fi
       local wf_info wf_status wf_type wf_artifacts wf_gates wf_active=0
       wf_info="$(workbench_workflow_info "$d")"
       IFS=$'\x1f' read -r wf_status wf_type wf_artifacts wf_gates <<< "$wf_info"

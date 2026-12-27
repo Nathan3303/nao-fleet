@@ -106,7 +106,9 @@ cd 你的项目
 .pi/nao-fleet.sh tasks status                             # 任务看板：谁在做什么、卡在等谁、在哪条分支
 .pi/nao-fleet.sh tasks brief T650                          # 任务上下文包：目标 / 状态 / 决策 / 下一步 / AC
 .pi/nao-fleet.sh tasks ready                             # 依赖就绪的待开工任务
+.pi/nao-fleet.sh tasks ready --json                      # 机读 JSON（schema:1；含 workflow/blocking）
 .pi/nao-fleet.sh tasks blocked                           # 被依赖阻塞的任务与原因
+.pi/nao-fleet.sh tasks blocked --json                    # 机读并含阻塞 id/status
 .pi/nao-fleet.sh tasks memory T650                        # 任务记忆：决策 / 未决 / 下一步
 .pi/nao-fleet.sh tasks land T650                          # 验收后进入本地合并队列（--next / --done / --fail）
 .pi/nao-fleet.sh tasks workflow feat                      # 查看任务类型的角色链 / 产物 / 门禁
@@ -122,6 +124,8 @@ cd 你的项目
 ```
 
 完整参考（含验收证据提交态 `qa_evidence`、发版说明草稿 `draft release-notes`、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
+
+**`tasks ready|blocked --json` 字段（`schema: 1`）**：`schema`（固定 `1`）· `mode`（`ready` / `blocked`）· `items`（每项含 `id` / `title` / `status` / `owner` / `branch` / `path` / `workflow` / `blocking`）；`workflow` 读任务目录 `workflow.txt` 首行去空白，未声明或读不到为「未声明」；`blocking` 为阻塞项数组，每项 `{ id, status }`，`ready` 恒为 `[]`。无 `--json` 时文本输出逐字不变；`--json` 只允许放在 `ready` / `blocked` 子命令之后，其它组合给用法错 `rc=2`。
 
 **`acceptance --json` 字段（`schema: 1`，与文本版同事实；`$NAO_SKILLS/.agents/scripts/nao-fleet.sh` 为同一脚本的包内路径）**：`task` · `workflow`（`status`/`type`/`artifacts`/`gates`/`missing`/`line`）· `workflow_type` · `artifacts`（`name`/`status`/`present`）· `gates`（`name`/`status`）· `gates_line` · `pr`（`number`/`state`/`draft`/`mergeable`/`closes`/`summary`/`lines`）· `branch`（`current`/`task_branch`/`unpushed`/`workspace`/`summary`/`lines`）· `archive`（`task_idx`/`task_archive`/`summary`）· `qa`（`line`/`summary`/`exit`/`pass`/`skip`/`degrade`/`note`/`fail`）· `qa_line` · `qa_summary` · `qa_evidence`（`status`/`sha`/`head`/`changed_files`/`changed_files_total`/`note`/`line`） · `acs`（`id`/`text`）· `ac_lines` · `ac_draft` · `usage`（`summary`/`line`，可选 `calls`/`tokens`/`cost`/`state`）· `usage_summary` · `draft`。缺文件或离线/未核项如实标「未核」「未核（离线）」「无记录」，不伪造通过（`draft` 是可粘贴验收评论草稿全文）。
 

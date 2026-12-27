@@ -127,20 +127,20 @@ EOF
 用法
   nao-fleet.sh tasks status [<任务号>]
   nao-fleet.sh tasks stale | brief <任务号>
-  nao-fleet.sh tasks ready | blocked | land <任务号> | memory <任务号> | workflow <类型>
+  nao-fleet.sh tasks ready [--json] | blocked [--json] | land <任务号> | memory <任务号> | workflow <类型>
 
   status / status <任务号>   看板；传任务号只看一个（含 git 证据）
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
   brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
-  ready / blocked  依赖就绪 / 被阻塞任务（含阻塞原因）
+  ready / blocked  依赖就绪 / 被阻塞任务；--json 输出 schema:1 单个 JSON（含 workflow/blocking）
   land <任务号>     验收后进入合并队列；memory/workflow 查看记忆/流程
 
 示例
   nao-fleet.sh tasks status
-  nao-fleet.sh tasks stale
+  nao-fleet.sh tasks ready --json
 
 注意
-  只读：不写文件、不联网、不自动 fetch；本地 ref 过期时明示。
+  只读：不写文件、不联网、不自动 fetch；本地 ref 过期时明示；--json 仅限 ready/blocked 且须置于子命令之后。
   不可解析行 ⇒ 点名 文件:行 并非 0，不输出半截看板。
 EOF
     ;;
@@ -278,7 +278,7 @@ EOF
 
 注意
   只读：只输出到 stdout，不写文件、不发评论、不合并、不关单、不打 tag/Release、不 publish；draft 仅草稿，不调 gh/intercom。
-  acceptance/stale 在线项缺 gh/超时标「未核」；acceptance/stale/draft 按任务目录 workflow.txt（可选声明，单行类型名）输出 workflow 契约核对（缺产物点名、未知类型标未核、不阻断）；acceptance 在 QA 门禁后输出「证据提交：…」行（✅ 一致 / ⚠️ 过期仅文档 / ⚠️ 过期代码需复验 / ⚠️ 不可比 / 未记录 / 未核 / 无记录），--json 输出单个合法 JSON（schema:1，增 qa_evidence 字段）；draft release-notes 只读输出上一 tag..HEAD 的发版说明草稿（状态待核验）；stale --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale（缺路径标未核、不跨仓调 gh）；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
+  acceptance/stale 在线项缺 gh/超时标「未核」；acceptance/stale/draft 按任务目录 workflow.txt（可选声明，单行类型名）输出 workflow 契约核对（缺产物点名、未知类型标未核、不阻断）；acceptance 在 QA 门禁后输出「证据提交：…」行（✅ 一致 / ⚠️ 过期仅文档 / ⚠️ 过期代码需复验 / ⚠️ 不可比 / 未记录 / 未核 / 无记录），--json 输出单个合法 JSON（schema:1，增 qa_evidence 字段）；draft release-notes 只读输出上一 tag..HEAD 的发版说明草稿（状态待核验）；stale 本地巡检另扫台账状态「待验收」且任务目录缺 qa-verify.md 时点名「待验收缺 qa-verify.md（…）」（有报告/非待验收/目录缺失不报本条），stale --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale（缺路径标未核、不跨仓调 gh）；release prep 固定 5 节缺项标未核（有 prepack 且缺 node_modules/.bin/tsc 时加 1 行提示）；release verify 通过 rc=0（已核验）/不通过 rc=1/未核或用法错 rc=2。
 EOF
     ;;
   *) return 1 ;;
