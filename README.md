@@ -118,12 +118,13 @@ cd 你的项目
 .pi/nao-fleet.sh workbench acceptance T650 --json       # 同上机读版（schema:1 单个合法 JSON）
 .pi/nao-fleet.sh workbench stale --all                 # 按 .nao-fleet/collaborations.yaml 逐仓只读聚合本地 stale
 .pi/nao-fleet.sh workbench draft dispatch T650 rd-infra # 立项/开工卡/派单草稿（issue|kickoff|dispatch，只读 stdout）
+.pi/nao-fleet.sh workbench draft acceptance-comment T718 # PM 验收评论草稿（逐 AC/门禁/证据/归档/Closes/固定末句，只读 stdout）
 .pi/nao-fleet.sh workbench draft release-notes T650 0.62.0 # 发版说明草稿（上一 tag..HEAD，只读 stdout、状态待核验）
-.pi/nao-fleet.sh workbench release prep T650           # 发布前核对：发版说明 / 版本 / PR / 门禁 / 归档（只读）
+.pi/nao-fleet.sh workbench release prep T650           # 发布前核对：发版说明 / 版本 / PR / 门禁 / 归档 + notes 用户正文核对（只读）
 .pi/nao-fleet.sh workbench release verify 0.57.0       # 发布后核验：按 .nao-fleet/config.yaml 的 release.kind（只读）
 ```
 
-完整参考（含验收证据提交态 `qa_evidence`、发版说明草稿 `draft release-notes`、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
+完整参考（含验收证据提交态 `qa_evidence`、验收评论草稿 `draft acceptance-comment`、发版说明草稿 `draft release-notes`、`release prep` 的 notes 用户正文核对口径、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
 
 **`tasks ready|blocked --json` 字段（`schema: 1`）**：`schema`（固定 `1`）· `mode`（`ready` / `blocked`）· `items`（每项含 `id` / `title` / `status` / `owner` / `branch` / `path` / `workflow` / `blocking`）；`workflow` 读任务目录 `workflow.txt` 首行去空白，未声明或读不到为「未声明」；`blocking` 为阻塞项数组，每项 `{ id, status }`，`ready` 恒为 `[]`。无 `--json` 时文本输出逐字不变；`--json` 只允许放在 `ready` / `blocked` 子命令之后，其它组合给用法错 `rc=2`。
 

@@ -88,12 +88,13 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench acceptance T650 --json
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale                   # 本地台账/分支 + 在线 gh 巡检
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all             # 按联动仓清单逐仓只读聚合本地 stale
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft dispatch T650 rd-infra   # 立项/开工卡/派单草稿（issue|kickoff|dispatch，只读 stdout）
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft acceptance-comment T650    # PM 验收评论草稿（结论二选一/逐 AC/门禁/证据/归档/Closes/固定末句，只读 stdout）
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft release-notes T650 0.62.0 # 发版说明草稿（上一 tag..HEAD，只读 stdout、状态待核验）
-bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650       # 发布前核对：固定 5 节检查表
+bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release prep T650       # 发布前核对：固定 5 节检查表 + notes 用户正文核对
 bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench release verify 0.57.0   # 发布后按 release.kind 核验
 ```
 
-`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch 只输出草稿（不写文件、不调 gh/intercom）；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。`acceptance <任务号> --json` 输出单个合法 JSON 对象（schema:1；字段与文本版同一次计算，缺文件/未核项如实标未核）；`stale --all` 读调用方仓根 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容并提示弃用），对 `repos` 逐仓只读扫本地 stale 并按仓分组（无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」），不跨仓调 gh、不写文件。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。若任务目录有 `workflow.txt`（可选声明，单行类型名），`acceptance/stale/draft` 会输出 workflow 契约：按 `workflows.yaml` 的 artifacts 核对并点名缺产物；`acceptance` 的 `gates：` 行逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁：`qa-verify.md` 看文件、`repro` 看 `repro.*`、`check`/`docs-build` 看文本中的 exit/rc、`regression-test` 看文本含「回归」/regression，未知 gate 恒未核）；未声明跳过、未知类型标未核，均不阻断。
+`workbench` 只输出到 stdout：`draft` 的 issue/kickoff/dispatch/release-notes 只输出草稿（不写文件、不调 gh/intercom），`draft acceptance-comment` 仅在需要 Issue 号时只读 `gh pr view`、不调 gh 写；不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish。`acceptance <任务号> --json` 输出单个合法 JSON 对象（schema:1；字段与文本版同一次计算，缺文件/未核项如实标未核）；`stale --all` 读调用方仓根 `.nao-fleet/collaborations.yaml`（旧 `.agents/fleet.yaml` 兼容并提示弃用），对 `repos` 逐仓只读扫本地 stale 并按仓分组（无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」、无联动仓提示「无联动仓」），不跨仓调 gh、不写文件。它汇总 PR/分支/归档/QA 门禁/AC 列表/用量，并列出候选修补项；在线项在无 `gh` 或未认证时标「未核（离线）」，缺文件标「未核」或「无记录」，退出码仍为 0。它只作辅助，不替代 PM 对 AC 与合并的判断。若任务目录有 `workflow.txt`（可选声明，单行类型名），`acceptance/stale/draft` 会输出 workflow 契约：按 `workflows.yaml` 的 artifacts 核对并点名缺产物；`acceptance` 的 `gates：` 行逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁：`qa-verify.md` 看文件、`repro` 看 `repro.*`、`check`/`docs-build` 看文本中的 exit/rc、`regression-test` 看文本含「回归」/regression，未知 gate 恒未核）；未声明跳过、未知类型标未核，均不阻断。
 
 `acceptance <任务号> --json`（`schema: 1`）字段：
 
@@ -119,7 +120,7 @@ bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench stale --all
 
 它按 `repos` 逐仓只读聚合本地 stale 并按仓分组输出：无残留仓打「无残留」、缺路径仓标「未核（路径不存在）」；不跨仓调 `gh`、不写文件，离线也能跑。本地巡检同时扫描 `.nao-fleet/discussions/D*/` 下状态为 `open` 的讨论，缺 `notes.md` / `research.md` 或 iteration 三 gate 证据未核时列入候选修补项（`decided` / `promoted` / `dropped` 不报）。
 
-`release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
+`release prep <任务号>` 固定输出 5 节（发版说明 / 版本一致性 / PR 检查 / 门禁数字 / 归档·工作区），缺项或离线标「未核/缺失」但 rc=0；有发版说明时另附 `notes 用户正文核对：…` 行（只扫 `## 本次更新` 与 `## ⚠️ 请留意`，`## 技术细节` 不扫；命中内部痕迹列行号 ⚠️ 不阻断，清零 ✅ 无内部痕迹，无 notes 沿用既有口径不新增行；词表见参考页）；`draft acceptance-comment <任务号>` 只读输出 PM 验收评论草稿（结论二选一/逐 AC/门禁/证据/归档/Closes/固定末句；无 prd 或 QA 报告如实降级，离线不崩）；`release verify <版本号>` 按 `.nao-fleet/config.yaml` 的 `release.kind` 工作——`npm`（latest 与 integrity 对本地 tarball）、`tag`（tag 在 main 上且 Release 标题裸版本非 draft）、`custom`（跑 `release.verify` 命令）、`none`（不适用），默认 `auto` 按仓根 `package.json` 自动判别。通过 rc=0 并输出可粘贴回填行，不一致/不通过 rc=1，未核/用法错 rc=2；未通过时不会输出「已核验」。
 
 ## 5.8 用自然语言操作任务现场
 

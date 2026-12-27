@@ -176,6 +176,10 @@ cat > "$REPO_PREP/.nao-fleet/tasks/T950-demo/release-notes-v0.5.0.md" <<'EOF'
 ## 本次更新
 
 - 新功能可用。
+
+## 技术细节（可略过）
+
+- 任务：T950 · 实现 workbench_notes_lint · stdout · rc=0
 EOF
 git -C "$REPO_PREP" add -A
 git -C "$REPO_PREP" commit -qm "feat(512): prep 夹具"
@@ -210,6 +214,8 @@ t4_assert_eq "$SNAP_PREP" "$(git -C "$REPO_PREP" status --porcelain)" "AC1 prep 
 PREP_RUN1="$REL_OUT"
 run_rel "$REPO_PREP" "$BIN_GH" 0 workbench release prep T950
 t4_assert_eq "$PREP_RUN1" "$REL_OUT" "AC1 prep 连跑两次逐字一致（确定性）"
+t4_assert_contains "$REL_OUT" "notes 用户正文核对：✅ 无内部痕迹" "T718 AC1 整洁 notes（用户正文干净、技术细节含内部词）标 ✅ 无内部痕迹"
+t4_assert_not_contains "$REL_OUT" "workbench_notes_lint" "T718 AC1 技术细节节内部词不进入核对结果"
 
 # ---- AC1 缺项 + 离线：标缺失/未核、rc=0、不得写成通过 ----
 REPO_MISS="$LAB/repo-miss"
@@ -252,6 +258,98 @@ t4_assert_contains "$REL_OUT" "- task-archive：缺归档行" "AC1 缺归档行"
 t4_assert_contains "$REL_OUT" "- task-idx：仍存在 T951 行（未删除）" "AC1 task-idx 行仍存在"
 t4_assert_not_contains "$REL_OUT" "通过" "AC1 缺项/离线输出不含「通过」"
 t4_assert_not_contains "$REL_OUT" "✅" "AC1 缺项/离线输出不含 ✅"
+t4_assert_not_contains "$REL_OUT" "notes 用户正文核对" "T718 AC1 无 notes 沿用既有口径（不新增核对行/不重复报）"
+
+# ============================================================ T718 I：notes 用户正文核对（命中/行号/上限/只读/变异）
+REPO_NOTES="$LAB/repo-notes"
+init_repo "$REPO_NOTES"
+mkdir -p "$REPO_NOTES/.nao-fleet/tasks/T952-notes"
+cat > "$REPO_NOTES/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+printf '# 技能/任务归档（layout 1）\n' > "$REPO_NOTES/.nao-fleet/task-archive.md"
+cat > "$REPO_NOTES/.nao-fleet/tasks/T952-notes/kickoff.md" <<'EOF'
+# 开工卡 · notes 夹具
+
+- Issue [#514]
+- 分支：feat/514-notes
+EOF
+cat > "$REPO_NOTES/.nao-fleet/tasks/T952-notes/prd.md" <<'EOF'
+# PRD · notes 夹具
+
+## 七、AC
+
+- **AC1**：notes 用户正文核对
+EOF
+cat > "$REPO_NOTES/.nao-fleet/tasks/T952-notes/qa-verify.md" <<'EOF'
+# QA 验收
+
+- 门禁：exit=0 · PASS=1 · SKIP=0 · DEGRADE=0 · NOTE=0
+EOF
+cat > "$REPO_NOTES/.nao-fleet/tasks/T952-notes/release-notes-v0.2.0.md" <<'EOF'
+# v0.2.0
+
+- 版本：v0.2.0 · 发布日：2026-12-25 · 状态：待核验
+
+## 本次更新
+
+- 新功能可用（schema:1 兼容）。
+- 修复任务 T999 的问题。
+
+## ⚠️ 请留意
+
+- 详见 .nao-fleet/x、docs/、prd.md 与 qa-verify.md 说明。
+
+## 技术细节（可略过）
+
+- 实现：workbench_notes_lint；内部术语 stdout、rc=0；任务 T718。
+EOF
+git -C "$REPO_NOTES" add -A
+git -C "$REPO_NOTES" commit -qm "feat(514): notes 夹具"
+SNAP_NOTES="$(git -C "$REPO_NOTES" status --porcelain)"
+run_rel "$REPO_NOTES" - 1 workbench release prep T952
+t4_assert_eq "0" "$REL_RC" "T718 AC1 notes 命中 prep rc=0（不阻断）"
+t4_assert_eq "" "$REL_ERR" "T718 AC1 notes 命中 stderr 空"
+for sec in "发版说明" "版本一致性" "PR 检查" "门禁数字" "归档·工作区"; do
+  t4_assert_contains "$REL_OUT" "== $sec ==" "T718 AC1 notes 命中仍保留既有 5 节：$sec"
+done
+t4_assert_contains "$REL_OUT" "notes 用户正文核对：⚠️ 6 处疑似内部痕迹（L7: schema:1；L8: T999；L12: .nao-fleet/；L12: docs/；L12: qa-verify.md；…共 6 处）" "T718 AC1 notes 命中列行号 + 最多 5 条 + 总数"
+t4_assert_contains "$REL_OUT" "——建议移入技术细节节（由 PM/QA 判断）" "T718 AC1 notes 命中给处置建议"
+t4_assert_not_contains "$REL_OUT" "L12: prd.md" "T718 AC1 超出 5 条不展开（封顶）"
+t4_assert_not_contains "$REL_OUT" "L16" "T718 AC1 技术细节节行号不报"
+t4_assert_not_contains "$REL_OUT" "workbench_notes_lint" "T718 AC1 技术细节节标识不报"
+t4_assert_not_contains "$REL_OUT" "stdout" "T718 AC1 技术细节节术语不报"
+t4_assert_eq "$SNAP_NOTES" "$(git -C "$REPO_NOTES" status --porcelain)" "T718 AC1 notes 核对只读（git status 不变）"
+NOTES_RUN1="$REL_OUT"
+run_rel "$REPO_NOTES" - 1 workbench release prep T952
+t4_assert_eq "$NOTES_RUN1" "$REL_OUT" "T718 AC1 notes 核对连跑两次一致（确定性）"
+# 变异 1：去掉词表中的 .nao-fleet/ ⇒ 漏报（原命中断言必红）
+MUT_NOTES_WORD="$LAB/mut-notes-word-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_NOTES_WORD" >/dev/null || { t4_bad "T718 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '.nao-fleet/ .agents/ docs/ qa-verify.md' "$MUT_NOTES_WORD/fleet/lib/workbench.sh" || true)" "T718 变异锚点 1：词表单源恰 1 处"
+sed -i 's|\.nao-fleet/ \.agents/|.agents/|' "$MUT_NOTES_WORD/fleet/lib/workbench.sh"
+MUT_NOTES_WORD_OUT="$( cd "$REPO_NOTES" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_NOTES_WORD/nao-fleet.sh" workbench release prep T952 2>/dev/null )"
+t4_assert_not_contains "$MUT_NOTES_WORD_OUT" "L12: .nao-fleet/" "T718 变异自证：去词表 .nao-fleet/ ⇒ 漏报（原断言必红）"
+t4_assert_contains "$MUT_NOTES_WORD_OUT" "L7: schema:1" "T718 变异后仍报其它词（非空转）"
+run_rel "$REPO_NOTES" - 1 workbench release prep T952
+t4_assert_contains "$REL_OUT" "L12: .nao-fleet/" "T718 变异复位：原脚本命中复绿"
+# 变异 2：误扫技术细节节 ⇒ 内部术语进入核对（原 not_contains 断言必红）
+MUT_NOTES_SCOPE="$LAB/mut-notes-scope-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_NOTES_SCOPE" >/dev/null || { t4_bad "T718 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'sec = 0; next' "$MUT_NOTES_SCOPE/fleet/lib/workbench.sh" || true)" "T718 变异锚点 2：节结束判定恰 1 处"
+sed -i 's/^\([[:space:]]*\)sec = 0; next$/\1sec = 1; next/' "$MUT_NOTES_SCOPE/fleet/lib/workbench.sh"
+MUT_NOTES_SCOPE_OUT="$( cd "$REPO_NOTES" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_NOTES_SCOPE/nao-fleet.sh" workbench release prep T952 2>/dev/null )"
+t4_assert_contains "$MUT_NOTES_SCOPE_OUT" "⚠️ 10 处疑似内部痕迹" "T718 变异自证：误扫技术细节 ⇒ 命中数 6→10（原 6 处断言必红）"
+run_rel "$REPO_NOTES" - 1 workbench release prep T952
+t4_assert_contains "$REL_OUT" "⚠️ 6 处疑似内部痕迹" "T718 变异复位：原脚本不扫技术细节复绿（仍 6 处）"
 
 # ============================================================ AC2 npm 形态
 REPO_NPM="$LAB/repo-npm"

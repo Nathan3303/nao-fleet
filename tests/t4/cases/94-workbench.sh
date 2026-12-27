@@ -1727,4 +1727,149 @@ t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md"
 t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "workbench stale --all" "T709 AC5 05-task-runtime 同步 --all"
 t4_assert_contains "$(cat "$R/README.md")" "workbench stale --all" "T709 AC5 README 同步 --all"
 
+# ============================================================ T718 G draft acceptance-comment（完整/降级/只读/变异）
+REPO_AC="$LAB/repo-draft-ac"
+init_repo "$REPO_AC"
+git -C "$REPO_AC" checkout -q -b feat/560-t960
+mkdir -p "$REPO_AC/.nao-fleet/tasks/T960-demo" "$REPO_AC/.nao-fleet/tasks/T961-noqa" "$REPO_AC/.nao-fleet/tasks/T962-noprd"
+cat > "$REPO_AC/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
+printf -- '- T960 · 验收夹具 · 已合并 · 2026-12-25 · tasks/T960-demo/\n' > "$REPO_AC/.nao-fleet/task-archive.md"
+cat > "$REPO_AC/.nao-fleet/tasks/T960-demo/prd.md" <<'EOF'
+# PRD · T960
+
+## 七、AC
+
+- **AC1**：有 prd、qa-verify、kickoff 时输出完整验收评论草稿（结论二选一、逐 AC、门禁、证据、归档、Closes、固定末句）。
+- **AC2**：无 qa-verify 时如实降级（未核（无 QA 报告）），不崩。
+- **AC3**：运行前后 git status 不变。
+EOF
+cat > "$REPO_AC/.nao-fleet/tasks/T960-demo/kickoff.md" <<'EOF'
+# 开工卡 · T960
+
+| 任务号 | T960（Issue [#560](https://github.com/example/repo/issues/560)） |
+EOF
+cat > "$REPO_AC/.nao-fleet/tasks/T961-noqa/prd.md" <<'EOF'
+# PRD · T961
+
+## 七、AC
+
+- **AC1**：无 QA 报告仍出 AC 行。
+EOF
+cat > "$REPO_AC/.nao-fleet/tasks/T961-noqa/kickoff.md" <<'EOF'
+# 开工卡 · T961
+
+- Issue [#561]
+EOF
+cat > "$REPO_AC/.nao-fleet/tasks/T962-noprd/kickoff.md" <<'EOF'
+# 开工卡 · T962
+
+- Issue [#562]
+EOF
+git -C "$REPO_AC" add -A
+git -C "$REPO_AC" commit -qm "feat(560): 验收评论草稿夹具"
+SHA_AC="$(git -C "$REPO_AC" rev-parse HEAD)"
+cat > "$REPO_AC/.nao-fleet/tasks/T960-demo/qa-verify.md" <<EOF
+# QA 验收
+
+- 结论：放行
+- 门禁：exit=0 · PASS=12 · SKIP=0 · DEGRADE=0 · NOTE=1
+- HEAD=$SHA_AC
+EOF
+SNAP_AC="$(git -C "$REPO_AC" status --porcelain)"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T960
+t4_assert_eq "0" "$WB_RC" "T718 AC2 draft acceptance-comment rc=0"
+t4_assert_eq "" "$WB_ERR" "T718 AC2 draft acceptance-comment stderr 空"
+t4_assert_contains "$WB_OUT" "**T960 PM 验收：通过 / 不放行（请二选一，删另一项）**" "T718 AC2 结论行二选一"
+t4_assert_contains "$WB_OUT" "仅列事实，是否满足由 PM 人工判定" "T718 AC2 说明仅列事实"
+t4_assert_contains "$WB_OUT" "- 门禁：exit=0 · PASS=12 · SKIP=0 · DEGRADE=0 · NOTE=1" "T718 AC2 门禁数字与 qa-verify 同源"
+t4_assert_contains "$WB_OUT" "- 证据提交：✅ 一致（提交 ${SHA_AC:0:7} / HEAD ${SHA_AC:0:7}）" "T718 AC2 证据行复用 qa_evidence 状态与 sha/head"
+t4_assert_contains "$WB_OUT" "- 归档：task-idx：已删除 T960 行 · task-archive：有归档行" "T718 AC2 归档摘要"
+t4_assert_contains "$WB_OUT" "- 归档行：随本分支提交（${SHA_AC:0:7}）" "T718 AC2 归档行提示含 sha"
+t4_assert_contains "$WB_OUT" "- Closes #560" "T718 AC2 Closes 取自 kickoff Issue"
+t4_assert_contains "$WB_OUT" "- **AC1**：待填（事实：有 prd、qa-verify、kickoff 时输出完整验收评论草稿" "T718 AC2 逐 AC 行 AC1"
+t4_assert_contains "$WB_OUT" "- **AC2**：待填（事实：无 qa-verify 时如实降级" "T718 AC2 逐 AC 行 AC2"
+t4_assert_contains "$WB_OUT" "- **AC3**：待填（事实：运行前后 git status 不变）" "T718 AC2 逐 AC 行截首句"
+t4_assert_eq "验收通过 = 授权合并；由 RD 执行 squash 合并（正文含 \`Closes #560\`）。" "$(printf '%s\n' "$WB_OUT" | tail -1)" "T718 AC2 固定末句为最后一行"
+t4_assert_eq "$SNAP_AC" "$(git -C "$REPO_AC" status --porcelain)" "T718 AC2 draft acceptance-comment 只读（git status 不变）"
+AC_RUN1="$WB_OUT"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T960
+t4_assert_eq "$AC_RUN1" "$WB_OUT" "T718 AC2 draft acceptance-comment 连跑两次一致（确定性）"
+# 无 qa-verify / 无 prd / 未知任务 ⇒ 如实降级不崩
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T961
+t4_assert_eq "0" "$WB_RC" "T718 AC2 无 qa-verify rc=0"
+t4_assert_contains "$WB_OUT" "- 门禁：未核（无 QA 报告）" "T718 AC2 无 qa-verify 门禁标未核（无 QA 报告）"
+t4_assert_contains "$WB_OUT" "- 证据提交：无记录（缺 qa-verify.md）" "T718 AC2 无 qa-verify 证据行沿用 qa_evidence 口径"
+t4_assert_contains "$WB_OUT" "- **AC1**：待填（事实：无 QA 报告仍出 AC 行）" "T718 AC2 无 qa-verify 仍出 AC 行"
+t4_assert_contains "$WB_OUT" "- Closes #561" "T718 AC2 无 qa-verify Issue 仍解析"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T962
+t4_assert_eq "0" "$WB_RC" "T718 AC2 无 prd rc=0"
+t4_assert_contains "$WB_OUT" "- 未核（无 prd.md / 无 §七 AC）" "T718 AC2 无 prd 逐 AC 提示"
+t4_assert_contains "$WB_OUT" "- 门禁：未核（无 QA 报告）" "T718 AC2 无 prd 无 QA 报告不崩"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T9999
+t4_assert_eq "0" "$WB_RC" "T718 AC2 未知任务 rc=0（与既有 draft 一致）"
+t4_assert_contains "$WB_OUT" "- 未核（无 prd.md / 无 §七 AC）" "T718 AC2 未知任务无 prd 提示"
+t4_assert_contains "$WB_OUT" "- Closes #<编号>" "T718 AC2 无 Issue 时占位"
+t4_assert_contains "$WB_OUT" '验收通过 = 授权合并；由 RD 执行 squash 合并（正文含 `Closes #<编号>`）。' "T718 AC2 无编号末句占位"
+t4_assert_eq "$SNAP_AC" "$(git -C "$REPO_AC" status --porcelain)" "T718 AC2 降级路径仍只读"
+# 用法错 / 未知子命令提示同步
+run_wb "$REPO_AC" __offline__ draft acceptance-comment
+t4_assert_eq "2" "$WB_RC" "T718 AC2 acceptance-comment 缺任务号 rc=2"
+t4_assert_eq "" "$WB_OUT" "T718 AC2 缺任务号 stdout 空"
+t4_assert_contains "$WB_ERR" "需要任务号" "T718 AC2 缺任务号 stderr 点名"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment 'bad!'
+t4_assert_eq "2" "$WB_RC" "T718 AC2 acceptance-comment 任务号非法 rc=2"
+t4_assert_contains "$WB_ERR" "任务号非法" "T718 AC2 任务号非法 stderr 点名"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T960 extra
+t4_assert_eq "2" "$WB_RC" "T718 AC2 acceptance-comment 多余参数 rc=2"
+t4_assert_contains "$WB_ERR" "只接受一个任务号" "T718 AC2 多余参数与既有 draft 口径一致"
+run_wb "$REPO_AC" __offline__ draft bogus T1
+t4_assert_eq "2" "$WB_RC" "T718 AC2 未知 draft 子命令 rc=2"
+t4_assert_contains "$WB_ERR" "未知 workbench draft 子模式" "T718 AC2 未知子命令 stderr 点名"
+t4_assert_contains "$WB_ERR" "acceptance-comment" "T718 AC2 未知子命令可用列表含 acceptance-comment"
+run_wb "$REPO_AC" __offline__ draft
+t4_assert_eq "2" "$WB_RC" "T718 AC2 draft 缺子模式 rc=2"
+t4_assert_contains "$WB_ERR" "acceptance-comment" "T718 AC2 draft 缺子模式提示含 acceptance-comment"
+# 变异 1：draft 写文件 ⇒ 只读断言必红
+MUT_AC_WRITE="$LAB/mut-ac-write-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_AC_WRITE" >/dev/null || { t4_bad "T718 变异夹具 G1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（只读 stdout）' "$MUT_AC_WRITE/fleet/lib/workbench.sh" || true)" "T718 变异锚点 G1：函数入口恰 1 处"
+sed -i 's|^workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（只读 stdout）$|workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（只读 stdout）\n  : > .nao-fleet-acceptance-leak|' "$MUT_AC_WRITE/fleet/lib/workbench.sh"
+( cd "$REPO_AC" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_AC_WRITE/nao-fleet.sh" workbench draft acceptance-comment T960 >/dev/null 2>&1 ) || true
+t4_assert_file "$REPO_AC/.nao-fleet-acceptance-leak" "T718 变异自证：draft 写文件 ⇒ 只读断言必红（泄漏文件产生）"
+t4_assert_ne "$SNAP_AC" "$(git -C "$REPO_AC" status --porcelain)" "T718 变异自证：写文件后 git status 变化被只读断言捕获"
+rm -f "$REPO_AC/.nao-fleet-acceptance-leak"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T960
+t4_assert_eq "$SNAP_AC" "$(git -C "$REPO_AC" status --porcelain)" "T718 变异复位：原脚本只读（git status 复绿）"
+# 变异 2：去掉固定末句 ⇒ 末句断言必红
+MUT_AC_LAST="$LAB/mut-ac-last-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_AC_LAST" >/dev/null || { t4_bad "T718 变异夹具 G2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF '验收通过 = 授权合并；由 RD 执行 squash 合并' "$MUT_AC_LAST/fleet/lib/workbench.sh" || true)" "T718 变异锚点 G2：固定末句恰 1 处"
+sed -i 's|验收通过 = 授权合并；由 RD 执行 squash 合并|验收通过 = 已处理|' "$MUT_AC_LAST/fleet/lib/workbench.sh"
+MUT_AC_LAST_OUT="$( cd "$REPO_AC" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_AC_LAST/nao-fleet.sh" workbench draft acceptance-comment T960 2>/dev/null )"
+t4_assert_not_contains "$MUT_AC_LAST_OUT" "验收通过 = 授权合并" "T718 变异自证：去固定末句 ⇒ 末句断言必红"
+run_wb "$REPO_AC" __offline__ draft acceptance-comment T960
+t4_assert_contains "$WB_OUT" "验收通过 = 授权合并；由 RD 执行 squash 合并" "T718 变异复位：原脚本固定末句复绿"
+
+# 帮助同步验证
+t4_assert_contains "$WB_HELP" "acceptance-comment" "T718 AC3 workbench -h 含 draft acceptance-comment"
+t4_assert_contains "$WB_HELP" "notes 用户正文核对" "T718 AC3 workbench -h 含 release prep notes 用户正文核对"
+
+# 文档同步验证
+REF_AC_TXT="$(cat "$R/apps/document/content/reference/workbench.md")"
+for _tok in "notes 用户正文核对" ".nao-fleet/" "T718" "draft acceptance-comment <任务号>" "未核（无 QA 报告）" "归档行：随本分支提交" "未核（无 prd.md / 无 §七 AC）" "验收通过 = 授权合并；由 RD 执行 squash 合并"; do
+  t4_assert_contains "$REF_AC_TXT" "$_tok" "T718 AC3 参考页含：$_tok"
+done
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "workbench draft acceptance-comment" "T718 AC3 05-task-runtime 含 acceptance-comment 用法"
+t4_assert_contains "$(cat "$R/README.md")" "workbench draft acceptance-comment" "T718 AC3 README 含 acceptance-comment 用法"
+
 t4_exit
