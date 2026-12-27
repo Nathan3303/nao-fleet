@@ -2,7 +2,7 @@
 
 ## DEF-717-01 · release notes 用户正文含内部术语 `schema:1` / `schema`（违反 AC2，T714 `DEF-714-01` 同类复发）
 
-- 状态：**Open**（New → Open；待 PM 修复后 QA Verify → Closed）
+- 状态：**Closed**（New → Open → Fixed → Verify → Closed）
 - 严重度：严重
 - 优先级：P1（阻塞 v0.62.0 发布放行）
 - 发现者 / 归属：qa / pm
@@ -29,4 +29,15 @@
 
 **修复建议**：将 L8 / L10 / L17 的 `schema` 相关表述改为用户可理解措辞（如「新增字段向后兼容，旧版解析不受影响」），把 `schema` 版本口径（如 schema 仍为 1）下沉到「技术细节（可略过）」段；仅改 notes 文件，不改功能代码/测试/其它文档。
 
-**Verify（待 QA 修复后执行）**：notes 用户正文内部词扫描 0 命中（`schema` / `schema:1` / 内部任务号 / 文件名 / 内部属性名）+ `bash .agents/scripts/nao-fleet.sh check` exit=0 + `bash .agents/scripts/nao-fleet.sh workbench release prep T717` exit=0；全量门禁数字沿用 `159dfe8`（仅 notes 变更，按 T714 复验口径）。
+**修复（PM `78d86b4`，仅改 notes 文件）**
+
+- `release-notes-v0.62.0.md`：L8 / L10 / L17 的 `schema` 表述改为用户措辞（「向后兼容」/ 去掉 `schema 仍为 1` / 去掉 `（schema:1）`），`schema:1` 仅保留在「技术细节（可略过）」段（L31）；状态仍「待核验」、无表格、标题 `v0.62.0`。
+- `git show --stat 78d86b4`：`1 file changed, 3 insertions(+), 3 deletions(-)`，仅 notes 文件。
+
+**Verify（QA 独立复验 2026-12-27，HEAD `78d86b4`）**
+
+- notes 用户正文（技术细节段之前）内部词扫描 0 命中（`schema` / `schema:1` / 内部任务号 / 文件名 / 内部路径 / 内部函数名）；状态「待核验」、0 表格行、标题 `# v0.62.0`。
+- `bash .agents/scripts/nao-fleet.sh check` → `exit=0`（`check: OK · roles=7 · files=130`）
+- `bash .agents/scripts/nao-fleet.sh workbench release prep T717` → `exit=0`（发版说明段状态待核验 / 无表格 / 标题 v0.62.0，无告警；门禁解析 `exit=0/1/2 · PASS=85 · SKIP=0 · DEGRADE=0 · NOTE=17 · FAIL=0`）
+- 全量门禁数字沿用 `159dfe8`（85/85 PASS · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE=17 白名单 17/17 · 墙钟 1040s）；`78d86b4` 仅改 notes 文件，未重跑全量。
+- 结论：缺陷清零，关闭（Closed）。
