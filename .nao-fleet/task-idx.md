@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（上一批 T719 已验收，合并后归档；产品重心见 .nao-fleet/product.md）
-> - 当前 PRD：无（无在办任务；产品重心定稿见 product.md，迭代先过立项三问）
+> - 当前阶段：进行中：T720（机制沉淀自迭代闭环 + 机制沉淀规程）
+> - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T720-mechanism-evolution/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / 用户指令
+> - 下次唤醒条件：T720 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T720 · 产品重心补机制沉淀自迭代闭环 + 机制沉淀规程 · 进行中 · rd-infra · feat/556-t720 · tasks/T720-mechanism-evolution/
 
 
 
