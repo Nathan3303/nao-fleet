@@ -4,7 +4,7 @@ title: PM 工作台命令
 
 # PM 工作台命令
 
-`workbench` 是给 PM 用的只读工作台：把验收汇总、生命周期巡检、发布核对和草稿生成集中到一组命令里。它**只输出到 stdout**，不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish；`draft` 只给草稿，不调用 `gh` / intercom。在线项缺 `gh`、未认证或超时时如实标「未核」，不会把未核写成通过。
+`workbench` 是给 PM 用的只读工作台：把验收汇总、生命周期巡检、发布核对和草稿生成集中到一组命令里。它**只输出到 stdout**，不写文件、不发评论、不合并、不关单、不打 tag/Release、不执行 publish；`draft` 只给草稿，不写文件（`draft acceptance-comment` 仅在需要解析 Issue 号时只读 `gh pr view`，不调 `gh` 写）、不调 intercom。在线项缺 `gh`、未认证或超时时如实标「未核」，不会把未核写成通过。
 
 用户仓里用入口 `.pi/nao-fleet.sh workbench ...`；机制包内同一脚本的路径是 `$NAO_SKILLS/.agents/scripts/nao-fleet.sh workbench ...`（下文示例以用户入口为主，包内路径等价）。
 
@@ -14,9 +14,10 @@ title: PM 工作台命令
 
 - `workbench acceptance <任务号> [--json]`：验收汇总检查表 + 可粘贴的验收评论草稿；`--json` 输出单对象机读 JSON（`schema: 1`）。
 - `workbench stale [--all]`：本地台账/任务/分支 + 在线 `gh` 巡检；`--all` 按联动仓清单逐仓只读聚合本地巡检。
-- `workbench release prep <任务号>`：发布前核对，固定 5 节检查表。
+- `workbench release prep <任务号>`：发布前核对，固定 5 节检查表；有发版说明时另附「notes 用户正文核对」。
 - `workbench release verify <版本号>`：发布后核验，按 `.nao-fleet/config.yaml` 的 `release.kind` 分形态判定。
 - `workbench draft issue|kickoff|dispatch <任务号> [角色]`：立项 / 开工卡 / 派单三种只读草稿。
+- `workbench draft acceptance-comment <任务号>`：PM 验收评论只读草稿（结论二选一 / 逐 AC / 门禁 / 证据 / 归档 / Closes / 固定末句）。
 - `workbench draft release-notes <任务号> <X.Y.Z>`：发版说明只读草稿（上一 tag..HEAD，状态「待核验」）。
 
 通用退出码：正常输出或只读巡检/草稿完成 `rc=0`；用法错误（未知子模式、缺任务号/角色、非法参数）`rc=2` 并打印 stderr 提示。`release verify` 另有 `rc=1`（核验不通过）。
@@ -87,11 +88,18 @@ title: PM 工作台命令
 
 **做什么**：按固定 5 节输出发布前检查表：`发版说明`、`版本一致性`、`PR 检查`、`门禁数字`、`归档·工作区`。缺项或离线标「未核」/「缺失」，不阻断。若仓根 `package.json` 含 `prepack` 且缺 `node_modules/.bin/tsc`，会额外打印一行发布前提示。
 
+**notes 用户正文核对**：任务目录有 `release-notes-v*.md` 时，在 5 节之后额外输出一行 `notes 用户正文核对：…`（只读、不改 `rc`、不写文件）。只扫用户正文节 `## 本次更新` 与 `## ⚠️ 请留意`（到下一个 `## ` 或文件尾）；`## 技术细节` 不扫。命中疑似内部痕迹时列真实行号与前若干条：`⚠️ N 处疑似内部痕迹（L8: schema:1；L13: T999；…）——建议移入技术细节节（由 PM/QA 判断）`（最多列 5 条，超过时附 `…共 N 处`）；清零输出 `✅ 无内部痕迹`。无发版说明时沿用既有「未核（缺发版说明）」口径，不新增核对行。词表集中定义在脚本内，分四类：
+
+- 路径/文件名：`.nao-fleet/`、机制目录前缀 `$NAO_SKILLS/.agents/`、`docs/`、`qa-verify.md`、`prd.md`、`kickoff.md`、`task-idx.md`、`workflows.yaml`、`workflow.txt`、`functions.txt`、`release-notes-v`、`fix-note.md`、`notes.md`、`research.md`；
+- 内部任务号：`T` + 3–4 位数字（词边界，不误报 `v0.62.0` 等）；
+- 内部术语/实现词：`schema:<数字>`、`schema 仍为`、`warn-only`、`stdout`、`stderr`、`rc=`、`exit=`、`HEAD=`；
+- 内部标识：`workbench_<小写下划线>`、`tasks_<小写下划线>`、`check_<小写下划线>`。
+
 **怎么用**：`.pi/nao-fleet.sh workbench release prep <任务号>`
 
 **输出与状态标记**：PR 在线检查包含「文档同步」与 `Closes #n`；离线标「未核（离线）」，缺失产物标「缺失」，门禁数字来自 `qa-verify.md`，读不到标「未核」。
 
-**退出码**：`rc=0`（检查表照出，缺项不阻断）；缺任务号/参数错误 `rc=2`。
+**退出码**：`rc=0`（检查表照出，缺项与 notes 疑似内部痕迹均不阻断）；缺任务号/参数错误 `rc=2`。
 
 **示例**：
 
@@ -126,18 +134,19 @@ title: PM 工作台命令
 .pi/nao-fleet.sh workbench release verify v0.57.0
 ```
 
-## draft：只读草稿四件
+## draft：只读草稿五件
 
-**做什么**：从任务目录生成可粘贴的草稿，只输出到 stdout，不写文件、不调 `gh` / intercom、不发送、不创建。缺任务目录或缺少 `prd.md` / `kickoff.md` 时保留骨架占位，不编造内容。
+**做什么**：从任务目录生成可粘贴的草稿，只输出到 stdout，不写文件、不发送、不创建；除 `acceptance-comment` 按需只读 `gh pr view` 取 Issue 关闭号外，不调用 `gh` / intercom。缺任务目录或缺少 `prd.md` / `kickoff.md` 时保留骨架占位，不编造内容。
 
 **怎么用**：
 
 - `.pi/nao-fleet.sh workbench draft issue <任务号>`：Issue 草稿，含摘要（TL;DR）、AC 编号范围、优先级、PRD 指针。
 - `.pi/nao-fleet.sh workbench draft kickoff <任务号>`：开工确认卡草稿，10 字段表格（任务号 / 目标（一句话） / 角色链 / AC 指针 / 门禁 / 红线 / 待澄清·待拍 / 设计类 / 发布节奏 / 用户确认结论）。
 - `.pi/nao-fleet.sh workbench draft dispatch <任务号> <角色>`：派单消息草稿，含派单头 `[<任务号>] 派单 · <角色> · 回执 done(lite)`、三身份字段（`可否：` / `范围外（未做）：` / `发现：`）、派单三段（`数据通道：` / `各态断言：` / `作用域+变异：`）、`省 token：` 行，固定末句 `回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。`
+- `.pi/nao-fleet.sh workbench draft acceptance-comment <任务号>`：PM 验收评论只读草稿（只 stdout、零写入）。输出标题 `**<任务号> PM 验收：通过 / 不放行（请二选一，删另一项）**`、说明「仅列事实，是否满足由 PM 人工判定」、门禁行（复用 `acceptance` 同口径解析 `qa-verify.md` 数字；无报告时 `未核（无 QA 报告）`）、证据提交行（复用 `workbench_qa_evidence` 状态与 `提交 <sha> / HEAD <sha>` 摘要）、归档摘要与 `归档行：随本分支提交（<sha 或 待提交>）`、`Closes #<编号>`（优先任务目录 `Issue [#n]`，其次在线 PR 正文 `Closes #n`，离线/取不到用 `#<编号>` 占位）、逐 AC 行 `- **ACn**：待填（事实：<§七 首句摘要 ≤60 字符>）`（无 `prd.md` / 无 §七 AC 提示 `未核（无 prd.md / 无 §七 AC）`），末行固定 ``验收通过 = 授权合并；由 RD 执行 squash 合并（正文含 `Closes #<n>`）。``。离线或 `gh` 查询失败不崩；不写文件、不调 `gh` 写、不发评论、不合并。
 - `.pi/nao-fleet.sh workbench draft release-notes <任务号> <X.Y.Z>`：发版说明草稿，只只读输出到 stdout（零写入、不调 `gh` / 不 publish）。自动取当前仓上一 tag（`git describe --tags --abbrev=0`，排除目标版本 tag）到 `HEAD` 的提交，输出标题 `# v<X.Y.Z>`、版本/发布日/状态「待核验」/npm 待核验后回填、`## 本次更新`（提交主题去重 + 请 PM 改写为用户语言的草稿提示）、`## ⚠️ 请留意` 占位、`## 升级说明`（`pi install --local npm:nao-fleet@<版本>` 与 `pi update --extensions` 代码块）、`## 技术细节（可略过）`（任务号清单、提交范围与提交清单）。无上一 tag（输出「未找到上一 tag」降级说明）或非 git 仓时输出降级说明（不崩、`rc=0`）；生成内容不出现「已核验」。任务目录不存在时仍生成草稿并在技术细节提示未找到。
 
-**退出码**：正常输出（含无上一 tag 降级）`rc=0`；缺任务号/缺版本号/版本号非法（须 `X.Y.Z`）/任务号非法/缺角色/未知子模式/多余参数 `rc=2` 并打印 stderr 提示。
+**退出码**：正常输出（含缺 prd/QA 报告、离线等降级，以及 `acceptance-comment` 未知任务骨架）`rc=0`；缺任务号/缺版本号/版本号非法（须 `X.Y.Z`）/任务号非法/缺角色/未知子命令/多余参数 `rc=2` 并打印 stderr 提示。
 
 **示例**：
 
@@ -145,5 +154,6 @@ title: PM 工作台命令
 .pi/nao-fleet.sh workbench draft issue T650
 .pi/nao-fleet.sh workbench draft kickoff T650
 .pi/nao-fleet.sh workbench draft dispatch T650 rd-infra
+.pi/nao-fleet.sh workbench draft acceptance-comment T718
 .pi/nao-fleet.sh workbench draft release-notes T650 0.62.0
 ```

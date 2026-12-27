@@ -6,8 +6,9 @@
 #     --json 输出单对象机读 JSON（schema:1，与文本版同事实）。
 #   `nao-fleet.sh workbench stale [--all]`：本地台账/任务/分支 + 在线 gh 巡检（离线降级为「未核」）；
 #     --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale。
-#   `nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色]`：只读草稿（只 stdout）。
+#   `nao-fleet.sh workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色]`：只读草稿（只 stdout）。
 #   `nao-fleet.sh workbench draft release-notes <任务号> <X.Y.Z>`：发版说明草稿（只读 stdout）。
+#   `nao-fleet.sh workbench release prep|verify ...`：发布前核对（含 notes 用户正文核对）/ 发布后核验。
 #
 # 红线（PRD §五）：
 #   · 纯 stdout 只读：不写文件、不调 gh 写操作、不发评论、不合并、不关单、不打 tag。
@@ -1408,6 +1409,119 @@ workbench_draft_release_notes() { # <任务号> <版本号> → 发版说明草�
   return 0
 }
 
+workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（只读 stdout）
+  local task="$1" root idx arch dir qaf issue="" br="" closes
+  local qa_summary="未核（无 QA 报告）" key vals exit_val
+  local idx_state arch_state archive_summary
+  local ev_raw ev_status ev_sha ev_head ev_changed ev_total ev_note ev_line ev_extra
+  local head_short="待提交" ac_rows="" ac_sum="" id body
+  root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
+  dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+
+  # QA 门禁（与 acceptance 同一解析口径）
+  if [[ -n "$dir" && -r "$dir/qa-verify.md" ]]; then
+    qaf="$dir/qa-verify.md"
+    declare -A qv=()
+    for key in exit rc PASS SKIP DEGRADE NOTE FAIL; do
+      vals="$(grep -oE "(^|[^A-Za-z0-9_])${key}=[0-9]+" "$qaf" 2>/dev/null | grep -oE '[0-9]+$' | awk '!s[$0]++' | paste -sd/ -)"
+      qv[$key]="$vals"
+    done
+    exit_val="${qv[exit]:-${qv[rc]:-}}"
+    if [[ -z "$exit_val" && -z "${qv[PASS]:-}" && -z "${qv[SKIP]:-}" && -z "${qv[DEGRADE]:-}" && -z "${qv[NOTE]:-}" && -z "${qv[FAIL]:-}" ]]; then
+      qa_summary="未核（qa-verify.md 无门禁数字）"
+    else
+      qa_summary="exit=${exit_val:-未核} · PASS=${qv[PASS]:-未核} · SKIP=${qv[SKIP]:-未核} · DEGRADE=${qv[DEGRADE]:-未核} · NOTE=${qv[NOTE]:-未核}"
+      [[ -n "${qv[FAIL]:-}" ]] && qa_summary="$qa_summary · FAIL=${qv[FAIL]}"
+    fi
+    unset qv
+  fi
+
+  # 证据提交（复用 workbench_qa_evidence）
+  ev_raw="$(workbench_qa_evidence "${dir:-}")"
+  IFS=$'\x1f' read -r ev_status ev_sha ev_head ev_changed ev_total ev_note ev_line <<< "$ev_raw"
+  ev_extra=""
+  [[ -n "$ev_sha" ]] && ev_extra="提交 ${ev_sha:0:7}"
+  [[ -n "$ev_head" ]] && ev_extra="${ev_extra:+$ev_extra / }HEAD ${ev_head:0:7}"
+
+  # 归档摘要（与 acceptance 同口径）
+  if [[ -r "$idx" ]]; then
+    if grep -qE "^- ${task}([[:space:]]|·)" "$idx"; then
+      idx_state="仍存在 ${task} 行（未删除）"
+    else
+      idx_state="已删除 ${task} 行"
+    fi
+  else
+    idx_state="未核（缺 task-idx.md）"
+  fi
+  if [[ -r "$arch" ]]; then
+    if grep -qE "^- ${task}([[:space:]]|·)" "$arch"; then arch_state="有归档行"; else arch_state="缺归档行"; fi
+  else
+    arch_state="未核（缺 task-archive.md）"
+  fi
+  archive_summary="task-idx：${idx_state} · task-archive：${arch_state}"
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    head_short="$(git rev-parse --short HEAD 2>/dev/null || true)"
+    [[ -n "$head_short" ]] || head_short="待提交"
+  fi
+
+  # Issue：kickoff/任务目录 `Issue [#n]` → 在线 PR 关闭号（只读 gh）→ 占位
+  issue="$(workbench_task_issue "$task" 2>/dev/null || true)"
+  if [[ -z "$issue" ]] && workbench_gh_ok; then
+    br="$(workbench_task_branch "$task" 2>/dev/null || true)"
+    if [[ -n "$br" ]]; then
+      issue="$(workbench_gh pr view "$br" --json body 2>/dev/null | grep -oE 'Closes[[:space:]]+#[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"
+    fi
+  fi
+  [[ -n "$issue" ]] || issue="<编号>"
+  closes="#$issue"
+
+  # AC 列表（prd.md §七 `- **ACn**：…`，截首句 ≤60 字符）
+  if [[ -n "$dir" && -r "$dir/prd.md" ]]; then
+    ac_rows="$(awk '
+      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+      /^##[[:space:]]*七/ { sec = 1; next }
+      sec && /^##[[:space:]]/ { sec = 0 }
+      sec && /^[[:space:]]*-[[:space:]]+\*\*AC[0-9A-Za-z]+\*\*/ {
+        line = $0
+        sub(/^[[:space:]]*-[[:space:]]+/, "", line)
+        id = line; sub(/^\*\*/, "", id); sub(/\*\*.*/, "", id)
+        body = line; sub(/^\*\*[^*]+\*\*/, "", body); sub(/^[[:space:]：:]+/, "", body)
+        printf "%s\t%s\n", id, trim(body)
+      }
+    ' "$dir/prd.md" 2>/dev/null || true)"
+  fi
+
+  printf '**%s PM 验收：通过 / 不放行（请二选一，删另一项）**\n\n' "$task"
+  printf '仅列事实，是否满足由 PM 人工判定。\n\n'
+  printf -- '- 门禁：%s\n' "$qa_summary"
+  printf -- '- 证据提交：%s%s\n' "${ev_line#证据提交：}" "${ev_extra:+（$ev_extra）}"
+  printf -- '- 归档：%s\n' "$archive_summary"
+  printf -- '- 归档行：随本分支提交（%s）\n' "$head_short"
+  printf -- '- Closes %s\n\n' "$closes"
+  printf '逐 AC：\n'
+  if [[ -z "$ac_rows" ]]; then
+    printf -- '- 未核（无 prd.md / 无 §七 AC）\n'
+  else
+    while IFS=$'\t' read -r id body; do
+      [[ -n "$id" ]] || continue
+      if command -v node >/dev/null 2>&1; then
+        ac_sum="$(node -e '
+          const s = process.argv[1] || "";
+          let t = s.split(/[。！？!?\n]/)[0].trim() || s.trim();
+          const cs = Array.from(t);
+          if (cs.length > 60) t = cs.slice(0, 60).join("") + "…";
+          process.stdout.write(t);
+        ' "$body" 2>/dev/null || printf '%s' "$body")"
+      else
+        ac_sum="$(printf '%s' "$body" | awk -F '。' '{ print $1 }')"
+      fi
+      printf -- '- **%s**：待填（事实：%s）\n' "$id" "$ac_sum"
+    done <<< "$ac_rows"
+  fi
+  printf '\n验收通过 = 授权合并；由 RD 执行 squash 合并（正文含 `Closes %s`）。\n' "$closes"
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # release · 发布形态解析（auto：仓根 package.json 可发布 ⇒ npm，否则 tag）
 workbench_release_kind() {
@@ -1435,9 +1549,61 @@ workbench_release_kind() {
   esac
 }
 
+# notes 用户正文核对（T718）：只扫 `## 本次更新` / `## ⚠️ 请留意` 到下一个 `## `；`技术细节` 不扫。
+# 词表集中在本函数的 awk 内（单源；参考页同步口径）；只读、不阻断 release prep。
+workbench_notes_lint() { # <release-notes 文件> → 核对结论行（只读 stdout）
+  local f="${1-}"
+  awk '
+    function add(tok) {
+      total++
+      if (total <= 5) shown = shown (shown == "" ? "" : "；") "L" NR ": " tok
+    }
+    function isword(c) { return c ~ /^[A-Za-z0-9_]$/ }
+    function scan(line,    i, n, rest, tok, pre, post, words, lits) {
+      # 路径 / 文件名（区分大小写）
+      n = split(".nao-fleet/ .agents/ docs/ qa-verify.md prd.md kickoff.md task-idx.md workflows.yaml workflow.txt functions.txt release-notes-v fix-note.md notes.md research.md", words, " ")
+      for (i = 1; i <= n; i++) if (index(line, words[i]) > 0) add(words[i])
+      # 内部任务号（词边界 T + 3–4 位数字）
+      rest = line
+      while (match(rest, /T[0-9]+/)) {
+        tok = substr(rest, RSTART, RLENGTH)
+        pre = (RSTART > 1) ? substr(rest, RSTART - 1, 1) : ""
+        post = (RSTART + RLENGTH <= length(rest)) ? substr(rest, RSTART + RLENGTH, 1) : ""
+        if (length(tok) >= 4 && length(tok) <= 5 && (pre == "" || !isword(pre)) && (post == "" || !isword(post))) add(tok)
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+      # 内部术语 / 实现词
+      rest = line
+      while (match(rest, /schema:[0-9]/)) {
+        add(substr(rest, RSTART, RLENGTH))
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+      n = split("schema 仍为|warn-only|stdout|stderr|rc=|exit=|HEAD=", lits, "|")
+      for (i = 1; i <= n; i++) if (index(line, lits[i]) > 0) add(lits[i])
+      # 内部标识（小写下划线函数名）
+      rest = line
+      while (match(rest, /(workbench|tasks|check)_[a-z_]+/)) {
+        add(substr(rest, RSTART, RLENGTH))
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+    }
+    /^##[[:space:]]/ {
+      if ($0 ~ /^##[[:space:]]*本次更新/) { sec = 1; next }
+      if ($0 ~ /^##[[:space:]]*.*请留意/) { sec = 1; next }
+      sec = 0; next
+    }
+    sec { scan($0) }
+    END {
+      if (total == 0) printf "✅ 无内部痕迹\n"
+      else if (total <= 5) printf "⚠️ %d 处疑似内部痕迹（%s）——建议移入技术细节节（由 PM/QA 判断）\n", total, shown
+      else printf "⚠️ %d 处疑似内部痕迹（%s；…共 %d 处）——建议移入技术细节节（由 PM/QA 判断）\n", total, shown, total
+    }
+  ' "$f" 2>/dev/null || printf '未核（无法读取发版说明）\n'
+}
+
 # release prep：发布前只读核对（固定 5 节；缺项/离线标未核/缺失，不阻断）
 workbench_release_prep() { # <任务号>
-  local task="$1" root idx arch dir repo_root
+  local task="$1" root idx arch dir repo_root notes_file=""
   root="$(tasks_index_root)"; idx="$root/task-idx.md"; arch="$root/task-archive.md"
   dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
   repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -1465,6 +1631,7 @@ workbench_release_prep() { # <任务号>
     else
       local rn_file rn_base rn_status rn_table rn_title rn_expected tline h1
       rn_file="$(printf '%s\n' "${rn_files[@]}" | LC_ALL=C sort | head -1)"
+      notes_file="$rn_file"
       rn_base="${rn_file##*/}"
       if grep -qE '状态[:：][[:space:]]*待核验' "$rn_file" 2>/dev/null; then
         rn_status="待核验"
@@ -1668,6 +1835,9 @@ workbench_release_prep() { # <任务号>
   printf -- '- task-idx：%s\n' "$idx_state"
   printf -- '- task-archive：%s\n' "$arch_state"
   printf -- '- 工作区：%s\n' "$ws"
+  if [[ -n "$notes_file" && -r "$notes_file" ]]; then
+    printf '\nnotes 用户正文核对：%s\n' "$(workbench_notes_lint "$notes_file")"
+  fi
   if (( prepack_present )) && [[ ! -e "$repo_root/node_modules/.bin/tsc" ]]; then
     printf '\n提示：package.json 含 prepack 且缺 node_modules/.bin/tsc；发布前先 npm ci，或门禁已过时用 npm publish --ignore-scripts。\n'
   fi
@@ -1847,11 +2017,11 @@ cmd_workbench() { # [<子模式>] [<参数...>]
     draft)
       local dsub="${arg}" darg="${extra}" drole="${extra2}"
       if [[ -n "$extra3" ]]; then
-        printf '[fleet] workbench draft 参数过多：nao-fleet.sh workbench draft issue|kickoff|dispatch <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        printf '[fleet] workbench draft 参数过多：nao-fleet.sh workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
         return 2
       fi
       case "$dsub" in
-        issue|kickoff)
+        issue|kickoff|acceptance-comment)
           if [[ -z "$darg" ]]; then
             printf '[fleet] workbench draft %s 需要任务号：nao-fleet.sh workbench draft %s <任务号>（%s）\n' "$dsub" "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
             return 2
@@ -1864,7 +2034,11 @@ cmd_workbench() { # [<子模式>] [<参数...>]
             printf '[fleet] workbench draft %s 只接受一个任务号：nao-fleet.sh workbench draft %s <任务号>（%s）\n' "$dsub" "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
             return 2
           fi
-          if [[ "$dsub" == "issue" ]]; then workbench_draft_issue "$darg"; else workbench_draft_kickoff "$darg"; fi
+          case "$dsub" in
+            issue) workbench_draft_issue "$darg" ;;
+            kickoff) workbench_draft_kickoff "$darg" ;;
+            acceptance-comment) workbench_draft_acceptance_comment "$darg" ;;
+          esac
           return $? ;;
         dispatch)
           if [[ -z "$darg" ]]; then
@@ -1905,10 +2079,10 @@ cmd_workbench() { # [<子模式>] [<参数...>]
           workbench_draft_release_notes "$darg" "$drole"
           return $? ;;
         "")
-          printf '[fleet] workbench draft 需要子模式：issue|kickoff|dispatch <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          printf '[fleet] workbench draft 需要子模式：issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
           return 2 ;;
         *)
-          printf '[fleet] 未知 workbench draft 子模式：%s（可用：issue / kickoff / dispatch / release-notes；%s）\n' "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          printf '[fleet] 未知 workbench draft 子模式：%s（可用：issue / kickoff / dispatch / acceptance-comment / release-notes；%s）\n' "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
           return 2 ;;
       esac ;;
     acceptance)
@@ -1978,10 +2152,10 @@ cmd_workbench() { # [<子模式>] [<参数...>]
           return 2 ;;
       esac ;;
     "")
-      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | draft issue|kickoff|dispatch|release-notes | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | draft issue|kickoff|dispatch|acceptance-comment|release-notes | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / draft issue|kickoff|dispatch|release-notes / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / draft issue|kickoff|dispatch|acceptance-comment|release-notes / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }
