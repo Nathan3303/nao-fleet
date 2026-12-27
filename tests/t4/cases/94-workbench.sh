@@ -616,14 +616,14 @@ t4_assert_eq "$SNAP_G_BEFORE" "$(git -C "$REPO_G" status --porcelain)" "T707 AC4
 # 变异自证：把 exit 非 0 写成 ✅ / 未知 gate 写成 ✅ ⇒ 原断言必红
 MUT_G="$LAB/mut-gates-$$"
 t4_fleet_clone "$R/.agents/scripts" "$MUT_G" >/dev/null || { t4_bad "T707 变异夹具：克隆 scripts 失败"; t4_exit; }
-sed -i 's/if (( anybad )); then st="❌"; elif (( any0 )); then st="✅"; fi/if (( any0 || anybad )); then st="✅"; fi/' "$MUT_G/fleet/lib/workbench.sh"
+sed -i 's/if (( anybad )); then st="❌"; status="fail"; elif (( any0 )); then st="✅"; status="ok"; fi/if (( any0 || anybad )); then st="✅"; status="ok"; fi/' "$MUT_G/fleet/lib/workbench.sh"
 MUT_G_BAD="$( cd "$REPO_G" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
   NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G/nao-fleet.sh" workbench acceptance T961 2>/dev/null )"
 t4_assert_not_contains "$(gates_line "$MUT_G_BAD")" "check ❌" "T707 AC4 变异自证：exit 非 0 被写成 ✅ ⇒ ❌ 断言必红"
 t4_assert_contains "$(gates_line "$MUT_G_BAD")" "check ✅" "T707 AC4 变异夹具确实把非 0 写成了 ✅"
 MUT_G2="$LAB/mut-gates2-$$"
 t4_fleet_clone "$R/.agents/scripts" "$MUT_G2" >/dev/null || { t4_bad "T707 变异夹具 2：克隆 scripts 失败"; t4_exit; }
-sed -i 's/\*) st="未核（人工）"/\*) st="✅"/' "$MUT_G2/fleet/lib/workbench.sh"
+sed -i 's/^      \*) ;;$/      *) st="✅"; status="ok"; source="heuristic"; file="qa-verify.md" ;;/' "$MUT_G2/fleet/lib/workbench.sh"
 MUT_G_UNK="$( cd "$REPO_G" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
   NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_G2/nao-fleet.sh" workbench acceptance T967 2>/dev/null )"
 t4_assert_not_contains "$(gates_line "$MUT_G_UNK")" "custom-gate 未核（人工）" "T707 AC4 变异自证：未知 gate 写成 ✅ ⇒ 未核断言必红"
@@ -692,7 +692,7 @@ t4_assert_eq "0" "$WB_RC" "T708 AC5 D 夹具 HEAD 后复绿"
 t4_assert_contains "$WB_OUT" "类型：iteration" "T708 AC5 复绿输出含类型"
 MUT_D="$LAB/mut-discussion-$$"
 t4_fleet_clone "$R/.agents/scripts" "$MUT_D" >/dev/null || { t4_bad "T708 变异夹具：克隆 scripts 失败"; t4_exit; }
-sed -i 's/if (( hit )); then st="✅"; else st="未核（人工）"; fi/if true; then st="✅"; fi/' "$MUT_D/fleet/lib/workbench.sh"
+sed -i 's/if (( hit )); then st="✅"; status="ok"; source="heuristic"; file="notes.md"; fi ;;/if true; then st="✅"; status="ok"; source="heuristic"; file="notes.md"; fi ;;/' "$MUT_D/fleet/lib/workbench.sh"
 MUT_D_OUT="$( cd "$REPO_D" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
   NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_D/nao-fleet.sh" workbench acceptance D4 2>/dev/null )"
 t4_assert_not_contains "$MUT_D_OUT" "options-and-tradeoffs 未核（人工）" "T708 AC2 变异自证：缺关键字被写成 ✅ ⇒ 未核断言必红"
@@ -1871,5 +1871,266 @@ for _tok in "notes 用户正文核对" ".nao-fleet/" "T718" "draft acceptance-co
 done
 t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "workbench draft acceptance-comment" "T718 AC3 05-task-runtime 含 acceptance-comment 用法"
 t4_assert_contains "$(cat "$R/README.md")" "workbench draft acceptance-comment" "T718 AC3 README 含 acceptance-comment 用法"
+
+# ============================================================ T721 canonical 门禁结果行 + gates_evidence
+REPO_CN="$LAB/repo-canonical"
+init_repo "$REPO_CN"
+git -C "$REPO_CN" checkout -q -b feat/980-canonical
+mkdir -p "$REPO_CN/.nao-fleet/overlay"
+cat > "$REPO_CN/.nao-fleet/overlay/workflow.yaml" <<'EOF'
+version: 1
+types:
+  all-gates:
+    description: T721 canonical 夹具（四类 gate 齐全）
+    deliverable: T
+    allow_code: true
+    roles: [pm, rd-infra, qa]
+    artifacts: [kickoff.md, qa-verify.md]
+    gates: [check, docs-build, repro, regression-test]
+EOF
+for t in T980-canon-ok T981-canon-fail T982-canon-narun T983-canon-invalid T984-canon-fallback T985-no-canon T986-narrative T987-canon-misc T988-variant; do
+  mkdir -p "$REPO_CN/.nao-fleet/tasks/$t"
+  printf 'all-gates\n' > "$REPO_CN/.nao-fleet/tasks/$t/workflow.txt"
+  printf '# kickoff\n' > "$REPO_CN/.nao-fleet/tasks/$t/kickoff.md"
+done
+cat > "$REPO_CN/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T980 · canonical 全 0 · 进行中 · rd-infra · feat/980-canonical · tasks/T980-canon-ok/
+- T981 · canonical check=2 · 进行中 · rd-infra · feat/980-canonical · tasks/T981-canon-fail/
+- T982 · canonical repro=na · 进行中 · rd-infra · feat/980-canonical · tasks/T982-canon-narun/
+- T983 · canonical check=abc · 进行中 · rd-infra · feat/980-canonical · tasks/T983-canon-invalid/
+- T984 · canonical 缺 repro 回退 · 进行中 · rd-infra · feat/980-canonical · tasks/T984-canon-fallback/
+- T985 · 无 canonical 旧口径 · 进行中 · rd-infra · feat/980-canonical · tasks/T985-no-canon/
+- T986 · 普通叙述防误命中 · 进行中 · rd-infra · feat/980-canonical · tasks/T986-narrative/
+- T987 · canonical 重复/未知/多分隔/多行 · 进行中 · rd-infra · feat/980-canonical · tasks/T987-canon-misc/
+- T988 · canonical 缩进/半角冒号变体 · 进行中 · rd-infra · feat/980-canonical · tasks/T988-variant/
+
+## Epics
+
+## Discussions
+EOF
+printf '# 已完成任务/Epic/讨论索引（layout 1）\n\n> 一行一条；正文留在原目录，不复制。\n' > "$REPO_CN/.nao-fleet/task-archive.md"
+cat > "$REPO_CN/.nao-fleet/tasks/T980-canon-ok/qa-verify.md" <<'EOF'
+# QA 验收
+- 结论：放行
+- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T981-canon-fail/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：check=2
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T982-canon-narun/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：repro=na
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T983-canon-invalid/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：check=abc · docs-build=0
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T984-canon-fallback/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：check=0
+EOF
+printf '# repro\n' > "$REPO_CN/.nao-fleet/tasks/T984-canon-fallback/repro.md"
+cat > "$REPO_CN/.nao-fleet/tasks/T985-no-canon/qa-verify.md" <<'EOF'
+# QA 验收
+- check：exit=0
+- docs-build：rc=1
+- 回归：已跑
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T986-narrative/qa-verify.md" <<'EOF'
+# QA 验收
+- 普通叙述提到门禁结果，这里没有键值对。
+- 说明门禁结果：check=999 只是叙述中的示例，不是标准行。
+- check：exit=0
+- docs-build：rc=0
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T987-canon-misc/qa-verify.md" <<'EOF'
+# QA 验收
+- 门禁结果：check=0, docs-build=0；repro=NA; regression-test=0, unknown=1, check=2
+- 门禁结果：check=5 · docs-build=1
+EOF
+cat > "$REPO_CN/.nao-fleet/tasks/T988-variant/qa-verify.md" <<'EOF'
+# QA 验收
+  * 门禁结果: check=0
+EOF
+git -C "$REPO_CN" add -A
+git -C "$REPO_CN" commit -qm "chore: T721 canonical 门禁结果夹具"
+git -C "$REPO_CN" update-ref refs/remotes/origin/feat/980-canonical HEAD
+git -C "$REPO_CN" update-ref refs/remotes/origin/main refs/heads/main
+SNAP_CN_BEFORE="$(git -C "$REPO_CN" status --porcelain)"
+
+# --- AC1 主路径：canonical 全 0 / 各种值态 / 回退 / 无 canonical 不回归 / 误命中防呆
+run_wb "$REPO_CN" __offline__ acceptance T980
+t4_assert_eq "0" "$WB_RC" "T721 AC1 canonical 全 0 acceptance rc=0"
+t4_assert_eq "" "$WB_ERR" "T721 AC1 canonical 全 0 stderr 空"
+t4_assert_eq "gates：check ✅ · docs-build ✅ · repro ✅ · regression-test ✅" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 四 gate 全 0 ⇒ 全 ✅"
+
+run_wb "$REPO_CN" __offline__ acceptance T981
+t4_assert_eq "0" "$WB_RC" "T721 AC1 check=2 无旧 exit 文本 rc=0"
+t4_assert_eq "gates：check ❌ · docs-build 未核（人工） · repro ❌ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 check=2（无旧 exit 文本）⇒ check ❌（canonical 生效）"
+
+run_wb "$REPO_CN" __offline__ acceptance T982
+t4_assert_eq "0" "$WB_RC" "T721 AC1 repro=na rc=0"
+t4_assert_eq "gates：check 未核（人工） · docs-build 未核（人工） · repro 未核（未跑） · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 repro=na ⇒ repro 未核（未跑）"
+
+run_wb "$REPO_CN" __offline__ acceptance T983
+t4_assert_eq "0" "$WB_RC" "T721 AC1 check=abc 不崩 rc=0"
+t4_assert_eq "gates：check 未核（格式无效） · docs-build ✅ · repro ❌ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 check=abc ⇒ check 未核（格式无效）且其它 gate 正常（docs-build ✅）"
+
+run_wb "$REPO_CN" __offline__ acceptance T984
+t4_assert_eq "0" "$WB_RC" "T721 AC1 canonical 缺 repro 回退 rc=0"
+t4_assert_eq "gates：check ✅ · docs-build 未核（人工） · repro ✅ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 缺 repro 而目录有 repro.md ⇒ 回退启发式 repro ✅"
+
+run_wb "$REPO_CN" __offline__ acceptance T985
+t4_assert_eq "0" "$WB_RC" "T721 AC1 无 canonical 行 rc=0"
+t4_assert_eq "gates：check ✅ · docs-build ❌ · repro ❌ · regression-test ✅" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 无 canonical 行 ⇒ 既有启发式输出逐字一致（旧 exit/rc/回归/缺 repro 口径）"
+
+run_wb "$REPO_CN" __offline__ acceptance T986
+t4_assert_eq "0" "$WB_RC" "T721 AC1 普通叙述含门禁结果 rc=0"
+t4_assert_eq "gates：check ✅ · docs-build ✅ · repro ❌ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 普通叙述提到「门禁结果」不误命中 canonical（check 取旧 exit=0 而非叙述 999）"
+
+run_wb "$REPO_CN" __offline__ acceptance T987
+t4_assert_eq "gates：check ✅ · docs-build ✅ · repro 未核（未跑） · regression-test ✅" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 重复取首/未知键忽略/多分隔/多行取首行/NA 大小写不敏感"
+
+run_wb "$REPO_CN" __offline__ acceptance T988
+t4_assert_eq "gates：check ✅ · docs-build 未核（人工） · repro ❌ · regression-test 未核（人工）" "$(gates_line "$WB_OUT")" \
+  "T721 AC1 canonical 支持缩进/星号列表/半角冒号"
+
+# --- AC2 --json gates_evidence（字段/行号/value/raw/source；旧 schema:1 键不变）
+run_wb "$REPO_CN" __offline__ acceptance T980 --json
+t4_assert_eq "0" "$WB_RC" "T721 AC2 canonical JSON rc=0"
+t4_assert_eq "0" "$(json_valid "$WB_OUT"; echo $?)" "T721 AC2 canonical JSON 为单个合法对象"
+t4_assert_eq "1" "$(json_expr "$WB_OUT" 'j.schema')" "T721 AC2 旧 schema:1 不变"
+t4_assert_eq "all-gates" "$(json_expr "$WB_OUT" 'j.workflow.type')" "T721 AC2 旧 workflow.type 键不变"
+t4_assert_eq "check:ok,docs-build:ok,repro:ok,regression-test:ok" \
+  "$(json_expr "$WB_OUT" 'Object.keys(j.gates_evidence).map(k=>k+":"+j.gates_evidence[k].status).join(",")')" \
+  "T721 AC2 gates_evidence 四 gate canonical ok 与文本一致"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.value')" "T721 AC2 canonical 条目 value 为整数 0"
+t4_assert_eq "3" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.line')" "T721 AC2 canonical 条目 line 为真实行号 3"
+t4_assert_eq "qa-verify.md" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.file')" "T721 AC2 canonical 条目 file=qa-verify.md"
+t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.source')" "T721 AC2 canonical 条目 source=canonical"
+t4_assert_eq "check=0" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.raw')" "T721 AC2 canonical 条目 raw=check=0"
+t4_assert_eq "docs-build=0" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].raw')" "T721 AC2 canonical 条目 raw 原段保留"
+t4_assert_eq "repro=0" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.raw')" "T721 AC2 canonical 条目 repro raw 保留"
+
+run_wb "$REPO_CN" __offline__ acceptance T981 --json
+t4_assert_eq "fail" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.status')" "T721 AC2 check=2 status=fail"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.value')" "T721 AC2 check=2 value=整数 2"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.line')" "T721 AC2 check=2 line=2"
+t4_assert_eq "check=2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.raw')" "T721 AC2 check=2 raw 原段"
+t4_assert_eq "unverified" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].status')" \
+  "T721 AC2 无证据 gate status=unverified"
+t4_assert_eq "none" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].source')" \
+  "T721 AC2 无证据 gate source=none"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence["docs-build"].value)')" \
+  "T721 AC2 无证据 gate value=null"
+t4_assert_eq "heuristic" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.source')" \
+  "T721 AC2 缺失 canonical 项回退启发式 source=heuristic"
+t4_assert_eq "missing" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" \
+  "T721 AC2 缺 repro 产物 status=missing"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.value)')" \
+  "T721 AC2 启发式条目 value=null"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.line)')" \
+  "T721 AC2 启发式条目 line=null"
+
+run_wb "$REPO_CN" __offline__ acceptance T982 --json
+t4_assert_eq "not_run" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" "T721 AC2 repro=na status=not_run"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.value)')" "T721 AC2 not_run value=null"
+t4_assert_eq "repro=na" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.raw')" "T721 AC2 repro=na raw 原段"
+
+run_wb "$REPO_CN" __offline__ acceptance T983 --json
+t4_assert_eq "invalid" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.status')" "T721 AC2 check=abc status=invalid"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.check.value)')" "T721 AC2 invalid value=null"
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].status')" "T721 AC2 非法值不影响其它 gate（docs-build ok）"
+t4_assert_eq "0" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].value')" "T721 AC2 docs-build value=0"
+
+run_wb "$REPO_CN" __offline__ acceptance T984 --json
+t4_assert_eq "heuristic" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.source')" \
+  "T721 AC2 canonical 缺 repro 回退启发式 source=heuristic"
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" \
+  "T721 AC2 回退到 repro.md ⇒ status=ok"
+t4_assert_eq "repro.md" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.file')" \
+  "T721 AC2 回退条目 file=repro.md"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.value)')" \
+  "T721 AC2 回退条目 value=null"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.repro.raw)')" \
+  "T721 AC2 回退条目 raw=null"
+
+run_wb "$REPO_CN" __offline__ acceptance T985 --json
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.status')" "T721 AC2 无 canonical 旧 check=exit=0 仍 ok"
+t4_assert_eq "heuristic" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.source')" "T721 AC2 旧口径 source=heuristic"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.check.value)')" "T721 AC2 旧口径 value=null"
+t4_assert_eq "fail" "$(json_expr "$WB_OUT" 'j.gates_evidence["docs-build"].status')" "T721 AC2 旧 docs-build rc=1 fail"
+
+run_wb "$REPO_CN" __offline__ acceptance T986 --json
+t4_assert_eq "heuristic" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.source')" \
+  "T721 AC2 普通叙述不误命中 canonical（source=heuristic）"
+t4_assert_eq "null" "$(json_expr "$WB_OUT" 'String(j.gates_evidence.check.raw)')" \
+  "T721 AC2 普通叙述不产生 canonical raw"
+t4_assert_eq "ok" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.status')" \
+  "T721 AC2 普通叙述下 check 取旧 exit=0 ⇒ ok"
+
+run_wb "$REPO_CN" __offline__ acceptance T987 --json
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.line')" "T721 AC2 重复/多行 canonical 取首行 line=2"
+t4_assert_eq "check=0" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.raw')" "T721 AC2 重复 gate 取首个原始段"
+t4_assert_eq "repro=NA" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.raw')" "T721 AC2 原段大小写保留"
+t4_assert_eq "not_run" "$(json_expr "$WB_OUT" 'j.gates_evidence.repro.status')" "T721 AC2 NA 大小写不敏感 ⇒ not_run"
+
+run_wb "$REPO_CN" __offline__ acceptance T988 --json
+t4_assert_eq "canonical" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.source')" "T721 AC2 缩进/星号/半角冒号变体 canonical 命中"
+t4_assert_eq "2" "$(json_expr "$WB_OUT" 'j.gates_evidence.check.line')" "T721 AC2 变体行号=2"
+t4_assert_eq "$SNAP_CN_BEFORE" "$(git -C "$REPO_CN" status --porcelain)" "T721 AC4 acceptance 只读（git status 不变）"
+
+# --- AC4 变异自证：去掉 canonical 判定 / 去掉启发式回退 ⇒ 原断言必红
+MUT_T721_CANON="$LAB/mut-t721-canon-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_T721_CANON" >/dev/null || { t4_bad "T721 变异夹具 1：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'workbench_gates_canonical_parse() { # <qa-verify.md>' "$MUT_T721_CANON/fleet/lib/workbench.sh" || true)" \
+  "T721 变异锚点 1：canonical 解析入口恰 1 处"
+sed -i '/^workbench_gates_canonical_parse() { # <qa-verify.md>/a\  return 0' "$MUT_T721_CANON/fleet/lib/workbench.sh"
+MUT_T721_CANON_OUT="$( cd "$REPO_CN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_T721_CANON/nao-fleet.sh" workbench acceptance T981 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_T721_CANON_OUT")" "check ❌" \
+  "T721 AC4 变异自证：去掉 canonical 判定 ⇒ T981 check=2 不再 ❌（原断言必红）"
+t4_assert_contains "$(gates_line "$MUT_T721_CANON_OUT")" "check 未核（人工）" \
+  "T721 AC4 变异夹具确实回落到启发式未核（非崩坏）"
+
+MUT_T721_FB="$LAB/mut-t721-fallback-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_T721_FB" >/dev/null || { t4_bad "T721 变异夹具 2：克隆 scripts 失败"; t4_exit; }
+t4_assert_eq "1" "$(grep -cF 'for f in "$dir"/repro.*; do' "$MUT_T721_FB/fleet/lib/workbench.sh" || true)" \
+  "T721 变异锚点 2：repro 启发式回退入口恰 1 处"
+sed -i 's#for f in "$dir"/repro\.\*; do#for f in "$dir"/repro.__none__; do#' "$MUT_T721_FB/fleet/lib/workbench.sh"
+MUT_T721_FB_OUT="$( cd "$REPO_CN" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 bash "$MUT_T721_FB/nao-fleet.sh" workbench acceptance T984 2>/dev/null )"
+t4_assert_not_contains "$(gates_line "$MUT_T721_FB_OUT")" "repro ✅" \
+  "T721 AC4 变异自证：去掉 canonical 缺失时的回退 ⇒ T984 repro 不再 ✅（原断言必红）"
+t4_assert_contains "$(gates_line "$MUT_T721_FB_OUT")" "repro ❌" \
+  "T721 AC4 变异夹具确实失去 repro 文件回退"
+run_wb "$REPO_CN" __offline__ acceptance T984
+t4_assert_contains "$(gates_line "$WB_OUT")" "repro ✅" "T721 变异复位：原脚本 T984 回退复绿"
+
+# --- AC3 文档同步
+QA_CL_TXT="$(cat "$R/.agents/checklists/qa.md")"
+for _tok in "门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0" "未核（未跑）" "未核（格式无效）" "回退既有启发式"; do
+  t4_assert_contains "$QA_CL_TXT" "$_tok" "T721 AC3 QA 检查表含：$_tok"
+done
+REF_T721="$(cat "$R/apps/document/content/reference/workbench.md")"
+for _tok in "gates_evidence" "门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0" "未核（未跑）" "未核（格式无效）" "not_run" "invalid" "unverified" "missing" "heuristic" "回退规则"; do
+  t4_assert_contains "$REF_T721" "$_tok" "T721 AC3 参考页含：$_tok"
+done
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "gates_evidence" "T721 AC3 05-task-runtime 含 gates_evidence 字段说明"
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "canonical「门禁结果」行" "T721 AC3 05-task-runtime 含 canonical 行说明"
+t4_assert_contains "$(cat "$R/README.md")" "gates_evidence" "T721 AC3 README 含 gates_evidence"
 
 t4_exit

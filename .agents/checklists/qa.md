@@ -43,7 +43,7 @@ description: 测试工程师交付核对清单（按需，交付前读取）
 
 ## 交付检查清单（完整 13 项）
 
-- [ ] **门禁数字机读口径**：QA 报告门禁行统一写成 `<命令> → exit=<n>`（可带计数），与 `qa-verify.md` 的 exit/rc 行同义，供 `workbench acceptance` / `workbench release prep` 稳定解析（不改解析器语义）
+- [ ] **门禁数字机读口径**：QA 报告门禁行统一写 canonical 行 `- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0`（行首可选 `- `/`* `，标签 `门禁结果：`/`门禁结果:`，条目以 `·` 或 `,`/`，`/`;`/`；` 分隔，形如 `<gate>=<value>`；`<gate>` 为 `check`/`docs-build`/`repro`/`regression-test`，未知键忽略，顺序不敏感、缺项允许，同 gate 重复取首个，多行取首行；普通叙述提到「门禁结果」但无合法 `gate=value` 不算）。`<value>` 映射：`0` → `✅`；正整数 → `❌`；`na`/`n-a`/`未跑`/`未适用`（大小写不敏感）→ `未核（未跑）`；其它非法值 → `未核（格式无效）`（不崩、不影响其它 gate）。`workbench acceptance` 各 gate 优先用 canonical 判定（非法值不回退）；canonical 行存在但缺该 gate 时回退既有启发式（`qa-verify.md` 存在、`repro.*` 存在、`check`/`docs-build` 文本 exit/rc、`regression-test` 文本含「回归」/regression），无 canonical 行时输出与既有逐字一致。既有 `<命令> → exit=<n>`（可带计数）写法保留兼容，与 `qa-verify.md` 的 exit/rc 行同义，供 `workbench acceptance` / `workbench release prep` 稳定解析（不改解析器语义）
 - [ ] 测试计划含范围与风险评估（测什么/不测什么）
 - [ ] 用例覆盖等价类/边界/主路径/异常，且可追溯 AC
 - [ ] 接缝确认已作为 PRD 阶段输入：PM 列候选 → QA 确认/修正 → 写入 PRD「AC」首行，用例按确认后的接缝组织
