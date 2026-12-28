@@ -325,7 +325,7 @@ case "$CMD" in
       # T579：docs 索引一致性探针同理**不计入**（`  ! 索引` 单列，同上）。
       # T580：台账/开工卡结构探针同理**不计入**（`  ! 台账` 单列，同上）。
       # T604：载体三闸（载体标注 / 指针触发 / 判据字段）同理**不计入** warn=（各自单列回显）。
-      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 快照' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' | grep -c . || true)"
+      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 快照' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' -e '^  ! workflow 未知 gate' | grep -c . || true)"
       ROLES_N="$(grep -oE '解析成功，[0-9]+ 个角色' "$REPFILE" | grep -oE '[0-9]+' | head -1 || true)"
       FILES_N="$(grep -oE '[0-9]+ 个文本文件全 LF' "$REPFILE" | grep -oE '^[0-9]+' | head -1 || true)"
       if (( WARNS > 0 )); then
@@ -354,6 +354,8 @@ case "$CMD" in
       grep -m1 -E '^  ! 载体标注' "$REPFILE" || true
       grep -m1 -E '^  ! 指针触发' "$REPFILE" || true
       grep -m1 -E '^  ! 判据字段' "$REPFILE" || true
+      # T726：workflow 未知 gate（warn-only，不计 warn / 不改 rc；零未知 ⇒ 零输出）
+      grep -m1 -E '^  ! workflow 未知 gate' "$REPFILE" || true
       # B1（BR1 六条机械保证之「check 打印生效后端」）：herdr 形态（默认）⇒ 恒打印（与 -v 报告同文案）
       # T612：文案由 term.sh 的 term_backend_line **单点渲染**（摘要与详报同源，禁双写）
       term_backend_line

@@ -38,10 +38,11 @@ description: 当用户用自然语言要求新增或修改 NaoFleet 的 workflow
 5. **写入并校验**：
    ```bash
    bash .pi/nao-fleet.sh check
+   bash .pi/nao-fleet.sh tasks workflow --validate
    bash .pi/nao-fleet.sh tasks workflow --list
    bash .pi/nao-fleet.sh tasks workflow <类型>
    ```
-   `check` 非 0 时修复或回滚，不能把坏配置留给用户。
+   `check` 或 `tasks workflow --validate` 非 0 时修复或回滚，不能把坏配置留给用户；`--validate` 的 `⚠` 未知 gate 为 warn-only（不改 rc），确认拼写或改用已知 gate 后再汇报。
 6. **汇报**：列出改动文件、新增/覆盖/删除、`check` 结果、验证方式、是否需要提交；涉及可执行 hook 时明确说明已交 rd-infra 或仍待实现。
 
 ## 联动仓配置场景

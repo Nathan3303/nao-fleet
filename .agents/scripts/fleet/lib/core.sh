@@ -382,8 +382,29 @@ workflow_effective_rows() { # 内置 workflows.yaml + overlay/workflow.yaml 合�
   '
 }
 
-overlay_validate_workflow() { # 语义校验：内置 + overlay 有效 workflow
-  local rows out errs=0
+# 已知 gate 词表单源：与 workbench_gates_eval 支持的 gate 类型一一对应
+# （tests/t4/cases/88 有防漂移断言：workbench_gates_* 的 case 臂集合必须等于本函数输出）
+workflow_known_gates() { # → 空格分隔的已知 gate 列表
+  printf '%s\n' "qa-verify.md check docs-build repro regression-test options-and-tradeoffs recommendation open-questions"
+}
+
+workflow_unknown_gates() { # → <type>\t<gate>（有效 workflow 中不在已知集合的 gate；只读，顺序确定）
+  local rows known
+  rows="$(workflow_effective_rows)"
+  [[ -n "$rows" ]] || return 0
+  known="$(workflow_known_gates)"
+  printf '%s\n' "$rows" | awk -F'\t' -v known="$known" '
+    function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
+    BEGIN { n=split(known,K," "); for(i=1;i<=n;i++){ if(K[i]!="") ok[K[i]]=1 } }
+    $1=="TYPE" && $3=="gates" {
+      n=split($4,A,",")
+      for(i=1;i<=n;i++){ g=trim(A[i]); if(g!="" && !(g in ok)) print $2 "\t" g }
+    }
+  '
+}
+
+overlay_validate_workflow() { # 语义校验：内置 + overlay 有效 workflow（未知 gate 不在此报错；见 workflow_unknown_gates）
+  local rows out
   rows="$(workflow_effective_rows)"
   [[ -n "$rows" ]] || { printf 'workflows.yaml 缺失或为空\n'; return 1; }
   if printf '%s\n' "$rows" | grep -q '^ERR'; then
@@ -393,25 +414,50 @@ overlay_validate_workflow() { # 语义校验：内置 + overlay 有效 workflow
   local roles_all="${ROLE_ORDER[*]:-}"
   out="$(printf '%s\n' "$rows" | awk -F'\t' -v roles="$roles_all" '
     function trim(s){sub(/^[ \t]+/,"",s);sub(/[ \t]+$/,"",s);return s}
-    function err(t,m){print "ERR\t" t "\t" m; bad=1}
+    function adderr(t,m){ en++; et[en]=t; em[en]=m; ek[en]="err" }
+    function adddup(t,m){ en++; et[en]=t; em[en]=m; ek[en]="dup" }
+    function checkdup(t,k,v,    n,i,a,seen,item){
+      delete seen
+      n=split(v,a,",")
+      for(i=1;i<=n;i++){
+        item=trim(a[i]); if(item=="") continue
+        if(item in seen){
+          if(!((t SUBSEP k SUBSEP item) in dupseen)){
+            dupseen[t,k,item]=1
+            adddup(t,(k=="gates" ? "重复 gate: " : "重复 artifact: ") t " · " item)
+          }
+        } else seen[item]=1
+      }
+    }
     $1=="TYPE" {
-      t=$2; k=$3; v=$4; types[t]=1; val[t SUBSEP k]=v; seen[t,k]=1
-      if(k=="roles"){ n=split(v,A,","); rn=" " roles " "; for(i=1;i<=n;i++){ r=trim(A[i]); if(r!=""){ if(index(rn," " r " ")==0) err(t,"未知角色: " r) } } }
+      t=$2; k=$3; v=$4
+      if(!(t in types)){ types[t]=1; torder[++tn]=t }
+      val[t SUBSEP k]=v; seen[t,k]=1
+      if(k=="roles"){ n=split(v,A,","); rn=" " roles " "; for(i=1;i<=n;i++){ r=trim(A[i]); if(r!=""){ if(index(rn," " r " ")==0) adderr(t,"未知角色: " r) } } }
+      if(k=="gates" || k=="artifacts") checkdup(t,k,v)
       next
     }
     END {
-      for(t in types){
-        if(!seen[t,"roles"]) err(t,"缺 roles")
-        if(!seen[t,"artifacts"]) err(t,"缺 artifacts")
-        if(!seen[t,"gates"]) err(t,"缺 gates")
+      for(ti=1;ti<=tn;ti++){
+        t=torder[ti]
+        if(!seen[t,"roles"]) adderr(t,"缺 roles")
+        if(!seen[t,"artifacts"]) adderr(t,"缺 artifacts")
+        if(!seen[t,"gates"]) adderr(t,"缺 gates")
         d=val[t SUBSEP "deliverable"]; if(d=="") d="T"
-        if(d!="T" && d!="D") err(t,"deliverable 非法（T|D）: " d)
+        if(d!="T" && d!="D") adderr(t,"deliverable 非法（T|D）: " d)
         ac=val[t SUBSEP "allow_code"]; if(ac=="") ac=(d=="D" ? "false" : "true")
-        if(ac!="true" && ac!="false") err(t,"allow_code 非法（true|false）: " ac)
-        if(d=="D" && ac=="true") err(t,"deliverable=D 时 allow_code 必须为 false")
+        if(ac!="true" && ac!="false") adderr(t,"allow_code 非法（true|false）: " ac)
+        if(d=="D" && ac=="true") adderr(t,"deliverable=D 时 allow_code 必须为 false")
       }
-      if(bad) exit 1
+      for(i=1;i<=en;i++) print ek[i] "\t" et[i] "\t" em[i]
+      if(en) exit 1
     }
-  ')" || { printf 'workflow: %s\n' "$out" | sed 's/^workflow: /workflow: /'; return 1; }
+  ')" || {
+    printf '%s\n' "$out" | awk -F'\t' '
+      $1=="dup" { printf "workflow: %s\n", $3; next }
+      $1=="err" { printf "workflow: %s: %s\n", $2, $3; next }
+    ' | LC_ALL=C sort -u
+    return 1
+  }
   return 0
 }

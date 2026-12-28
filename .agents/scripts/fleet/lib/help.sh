@@ -127,20 +127,20 @@ EOF
 用法
   nao-fleet.sh tasks status [<任务号>]
   nao-fleet.sh tasks stale | brief <任务号>
-  nao-fleet.sh tasks ready [--json] | blocked [--json] | land <任务号> | memory <任务号> | workflow <类型>
+  nao-fleet.sh tasks ready [--json] | blocked [--json] | land <任务号> | memory <任务号> | workflow <类型> | workflow --validate
 
   status / status <任务号>   看板；传任务号只看一个（含 git 证据）
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
   brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
   ready / blocked  依赖就绪 / 被阻塞任务；--json 输出 schema:1 单个 JSON（含 workflow/blocking）
-  land <任务号>     验收后进入合并队列；memory/workflow 查看记忆/流程
+  land <任务号>     验收后进入合并队列；memory/workflow 查看记忆/流程（--validate 校验 workflow 契约）
 
 示例
   nao-fleet.sh tasks status
   nao-fleet.sh tasks ready --json
 
 注意
-  只读：不写文件、不联网、不自动 fetch；本地 ref 过期时明示；--json 仅限 ready/blocked 且须置于子命令之后。
+  只读：不写文件、不联网、不自动 fetch；workflow --validate 只读校验（未知 gate 仅警告）；--json 仅限 ready/blocked 且须置于子命令之后。
   不可解析行 ⇒ 点名 文件:行 并非 0，不输出半截看板。
 EOF
     ;;
