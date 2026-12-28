@@ -5,16 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T728（机制反馈闭环：draft feedback + 配置 + 外循环口径）
-> - 当前 PRD：.nao-fleet/tasks/T728-feedback-loop/prd.md
+> - 当前阶段：空闲：无在办任务（T728 已验收，合并后归档；下一单 T729 OBS-1 清理待立项）
+> - 当前 PRD：无（T728 待合并；下一单 T729 OBS-1 清理）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：T728 回执 / 用户指令
+> - 下次唤醒条件：合并回执 / T729 立项
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
 
-- T728 · 机制反馈闭环（draft feedback + feedback.source_repo + 外循环口径） · 进行中 · rd-infra · feat/572-t728 · tasks/T728-feedback-loop/
 
 
 
