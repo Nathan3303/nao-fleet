@@ -92,3 +92,4 @@
 - T726 · 自定义/overlay workflow 契约校验与 tasks workflow --validate · 已合并 · 2026-12-28 · tasks/T726-workflow-validate/
 - T727 · 更新产品基线并发布 v0.64.0 · 已合并 · 2026-12-28 · tasks/T727-release-v0.64.0/
 - T728 · 机制反馈闭环（draft feedback + feedback.source_repo + 外循环口径） · 已合并 · 2026-12-28 · tasks/T728-feedback-loop/
+- T729 · OBS-1 文档漂移清理 + tests/t4/run.sh 执行位 · 已合并 · 2026-12-28 · tasks/T729-obs1-cleanup/
