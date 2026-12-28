@@ -81,3 +81,4 @@
 - D1 · 多后端与 tmux 回归（#303） · dropped · pm · — · discussions/D1-multibackend-tmux/
 - D2 · 按角色宿主与模型 fallback · dropped · pm · — · discussions/D2-per-role-host-fallback/
 - D3 · PM 工作台自动化（方向 9A） · decided · pm · — · discussions/D3-pm-workbench/
+- D4 · Taste 决策习惯记忆（用户与 PM） · open · pm · — · discussions/D4-taste-memory/
