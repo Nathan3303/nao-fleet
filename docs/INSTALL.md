@@ -263,6 +263,7 @@ feedback:
 
 - `npx nao-fleet init` 会生成骨架；`.gitignore` 只挡 `.nao-fleet/local/`。
 - 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
+- 任务层文本解析兼容 LF / CRLF：读取索引、归档、`workflow.txt`、`deps.md`、brief/kickoff/prd/qa 等文本时忽略行尾 CR（只读，不改写磁盘文件），项目用 `.editorconfig` 强制 CRLF 也能正常执行任务命令与工作台。
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
 - 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]` / `docs [T]` / `chore [T]` / `refactor [T]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看，`tasks workflow --validate` 校验契约（合法 rc=0 输出 `workflow 校验：OK（<N> 类型）`；未知 gate rc=0 + ⚠ 警告；结构错/重复 artifact·gate rc=1；已知 gate：`qa-verify.md` / `check` / `docs-build` / `repro` / `regression-test` / `options-and-tradeoffs` / `recommendation` / `open-questions`；`artifacts` 允许自定义文件名，仅要求非空且不重复）。

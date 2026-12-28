@@ -94,3 +94,4 @@
 - T728 · 机制反馈闭环（draft feedback + feedback.source_repo + 外循环口径） · 已合并 · 2026-12-28 · tasks/T728-feedback-loop/
 - T729 · OBS-1 文档漂移清理 + tests/t4/run.sh 执行位 · 已合并 · 2026-12-28 · tasks/T729-obs1-cleanup/
 - T730 · 更新产品基线并发布 v0.65.0 · 已合并 · 2026-12-28 · tasks/T730-release-v0.65.0/
+- T731 · 修复 CRLF 任务索引仓解析失败 · 已合并 · 2026-12-28 · tasks/T731-crlf-parse-fix/
