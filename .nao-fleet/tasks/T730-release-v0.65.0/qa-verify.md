@@ -74,7 +74,7 @@ nl -ba .nao-fleet/tasks/T730-release-v0.65.0/release-notes-v0.65.0.md | sed -n '
 - 文档站 `check:links`：rc=0（扫描 124 个文件（html 40）· 校验 319 个资源属性 · 外链 0 处 · 图标 80 条 / 2 个唯一文件）
 - `user-view-check`：rc=0（扫描 39 个文件，无裸写机制路径）
 - `workbench release prep T730`：rc=0（标题 v0.65.0 · 状态待核验 · 无表格 · 版本一致 0.65.0 · PR #577 含「文档同步」与 Closes #576 · 工作区干净 · 缺 qa-verify/归档行属预期 · notes 用户正文核对：`✅ 无内部痕迹`，但该行漏检 `tests/t4/run.sh`，见 DEF-T730-01）
-- `npm run test:t4:full`：rc=0 · 85 例全 PASS（用例 01–96 共 85 例，PASS 行计数=85；FAIL=0）· SKIP=0 · DEGRADE=0 · NOTE=17（全部命中白名单：`06:static-contract`×2、`09:backend-gate`×1、`15:backend-gate`×4、`19:backend-gate`×1、`20:backend-gate`×1、`30:backend-gate`×1、`31:backend-gate`×1、`32:backend-gate`×1、`33:backend-gate`×1、`34:backend-gate`×1、`38:backend-gate`×2、`40:backend-gate`×2）· `RESULT: PASS（SKIP=0 · DEGRADE=0 · NOTE=17 · NOTE白名单=17）` · 墙钟 14:40:42 → 14:57:54（17 分 12 秒）
+- `npm run test:t4:full`：rc=0 · 85 例全 PASS（用例 01–96 共 85 例 · PASS=85 · FAIL=0）· SKIP=0 · DEGRADE=0 · NOTE=17（全部命中白名单：`06:static-contract`×2、`09:backend-gate`×1、`15:backend-gate`×4、`19:backend-gate`×1、`20:backend-gate`×1、`30:backend-gate`×1、`31:backend-gate`×1、`32:backend-gate`×1、`33:backend-gate`×1、`34:backend-gate`×1、`38:backend-gate`×2、`40:backend-gate`×2）· `RESULT: PASS（SKIP=0 · DEGRADE=0 · NOTE=17 · NOTE白名单=17）` · 墙钟 14:40:42 → 14:57:54（17 分 12 秒）
 - 版本：`package.json=0.65.0` · `package-lock.json` 顶层 `=0.65.0` · `packages[""]=0.65.0`；`git show --stat 1e55e21` 仅 3 文件（product.md / package.json / package-lock.json），version diff 仅 3 行，依赖 0 行改动
 - product.md：95 行 · 10 个固定章标题 · 表格 grep 0 行 · 变更记录新增 1 行含「确认人：用户确认（2026-12-28）」· 事实源指针含 T730 notes 并保留 T727/T724/T717/T714/T711 历史
 - 准备态：`git status --short` 空 · HEAD 基于 `origin/main`（merge-base=960ba92 = origin/main）· 本地/远端 `v0.65.0` tag 均不存在（0 条）
