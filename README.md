@@ -120,11 +120,12 @@ cd 你的项目
 .pi/nao-fleet.sh workbench draft dispatch T650 rd-infra # 立项/开工卡/派单草稿（issue|kickoff|dispatch，只读 stdout）
 .pi/nao-fleet.sh workbench draft acceptance-comment T718 # PM 验收评论草稿（逐 AC/门禁/证据/归档/Closes/固定末句，只读 stdout）
 .pi/nao-fleet.sh workbench draft release-notes T650 0.62.0 # 发版说明草稿（上一 tag..HEAD，只读 stdout、状态待核验）
+.pi/nao-fleet.sh workbench draft feedback [T650]     # 机制反馈 Issue 正文只读草稿（对齐机制模板；可选任务号；源仓读 feedback.source_repo，默认 Nathan3303/nao-fleet）
 .pi/nao-fleet.sh workbench release prep T650           # 发布前核对：发版说明 / 版本 / PR / 门禁 / 归档 + notes 用户正文核对（只读）
 .pi/nao-fleet.sh workbench release verify 0.57.0       # 发布后核验：按 .nao-fleet/config.yaml 的 release.kind（只读）
 ```
 
-完整参考（含验收证据提交态 `qa_evidence`、门禁证据 `gates_evidence`、canonical「门禁结果」行与回退规则、验收评论草稿 `draft acceptance-comment`、发版说明草稿 `draft release-notes`、`release prep` 的 notes 用户正文核对口径、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
+完整参考（含验收证据提交态 `qa_evidence`、门禁证据 `gates_evidence`、canonical「门禁结果」行与回退规则、验收评论草稿 `draft acceptance-comment`、发版说明草稿 `draft release-notes`、机制反馈草稿 `draft feedback`、`release prep` 的 notes 用户正文核对口径、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
 
 `tasks brief <任务号>` 末尾的 `## 模板与门禁` 段给出该任务 workflow 的必交产物、门禁与模板指针（指针统一 `$NAO_SKILLS/.agents/templates/...`；模板见 `$NAO_SKILLS/.agents/templates/task/kickoff.md.example` 与 `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`，未声明/未知类型保持旧口径提示）。
 

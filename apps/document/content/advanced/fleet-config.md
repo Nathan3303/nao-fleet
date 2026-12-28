@@ -42,6 +42,9 @@ worktree:
 
 release:
   kind: auto
+
+feedback:
+  source_repo: owner/repo
 ```
 
 ## 字段
@@ -57,6 +60,7 @@ release:
 - `worktree.include`：从主仓复制进 worktree 的文件列表（仅目标不存在时复制）。
 - `release.kind`：发布形态，`auto`（默认，按仓根 `package.json` 自动判断 npm 或 tag）/ `npm` / `tag` / `none` / `custom`；非法值会在加载配置时点名文件与行报错。
 - `release.verify`：`kind: custom` 时发布的核验命令；缺失时 `workbench release verify` 返回 rc=2 标「未核」。
+- `feedback.source_repo`：机制反馈源仓，格式 `owner/repo`（非空、恰一个 `/`、两侧仅 `[A-Za-z0-9_.-]`、无空格）；不写 = 默认 `Nathan3303/nao-fleet`。供 `workbench draft feedback` 的去重命令与提交示例使用；加载配置时校验格式，空值/多斜杠/空格/非法字符会 `文件:行: 原因` fail loud（rc=1，与其它配置校验一致），`check` 同样报错。
 
 ## 发布形态示例（按你的仓库选一种）
 

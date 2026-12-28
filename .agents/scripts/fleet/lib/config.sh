@@ -27,6 +27,8 @@
 #   release:
 #     kind: auto|npm|tag|none|custom
 #     verify: <命令>
+#   feedback:
+#     source_repo: owner/repo   # 机制反馈源仓（默认 Nathan3303/nao-fleet）
 #
 # 本模块只解析与合并；角色/模型/别名的合法性在 load_manifest 之后由 config_apply_manifest 校验。
 # =============================================================================
@@ -45,6 +47,7 @@ CFG_WORKTREE_INCLUDE=()
 CFG_START=()
 CFG_RELEASE_KIND=""
 CFG_RELEASE_VERIFY=""
+CFG_FEEDBACK_SOURCE_REPO=""
 declare -A CFG_ALIAS CFG_MODEL CFG_ENABLED_CANON
 CFG_ALIAS=()
 CFG_MODEL=()
@@ -58,6 +61,7 @@ config_load() {
   CFG_ENABLED_CANON=(); CFG_START_CANON=()
   CFG_WORKTREE_SETUP=""; CFG_WORKTREE_SHARED_DIRS=(); CFG_WORKTREE_INCLUDE=()
   CFG_RELEASE_KIND=""; CFG_RELEASE_VERIFY=""
+  CFG_FEEDBACK_SOURCE_REPO=""
   CFG_LOADED=1
   local f="$PWD/.nao-fleet/config.yaml" legacy="$PWD/.agents/fleet.config.yaml" out
   if [[ -f "$f" ]]; then
@@ -116,6 +120,7 @@ config_load() {
         if ($0 ~ /^docs:[[:space:]]*$/) { section = "docs"; next }
         if ($0 ~ /^worktree:[[:space:]]*$/) { section = "worktree"; next }
         if ($0 ~ /^release:[[:space:]]*$/) { section = "release"; next }
+        if ($0 ~ /^feedback:[[:space:]]*$/) { section = "feedback"; next }
         err(FNR, "顶层未知键: " $0); next
       }
       if ($0 ~ /^  [^ ]/ && section == "roles") {
@@ -183,6 +188,16 @@ config_load() {
         }
         err(FNR, "release 下未知键: " $0); next
       }
+      if ($0 ~ /^  [^ ]/ && section == "feedback") {
+        if ($0 ~ /^  source_repo:/) {
+          v = $0; sub(/^  source_repo:[[:space:]]*/, "", v); sub(/[[:space:]]*$/, "", v)
+          if (v == "") err(FNR, "feedback.source_repo 为空（期望 owner/repo，如 Nathan3303/nao-fleet）")
+          else if (v !~ "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") err(FNR, "feedback.source_repo 非法值: " v "（期望 owner/repo，如 Nathan3303/nao-fleet）")
+          else print "FREPO\t" v
+          next
+        }
+        err(FNR, "feedback 下未知键: " $0); next
+      }
       if ($0 ~ /^    [a-z0-9][a-z0-9-]*:[[:space:]]*[^[:space:]][^[:space:]]*[[:space:]]*$/ && section == "roles" && subs != "") {
         key = $0; sub(/^    /, "", key); sub(/:.*/, "", key)
         val = $0; sub(/^    [a-z0-9][a-z0-9-]*:[[:space:]]*/, "", val); sub(/[[:space:]]*$/, "", val)
@@ -219,6 +234,7 @@ config_load() {
       WTINCLUDE) CFG_WORKTREE_INCLUDE+=("$a") ;;
       RKIND)   CFG_RELEASE_KIND="$a" ;;
       RVERIFY) CFG_RELEASE_VERIFY="$a" ;;
+      FREPO)   CFG_FEEDBACK_SOURCE_REPO="$a" ;;
     esac
   done <<< "$out"
 

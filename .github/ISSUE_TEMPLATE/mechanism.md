@@ -10,6 +10,7 @@ labels: mechanism
 1. 去重：gh issue list -R Nathan3303/nao-fleet --search "<关键词>" --state open
    —— 命中就补评论，不要新开。
 2. 用户确认：本仓 issue 一律经该仓 PM 提交，且须用户确认。worker 只能在本仓内自行开单。
+   —— 可用 `nao-fleet.sh workbench draft feedback [<任务号>]` 只读生成对齐本模板的草稿（仍须用户确认后由源仓 PM 提交）。
 -->
 
 ## 现象（期望 vs 实际）
