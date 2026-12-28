@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T732 已验收，合并后归档；v0.65.1 待用户 npm publish 后核验回填）
-> - 当前 PRD：无（T732 已验收待合并；v0.65.1 发布准备完成）
+> - 当前阶段：进行中：T733（记录讨论 D4 · Taste 决策习惯记忆）
+> - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T733-d4-taste-memory/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / 用户 npm publish 结果
+> - 下次唤醒条件：T733 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T733 · 记录讨论 D4 · Taste 决策习惯记忆（用户/PM） · 进行中 · rd-infra · feat/583-t733 · tasks/T733-d4-taste-memory/
 
 
 
