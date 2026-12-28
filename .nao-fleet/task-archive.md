@@ -90,3 +90,4 @@
 - T724 · 更新产品基线并发布 v0.63.0 · 已合并 · 2026-12-27 · tasks/T724-release-v0.63.0/
 - T725 · 返工循环、缺陷台账与阻塞升级协议 · 已合并 · 2026-12-28 · tasks/T725-rework-escalation/
 - T726 · 自定义/overlay workflow 契约校验与 tasks workflow --validate · 已合并 · 2026-12-28 · tasks/T726-workflow-validate/
+- T727 · 更新产品基线并发布 v0.64.0 · 已合并 · 2026-12-28 · tasks/T727-release-v0.64.0/
