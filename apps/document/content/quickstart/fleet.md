@@ -57,7 +57,9 @@ check: OK · roles=7 · files=<随版本>                      ← 摘要行：�
 .pi/nao-fleet.sh ensure --role-model qa=<模型> --role-model rd-be=<模型>
 ```
 
-优先级：按角色 `--role-model` > 全局 `-m` > `roles.yaml` 默认 > 宿主默认。模型必须在 `roles.yaml` 的白名单里，否则直接报错。
+模型优先级（从高到低）：按角色 `--role-model` > 全局 `-m` > `.nao-fleet/config.yaml` 的 `roles.models` > 包内 `roles.yaml` 默认 `model` > pi 默认模型（都没有时不传 `--model`）。模型怎么选见[角色与模型推荐搭配](/reference/model-recommendations)，完整配置见[项目运行配置](/advanced/fleet-config)。
+
+可选校验：设置环境变量 `NAO_MODEL_WHITELIST`（逗号分隔模型名或通配模式）后，`ensure` 会校验 `-m` / `--role-model`，`check` 会校验配置文件和 `roles.yaml` 里的模型；不设置就不校验，它不是写死在 `roles.yaml` 里的白名单。
 
 ```text
 你：想加个「导出 CSV」功能
