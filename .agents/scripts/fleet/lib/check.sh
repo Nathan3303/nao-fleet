@@ -1239,8 +1239,25 @@ cmd_check() {
   load_manifest
   printf '  ✓ 解析成功，%d 个角色: %s\n' "${#ROLE_ORDER[@]}" "${ROLE_ORDER[*]}"
   if [[ -f "$SKILLS_DIR/.agents/workflows.yaml" || ( -n "$(overlay_root)" && -e "$(overlay_root)/workflow.yaml" ) ]]; then
-    if ! overlay_validate_workflow; then rc=1; fi
+    local wf_ok=true wf_unk wf_total=0 wf_pairs="" wf_t wf_g wf_detail="" wf_known
+    if ! overlay_validate_workflow; then wf_ok=false; rc=1; fi
     $VERBOSE && printf '  ✓ workflow 配置有效（内置 + overlay：roles/artifacts/gates/deliverable）\n'
+    if $wf_ok; then
+      wf_unk="$(workflow_unknown_gates 2>/dev/null || true)"
+      if [[ -n "$wf_unk" ]]; then
+        wf_known="$(workflow_known_gates | sed 's/ /, /g')"
+        while IFS=$'\t' read -r wf_t wf_g; do
+          [[ -n "$wf_t" && -n "$wf_g" ]] || continue
+          wf_total=$((wf_total + 1))
+          wf_pairs="${wf_pairs:+$wf_pairs, }$wf_t · $wf_g"
+          if $VERBOSE; then
+            wf_detail="${wf_detail}    · $wf_t · gate=$wf_g：未知 gate（acceptance 将标未核（人工）；已知：$wf_known）"$'\n'
+          fi
+        done <<< "$wf_unk"
+        printf '  ! workflow 未知 gate（warn-only，不计 warn / 不改 rc）：%s（共 %d 处）⇒ tasks workflow --validate 看明细\n' "$wf_pairs" "$wf_total"
+        [[ -n "$wf_detail" ]] && printf '%s' "$wf_detail"
+      fi
+    fi
   fi
   $VERBOSE && config_summary
   check_alias_resolution || rc=1

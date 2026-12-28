@@ -78,6 +78,7 @@ roles:
 ```bash
 .pi/nao-fleet.sh tasks workflow --list
 .pi/nao-fleet.sh tasks workflow iteration
+.pi/nao-fleet.sh tasks workflow --validate
 ```
 
 ## 6.6 Hooks 与 Gates

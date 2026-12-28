@@ -261,10 +261,10 @@ worktree:
 - 索引一行一条：`- T645 · 标题 · 状态 · 负责人 · 分支 · tasks/T645-slug/`；描述进实体目录。
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
-- 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]` / `docs [T]` / `chore [T]` / `refactor [T]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看。
+- 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]` / `docs [T]` / `chore [T]` / `refactor [T]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看，`tasks workflow --validate` 校验契约（合法 rc=0 输出 `workflow 校验：OK（<N> 类型）`；未知 gate rc=0 + ⚠ 警告；结构错/重复 artifact·gate rc=1；已知 gate：`qa-verify.md` / `check` / `docs-build` / `repro` / `regression-test` / `options-and-tradeoffs` / `recommendation` / `open-questions`；`artifacts` 允许自定义文件名，仅要求非空且不重复）。
 - 任务命令：`tasks brief <T>`（上下文包）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图；`--json` 机读 schema:1，含 workflow/blocking）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
 - worktree 任务工作区：`create <T>` → `setup <T>`（按 config 的 `worktree.setup` / `shared_dirs` / `include` 初始化）→ `remove`；`remove` 脏目录默认拒绝，`--force` 才删。`cleanup --worktrees` 批量清理（默认跳过脏目录）；`status` 显示任务工作区。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
-- 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程，`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。
+- 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程、`tasks workflow --validate` 校验 workflow 契约（`check` 同步结构校验，未知 gate 为 warn-only 提示，不计 warn / 不改 rc），`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
 ## 联动仓 manifest（`.nao-fleet/collaborations.yaml`）

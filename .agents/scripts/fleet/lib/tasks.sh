@@ -341,8 +341,28 @@ tasks_stale() {
 
 
 # T666/T667：overlay workflow 任务类型 + 有限 task hooks
-tasks_workflow() { # <type|--list>
+tasks_workflow() { # <type|--list|--validate>
   local type="${1:-}" rows out
+  if [[ "$type" == "--validate" ]]; then
+    local errs n unk known_list t g
+    if (( ${#ROLE_ORDER[@]} == 0 )); then load_manifest || return 1; fi
+    if ! errs="$(overlay_validate_workflow 2>&1)"; then
+      [[ -n "$errs" ]] && printf '%s\n' "$errs"
+      return 1
+    fi
+    rows="$(workflow_effective_rows)"
+    n="$(printf '%s\n' "$rows" | awk -F'\t' '$1=="TYPE"{seen[$2]=1} END{c=0; for(t in seen) c++; print c}')"
+    known_list="$(workflow_known_gates | sed 's/ /, /g')"
+    unk="$(workflow_unknown_gates)"
+    printf 'workflow 校验：OK（%s 类型）\n' "$n"
+    if [[ -n "$unk" ]]; then
+      while IFS=$'\t' read -r t g; do
+        [[ -n "$t" && -n "$g" ]] || continue
+        printf '⚠ %s · gate=%s：未知 gate（acceptance 将标未核（人工）；已知：%s）\n' "$t" "$g" "$known_list"
+      done <<< "$unk"
+    fi
+    return 0
+  fi
   rows="$(workflow_effective_rows)"
   [[ -n "$rows" ]] || { printf '[fleet] tasks workflow：workflows.yaml 缺失或为空\n' >&2; return 1; }
   if printf '%s\n' "$rows" | grep -q '^ERR'; then
@@ -965,6 +985,12 @@ cmd_tasks() { # <子命令> [<参数>]...
     memory)
       tasks_memory "$arg" "$extra" ;;
     workflow)
+      if [[ "$arg" == "--validate" || "$extra" == "--validate" || "$extra2" == "--validate" ]]; then
+        if [[ "$arg" != "--validate" || -n "$extra" || -n "$extra2" ]]; then
+          printf '[fleet] tasks workflow --validate 不接受其它参数：nao-fleet.sh tasks workflow --validate（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2
+        fi
+      fi
       tasks_workflow "$arg" ;;
     "")
       printf '[fleet] tasks 需要子命令：status | status <任务号> | stale | brief <任务号> | ready | blocked | land <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2

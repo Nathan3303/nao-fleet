@@ -244,6 +244,7 @@ types:
 ```
 
 - `tasks workflow <类型>` 查看有效流程（如 `tasks workflow feat`）。
+- `tasks workflow --validate` 只读校验内置 + overlay workflow 契约：合法输出 `workflow 校验：OK（<N> 类型）`；未知 gate 仍 rc=0 并逐条 `⚠ <类型> · gate=<gate>：未知 gate（acceptance 将标未核（人工）；已知：<列表>）`（`check` 同步 warn-only、不计 warn/不改 rc；`workbench acceptance` 仍标 `未核（人工）`）；结构错/解析错/重复 artifact·gate rc=1；`--validate` 混用类型或多余参数 rc=2。已知 gate：`qa-verify.md` / `check` / `docs-build` / `repro` / `regression-test` / `options-and-tradeoffs` / `recommendation` / `open-questions`；`artifacts` 允许自定义文件名，仅要求非空且不重复。
 - `.nao-fleet/overlay/hooks/task.beforeLand.sh` / `task.afterLand.sh` 分别在 `tasks land --next` / `--done` 前后执行；失败阻断并记入 `.nao-fleet/local/hooks.log`。
 - overlay 的角色 `tools` 会转成 pi `--tools` 参数；不写则保持宿主默认。
 - 禁止覆盖 `scripts/`、`common/` 和宿主协议；`check` 会校验路径、符号链接、顶层目录和角色卡边界。
