@@ -23,7 +23,7 @@ title: 排错
 - 提示必须进入终端后端：同上——先在 pane 里。
 - 提示已在运行或同名会话已存在：同一个仓里已经有这个角色的会话。要并行做另一个任务，用 `ensure --task <编号> rd-be`（会话名仍是角色名，任务号只进元数据）；确需重开同一个会话才加 `--force`。
   **TUI 形态下**跨仓同名不会冲突，因为每个仓一个 workspace；app 形态（`NAO_TERMINAL=app`）终端名字全局唯一，见[多项目布局](/advanced/multi-project)。`--scope` 或 `.agents/fleet-scope` 都已弃用，写了只会打一行提示然后被忽略。
-- 提示模型不在白名单：`ensure -m <模型>` / `ensure --role-model <角色>=<模型>` 只接受 `roles.yaml` 白名单里的取值，换一个或去掉覆盖。按角色覆盖优先于全局 `-m`。
+- 提示模型不在白名单：只有设置了环境变量 `NAO_MODEL_WHITELIST`（逗号分隔模型名或通配模式）才会校验，它不是写死在 `roles.yaml` 里的清单。把 `ensure` 的 `-m` / `--role-model` 改成白名单允许的取值，或调整 `NAO_MODEL_WHITELIST`。模型优先级：按角色 `--role-model` > 全局 `-m` > `.nao-fleet/config.yaml` 的 `roles.models` > 包内 `roles.yaml` 默认 `model` > pi 默认模型。详见[角色与模型推荐搭配](/reference/model-recommendations)与[项目运行配置](/advanced/fleet-config)。
 
 ## 有残留会话
 
