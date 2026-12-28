@@ -28,6 +28,7 @@ description: 舰队任务文档放 .nao-fleet/task-idx.md 与 tasks/epics/discus
 - `T` 任务、`E` Epic、`D` 讨论；编号按前缀独立，完整 ID 唯一。
 - 状态/负责人/分支只由 PM 更新；角色完成发回执，不在索引上打卡。
 - 完成后从 `task-idx.md` 移到 `task-archive.md`，只留一行。
+- 任务层文本解析兼容 LF / CRLF：读取索引、归档、`workflow.txt`、`deps.md`、brief/kickoff/prd/qa 等文本时忽略行尾 CR（只读，不改写磁盘文件），项目用 `.editorconfig` 强制 CRLF 也能正常执行任务命令与工作台。
 
 ## 任务目录放什么
 

@@ -25,8 +25,9 @@ TASKS_STATUS_DOMAIN='待开工|进行中|待验收|已合并|已发布|已关闭
 tasks_parse_ledger() { # <file>
   local file="$1" out errs ln msg
   out="$(awk -v fn="$file" -v HDRBRD="$TASKS_HDR_BOARD" '
-    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
     function e(n, m) { printf "E\t%d\t%s\n", n, m }
+    { sub(/\r$/, "", $0) }
     function bad(s) { return (s == "" || s == "—") }
     BEGIN {
       HDRIDX = "| 任务号 | 归档锚点 | 状态 | 完成日期 |"
@@ -502,8 +503,9 @@ _tasks_deps_parse_file() { # <deps.md> → D<TAB>line<TAB>kind<TAB>id / E<TAB>li
   local file="$1"
   [[ -r "$file" ]] || return 0
   awk '
-    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
     function err(n, m) { printf "E\t%d\t%s\n", n, m; bad = 1 }
+    { sub(/\r$/, "", $0) }
     /^[[:space:]]*```/ { fence = !fence; next }
     fence { next }
     /^[[:space:]]*$/ || /^#/ || /^[[:space:]]*>/ { next }
@@ -601,7 +603,7 @@ tasks_deps_view() { # <ready|blocked> [--json]
   out="$(tasks_index_parse "$idx")" || return 1
   while IFS=$'\t' read -r type line id st owner br path; do
     [[ -n "$id" ]] || continue
-    TITLE["$id"]="$(awk -v n="$line" 'NR == n { row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t]+|[ \t]+$/, "", C[2]); print C[2]; exit }' "$idx")"
+    TITLE["$id"]="$(awk -v n="$line" 'NR == n { sub(/\r$/, "", $0); row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t\r]+|[ \t\r]+$/, "", C[2]); print C[2]; exit }' "$idx")"
     ACTIVE["$id"]=1; STATUS["$id"]="$st"; active_ids+=("$id")
     A_OWNER["$id"]="$owner"; A_BRANCH["$id"]="$br"; A_PATH["$id"]="$path"
   done <<< "$out"
@@ -730,6 +732,7 @@ _tasks_brief_section() { # <file> <exact heading line>
   local file="$1" heading="$2"
   [[ -r "$file" ]] || return 0
   awk -v h="$heading" '
+    { sub(/\r$/, "", $0) }
     $0 == h { on=1; next }
     on && /^## / { exit }
     on { print }
@@ -788,7 +791,7 @@ tasks_brief_render() { # <T号>
     return 1
   }
   IFS=$'\t' read -r type line id st owner br path <<< "$row"
-  title="$(awk -v n="$line" 'NR == n { row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t]+|[ \t]+$/, "", C[2]); print C[2]; exit }' "$idx")"
+  title="$(awk -v n="$line" 'NR == n { sub(/\r$/, "", $0); row=$0; sub(/^- /, "", row); n=split(row, C, /[[:space:]]*·[[:space:]]*/); gsub(/^[ \t\r]+|[ \t\r]+$/, "", C[2]); print C[2]; exit }' "$idx")"
   dir="$root/${path%/}"
   [[ -d "$dir" ]] || {
     printf '[fleet] tasks brief：任务目录不存在: %s\n' "$path" >&2
@@ -822,9 +825,9 @@ tasks_brief_render() { # <T号>
     printf '[fleet] tasks brief：任务 %s 缺必需文件:%s\n' "$task" "$missing" >&2
     return 1
   }
-  goal="$(awk -F'|' '$0 ~ /^\| 目标（一句话） \|/ { gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3; exit }' "$dir/kickoff.md" 2>/dev/null || true)"
+  goal="$(awk -F'|' '{ sub(/\r$/, "", $0) } $0 ~ /^\| 目标（一句话） \|/ { gsub(/^[ \t\r]+|[ \t\r]+$/, "", $3); print $3; exit }' "$dir/kickoff.md" 2>/dev/null || true)"
   if [[ -z "$goal" && -r "$dir/prd.md" ]]; then
-    goal="$(sed -n 's/^- \*\*做什么\*\*：//p' "$dir/prd.md" | head -1)"
+    goal="$(sed -n 's/^- \*\*做什么\*\*：//p' "$dir/prd.md" | head -1 | tr -d '\r')"
   fi
   [[ -n "$goal" ]] || {
     printf '[fleet] tasks brief：任务 %s 缺字段: 目标（kickoff 目标行或 prd TL;DR「做什么」）\n' "$task" >&2

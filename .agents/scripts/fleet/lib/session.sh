@@ -306,6 +306,7 @@ task_state_class() {
   [[ -f "$TASKS_STATE" ]] || { echo nofile; return; }
   awk -v id="$id" '
     function norm(s) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); gsub(/`/, "", s); gsub(/\*\*/, "", s); return s }
+    { sub(/\r$/, "", $0) }
     /^#+[[:space:]]/ { sec=$0; sub(/^#+[[:space:]]*/, "", sec); next }
     {
       n=split($0, cells, "|")

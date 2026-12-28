@@ -685,7 +685,8 @@ workbench_acceptance() { # <任务号>
     ac_lines="- 未解析（缺 prd.md）"
   else
     ac_lines="$(awk '
-      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+      { sub(/\r$/, "", $0) }
       /^##[[:space:]]*七/ { sec = 1; next }
       sec && /^##[[:space:]]/ { sec = 0 }
       sec && /^[[:space:]]*-[[:space:]]+\*\*AC[0-9A-Za-z]+\*\*/ {
@@ -975,7 +976,7 @@ workbench_stale_local_lines() {
     did="${dbase%%-*}"
     [[ "$did" =~ ^D[0-9]+$ ]] || did="$dbase"
     # 读 notes.md 头部状态：只有 `- 状态：open` 才扫；缺 notes.md 无法判非 open ⇒ 继续报缺产物
-    if [[ -f "$ddir/notes.md" ]] && ! grep -qE '^[[:space:]]*-[[:space:]]*状态[：:][[:space:]]*open([[:space:]]|[（(]|$)' "$ddir/notes.md" 2>/dev/null; then
+    if [[ -f "$ddir/notes.md" ]] && ! tr -d '\r' < "$ddir/notes.md" 2>/dev/null | grep -qE '^[[:space:]]*-[[:space:]]*状态[：:][[:space:]]*open([[:space:]]|[（(]|$)' 2>/dev/null; then
       continue
     fi
     d_art_lines="$(workbench_discussion_artifacts "$ddir")"
@@ -1238,6 +1239,7 @@ workbench_stale() {
 workbench_draft_ac_label() { # <prd.md> → AC 编号范围（stdout；无 AC 返回 1）
   local prd="$1" ids label
   ids="$(awk '
+    { sub(/\r$/, "", $0) }
     /^##[[:space:]]*七/ { sec = 1; next }
     sec && /^##[[:space:]]/ { sec = 0 }
     sec && match($0, /\*\*AC[0-9A-Za-z]+\*\*/) {
@@ -1247,6 +1249,7 @@ workbench_draft_ac_label() { # <prd.md> → AC 编号范围（stdout；无 AC �
   ' "$prd" 2>/dev/null || true)"
   if [[ -z "$ids" ]]; then
     ids="$(awk '
+      { sub(/\r$/, "", $0) }
       match($0, /\*\*AC[0-9A-Za-z]+\*\*/) {
         s = substr($0, RSTART + 2, RLENGTH - 4)
         if (!(s in seen)) { seen[s] = 1; print s }
@@ -1302,12 +1305,14 @@ workbench_draft_issue() { # <任务号> → Issue 正文草稿（只读）
     *) prd_rel="$prd" ;;
   esac
   tl="$(awk '
+    { sub(/\r$/, "", $0) }
     /^##[[:space:]]*TL;DR[[:space:]]*$/ { sec = 1; next }
     sec && /^##[[:space:]]/ { exit }
     sec { line = $0; sub(/[[:space:]]+$/, "", line); if (line != "") print line }
   ' "$prd" 2>/dev/null || true)"
   ac="$(workbench_draft_ac_label "$prd" 2>/dev/null || true)"
   prio="$(awk '
+    { sub(/\r$/, "", $0) }
     /MoSCoW[[:space:]]*=/ {
       s = $0; sub(/.*MoSCoW[[:space:]]*=[[:space:]]*/, "", s); sub(/[[:space:]；;，,。].*/, "", s)
       if (s != "") { print s; exit }
@@ -1587,7 +1592,8 @@ workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（�
   # AC 列表（prd.md §七 `- **ACn**：…`，截首句 ≤60 字符）
   if [[ -n "$dir" && -r "$dir/prd.md" ]]; then
     ac_rows="$(awk '
-      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+      { sub(/\r$/, "", $0) }
       /^##[[:space:]]*七/ { sec = 1; next }
       sec && /^##[[:space:]]/ { sec = 0 }
       sec && /^[[:space:]]*-[[:space:]]+\*\*AC[0-9A-Za-z]+\*\*/ {
@@ -1678,6 +1684,7 @@ workbench_draft_feedback() { # [<任务号>] → 机制反馈 Issue 正文草稿
       for f in "$root/task-idx.md" "$root/task-archive.md"; do
         [[ -r "$f" ]] || continue
         title="$(awk -v id="$task" '
+          { sub(/\r$/, "", $0) }
           $0 ~ "^-[[:space:]]+" id "[[:space:]]*·" {
             line = $0; sub(/^-[[:space:]]+/, "", line)
             n = split(line, p, /[[:space:]]*·[[:space:]]*/)
@@ -1757,6 +1764,7 @@ workbench_release_kind() {
 workbench_notes_lint() { # <release-notes 文件> → 核对结论行（只读 stdout）
   local f="${1-}"
   awk '
+    { sub(/\r$/, "", $0) }
     function add(tok) {
       total++
       if (total <= 5) shown = shown (shown == "" ? "" : "；") "L" NR ": " tok
@@ -1836,17 +1844,17 @@ workbench_release_prep() { # <任务号>
       rn_file="$(printf '%s\n' "${rn_files[@]}" | LC_ALL=C sort | head -1)"
       notes_file="$rn_file"
       rn_base="${rn_file##*/}"
-      if grep -qE '状态[:：][[:space:]]*待核验' "$rn_file" 2>/dev/null; then
+      if tr -d '\r' < "$rn_file" 2>/dev/null | grep -qE '状态[:：][[:space:]]*待核验' 2>/dev/null; then
         rn_status="待核验"
-      elif grep -qE '状态[:：][[:space:]]*已核验' "$rn_file" 2>/dev/null; then
+      elif tr -d '\r' < "$rn_file" 2>/dev/null | grep -qE '状态[:：][[:space:]]*已核验' 2>/dev/null; then
         rn_status="已核验"
       else
-        rn_status="$(grep -oE '状态[:：][[:space:]]*[^ ·]+' "$rn_file" 2>/dev/null | head -1 | sed -E 's/^状态[:：][[:space:]]*//' || true)"
+        rn_status="$(tr -d '\r' < "$rn_file" 2>/dev/null | grep -oE '状态[:：][[:space:]]*[^ ·]+' | head -1 | sed -E 's/^状态[:：][[:space:]]*//' || true)"
         [[ -n "$rn_status" ]] || rn_status="未核（未找到状态行）"
       fi
-      tline="$(grep -nE '^[[:space:]]*\|.*\|' "$rn_file" 2>/dev/null | head -1 | cut -d: -f1 || true)"
+      tline="$(tr -d '\r' < "$rn_file" 2>/dev/null | grep -nE '^[[:space:]]*\|.*\|' | head -1 | cut -d: -f1 || true)"
       if [[ -n "$tline" ]]; then rn_table="有表格（第 ${tline} 行）"; else rn_table="无表格"; fi
-      h1="$(grep -m1 -E '^#[[:space:]]+' "$rn_file" 2>/dev/null | sed -E 's/^#[[:space:]]+//; s/[[:space:]]+$//' || true)"
+      h1="$(tr -d '\r' < "$rn_file" 2>/dev/null | grep -m1 -E '^#[[:space:]]+' | sed -E 's/^#[[:space:]]+//; s/[[:space:]]+$//' || true)"
       rn_expected="$(printf '%s' "$rn_base" | sed -nE 's/^release-notes-(v?[0-9][0-9A-Za-z._-]*)\.md$/\1/p')"
       if [[ -z "$h1" ]]; then
         rn_title="未核（缺一级标题）"

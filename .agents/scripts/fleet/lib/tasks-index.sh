@@ -27,9 +27,10 @@ tasks_index_parse() { # [file]
   local file="${1:-$(tasks_index_file)}"
   [[ -r "$file" ]] || { printf 'tasks-index: %s 不可读\n' "$file" >&2; return 1; }
   awk -F'\t' '
-    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
     function err(n, m) { printf "E\t%d\t%s\n", n, m; bad = 1 }
     BEGIN { sec = "" }
+    { sub(/\r$/, "", $0) }
     /^[[:space:]]*```/ { fence = !fence; next }
     fence { next }
     /^##[[:space:]]/ {
@@ -71,8 +72,9 @@ tasks_index_parse_archive() { # [file]
   file="${1:-$root/task-archive.md}"
   [[ -r "$file" ]] || return 0
   awk '
-    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
     function err(n, m) { printf "E\t%d\t%s\n", n, m; bad = 1 }
+    { sub(/\r$/, "", $0) }
     /^[[:space:]]*```/ { fence = !fence; next }
     fence { next }
     /^[[:space:]]*$/ || /^#/ || /^[[:space:]]*>/ { next }

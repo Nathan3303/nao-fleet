@@ -306,6 +306,7 @@ check_snapshot_phase() {
   idx="$root/task-idx.md"
   [[ -r "$idx" ]] || return 0
   tasks_n="$(awk '
+    { sub(/\r$/, "", $0) }
     /^##[[:space:]]*Tasks[[:space:]]*$/ { sec = 1; next }
     sec && /^##[[:space:]]/ { sec = 0 }
     sec && /^[[:space:]]*-[[:space:]]+[^[:space:]]/ { n++ }
@@ -317,6 +318,7 @@ check_snapshot_phase() {
     reason="的「## PM 接续快照」区缺失"
   else
     phase_line="$(awk '
+      { sub(/\r$/, "", $0) }
       /^##[[:space:]]*PM 接续快照/ { sec = 1; next }
       sec && /^##[[:space:]]/ { exit }
       sec && /^[[:space:]]*(>[[:space:]]*)*[-*]?[[:space:]]*当前阶段[：:]/ {
