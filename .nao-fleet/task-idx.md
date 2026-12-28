@@ -5,16 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T731（修复 CRLF 任务索引仓解析失败，源 Issue #578）
-> - 当前 PRD：无 prd（fix 类型；开工卡 .nao-fleet/tasks/T731-crlf-parse-fix/kickoff.md）
+> - 当前阶段：空闲：无在办任务（T731 已验收，合并后归档；下一单 T732 发布 v0.65.1）
+> - 当前 PRD：无（T731 待合并；下一单 T732 发布 v0.65.1 修复）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：T731 回执 / 用户指令
+> - 下次唤醒条件：合并回执 / T732 发布立项
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
 
-- T731 · 修复 CRLF 任务索引仓解析失败 · 进行中 · rd-infra · feat/579-t731-crlf · tasks/T731-crlf-parse-fix/
 
 
 
