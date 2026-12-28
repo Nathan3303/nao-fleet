@@ -23,3 +23,5 @@ host: pi
 # release:
 #   kind: auto          # auto | npm | tag | none | custom
 #   verify: "curl -fsS https://example.com/health"   # kind: custom 时必填
+# feedback:
+#   source_repo: owner/repo   # 机制反馈源仓（默认 Nathan3303/nao-fleet）

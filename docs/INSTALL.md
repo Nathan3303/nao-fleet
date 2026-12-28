@@ -235,11 +235,15 @@ worktree:
   setup: npm ci
   shared_dirs: [node_modules, data]
   include: [.env]
+feedback:
+  source_repo: owner/repo
 ```
 
 - 优先级：CLI > 环境变量 > 本文件 > 包内默认。
 - `ensure` 遇到未启用角色直接报错；`start` 按 `layout.start` 拉起。
+- `feedback.source_repo`：机制反馈源仓，格式 `owner/repo`（非空、恰一个 `/`、两侧仅 `[A-Za-z0-9_.-]`、无空格）；不写 = 默认 `Nathan3303/nao-fleet`；供 `workbench draft feedback` 的去重命令与提交示例使用；非法值加载配置时 `文件:行: 原因` fail loud（rc=1，`check` 同样报错）。
 - 未知键 / Tab / 越界值 / 别名冲突在拉起任何 pane 前 fail loud；`check -v` 显示生效摘要。
+- 默认只读工作台命令：`workbench draft feedback [<任务号>]` 生成对齐机制反馈模板的 Issue 正文草稿（只输出 stdout，不写文件、不调 gh、不联网；源仓取 `feedback.source_repo`，默认 `Nathan3303/nao-fleet`）。
 - 模板：`.agents/templates/nao-fleet/config.yaml.example`。
 - 边界：不替代 `.pi/settings.json`（pin）、`.nao-fleet/collaborations.yaml`（联动仓）、`AGENTS.md`（项目约定）。
 

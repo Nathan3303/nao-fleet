@@ -2181,4 +2181,217 @@ t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md"
 t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "canonical「门禁结果」行" "T721 AC3 05-task-runtime 含 canonical 行说明"
 t4_assert_contains "$(cat "$R/README.md")" "gates_evidence" "T721 AC3 README 含 gates_evidence"
 
+# ============================================================ T728 机制反馈闭环（draft feedback + feedback.source_repo）
+FB_BIN="$LAB/fb-bin-$$"; FB_SPY="$LAB/fb-spy-$$.log"
+mkdir -p "$FB_BIN"
+cat > "$FB_BIN/gh" <<EOF
+#!/usr/bin/env bash
+printf 'gh %s\n' "\$*" >> "$FB_SPY"
+exit 1
+EOF
+cat > "$FB_BIN/pi" <<'EOF'
+#!/usr/bin/env bash
+printf 'pi 9.9.9-t4\n'
+EOF
+chmod +x "$FB_BIN/gh" "$FB_BIN/pi"
+fb_spy_count() {
+  if [ -f "$FB_SPY" ]; then grep -c . "$FB_SPY" || true; else printf '0\n'; fi
+}
+FB_RC=0; FB_OUT=""; FB_ERR=""
+BASH_BIN="$(command -v bash)"
+run_fb() { # <repo> <path> [args...]
+  local repo="$1" pth="$2"; shift 2
+  local of ef
+  of="$(mktemp)"; ef="$(mktemp)"
+  ( cd "$repo" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+      NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$pth" \
+      "$BASH_BIN" "$FLEET" workbench draft feedback "$@" ) >"$of" 2>"$ef"
+  FB_RC=$?; FB_OUT="$(cat "$of")"; FB_ERR="$(cat "$ef")"
+  rm -f "$of" "$ef"
+}
+
+REPO_FB="$LAB/repo-feedback-$$"
+init_repo "$REPO_FB"
+git -C "$REPO_FB" checkout -q -b feat/900-feedback
+mkdir -p "$REPO_FB/.nao-fleet/tasks/T900-feedback"
+cat > "$REPO_FB/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+- T900 · 反馈夹具任务 · 进行中 · pm · feat/900-feedback · tasks/T900-feedback/
+
+## Epics
+
+## Discussions
+EOF
+printf '# PRD · 反馈夹具\n' > "$REPO_FB/.nao-fleet/tasks/T900-feedback/prd.md"
+git -C "$REPO_FB" add -A
+git -C "$REPO_FB" commit -qm "feat(900): 反馈夹具"
+FB_SHA="$(git -C "$REPO_FB" rev-parse --short HEAD)"
+SNAP_FB="$(git -C "$REPO_FB" status --porcelain)"
+MECH_VER="$(node -e 'process.stdout.write(require(process.argv[1]).version)' "$R/package.json")"
+
+# 无任务号（默认源仓 + 模板结构 + 自动字段 + 只读）
+run_fb "$REPO_FB" "$FB_BIN:$PATH"
+t4_assert_eq "0" "$FB_RC" "T728 AC1 draft feedback 无任务号 rc=0"
+t4_assert_eq "" "$FB_ERR" "T728 AC1 draft feedback 无任务号 stderr 空"
+t4_assert_contains "$FB_OUT" '<!--' "T728 AC1 顶部 HTML 注释开"
+t4_assert_contains "$FB_OUT" '-->' "T728 AC1 顶部 HTML 注释闭"
+t4_assert_contains "$FB_OUT" 'gh issue list -R Nathan3303/nao-fleet --search "<关键词>" --state open' "T728 AC1 去重命令默认源仓"
+t4_assert_contains "$FB_OUT" '本仓 issue 一律经该仓 PM 提交，且须用户确认。worker 只能在本仓内自行开单。' "T728 AC1 用户确认提醒"
+t4_assert_contains "$FB_OUT" '未经用户确认不得提交跨仓 / 源仓 Issue' "T728 AC1 未确认不得提交红线"
+t4_assert_contains "$FB_OUT" 'gh issue create -R Nathan3303/nao-fleet --label mechanism --title "[机制] <一句话标题>" --body-file <file>' "T728 AC1 提交示例默认源仓"
+for sec in '## 现象（期望 vs 实际）' '## 复现（命令 + 输出）' '## 影响面' '## 环境' '**提交前自检**'; do
+  t4_assert_contains "$FB_OUT" "$sec" "T728 AC1 模板节齐：$sec"
+done
+t4_assert_eq "2" "$(printf '%s\n' "$FB_OUT" | grep -c '^```text$' || true)" "T728 AC1 复现含命令+输出两段代码块"
+t4_assert_contains "$FB_OUT" "- **机制版本**：${MECH_VER}" "T728 AC1 机制版本取机制包 package.json version"
+t4_assert_contains "$FB_OUT" "- 宿主：herdr（TUI / app 联动仓）" "T728 AC1 环境含宿主行"
+t4_assert_contains "$FB_OUT" '- pi 版本：pi 9.9.9-t4' "T728 AC1 pi 版本取 pi --version"
+t4_assert_contains "$FB_OUT" "- OS：$(uname -srm)" "T728 AC1 OS 取 uname -srm"
+t4_assert_not_contains "$FB_OUT" '发现于任务' "T728 AC1 无任务号不输出任务上下文"
+t4_assert_not_contains "$FB_OUT" '以下为草稿' "T728 AC1 stdout 为纯 Issue 正文"
+if [ -n "${HOME:-}" ]; then t4_assert_not_contains "$FB_OUT" "$HOME" "T728 AC1 输出无绝对家目录"; fi
+t4_assert_eq "$SNAP_FB" "$(git -C "$REPO_FB" status --porcelain)" "T728 AC4 draft feedback 只读：git status 不变"
+t4_assert_eq "0" "$(fb_spy_count)" "T728 AC4 draft feedback 不调 gh"
+FB_RUN1="$FB_OUT"
+run_fb "$REPO_FB" "$FB_BIN:$PATH"
+t4_assert_eq "$FB_RUN1" "$FB_OUT" "T728 AC1 draft feedback 连跑两次逐字一致（确定性）"
+
+# 有任务号：影响面首行任务上下文（分支/提交/标题）
+run_fb "$REPO_FB" "$FB_BIN:$PATH" T900
+t4_assert_eq "0" "$FB_RC" "T728 AC1 draft feedback 有任务号 rc=0"
+t4_assert_eq "" "$FB_ERR" "T728 AC1 draft feedback 有任务号 stderr 空"
+t4_assert_contains "$FB_OUT" "- 发现于任务 T900（分支 \`feat/900-feedback\`，提交 \`${FB_SHA}\`；反馈夹具任务）" "T728 AC1 任务上下文行含分支/提交/标题"
+t4_assert_eq "$SNAP_FB" "$(git -C "$REPO_FB" status --porcelain)" "T728 AC1 有任务号只读"
+t4_assert_eq "0" "$(fb_spy_count)" "T728 AC1 有任务号不调 gh"
+
+# 未知任务：rc=0 降级（与既有 draft 一致）
+run_fb "$REPO_FB" "$FB_BIN:$PATH" T999-nope
+t4_assert_eq "0" "$FB_RC" "T728 AC2 未知任务 rc=0（既有 draft 口径）"
+t4_assert_eq "" "$FB_ERR" "T728 AC2 未知任务 stderr 空"
+t4_assert_contains "$FB_OUT" '- 发现于任务 T999-nope（未找到任务目录，已省略分支/提交/标题）' "T728 AC2 未知任务如实降级"
+run_fb "$REPO_FB" "$FB_BIN:$PATH" T900 extra
+t4_assert_eq "2" "$FB_RC" "T728 AC2 draft feedback 多余参数 rc=2"
+t4_assert_contains "$FB_ERR" '只接受一个任务号' "T728 AC2 draft feedback 多余参数 stderr 提示"
+t4_assert_eq "" "$FB_OUT" "T728 AC2 draft feedback 多余参数 stdout 空"
+run_fb "$REPO_FB" "$FB_BIN:$PATH" 'bad!'
+t4_assert_eq "2" "$FB_RC" "T728 AC2 draft feedback 任务号非法 rc=2"
+t4_assert_contains "$FB_ERR" '任务号非法' "T728 AC2 draft feedback 任务号非法 stderr 提示"
+run_wb "$REPO_FB" __offline__ draft bogus T1
+t4_assert_eq "2" "$WB_RC" "T728 AC2 未知 draft 子模式 rc=2"
+t4_assert_contains "$WB_ERR" 'feedback' "T728 AC2 未知 draft 子模式可用列表含 feedback"
+run_wb "$REPO_FB" __offline__ draft
+t4_assert_eq "2" "$WB_RC" "T728 AC2 draft 缺子模式 rc=2"
+t4_assert_contains "$WB_ERR" 'feedback' "T728 AC2 draft 缺子模式提示含 feedback"
+
+# 配置覆盖源仓
+REPO_FB_CFG="$LAB/repo-feedback-cfg-$$"
+init_repo "$REPO_FB_CFG"
+git -C "$REPO_FB_CFG" checkout -q -b feat/901-fbcfg
+mkdir -p "$REPO_FB_CFG/.nao-fleet"
+cat > "$REPO_FB_CFG/.nao-fleet/config.yaml" <<'EOF'
+version: 1
+feedback:
+  source_repo: acme/widgets
+EOF
+git -C "$REPO_FB_CFG" add -A
+git -C "$REPO_FB_CFG" commit -qm "feat(901): feedback 配置夹具"
+SNAP_FB_CFG="$(git -C "$REPO_FB_CFG" status --porcelain)"
+run_fb "$REPO_FB_CFG" "$FB_BIN:$PATH"
+t4_assert_eq "0" "$FB_RC" "T728 AC2 feedback.source_repo 覆盖 rc=0"
+t4_assert_contains "$FB_OUT" 'gh issue list -R acme/widgets --search' "T728 AC2 去重命令用配置源仓"
+t4_assert_contains "$FB_OUT" 'gh issue create -R acme/widgets --label mechanism' "T728 AC2 提交示例用配置源仓"
+t4_assert_not_contains "$FB_OUT" 'Nathan3303/nao-fleet' "T728 AC2 配置覆盖后不再出现默认源仓"
+t4_assert_eq "$SNAP_FB_CFG" "$(git -C "$REPO_FB_CFG" status --porcelain)" "T728 AC2 覆盖态只读"
+t4_assert_eq "0" "$(fb_spy_count)" "T728 AC2 覆盖态不调 gh"
+
+# 非法配置：加载失败点名文件:行与期望格式
+REPO_FB_BAD="$LAB/repo-feedback-badcfg-$$"
+init_repo "$REPO_FB_BAD"
+mkdir -p "$REPO_FB_BAD/.nao-fleet"
+printf 'version: 1\nfeedback:\n  source_repo: a/b/c\n' > "$REPO_FB_BAD/.nao-fleet/config.yaml"
+git -C "$REPO_FB_BAD" add -A
+git -C "$REPO_FB_BAD" commit -qm "feat(902): 非法 feedback 配置夹具"
+run_fb "$REPO_FB_BAD" "$FB_BIN:$PATH"
+t4_assert_eq "1" "$FB_RC" "T728 AC2 非法 feedback.source_repo rc=1"
+t4_assert_eq "" "$FB_OUT" "T728 AC2 非法配置 stdout 空"
+t4_assert_contains "$FB_ERR" '.nao-fleet/config.yaml:3:' "T728 AC2 非法配置点名文件:行"
+t4_assert_contains "$FB_ERR" '期望 owner/repo' "T728 AC2 非法配置点名期望格式"
+
+# 降级：无 pi / 无 git（受限 PATH）不崩
+MIN_FB_BIN="$LAB/fb-min-bin-$$"; mkdir -p "$MIN_FB_BIN"
+for _c in dirname basename awk grep sed head uname cat; do
+  _p="$(command -v "$_c" 2>/dev/null || true)"
+  [ -n "$_p" ] && ln -sf "$_p" "$MIN_FB_BIN/$_c"
+done
+run_fb "$REPO_FB" "$MIN_FB_BIN"
+t4_assert_eq "0" "$FB_RC" "T728 AC2 无 pi/git 降级 rc=0"
+t4_assert_eq "" "$FB_ERR" "T728 AC2 无 pi/git 降级 stderr 空"
+t4_assert_contains "$FB_OUT" '- pi 版本：<待填>' "T728 AC2 无 pi 时版本占位"
+t4_assert_contains "$FB_OUT" '- OS：' "T728 AC2 无 pi/git 时仍输出 OS"
+t4_assert_contains "$FB_OUT" "- **机制版本**：${MECH_VER}" "T728 AC2 无 node 时版本走 awk 降级"
+run_fb "$REPO_FB" "$MIN_FB_BIN" T900
+t4_assert_eq "0" "$FB_RC" "T728 AC2 无 git 有任务号降级 rc=0"
+t4_assert_contains "$FB_OUT" '分支 `feat/900-feedback`' "T728 AC2 无 git 时分支取台账"
+t4_assert_not_contains "$FB_OUT" '提交 `' "T728 AC2 无 git 时省略提交"
+t4_assert_contains "$FB_OUT" '；反馈夹具任务）' "T728 AC2 缺提交仍保留标题"
+
+# 帮助同步
+run_wb "$REPO_FB" __offline__ -h
+t4_assert_contains "$WB_OUT" 'workbench draft feedback [<任务号>]' "T728 AC3 workbench -h 含 draft feedback 用法"
+t4_assert_contains "$WB_OUT" 'feedback' "T728 AC3 workbench -h 示例/注意含 feedback"
+
+# 变异自证（≥2 组）
+MUT_FB_SEC="$LAB/mut-fb-sec-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_FB_SEC" >/dev/null || { t4_bad "T728 变异夹具 A：克隆 scripts 失败"; t4_exit; }
+sed -i 's|## 复现（命令 + 输出）|## 复现|' "$MUT_FB_SEC/fleet/lib/workbench.sh"
+MUT_FB_SEC_OUT="$( cd "$REPO_FB" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$FB_BIN:$PATH" bash "$MUT_FB_SEC/nao-fleet.sh" workbench draft feedback 2>/dev/null )"
+t4_assert_not_contains "$MUT_FB_SEC_OUT" '## 复现（命令 + 输出）' "T728 AC4 变异自证：漏模板节 ⇒ 模板断言必红"
+MUT_FB_WRITE="$LAB/mut-fb-write-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_FB_WRITE" >/dev/null || { t4_bad "T728 变异夹具 B：克隆 scripts 失败"; t4_exit; }
+sed -i '/^workbench_draft_feedback() {/a\  : > .nao-fleet-feedback-leak' "$MUT_FB_WRITE/fleet/lib/workbench.sh"
+( cd "$REPO_FB" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$FB_BIN:$PATH" bash "$MUT_FB_WRITE/nao-fleet.sh" workbench draft feedback >/dev/null 2>&1 ) || true
+t4_assert_file "$REPO_FB/.nao-fleet-feedback-leak" "T728 AC4 变异自证：draft 写文件 ⇒ 只读断言必红（泄漏文件产生）"
+t4_assert_ne "$SNAP_FB" "$(git -C "$REPO_FB" status --porcelain)" "T728 AC4 变异自证：写文件后 git status 变化被捕获"
+rm -f "$REPO_FB/.nao-fleet-feedback-leak"
+run_fb "$REPO_FB" "$FB_BIN:$PATH"
+t4_assert_eq "$SNAP_FB" "$(git -C "$REPO_FB" status --porcelain)" "T728 变异复位：原脚本只读复绿"
+MUT_FB_REPO="$LAB/mut-fb-repo-$$"
+t4_fleet_clone "$R/.agents/scripts" "$MUT_FB_REPO" >/dev/null || { t4_bad "T728 变异夹具 C：克隆 scripts 失败"; t4_exit; }
+sed -i 's|repo="${CFG_FEEDBACK_SOURCE_REPO:-Nathan3303/nao-fleet}"|repo="Nathan3303/nao-fleet"|' "$MUT_FB_REPO/fleet/lib/workbench.sh"
+MUT_FB_REPO_OUT="$( cd "$REPO_FB_CFG" && env "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" \
+  NAO_FLEET="$R" NAO_WORKBENCH_OFFLINE=1 PATH="$FB_BIN:$PATH" bash "$MUT_FB_REPO/nao-fleet.sh" workbench draft feedback 2>/dev/null )"
+t4_assert_not_contains "$MUT_FB_REPO_OUT" 'acme/widgets' "T728 AC4 变异自证：去掉源仓覆盖 ⇒ 覆盖断言必红"
+
+# 文档/协议/模板同步
+PMO_TXT="$(cat "$R/.agents/skills/pm-operations.md")"
+for _tok in '机制反馈外循环' 'workbench draft feedback' 'feedback.source_repo' '未经用户确认' '$NAO_SKILLS/.agents/scripts/nao-fleet.sh'; do
+  t4_assert_contains "$PMO_TXT" "$_tok" "T728 AC3 pm-operations 含：$_tok"
+done
+ME_TXT="$(cat "$R/.agents/skills/mechanism-evolution.md")"
+for _tok in 'workbench draft feedback' 'triage' 'mechanism' '立项三问' '证据门槛' '自动修改自身'; do
+  t4_assert_contains "$ME_TXT" "$_tok" "T728 AC3 mechanism-evolution 含：$_tok"
+done
+MT_TXT="$(cat "$R/.github/ISSUE_TEMPLATE/mechanism.md")"
+for _tok in 'workbench draft feedback [<任务号>]' '本模板' '## 现象（期望 vs 实际）' '## 复现（命令 + 输出）' '## 影响面' '## 环境' '**提交前自检**'; do
+  t4_assert_contains "$MT_TXT" "$_tok" "T728 AC3 mechanism 模板含：$_tok"
+done
+REF_FB_TXT="$(cat "$R/apps/document/content/reference/workbench.md")"
+for _tok in 'workbench draft feedback [<任务号>]' 'feedback.source_repo' 'Nathan3303/nao-fleet' 'gh issue list -R <source_repo> --search' 'gh issue create -R <source_repo> --label mechanism' '未找到任务目录' 'rc=1'; do
+  t4_assert_contains "$REF_FB_TXT" "$_tok" "T728 AC3 参考页含：$_tok"
+done
+FC_TXT="$(cat "$R/apps/document/content/advanced/fleet-config.md")"
+for _tok in 'feedback.source_repo' 'Nathan3303/nao-fleet' 'owner/repo' '文件:行'; do
+  t4_assert_contains "$FC_TXT" "$_tok" "T728 AC3 fleet-config 含：$_tok"
+done
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" 'workbench draft feedback' "T728 AC3 05-task-runtime 含 draft feedback"
+t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" '$NAO_SKILLS/.agents/scripts/nao-fleet.sh' "T728 AC3 05-task-runtime 用用户视角 NAO_SKILLS 路径"
+t4_assert_contains "$(cat "$R/README.md")" 'workbench draft feedback' "T728 AC3 README 含 draft feedback"
+t4_assert_contains "$(cat "$R/docs/INSTALL.md")" 'feedback.source_repo' "T728 AC3 INSTALL 含 feedback.source_repo"
+t4_assert_contains "$(cat "$R/.agents/templates/nao-fleet/config.yaml.example")" 'source_repo: owner/repo' "T728 AC3 config 模板含 feedback.source_repo"
+
 t4_exit

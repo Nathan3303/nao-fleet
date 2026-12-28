@@ -55,7 +55,8 @@ description: 按需读规程——机制沉淀与自迭代（何时沉淀 / 证�
 
 ## 七、外循环边界与禁止项
 
-- **外循环通道**：下游仓反馈走 `.github/ISSUE_TEMPLATE/mechanism.md`（现象 / 复现 / 影响面 / 环境）。
-- **提交权限**：下游仓反馈须经**用户确认**、由**源仓 PM** 提交；worker 只有本仓 issue 开单权。
+- **外循环通道**：下游仓反馈走 `.github/ISSUE_TEMPLATE/mechanism.md`（现象 / 复现 / 影响面 / 环境）。反馈可用 `bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft feedback [<任务号>]` 只读生成对齐模板的草稿（含去重/用户确认/提交示例；不写文件、不调 gh、不联网）。
+- **提交权限**：下游仓反馈须经**用户确认**、由**源仓 PM** 提交；worker 只有本仓 issue 开单权。源仓默认 `Nathan3303/nao-fleet`，可在 `.nao-fleet/config.yaml` 用 `feedback.source_repo: owner/repo` 配置；去重命令与提交示例随源仓变化。
+- **源仓 triage 口径**：收到带 `mechanism` 标签的 open Issue → 去重（同类 Issue 合并讨论/补评论，不重复开单）→ 过立项三问与真实证据门槛（§三；不足则留观察项或说明原因关闭）→ 分流：需讨论 ⇒ 立 D 讨论；证据达标 ⇒ 立 T 任务（PRD 引用来源 Issue）；不需沉淀/非机制问题 ⇒ 关闭并回告发现者。
 - **禁止**：自动跨仓提 Issue、自动修改自身代码 / 机制、绕过用户确认。
 - **禁止项**：堆无引用 skill；双写规则正文；为凑数量造技能；绕过证据门槛立项；把一次性偶发当机制缺陷。

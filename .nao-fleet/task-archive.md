@@ -91,3 +91,4 @@
 - T725 · 返工循环、缺陷台账与阻塞升级协议 · 已合并 · 2026-12-28 · tasks/T725-rework-escalation/
 - T726 · 自定义/overlay workflow 契约校验与 tasks workflow --validate · 已合并 · 2026-12-28 · tasks/T726-workflow-validate/
 - T727 · 更新产品基线并发布 v0.64.0 · 已合并 · 2026-12-28 · tasks/T727-release-v0.64.0/
+- T728 · 机制反馈闭环（draft feedback + feedback.source_repo + 外循环口径） · 已合并 · 2026-12-28 · tasks/T728-feedback-loop/

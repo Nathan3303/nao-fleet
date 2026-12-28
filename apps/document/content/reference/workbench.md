@@ -19,6 +19,7 @@ title: PM 工作台命令
 - `workbench draft issue|kickoff|dispatch <任务号> [角色]`：立项 / 开工卡 / 派单三种只读草稿。
 - `workbench draft acceptance-comment <任务号>`：PM 验收评论只读草稿（结论二选一 / 逐 AC / 门禁 / 证据 / 归档 / Closes / 固定末句）。
 - `workbench draft release-notes <任务号> <X.Y.Z>`：发版说明只读草稿（上一 tag..HEAD，状态「待核验」）。
+- `workbench draft feedback [<任务号>]`：机制反馈 Issue 正文只读草稿（对齐机制反馈模板；含去重/用户确认/提交提示；可选任务上下文）。
 
 通用退出码：正常输出或只读巡检/草稿完成 `rc=0`；用法错误（未知子模式、缺任务号/角色、非法参数）`rc=2` 并打印 stderr 提示。`release verify` 另有 `rc=1`（核验不通过）。
 
@@ -175,7 +176,7 @@ title: PM 工作台命令
 .pi/nao-fleet.sh workbench release verify v0.57.0
 ```
 
-## draft：只读草稿五件
+## draft：只读草稿六件
 
 **做什么**：从任务目录生成可粘贴的草稿，只输出到 stdout，不写文件、不发送、不创建；除 `acceptance-comment` 按需只读 `gh pr view` 取 Issue 关闭号外，不调用 `gh` / intercom。缺任务目录或缺少 `prd.md` / `kickoff.md` 时保留骨架占位，不编造内容。
 
@@ -186,8 +187,9 @@ title: PM 工作台命令
 - `.pi/nao-fleet.sh workbench draft dispatch <任务号> <角色>`：派单消息草稿，含派单头 `[<任务号>] 派单 · <角色> · 回执 done(lite)`、三身份字段（`可否：` / `范围外（未做）：` / `发现：`）、派单三段（`数据通道：` / `各态断言：` / `作用域+变异：`）、`省 token：` 行，固定末句 `回执必须经 intercom 发到本会话；写在自己会话里的文字我看不到。`
 - `.pi/nao-fleet.sh workbench draft acceptance-comment <任务号>`：PM 验收评论只读草稿（只 stdout、零写入）。输出标题 `**<任务号> PM 验收：通过 / 不放行（请二选一，删另一项）**`、说明「仅列事实，是否满足由 PM 人工判定」、门禁行（复用 `acceptance` 同口径解析 `qa-verify.md` 数字；无报告时 `未核（无 QA 报告）`）、证据提交行（复用 `workbench_qa_evidence` 状态与 `提交 <sha> / HEAD <sha>` 摘要）、归档摘要与 `归档行：随本分支提交（<sha 或 待提交>）`、`Closes #<编号>`（优先任务目录 `Issue [#n]`，其次在线 PR 正文 `Closes #n`，离线/取不到用 `#<编号>` 占位）、逐 AC 行 `- **ACn**：待填（事实：<§七 首句摘要 ≤60 字符>）`（无 `prd.md` / 无 §七 AC 提示 `未核（无 prd.md / 无 §七 AC）`），末行固定 ``验收通过 = 授权合并；由 RD 执行 squash 合并（正文含 `Closes #<n>`）。``。离线或 `gh` 查询失败不崩；不写文件、不调 `gh` 写、不发评论、不合并。
 - `.pi/nao-fleet.sh workbench draft release-notes <任务号> <X.Y.Z>`：发版说明草稿，只只读输出到 stdout（零写入、不调 `gh` / 不 publish）。自动取当前仓上一 tag（`git describe --tags --abbrev=0`，排除目标版本 tag）到 `HEAD` 的提交，输出标题 `# v<X.Y.Z>`、版本/发布日/状态「待核验」/npm 待核验后回填、`## 本次更新`（提交主题去重 + 请 PM 改写为用户语言的草稿提示）、`## ⚠️ 请留意` 占位、`## 升级说明`（`pi install --local npm:nao-fleet@<版本>` 与 `pi update --extensions` 代码块）、`## 技术细节（可略过）`（任务号清单、提交范围与提交清单）。无上一 tag（输出「未找到上一 tag」降级说明）或非 git 仓时输出降级说明（不崩、`rc=0`）；生成内容不出现「已核验」。任务目录不存在时仍生成草稿并在技术细节提示未找到。
+- `.pi/nao-fleet.sh workbench draft feedback [<任务号>]`：机制反馈 Issue 正文只读草稿（只 stdout、不写文件、不调 `gh`、不联网；无任务号也可以）。输出可直接作为 Issue 正文，对齐 `.github/ISSUE_TEMPLATE/mechanism.md`：顶部 HTML 注释含去重命令 `gh issue list -R <source_repo> --search "<关键词>" --state open`、用户确认提醒（本仓 issue 一律经该仓 PM 提交且须用户确认；未经确认不得提交跨仓 / 源仓 Issue）与提交示例 `gh issue create -R <source_repo> --label mechanism --title "[机制] <一句话标题>" --body-file <file>`；正文含六节（现象（期望 vs 实际）/ 复现（命令 + 输出，含两段代码块）/ 机制版本（读机制包 `package.json` 的 version，读不到标 `未核（无法读取机制版本）`）/ 影响面 / 环境（宿主、pi 版本优先 `pi --version` 否则 `<待填>`、OS 取 `uname -srm` 否则 `<待填>`）/ 提交前自检）。`source_repo` 读 `.nao-fleet/config.yaml` 的 `feedback.source_repo`，未配置默认 `Nathan3303/nao-fleet`；非法值加载配置即 `文件:行: 原因` fail loud（rc=1）。给了且存在 `<任务号>` 时在「影响面」节首加 `- 发现于任务 Txxx（分支 <br>，提交 <sha短>；<标题>）`（分支/提交/标题缺项省略；实际输出为 Markdown 反引号包裹分支与提交短 SHA）；未知任务仍 `rc=0` 并如实标 `未找到任务目录，已省略分支/提交/标题`（与既有 draft 降级口径一致）；缺 `pi` / `git` / `node` 均降级不崩。
 
-**退出码**：正常输出（含缺 prd/QA 报告、离线等降级，以及 `acceptance-comment` 未知任务骨架）`rc=0`；缺任务号/缺版本号/版本号非法（须 `X.Y.Z`）/任务号非法/缺角色/未知子命令/多余参数 `rc=2` 并打印 stderr 提示。
+**退出码**：正常输出（含缺 prd/QA 报告、离线等降级、`acceptance-comment` 未知任务骨架、`feedback` 未知任务/缺 pi/git 降级）`rc=0`；缺任务号/缺版本号/版本号非法（须 `X.Y.Z`）/任务号非法/缺角色/未知子命令/多余参数 `rc=2` 并打印 stderr 提示；配置 `feedback.source_repo` 非法时加载失败 `rc=1`。
 
 **示例**：
 
@@ -197,4 +199,6 @@ title: PM 工作台命令
 .pi/nao-fleet.sh workbench draft dispatch T650 rd-infra
 .pi/nao-fleet.sh workbench draft acceptance-comment T718
 .pi/nao-fleet.sh workbench draft release-notes T650 0.62.0
+.pi/nao-fleet.sh workbench draft feedback T728
+.pi/nao-fleet.sh workbench draft feedback
 ```

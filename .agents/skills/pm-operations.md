@@ -28,6 +28,7 @@ description: 按需技能——PM 运行手册（调度细则 / 开工确认卡 
   ② **边界守卫**：实现中发现「顺手能做但 PRD 未要求」的项**默认不做**，回执写 `范围外（未做）：<项 + 一句理由>`，由 PM 决定是否立新单；
   ③ **发现者开单权**：撞见机制缺陷 / 文档与实现不一致 ⇒ **有权直接开本仓 Issue**（现象 + 判据 + 影响面三要素），回执以 `发现：Issue #<n>` 登记。
     - **权限域边界**：该权**仅限本仓 issue**；**跨仓 / 源仓 issue 一律经该仓 PM**，且**须用户确认**后提交（未经确认提交 = 违规）。
+    - **机制反馈外循环**：下游发现机制缺陷 ⇒ 先 `bash "$NAO_SKILLS/.agents/scripts/nao-fleet.sh" workbench draft feedback [<任务号>]` 只读生成对齐 `.github/ISSUE_TEMPLATE/mechanism.md` 的草稿（含去重/确认/提交提示）→ 去重（`gh issue list -R <feedback.source_repo> --search "<关键词>" --state open`）→ 用户确认 → 源仓 PM `gh issue create -R <feedback.source_repo> --label mechanism` 提交（源仓默认 `Nathan3303/nao-fleet`，可在 `.nao-fleet/config.yaml` 用 `feedback.source_repo: owner/repo` 覆盖）；未经用户确认不得提交跨仓 / 源仓 Issue，不得自动提交或自动改自身。
   口径：三字段为**人工核对**项（暂不加 check 探针）；观察项 `M20261203-worker-hats` 两批后回看是否简化。
 - **派单三段（强制，缺段即打回重派）** —— 本日 `#84`/`#86`/`#90` 三批返工的共同根因是**派单口径不完整**（非实现错误）；三段固定写在派发消息里，worker 据此自检、QA 据此判「可执行性」：
   - **① 数据通道**：凡「让 A 拿到 B 的数据」必须点明通道（**文件 / 参数 / 返回值**），**禁靠全局变量**（`#84` P1：用例在子 shell 里调护栏、再插值全局 ⇒ `set -u` 下中止，SKIP 变 FAIL，网络正常时看不出、会静默进 main）。

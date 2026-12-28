@@ -8,6 +8,7 @@
 #     --all 按调用方仓根联动仓清单逐仓只读聚合本地 stale。
 #   `nao-fleet.sh workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色]`：只读草稿（只 stdout）。
 #   `nao-fleet.sh workbench draft release-notes <任务号> <X.Y.Z>`：发版说明草稿（只读 stdout）。
+#   `nao-fleet.sh workbench draft feedback [<任务号>]`：机制反馈 Issue 正文草稿（只读 stdout，对齐机制模板）。
 #   `nao-fleet.sh workbench release prep|verify ...`：发布前核对（含 notes 用户正文核对）/ 发布后核验。
 #
 # 红线（PRD §五）：
@@ -79,6 +80,7 @@ workbench_task_branch() { # <任务号> → 分支名（stdout；找不到返回
       return 0
     fi
   fi
+  command -v git >/dev/null 2>&1 || return 1
   br="$(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes/origin 2>/dev/null \
     | sed 's#^origin/##' \
     | grep -E "(^|[-/])(${id}|${num})([-/]|$)" | head -1 || true)"
@@ -1629,6 +1631,100 @@ workbench_draft_acceptance_comment() { # <任务号> → 验收评论草稿（�
   return 0
 }
 
+workbench_draft_feedback() { # [<任务号>] → 机制反馈 Issue 正文草稿（只读 stdout；不写文件/不调 gh/不联网）
+  local task="${1-}" root dir="" repo pkg ver="" os pi_ver="" br="" sha="" title=""
+  local impact="" parts="" meta="" f
+  repo="${CFG_FEEDBACK_SOURCE_REPO:-Nathan3303/nao-fleet}"
+  root="$(tasks_index_root)"
+  # 机制版本：机制包 package.json（读不到解码；不依赖网络）
+  pkg="$SKILLS_DIR/package.json"
+  if [[ -r "$pkg" ]]; then
+    if command -v node >/dev/null 2>&1; then
+      ver="$(node -e '
+        try {
+          const fs = require("node:fs");
+          const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          if (j && typeof j.version === "string") process.stdout.write(j.version.trim());
+        } catch (e) {}
+      ' "$pkg" 2>/dev/null || true)"
+    fi
+    if [[ -z "$ver" ]]; then
+      ver="$(awk -F'"' '/^[[:space:]]*"version"[[:space:]]*:/ { print $4; exit }' "$pkg" 2>/dev/null || true)"
+    fi
+  fi
+  [[ -n "$ver" ]] || ver="未核（无法读取机制版本）"
+  # 环境：OS / pi（失败降级 <待填>；不联网、不阻塞）
+  os="$(uname -srm 2>/dev/null || true)"
+  os="$(printf '%s' "$os" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+  [[ -n "$os" ]] || os="<待填>"
+  pi_ver=""
+  if command -v pi >/dev/null 2>&1; then
+    if command -v timeout >/dev/null 2>&1; then
+      pi_ver="$(timeout 5s pi --version 2>/dev/null | head -1 || true)"
+    else
+      pi_ver="$(pi --version 2>/dev/null | head -1 || true)"
+    fi
+    pi_ver="$(printf '%s' "$pi_ver" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+  fi
+  [[ -n "$pi_ver" ]] || pi_ver="<待填>"
+  # 任务上下文（可选 <任务号>；命名与既有 draft 降级口径一致：未知任务仍 rc=0）
+  if [[ -n "$task" ]]; then
+    dir="$(workbench_task_dir "$task" 2>/dev/null || true)"
+    if [[ -n "$dir" && -d "$dir" ]]; then
+      br="$(workbench_task_branch "$task" 2>/dev/null || true)"
+      if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
+        sha="$(git rev-parse --short HEAD 2>/dev/null || true)"
+      fi
+      for f in "$root/task-idx.md" "$root/task-archive.md"; do
+        [[ -r "$f" ]] || continue
+        title="$(awk -v id="$task" '
+          $0 ~ "^-[[:space:]]+" id "[[:space:]]*·" {
+            line = $0; sub(/^-[[:space:]]+/, "", line)
+            n = split(line, p, /[[:space:]]*·[[:space:]]*/)
+            if (p[1] == id && p[2] != "") { print p[2]; exit }
+          }
+        ' "$f" 2>/dev/null || true)"
+        [[ -n "$title" ]] && break
+      done
+      [[ -n "$br" ]] && parts="分支 \`${br}\`"
+      [[ -n "$sha" ]] && parts="${parts:+$parts，}提交 \`${sha}\`"
+      [[ -n "$title" ]] && meta="${parts:+$parts；}${title}"
+      if [[ -n "$meta" ]]; then
+        impact="- 发现于任务 ${task}（${meta}）"
+      else
+        impact="- 发现于任务 ${task}"
+      fi
+    else
+      impact="- 发现于任务 ${task}（未找到任务目录，已省略分支/提交/标题）"
+    fi
+  fi
+  printf '<!--\n'
+  printf '提交前两件事（缺一不可）：\n'
+  printf '1. 去重：gh issue list -R %s --search "<关键词>" --state open\n' "$repo"
+  printf '   —— 命中就补评论，不要新开。\n'
+  printf '2. 用户确认：本仓 issue 一律经该仓 PM 提交，且须用户确认。worker 只能在本仓内自行开单。\n'
+  printf '   未经用户确认不得提交跨仓 / 源仓 Issue；本稿由 workbench draft feedback 只读生成（不写文件、不调 gh、不联网）。\n'
+  printf '提交示例：gh issue create -R %s --label mechanism --title "[机制] <一句话标题>" --body-file <file>\n' "$repo"
+  printf -- '-->\n\n'
+  printf '## 现象（期望 vs 实际）\n\n'
+  printf '<!-- 一句话说清「应该怎样」和「实际怎样」。 -->\n\n'
+  printf -- '- **期望**：<待填>\n'
+  printf -- '- **实际**：<待填>\n\n'
+  printf '## 复现（命令 + 输出）\n\n'
+  printf '```text\n# 实际执行过的机制命令（粘贴原样，不要转述）\n```\n\n'
+  printf '```text\n# 其真实输出（含 exit code）\n```\n\n'
+  printf -- '- **机制版本**：%s（`./.pi/nao-fleet.sh --version` 或 `.pi/settings.json` 的 pin）\n\n' "$ver"
+  printf '## 影响面\n\n'
+  [[ -n "$impact" ]] && printf '%s\n' "$impact"
+  printf '<!-- 哪个角色 / 哪条流程被卡住；是否影响已发布版本（影响则记 tag）。 -->\n\n'
+  printf '## 环境\n\n'
+  printf -- '- 宿主：herdr（TUI / app 联动仓）\n'
+  printf -- '- pi 版本：%s\n' "$pi_ver"
+  printf -- '- OS：%s\n\n' "$os"
+  printf '**提交前自检**：只填机制命令与输出，不含下游业务代码、凭证、绝对家目录路径。\n'
+  return 0
+}
+
 # ---------------------------------------------------------------------------
 # release · 发布形态解析（auto：仓根 package.json 可发布 ⇒ npm，否则 tag）
 workbench_release_kind() {
@@ -2124,7 +2220,7 @@ cmd_workbench() { # [<子模式>] [<参数...>]
     draft)
       local dsub="${arg}" darg="${extra}" drole="${extra2}"
       if [[ -n "$extra3" ]]; then
-        printf '[fleet] workbench draft 参数过多：nao-fleet.sh workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        printf '[fleet] workbench draft 参数过多：nao-fleet.sh workbench draft issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z> | feedback [<任务号>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
         return 2
       fi
       case "$dsub" in
@@ -2185,11 +2281,22 @@ cmd_workbench() { # [<子模式>] [<参数...>]
           fi
           workbench_draft_release_notes "$darg" "$drole"
           return $? ;;
+        feedback)
+          if [[ -n "$drole" ]]; then
+            printf '[fleet] workbench draft feedback 只接受一个任务号：nao-fleet.sh workbench draft feedback [<任务号>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          if [[ -n "$darg" && ! "$darg" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            printf '[fleet] workbench draft feedback 任务号非法: %s（仅字母/数字/-/_）（%s）\n' "$darg" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+            return 2
+          fi
+          workbench_draft_feedback "${darg:-}"
+          return $? ;;
         "")
-          printf '[fleet] workbench draft 需要子模式：issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          printf '[fleet] workbench draft 需要子模式：issue|kickoff|dispatch|acceptance-comment <任务号> [角色] | release-notes <任务号> <X.Y.Z> | feedback [<任务号>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
           return 2 ;;
         *)
-          printf '[fleet] 未知 workbench draft 子模式：%s（可用：issue / kickoff / dispatch / acceptance-comment / release-notes；%s）\n' "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          printf '[fleet] 未知 workbench draft 子模式：%s（可用：issue / kickoff / dispatch / acceptance-comment / release-notes / feedback；%s）\n' "$dsub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
           return 2 ;;
       esac ;;
     acceptance)
@@ -2259,10 +2366,10 @@ cmd_workbench() { # [<子模式>] [<参数...>]
           return 2 ;;
       esac ;;
     "")
-      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | draft issue|kickoff|dispatch|acceptance-comment|release-notes | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] workbench 需要子模式：acceptance <任务号> | stale | draft issue|kickoff|dispatch|acceptance-comment|release-notes|feedback | release prep|verify（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
     *)
-      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / draft issue|kickoff|dispatch|acceptance-comment|release-notes / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+      printf '[fleet] 未知 workbench 子模式：%s（可用：acceptance <任务号> / stale / draft issue|kickoff|dispatch|acceptance-comment|release-notes|feedback / release prep|verify；%s）\n' "$sub" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
       return 2 ;;
   esac
 }
