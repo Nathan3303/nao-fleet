@@ -600,12 +600,14 @@ t4_assert_eq "1" "$(t4_fleet_count "$MINPI" "$T4_ROOT/.agents/scripts")" "全段
 #     ② **完备性**：现行文档里任何「pi … x.y.z」提及都必须被**归类** —— 或本身是 ① 的下限
 #        声明，或该行带 **「截至」**（历史时点标注，如 codegraph.md 的「截至 pi 1.4.0 /
 #        pi-codegraph 0.1.0」），否则红（防有人换一种写法写漂移，而 ① 抓不到）。
-#   扫描面（fail-closed，不是白名单文件清单）：`git ls-files` 的 `*.md` 减去**历史时点类**
+#   扫描面（fail-closed，不是白名单文件清单）：`git ls-files` 的 `*.md` 减去**历史时点/证据类**
 #     `docs/{adr,prds,releases,reports,notes,designs,research}/` · `docs/tasks-*.md`（台账/归档视图）· `docs/T<编号>-*/`（任务级 PRD/评审/QA 证据，非现行用户文档）
-#     · `tests/`（夹具与负控样本，故意构造漂移）。历史类只按**目录类**豁免（不逐个列文件名）；
+#     · `.nao-fleet/tasks/` 与 `.nao-fleet/discussions/`（任务/讨论证据，同 `docs/T<编号>-*` 口径，非现行用户文档；
+#       `.nao-fleet/task-idx.md` / `task-archive.md` 等根级文件仍受控，不在豁免内）
+#     · `tests/`（夹具与负控样本，故意构造漂移）。历史/证据类只按**目录类**豁免（不逐个列文件名）；
 #     现行面里唯一的 as-of 行按**行内「截至」标注**豁免（机制，不是硬编码文件名）。
 #   口径：包版本 pin（`pi install npm:@x.y.z`）不是 pi 自身的门槛 ⇒ 完备性正则排除前导 `@`。
-E2_DOC_PRUNE_RE='^(docs/(adr|prds|releases|reports|notes|designs|research|T[0-9][^/]*)/|docs/tasks-[^/]*$|tests/)'
+E2_DOC_PRUNE_RE='^(docs/(adr|prds|releases|reports|notes|designs|research|T[0-9][^/]*)/|docs/tasks-[^/]*$|tests/|\.nao-fleet/(tasks|discussions)/)'
 E2_DOC_FILES="$(git -C "$T4_ROOT" ls-files -- '*.md' 2>/dev/null | grep -vE "$E2_DOC_PRUNE_RE" | sort || true)"
 e2_min_of() { local f; f="$(t4_fleet_file_with "$1/.agents/scripts" 'MIN_PI_VERSION="')"; [ -n "$f" ] && sed -n 's/^MIN_PI_VERSION="\([^"]*\)"$/\1/p' "$f" 2>/dev/null | head -1; }
 e2_scan() { # <根> decl|loose → "<相对路径>:<行>\t<版本或行文>…"（只读，不改任何文件）
@@ -647,6 +649,10 @@ e2_decl_files() { e2_scan "$1" decl | cut -f1 | sed 's/:[0-9]*$//' | sort -u; }
 t4_assert_match "$MINPI" '^[0-9]+\.[0-9]+\.[0-9]+$' "E2-1 基准：脚本单源 MIN_PI_VERSION = $MINPI（x.y.z）"
 t4_assert_ge 40 "$(printf '%s\n' "$E2_DOC_FILES" | grep -c . || true)" \
   "E2-1 扫描面非空：现行文档 *.md ≥ 40 个（git ls-files 可用；否则下面「全绿」会无对象空转）"
+t4_assert_eq "0" "$(printf '%s\n' "$E2_DOC_FILES" | grep -cE '^\.nao-fleet/(tasks|discussions)/' || true)" \
+  "E2-1 扫描面豁免：.nao-fleet/tasks 与 .nao-fleet/discussions 证据文件不在现行文档面"
+t4_assert_eq "1" "$(printf '%s\n' "$E2_DOC_FILES" | grep -Fxc -- '.nao-fleet/task-idx.md' || true)" \
+  "E2-1 扫描面边界：.nao-fleet/task-idx.md 等根级文件仍受控（只豁免目录）"
 t4_assert_eq "" "$(e2_gate "$T4_ROOT")" "E2-1① 现仓全绿：文档面 pi 下限 == 脚本单源（漂移 0 · 未归类 0）"
 E2_DECL_N="$(e2_scan "$T4_ROOT" decl | grep -c . || true)"
 E2_DECL_FILES_N="$(e2_decl_files "$T4_ROOT" | grep -c . || true)"
