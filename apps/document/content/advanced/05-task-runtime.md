@@ -53,7 +53,7 @@ title: 第 5 章 · 任务运行层
 ```
 
 - 模板指针统一 `$NAO_SKILLS/.agents/templates/...`：`kickoff.md` → `task/kickoff.md.example`、`prd.md` → `task/prd.md.example`、`qa-verify.md` → `task/qa-verify.md.example`、`fix-note.md` → `task/fix-note.md.example`、`repro` → `task/repro.md.example`、`notes.md` → `discussion/notes.md.example`、`research.md` → `discussion/research.md.example`；映射文件不存在标 `缺模板（…）`，无映射项不列。
-- 模板目录：`$NAO_SKILLS/.agents/templates/task/`（`kickoff.md.example` · `prd.md.example` · `qa-verify.md.example` · `fix-note.md.example` · `repro.md.example` 等）与 `$NAO_SKILLS/.agents/templates/discussion/`（`notes.md.example` · `research.md.example`）。`qa-verify.md.example` 含 canonical 门禁行 `- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0`（按本任务 workflow gates 保留适用项，不适用写 `na`）与 `被测：分支 … · 提交 <sha>` 提示。
+- 模板目录：`$NAO_SKILLS/.agents/templates/task/`（`kickoff.md.example` · `prd.md.example` · `qa-verify.md.example` · `fix-note.md.example` · `repro.md.example` · `defects.md.example` 等）与 `$NAO_SKILLS/.agents/templates/discussion/`（`notes.md.example` · `research.md.example`）。任务目录的缺陷台账 `defects.md` 复制自 `$NAO_SKILLS/.agents/templates/task/defects.md.example`，与 QA 报告的缺陷闭环节对应。`qa-verify.md.example` 含 canonical 门禁行 `- 门禁结果：check=0 · docs-build=0 · repro=0 · regression-test=0`（按本任务 workflow gates 保留适用项，不适用写 `na`）与 `被测：分支 … · 提交 <sha>` 提示。
 
 ## 5.3 任务依赖图
 

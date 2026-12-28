@@ -67,4 +67,4 @@ description: 前端研发交付核对清单（按需，交付前读取）
 - [ ] 定位/变更代码已用 CodeGraph（回退 grep 有注明）
 - [ ] 需求分支 `feat/<issue-id>-<slug>` 已 push，Draft PR 已开（填 PR 模板）
 - [ ] 提交为 `wip()` 检查点 + 路径级暂存（禁 `-A`）；无 WIP 提交落到 main
-- [ ] PM 验收通过后才合并（`gh pr merge --squash --delete-branch` / 降级本地 squash）；未过验收未合并
+- [ ] PM 验收通过后才合并（`gh pr merge --squash --delete-branch` / 降级本地 squash）；未过验收未合并；被 QA/PM 打回时按 @.agents/checklists/comm-templates.md「返工回执」逐缺陷回执并同步任务目录 `defects.md`（骨架 @.agents/templates/task/defects.md.example），同任务分支修

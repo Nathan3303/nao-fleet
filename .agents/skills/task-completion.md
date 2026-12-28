@@ -12,10 +12,11 @@ description: 任务完成协议（按需，任务收尾/收尾回执前读取）
 - **交付型**：`T<issue-id>`（有 Issue）或降级批次号（`nao/<批次-slug>`）。
 - **维护型**：`M<YYYYMMDD>-<slug>`（如 `M20261014-pi-ext-update`）——外部命令/依赖/环境动作，通常无 PRD。
 - 两套粒度共存，台账字段一致；一个任务单元 = 一个 DoD 实例 = 一条收尾回执。
+- **不放行 / 返工不走新任务单元**：走 @.agents/checklists/comm-templates.md「返工通知 / 返工回执 / 复验回执」模板 + 任务目录 `defects.md`（骨架 @.agents/templates/task/defects.md.example）；同任务分支修复。
 
 ## 二、DoD 四类骨架（逐任务实例化，不套模板空话）
 
-1. **产物**：落盘路径（第三方可独立读到）；无产物写「无（理由）」。产物骨架按任务 workflow 取对应模板：`$NAO_SKILLS/.agents/templates/task/kickoff.md.example` · `$NAO_SKILLS/.agents/templates/task/prd.md.example` · `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example` · `$NAO_SKILLS/.agents/templates/task/fix-note.md.example` · `$NAO_SKILLS/.agents/templates/task/repro.md.example` · `$NAO_SKILLS/.agents/templates/discussion/notes.md.example` · `$NAO_SKILLS/.agents/templates/discussion/research.md.example`。
+1. **产物**：落盘路径（第三方可独立读到）；无产物写「无（理由）」。产物骨架按任务 workflow 取对应模板：`$NAO_SKILLS/.agents/templates/task/kickoff.md.example` · `$NAO_SKILLS/.agents/templates/task/prd.md.example` · `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example` · `$NAO_SKILLS/.agents/templates/task/fix-note.md.example` · `$NAO_SKILLS/.agents/templates/task/repro.md.example` · `$NAO_SKILLS/.agents/templates/task/defects.md.example` · `$NAO_SKILLS/.agents/templates/discussion/notes.md.example` · `$NAO_SKILLS/.agents/templates/discussion/research.md.example`。
 2. **验证**：可执行判据 —— 命令 + exit code + 数字（文件数/例数/红数），或结构断言；禁「看起来没问题」。
 3. **遗留项**：按 §四 三出口，**零遗留也必须显式写「无」**。
 4. **交接**：状态外部化（`.nao-fleet/task-idx.md`）+ 会话回收/重开 + 接手者第一动作。
