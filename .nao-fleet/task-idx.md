@@ -5,7 +5,7 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T733（记录讨论 D4 · Taste 决策习惯记忆）
+> - 当前阶段：进行中：T733（Taste 决策习惯记忆讨论记录 D4）
 > - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T733-d4-taste-memory/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
@@ -14,7 +14,7 @@
 
 ## Tasks
 
-- T733 · 记录讨论 D4 · Taste 决策习惯记忆（用户/PM） · 进行中 · rd-infra · feat/583-t733 · tasks/T733-d4-taste-memory/
+- T733 · Taste 决策习惯记忆讨论记录（D4） · 进行中 · rd-infra · feat/583-t733 · tasks/T733-d4-taste-memory/
 
 
 
