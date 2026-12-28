@@ -47,7 +47,7 @@ description: 工程基座交付核对清单（按需，交付前读取）
 
 ## 交付检查清单（完整 14 项）
 
-> 产物模板指针（按任务 workflow 选）：fix 说明 `$NAO_SKILLS/.agents/templates/task/fix-note.md.example` · 复现记录 `$NAO_SKILLS/.agents/templates/task/repro.md.example` · QA 报告 `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example` · 开工卡/PRD 及 D 型讨论模板见同目录 `*.md.example`（类型与门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`）。
+> 产物模板指针（按任务 workflow 选）：fix 说明 `$NAO_SKILLS/.agents/templates/task/fix-note.md.example` · 复现记录 `$NAO_SKILLS/.agents/templates/task/repro.md.example` · QA 报告 `$NAO_SKILLS/.agents/templates/task/qa-verify.md.example` · 缺陷台账 `$NAO_SKILLS/.agents/templates/task/defects.md.example` · 开工卡/PRD 及 D 型讨论模板见同目录 `*.md.example`（类型与门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`）。
 
 - [ ] 边界已自评（工程基座类；业务语义部分已拆单回 `rd-fe`/`rd-be`）
 - [ ] 幂等已验证（同命令连跑 2 次：effect = 0 且 rc = 0）
@@ -62,5 +62,5 @@ description: 工程基座交付核对清单（按需，交付前读取）
 - [ ] 定位/变更代码已用 CodeGraph（回退 grep/read 有注明）
 - [ ] 需求分支 `feat/<issue-id>-<slug>` 已 push，Draft PR 已开（填 PR 模板）
 - [ ] 提交为 `wip()` 检查点 + 路径级暂存（禁 `-A`）；`--only <paths>` 且核过 index；无 WIP 提交落到 main
-- [ ] PM 验收通过后才合并（`gh pr merge --squash --delete-branch` / 降级本地 squash）；未过验收未合并
+- [ ] PM 验收通过后才合并（`gh pr merge --squash --delete-branch` / 降级本地 squash）；未过验收未合并；被 QA/PM 打回时按 @.agents/checklists/comm-templates.md「返工回执」逐缺陷回执并同步任务目录 `defects.md`（骨架 @.agents/templates/task/defects.md.example），同任务分支修
 
