@@ -1398,6 +1398,9 @@ cmd_check() {
   # M20261118：PRD 结构探针（warn-only ⇒ 不计 warn、不改 rc；无新 PRD / 结构合格 ⇒ 零输出）
   check_prd_structure || true
 
+  # T734：Taste lint（warn-only ⇒ 不计 warn、不改 rc；合法 / 无 taste ⇒ 零输出；-v 列明细）
+  check_taste || true
+
   # T712：PM 接续快照探针（warn-only ⇒ 不计 warn、不改 rc；空闲 / 快照齐 ⇒ 零输出）
   check_snapshot_phase || true
 
@@ -1528,6 +1531,72 @@ cmd_check() {
   fi
 
   return $rc
+}
+
+# T734 Taste lint（**warn-only**：只提示，不计 warn、不改 rc；合法/无 taste 零输出；-v 列明细）。
+#   扫 .nao-fleet/taste/（存在时）：文件名须 _shared.md 或有效角色 id.md；## 生效 / ## 候选 内条目须合格式
+#   （来源 用户|PM · 日期真实 YYYY-MM-DD · 正文/证据非空 · 整行 ≤240 字节）；配额 shared 生效 ≤10 / role ≤5 /
+#   候选每文件 ≤3；生效段完全重复正文提示。CRLF 兼容；只读不写文件。
+check_taste() {
+  local root f rel base role limit line ln sec eff_n cand_n over_line cand_over bytes src date body ev p j prev
+  local -a files=() probs=() active_bodies=() active_locs=()
+  root="$(tasks_index_root)/taste"
+  [[ -d "$root" ]] || return 0
+  if [[ -f "$root/_shared.md" ]]; then files+=("$root/_shared.md"); fi
+  while IFS= read -r f; do
+    [[ "$f" == "$root/_shared.md" ]] && continue
+    files+=("$f")
+  done < <(find "$root" -mindepth 1 -maxdepth 1 \( -type f -o -type l \) -print 2>/dev/null | LC_ALL=C sort)
+  for f in "${files[@]}"; do
+    rel="${f#"$PWD"/}"
+    base="${f##*/}"
+    if [[ "$base" == "_shared.md" ]]; then
+      role=""; limit=10
+    elif [[ "$base" == *.md ]] && _taste_role_valid "${base%.md}"; then
+      role="${base%.md}"; limit=5
+    else
+      probs+=("$rel:1: 未知文件名（应为 _shared.md 或 <角色id>.md）"); continue
+    fi
+    [[ -f "$f" && -r "$f" ]] || { probs+=("$rel:1: 文件不可读"); continue; }
+    sec=""; ln=0; eff_n=0; cand_n=0; over_line=""; cand_over=""
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      ln=$((ln + 1)); line="${line%$'\r'}"
+      if [[ "$line" =~ ^##[[:space:]]+生效[[:space:]]*$ ]]; then sec="active"; continue; fi
+      if [[ "$line" =~ ^##[[:space:]]+候选[[:space:]]*$ ]]; then sec="candidate"; continue; fi
+      if [[ "$line" =~ ^##[[:space:]] ]]; then sec=""; continue; fi
+      [[ "$sec" == "active" || "$sec" == "candidate" ]] || continue
+      [[ "$line" =~ ^[[:space:]]*$ ]] && continue
+      [[ "$line" =~ ^[[:space:]]*# ]] && continue
+      if ! _taste_parse_entry "$line"; then
+        probs+=("$rel:$ln: $TASTE_PARSE_ERR"); continue
+      fi
+      IFS=$'\t' read -r src date body ev <<< "$TASTE_PARSED"
+      bytes="$(printf '%s' "$line" | LC_ALL=C wc -c | tr -d ' ')"
+      [[ "$bytes" =~ ^[0-9]+$ ]] || bytes=0
+      (( bytes <= 240 )) || probs+=("$rel:$ln: 整行超长（${bytes} > 240 字节）")
+      if [[ "$sec" == "active" ]]; then
+        eff_n=$((eff_n + 1))
+        prev=""
+        for j in "${!active_bodies[@]}"; do
+          if [[ "${active_bodies[$j]}" == "$body" ]]; then prev="${active_locs[$j]}"; break; fi
+        done
+        [[ -n "$prev" ]] && probs+=("$rel:$ln: 重复正文（与 $prev 相同）")
+        active_bodies+=("$body"); active_locs+=("$rel:$ln")
+        if (( eff_n > limit && -z "$over_line" )); then over_line=$ln; fi
+      else
+        cand_n=$((cand_n + 1))
+        if (( cand_n > 3 && -z "$cand_over" )); then cand_over=$ln; fi
+      fi
+    done < "$f"
+    (( eff_n > limit )) && probs+=("$rel:${over_line:-1}: 生效条数超配额（$eff_n > $limit）")
+    (( cand_n > 3 )) && probs+=("$rel:${cand_over:-1}: 候选条数超配额（$cand_n > 3）")
+  done
+  (( ${#probs[@]} > 0 )) || return 0
+  printf '  ! taste（warn-only，不计 warn / 不改 rc）：%d 项问题（%s）⇒ -v 看明细\n' "${#probs[@]}" "${probs[0]}"
+  if $VERBOSE; then
+    for p in "${probs[@]}"; do printf '  · taste：%s\n' "$p"; done
+  fi
+  return 0
 }
 
 # check 新增节：下游角色卡（若存在）—— D7 分级

@@ -127,7 +127,7 @@ cd 你的项目
 
 完整参考（含验收证据提交态 `qa_evidence`、门禁证据 `gates_evidence`、canonical「门禁结果」行与回退规则、验收评论草稿 `draft acceptance-comment`、发版说明草稿 `draft release-notes`、机制反馈草稿 `draft feedback`、`release prep` 的 notes 用户正文核对口径、退出码、状态标记与示例）见 [PM 工作台命令（文档站）](apps/document/content/reference/workbench.md)。
 
-`tasks brief <任务号>` 末尾的 `## 模板与门禁` 段给出该任务 workflow 的必交产物、门禁与模板指针（指针统一 `$NAO_SKILLS/.agents/templates/...`；模板见 `$NAO_SKILLS/.agents/templates/task/kickoff.md.example` 与 `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`，未声明/未知类型保持旧口径提示）。
+`tasks brief <任务号>` 末尾的 `## 模板与门禁` 段给出该任务 workflow 的必交产物、门禁与模板指针（指针统一 `$NAO_SKILLS/.agents/templates/...`；模板见 `$NAO_SKILLS/.agents/templates/task/kickoff.md.example` 与 `$NAO_SKILLS/.agents/templates/discussion/notes.md.example`，未声明/未知类型保持旧口径提示）。 `tasks brief <任务号> [--role <角色>]` 末尾还会附 `.nao-fleet/taste/` 的生效偏好 `## Taste（长期偏好；候选不生效）`（无 taste 时零新增输出，详见[文档站 Taste 页](apps/document/content/advanced/taste.md)）。
 
 **`tasks ready|blocked --json` 字段（`schema: 1`）**：`schema`（固定 `1`）· `mode`（`ready` / `blocked`）· `items`（每项含 `id` / `title` / `status` / `owner` / `branch` / `path` / `workflow` / `blocking`）；`workflow` 读任务目录 `workflow.txt` 首行去空白，未声明或读不到为「未声明」；`blocking` 为阻塞项数组，每项 `{ id, status }`，`ready` 恒为 `[]`。无 `--json` 时文本输出逐字不变；`--json` 只允许放在 `ready` / `blocked` 子命令之后，其它组合给用法错 `rc=2`。
 
@@ -335,6 +335,7 @@ git rm --cached .pi/settings.json    # 仅移出 Git 索引，文件仍在本地
 | 各角色的红线与交付清单 | `$NAO_SKILLS/.agents/checklists/*.md` |
 | 工具命令 | `bash .pi/nao-fleet.sh --help` |
 | 项目自己的约定 | 项目根 `AGENTS.md` |
+| 长期偏好记忆（taste）与候选转正 | [Taste 决策习惯记忆（文档站）](apps/document/content/advanced/taste.md) |
 
 `$NAO_SKILLS` 指机制包的根目录，也就是 npm 包 `nao-fleet` 的安装位置；会话里 fleet 会自动注入这个变量。
 

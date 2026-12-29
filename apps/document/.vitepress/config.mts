@@ -34,6 +34,7 @@ const sidebar = [
       { text: '第 6 章 项目配置与角色扩展', link: '/advanced/06-customization' },
       { text: '第 7 章 恢复、审计与多环境', link: '/advanced/07-recovery' },
       { text: '第 8 章 维护与质量', link: '/advanced/08-maintenance' },
+      { text: 'Taste 决策习惯记忆', link: '/advanced/taste' },
     ],
   },
   {

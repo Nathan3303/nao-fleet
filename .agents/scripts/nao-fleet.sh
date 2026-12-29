@@ -104,6 +104,8 @@ TASKS_JSON_OK=false
 USAGE_SINCE=""; USAGE_UNTIL=""; USAGE_WRITE=false; USAGE_HISTORY=false
 # T554/D7：`--fleet` / `--scope` 已弃用 —— 只保留「给参但空 ⇒ 用法错」守卫；非空仅打一行 warn 后丢弃（放置键恒为仓基键）
 CLI_FLEET=""; SCOPE_SEEN=false; FLEET_SEEN=false
+# T734：`tasks brief --role <角色 id>`（只用于 tasks brief；非法/缺值在 cmd_tasks 返回 rc=2）
+TASKS_ROLE=""; TASKS_ROLE_SEEN=false; TASKS_ROLE_BAD=false
 # T573：`logs` 入口开关（只用于 logs；其他子命令带 ⇒ 用法错）
 LOGS_RAW=false; LOGS_LIST=false; LOGS_PURGE=false; LOGS_AUDIT=false; LOGS_DAYS=""; LOGS_REPO=""
 # 用法错误统一指路（AC4：提示须指路 -h）：单点文案 = help.sh 里的 FLEET_HELP_HINT
@@ -230,6 +232,17 @@ while [[ $# -gt 0 ]]; do
       SCOPE_SEEN=true
       _fleet_deprecated_warn --scope
       shift 2 ;;
+    --role)
+      if [[ "${CMD:-}" != "tasks" ]]; then
+        printf '[fleet] --role 仅用于 tasks brief：nao-fleet.sh tasks brief <任务号> [--role <角色>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        exit 2
+      fi
+      if [[ "${TASKS_ROLE_SEEN:-false}" == true ]]; then TASKS_ROLE_BAD=true; fi
+      TASKS_ROLE_SEEN=true
+      TASKS_ROLE="${2:-}"
+      [[ -n "$TASKS_ROLE" ]] || TASKS_ROLE_BAD=true
+      shift
+      [[ $# -gt 0 ]] && shift ;;
     --strict) STRICT=true; shift ;;
     -v|--verbose) VERBOSE=true; shift ;;
     -h|--help) usage "${CMD:-}" ;;
@@ -325,7 +338,7 @@ case "$CMD" in
       # T579：docs 索引一致性探针同理**不计入**（`  ! 索引` 单列，同上）。
       # T580：台账/开工卡结构探针同理**不计入**（`  ! 台账` 单列，同上）。
       # T604：载体三闸（载体标注 / 指针触发 / 判据字段）同理**不计入** warn=（各自单列回显）。
-      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 快照' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' -e '^  ! workflow 未知 gate' | grep -c . || true)"
+      WARNS="$(grep '^  !' "$REPFILE" | grep -v -e '^  ! codegraph ' -e '^  ! PRD 结构' -e '^  ! 快照' -e '^  ! 索引' -e '^  ! 台账' -e '^  ! 清单计数' -e '^  ! ADR 结构' -e '^  ! release notes' -e '^  ! 载体标注' -e '^  ! 指针触发' -e '^  ! 判据字段' -e '^  ! 任务索引' -e '^  ! workflow 未知 gate' -e '^  ! taste' | grep -c . || true)"
       ROLES_N="$(grep -oE '解析成功，[0-9]+ 个角色' "$REPFILE" | grep -oE '[0-9]+' | head -1 || true)"
       FILES_N="$(grep -oE '[0-9]+ 个文本文件全 LF' "$REPFILE" | grep -oE '^[0-9]+' | head -1 || true)"
       if (( WARNS > 0 )); then
@@ -356,6 +369,8 @@ case "$CMD" in
       grep -m1 -E '^  ! 判据字段' "$REPFILE" || true
       # T726：workflow 未知 gate（warn-only，不计 warn / 不改 rc；零未知 ⇒ 零输出）
       grep -m1 -E '^  ! workflow 未知 gate' "$REPFILE" || true
+      # T734：Taste lint（warn-only，不计 warn / 不改 rc；合法/无 taste ⇒ 零输出）
+      grep -m1 -E '^  ! taste' "$REPFILE" || true
       # B1（BR1 六条机械保证之「check 打印生效后端」）：herdr 形态（默认）⇒ 恒打印（与 -v 报告同文案）
       # T612：文案由 term.sh 的 term_backend_line **单点渲染**（摘要与详报同源，禁双写）
       term_backend_line
