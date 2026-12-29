@@ -51,7 +51,7 @@
 - 用量：`usage <任务号>`（预算告警 `NAO_USAGE_WARN_COST`、`--since/--until`、`--json`、`--write` 落盘 `token-usage.json`、`--history` 跨任务汇总）。
 - 文档站 `/skills` 页、`/reference/workbench` 参考页、`/reference/model-recommendations`（角色与模型推荐搭配页）+ `user-view-check` 用户视角校验；CI 已接入。
 - 测试：t4 全量并行执行池（约 15 分钟，87 例，含 97 CRLF 任务层、98 Taste 记忆）；`check` / `check:agents`；`tests/t4/run.sh` 具可执行位；E2-1 文档版本扫描面排除任务/讨论证据（与任务级 QA 证据同口径）。
-- 已发布 npm 版本：0.65.1（以发版说明与 npm 为准）。
+- 已发布 npm 版本：0.65.1（v0.66.0 发布核验后回填；以发版说明与 npm 为准）。
 
 ## 方向与优先级
 
@@ -76,7 +76,7 @@
 - `.agents/roles.yaml` · `.agents/workflows.yaml` · `.agents/skills/` · `.agents/checklists/`
 - `.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `.nao-fleet/discussions/D3-pm-workbench/notes.md`
 - 文档站：`apps/document/content/`（`/skills`、`/reference/workbench`、`/reference/model-recommendations`、`advanced/taste.md`、`advanced/fleet-config.md`、`advanced/multi-project.md`）
-- 发版说明：`.nao-fleet/tasks/T732-release-v0.65.1/release-notes-v0.65.1.md`（历史：`.nao-fleet/tasks/T730-release-v0.65.0/release-notes-v0.65.0.md`、`.nao-fleet/tasks/T727-release-v0.64.0/release-notes-v0.64.0.md`、`.nao-fleet/tasks/T724-release-v0.63.0/release-notes-v0.63.0.md`、`.nao-fleet/tasks/T717-release-v0.62.0/release-notes-v0.62.0.md`、`.nao-fleet/tasks/T714-release-v0.61.0/release-notes-v0.61.0.md`、`.nao-fleet/tasks/T711-release-v0.60.0/release-notes-v0.60.0.md`）
+- 发版说明：`.nao-fleet/tasks/T735-release-v0.66.0/release-notes-v0.66.0.md`（历史：`.nao-fleet/tasks/T732-release-v0.65.1/release-notes-v0.65.1.md`、`.nao-fleet/tasks/T730-release-v0.65.0/release-notes-v0.65.0.md`、`.nao-fleet/tasks/T727-release-v0.64.0/release-notes-v0.64.0.md`、`.nao-fleet/tasks/T724-release-v0.63.0/release-notes-v0.63.0.md`、`.nao-fleet/tasks/T717-release-v0.62.0/release-notes-v0.62.0.md`、`.nao-fleet/tasks/T714-release-v0.61.0/release-notes-v0.61.0.md`、`.nao-fleet/tasks/T711-release-v0.60.0/release-notes-v0.60.0.md`）
 
 ## 变更记录
 
@@ -98,3 +98,4 @@
 - 2026-12-28 · 修复 T731 CRLF 任务层解析兼容（新增用例 97，用例 86）；已发布版本同步 0.65.0（v0.65.1 核验后回填）；事实源指针更新 · 确认人：用户确认（2026-12-28）
 - 2026-12-28 · v0.65.1 发布核验回填（已发布 npm 版本 0.65.0 → 0.65.1；发版说明状态已核验） · 确认人：用户确认（2026-12-28）
 - 2026-12-29 · 现状能力补 T734 Taste 决策习惯记忆（taste 文件/模板、brief/ensure 注入、check warn-only lint、taste-memory 规程 16→17、用例 86→87）；已发布 npm 版本保持 0.65.1 · 确认人：用户确认（2026-12-29）
+- 2026-12-29 · 新增 Taste 决策习惯记忆（文件/注入/check lint/规程 17 份/用例 87）；D4 升决定并落地 7 决策；已发布版本同步 0.65.1（v0.66.0 核验后回填）；事实源指针更新 · 确认人：用户确认（2026-12-29）
