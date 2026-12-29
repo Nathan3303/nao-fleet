@@ -252,8 +252,8 @@ cp -r "$R/.agents" "$CL/.agents"
 mkdir -p "$CL/.github"
 run_check_to() { # <prefix> [check 参数…]
   local p="$1"; shift
-  ( cd "$CL" && env -u NAO_FLEET -u NAO_SKILLS -u NAO_TASKS_STATE -u NAO_TASKS_ROOT \
-      "${T4_HERDR_UNSET_ARGS[@]}" NAO_STASH_ROOT="$LAB/nostash" \
+  ( cd "$CL" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT \
+      "${T4_NAO_UNSET_ARGS[@]}" "${T4_HERDR_UNSET_ARGS[@]}" NAO_STASH_ROOT="$LAB/nostash" \
       bash .agents/scripts/nao-fleet.sh check "$@" ) >"$LAB/$p.out" 2>&1
   printf '%s\n' "$?" > "$LAB/$p.rc"
 }
