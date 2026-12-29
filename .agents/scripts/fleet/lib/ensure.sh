@@ -25,18 +25,23 @@ check_model() {
 
 # ---------------------------------------------------------------------------
 
-# 组装系统提示文件：角色卡 + 环境锚点（本机绝对路径）+ 可选任务上下文包（T650）
-build_system_prompt() {
-  local card="$1" task="${2:-}" f brief=""
+# 组装系统提示文件：角色卡 + 环境锚点（本机绝对路径）+ 可选任务上下文包（T650）+ 可选 Taste（T734）
+# Taste 节单次出现在系统提示末尾（== tasks brief 同源节；无 taste / 无生效条目 ⇒ 零新增输出）。
+build_system_prompt() { # <card> [<task>] [<role>]
+  local card="$1" task="${2:-}" role="${3:-}" f brief="" taste=""
   f="$(mktemp "/tmp/nao-fleet-$(basename "$card" .md)-XXXXXX.md")"
   if [[ -n "$task" && "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
     brief="$(tasks_brief_render "$task")" || die "任务上下文包生成失败: $task（先修任务索引/任务文档，见上）"
   fi
+  taste="$(tasks_taste_section "$role")"
   {
     cat "$card"
     printf '\n## 环境锚点\n- NAO_FLEET=%s（nao 机制**包根**；`NAO_SKILLS` 为兼容别名，二者都给时 NAO_FLEET 优先。@.agents/... 引用一律以 `$NAO_FLEET/.agents/` 为根解析。注意：项目内 `.agents/` 只有 shim，不存机制副本）\n' "$SKILLS_DIR"
     if [[ -n "$brief" ]]; then
       printf '\n## 任务上下文包\n%s\n' "$brief"
+    fi
+    if [[ -n "$taste" ]]; then
+      printf '\n## Taste（长期偏好；候选不生效）\n%s\n' "$taste"
     fi
   } > "$f"
   echo "$f"
@@ -86,7 +91,7 @@ spawn_one() {
 
   # 前提已由入口 term_require 硬校验（HERDR_ENV / HERDR_SESSION / protocol 22）；
   #   此处只走唯一路径（BR1/BR3）。
-  prompt_file="$(host_system_prompt_file "$(host_default)" "$card" "$task")" \
+  prompt_file="$(host_system_prompt_file "$(host_default)" "$card" "$task" "$role_id")" \
     || die "宿主 $(host_default) 无法生成系统提示（模式=$(host_system_prompt_mode "$(host_default)" 2>/dev/null || echo '?')）"
   [[ -n "$prompt_file" ]] \
     || die "宿主 $(host_default) 的 system_prompt 模式不支持注入（见 .agents/hosts.yaml）"

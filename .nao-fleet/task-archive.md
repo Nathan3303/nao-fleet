@@ -97,3 +97,4 @@
 - T731 · 修复 CRLF 任务索引仓解析失败 · 已合并 · 2026-12-28 · tasks/T731-crlf-parse-fix/
 - T732 · 更新产品基线并发布 v0.65.1（CRLF 解析修复） · 已合并 · 2026-12-28 · tasks/T732-release-v0.65.1/
 - T733 · Taste 决策习惯记忆讨论记录（D4） · 已合并 · 2026-12-28 · tasks/T733-d4-taste-memory/
+- T734 · Taste 决策习惯记忆（用户/PM）：文件、注入、候选提炼与防滥用 · 已合并 · 2026-12-29 · tasks/T734-taste-memory/

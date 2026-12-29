@@ -247,7 +247,7 @@ t4_assert_contains "$(cat "$LAB/crlf-prompt.out")" "## 任务上下文包" "AC2 
 t4_assert_contains "$(cat "$LAB/crlf-prompt.out")" "- 工作流：fix" "AC2 上下文包含 CRLF workflow 识别结果"
 t4_assert_contains "$(cat "$LAB/crlf-prompt.out")" "- 目标：CRLF 夹具主任务目标。" "AC2 上下文包含目标去 CR"
 t4_assert_contains "$(cat "$LAB/crlf-prompt.out")" "只读解析去 CR。" "AC2 上下文包含 brief 段"
-t4_assert_contains "$(cat "$R/.agents/scripts/fleet/lib/ensure.sh")" 'host_system_prompt_file "$(host_default)" "$card" "$task"' \
+t4_assert_contains "$(cat "$R/.agents/scripts/fleet/lib/ensure.sh")" 'host_system_prompt_file "$(host_default)" "$card" "$task" "$role_id"' \
   "AC2 ensure 把 task 传给 prompt 构建器（与 brief 同源）"
 
 t4_assert_eq "0" "$(cat "$LAB/crlf-land.rc")" "AC1 tasks land CRLF rc=0"

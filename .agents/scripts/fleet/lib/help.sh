@@ -126,12 +126,12 @@ EOF
 
 用法
   nao-fleet.sh tasks status [<任务号>]
-  nao-fleet.sh tasks stale | brief <任务号>
+  nao-fleet.sh tasks stale | brief <任务号> [--role <角色>]
   nao-fleet.sh tasks ready [--json] | blocked [--json] | land <任务号> | memory <任务号> | workflow <类型> | workflow --validate
 
   status / status <任务号>   看板；传任务号只看一个（含 git 证据）
   stale            反向发现：有分支没记账 / 账实不符（退出码即健康度）
-  brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC）
+  brief <任务号>    生成任务上下文包（目标/状态/决策/下一步/AC/Taste；--role 附角色生效条目）
   ready / blocked  依赖就绪 / 被阻塞任务；--json 输出 schema:1 单个 JSON（含 workflow/blocking）
   land <任务号>     验收后进入合并队列；memory/workflow 查看记忆/流程（--validate 校验 workflow 契约）
 

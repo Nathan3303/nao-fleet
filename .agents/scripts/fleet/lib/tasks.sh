@@ -767,6 +767,121 @@ _tasks_brief_workflow() { # <任务目录> → status\x1f类型\x1fartifacts\x1f
   return 0
 }
 
+# ---------------------------------------------------------------------------
+# T734 Taste 决策习惯记忆：角色 id 校验 / 日期 / 条目解析 / 只读注入渲染。
+# 条目格式：- [用户|PM] YYYY-MM-DD：<正文>（证据：<证据>）；半/全角冒号括号宽容。
+_taste_role_ids() {
+  local f="$SKILLS_DIR/.agents/roles.yaml"
+  [[ -r "$f" ]] || return 0
+  awk '
+    /^roles:[[:space:]]*$/ { inr = 1; next }
+    inr && /^[^[:space:]]/ { inr = 0 }
+    inr && /^  [a-z0-9][a-z0-9-]*:[[:space:]]*$/ {
+      id = $0; sub(/^  /, "", id); sub(/:.*/, "", id); print id
+    }
+  ' "$f"
+}
+
+_taste_role_valid() { # <role>
+  local role="${1-}" id
+  [[ -n "$role" ]] || return 1
+  while IFS= read -r id; do
+    [[ "$id" == "$role" ]] && return 0
+  done < <(_taste_role_ids)
+  return 1
+}
+
+_taste_date_valid() { # <YYYY-MM-DD>
+  local d="${1-}" y m day dim
+  [[ "$d" =~ ^([0-9]{4})-([0-9]{2})-([0-9]{2})$ ]] || return 1
+  y=$((10#${BASH_REMATCH[1]})); m=$((10#${BASH_REMATCH[2]})); day=$((10#${BASH_REMATCH[3]}))
+  (( y >= 1 && m >= 1 && m <= 12 && day >= 1 )) || return 1
+  case "$m" in
+    1|3|5|7|8|10|12) dim=31 ;;
+    4|6|9|11) dim=30 ;;
+    2) if (( (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 )); then dim=29; else dim=28; fi ;;
+    *) return 1 ;;
+  esac
+  (( day <= dim ))
+}
+
+# 解析单条条目：成功时 TASTE_PARSED = source<TAB>date<TAB>body<TAB>evidence；失败时 TASTE_PARSE_ERR = 原因。
+TASTE_PARSED=""; TASTE_PARSE_ERR=""
+_taste_parse_entry() { # <line>
+  local line="${1-}" src date rest body ev
+  local re1='^-\ \[([^]]+)\] ([0-9]{4}-[0-9]{2}-[0-9]{2})(：|:)(.*)$'
+  local re2='^(.*)(（|\()证据(：|:)(.*)(）|\))$'
+  TASTE_PARSED=""; TASTE_PARSE_ERR=""
+  line="${line%$'\r'}"
+  if [[ ! "$line" =~ $re1 ]]; then
+    if [[ "$line" != -* ]]; then TASTE_PARSE_ERR="条目须以「- 」开头"
+    elif [[ ! "$line" =~ ^-\ \[[^]]+\] ]]; then TASTE_PARSE_ERR="缺少来源标注（须 [用户] 或 [PM]）"
+    elif [[ ! "$line" =~ ^-\ \[[^]]+\]\ [0-9]{4}-[0-9]{2}-[0-9]{2}(：|:) ]]; then TASTE_PARSE_ERR="日期格式非法（须 YYYY-MM-DD）"
+    else TASTE_PARSE_ERR="格式非法（应为 - [用户|PM] YYYY-MM-DD：<正文>（证据：<证据>））"; fi
+    return 1
+  fi
+  src="${BASH_REMATCH[1]}"; date="${BASH_REMATCH[2]}"; rest="${BASH_REMATCH[4]}"
+  if [[ "$src" != "用户" && "$src" != "PM" ]]; then
+    TASTE_PARSE_ERR="来源非法（须 用户 或 PM）"; return 1
+  fi
+  if ! _taste_date_valid "$date"; then
+    TASTE_PARSE_ERR="日期非法（须 YYYY-MM-DD 且为真实日期）"; return 1
+  fi
+  if [[ ! "$rest" =~ $re2 ]]; then
+    TASTE_PARSE_ERR="缺少证据（须末尾「（证据：…）」）"; return 1
+  fi
+  body="${BASH_REMATCH[1]}"; ev="${BASH_REMATCH[4]}"
+  body="${body#"${body%%[![:space:]]*}"}"; body="${body%"${body##*[![:space:]]}"}"
+  ev="${ev#"${ev%%[![:space:]]*}"}"; ev="${ev%"${ev##*[![:space:]]}"}"
+  if [[ -z "$body" ]]; then TASTE_PARSE_ERR="正文为空"; return 1; fi
+  if [[ -z "$ev" ]]; then TASTE_PARSE_ERR="证据为空"; return 1; fi
+  TASTE_PARSED="${src}"$'\t'"${date}"$'\t'"${body}"$'\t'"${ev}"
+  return 0
+}
+
+# 只读渲染生效条目：shared 先、role 后（文件顺序即优先级）；上限 shared 10 / role 5。
+# 候选/畸形/超长/未知 section 不注入；无生效条目零输出。
+tasks_taste_section() { # [<role>]
+  local role="${1-}" root f line sec src date body ev
+  local label limit count i bytes
+  local -a files=() labels=() limits=()
+  local out="" omitted=0
+  root="$(tasks_index_root)/taste"
+  files+=("$root/_shared.md"); labels+=("共享"); limits+=("10")
+  if [[ -n "$role" ]] && _taste_role_valid "$role"; then
+    files+=("$root/$role.md"); labels+=("$role"); limits+=("5")
+  fi
+  for i in "${!files[@]}"; do
+    f="${files[$i]}"; label="${labels[$i]}"; limit="${limits[$i]}"
+    [[ -f "$f" && -r "$f" ]] || continue
+    sec=""; count=0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line%$'\r'}"
+      if [[ "$line" =~ ^##[[:space:]]+生效[[:space:]]*$ ]]; then sec="active"; continue; fi
+      if [[ "$line" =~ ^##[[:space:]]+候选[[:space:]]*$ ]]; then sec="candidate"; continue; fi
+      if [[ "$line" =~ ^##[[:space:]] ]]; then sec=""; continue; fi
+      [[ "$sec" == "active" ]] || continue
+      [[ "$line" =~ ^[[:space:]]*$ ]] && continue
+      [[ "$line" =~ ^[[:space:]]*# ]] && continue
+      _taste_parse_entry "$line" || continue
+      IFS=$'\t' read -r src date body ev <<< "$TASTE_PARSED"
+      bytes="$(printf '%s' "$line" | LC_ALL=C wc -c | tr -d ' ')"
+      [[ "$bytes" =~ ^[0-9]+$ ]] || bytes=0
+      (( bytes <= 240 )) || continue
+      if (( count < limit )); then
+        out+="- （${label}·${src}）${date}：${body}（证据：${ev}）"$'\n'
+        count=$((count + 1))
+      else
+        omitted=$((omitted + 1))
+      fi
+    done < "$f"
+  done
+  [[ -n "$out" ]] || return 0
+  printf '%s' "$out"
+  (( omitted > 0 )) && printf '（Taste 已省略 %d 条，详见 .nao-fleet/taste/）\n' "$omitted"
+  return 0
+}
+
 tasks_brief_render() { # <T号>
   local task="${1:-}" title="" root idx out row type line id st owner br path dir f missing goal decisions undecided next ac git_info wt base ev kind tip ahead unpushed last
   local wf_status="" wf_type="" wf_artifacts="" wf_gates="" need_prd=1 docs_line="" a
@@ -950,6 +1065,10 @@ tasks_brief_render() { # <T号>
 
 cmd_tasks() { # <子命令> [<参数>]...
   local sub="${1:-}" arg="${2:-}" extra="${3:-}" extra2="${4:-}"
+  if [[ "${TASKS_ROLE_SEEN:-false}" == true && "$sub" != "brief" ]]; then
+    printf '[fleet] --role 仅用于 tasks brief：nao-fleet.sh tasks brief <任务号> [--role <角色>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+    return 2
+  fi
   case "$sub" in
     status)
       if [[ -n "$extra" ]]; then
@@ -965,14 +1084,28 @@ cmd_tasks() { # <子命令> [<参数>]...
       tasks_stale ;;
     brief)
       if [[ -n "$extra" ]]; then
-        printf '[fleet] tasks brief 最多接受一个任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        printf '[fleet] tasks brief 最多接受一个任务号：nao-fleet.sh tasks brief <任务号> [--role <角色>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
         return 2
       fi
       if [[ -z "$arg" ]]; then
-        printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号>（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+        printf '[fleet] tasks brief 需要任务号：nao-fleet.sh tasks brief <任务号> [--role <角色>]（%s）\n' "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
         return 2
       fi
-      tasks_brief_render "$arg" ;;
+      local brief_role="" brief_rc=0 taste_out=""
+      if [[ "${TASKS_ROLE_SEEN:-false}" == true ]]; then
+        if [[ "${TASKS_ROLE_BAD:-false}" == true || -z "${TASKS_ROLE:-}" ]] || ! _taste_role_valid "${TASKS_ROLE:-}"; then
+          printf '[fleet] tasks brief --role 需要有效角色 id（可用: %s）：nao-fleet.sh tasks brief <任务号> [--role <角色>]（%s）\n' \
+            "$(_taste_role_ids | tr '\n' ' ' | sed 's/ $//')" "${FLEET_HELP_HINT:-加 -h 看用法}" >&2
+          return 2
+        fi
+        brief_role="$TASKS_ROLE"
+      fi
+      tasks_brief_render "$arg"; brief_rc=$?
+      (( brief_rc == 0 )) || return "$brief_rc"
+      taste_out="$(tasks_taste_section "$brief_role")"
+      if [[ -n "$taste_out" ]]; then
+        printf '\n## Taste（长期偏好；候选不生效）\n%s\n' "$taste_out"
+      fi ;;
     ready|blocked)
       if [[ -n "$arg" ]]; then
         if [[ "$arg" != "--json" || -n "$extra" || -n "$extra2" ]]; then

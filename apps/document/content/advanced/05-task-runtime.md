@@ -23,6 +23,8 @@ title: 第 5 章 · 任务运行层
 
 `brief.md` 保存人工决策/未决/下一步；`ensure --task <T>` 会自动注入 brief。
 
+`tasks brief <任务号> [--role <角色>]` 与 `ensure`（含 `--task` 与常驻会话）还会把 `.nao-fleet/taste/` 的**生效**长期偏好附在末尾 `## Taste（长期偏好；候选不生效）` 节：只读注入 `_shared.md` 与指定角色文件的 `## 生效` 条目（shared 在前、角色在后，文件顺序即优先级；上限 shared 10 条 / role 5 条，超出追加 `（Taste 已省略 N 条，详见 .nao-fleet/taste/）`；候选与畸形条目跳过）。不带 `--role` 仅注入 shared；`--role` 须为有效角色 id（否则 rc=2）；无 taste 文件或无生效条目时零新增输出。详见 [Taste 决策习惯记忆](/advanced/taste)。
+
 `tasks brief` / `ensure --task` 会读任务目录的 `workflow.txt`：声明了合法 workflow 类型时只要求该类型 `artifacts` 中的启动期产物（`kickoff.md` / `prd.md` / `notes.md` / `research.md`）——`feat`/`refactor` 要 kickoff+prd，`docs`/`chore` 只要 kickoff，`iteration` 要 notes+research；`qa-verify.md` / `fix-note.md` 等完成期产物不归 brief（仍由 `workbench acceptance`/`stale` 按完整 artifacts 核对）。`prd.md` 不在 brief 必需产物（如 `docs`/`chore`）时不再要求 `prd.md` 与 `## 七、AC`，验收标准显示 `—（workflow: <type> 无 prd.md）`；未声明或未知类型保持旧口径（要求 `prd.md` + AC）。
 
 `tasks brief <任务号>` 在既有输出末尾固定追加 `## 模板与门禁` 段（既有段逐字不变）：声明了合法 workflow 时列出工作流类型、必交产物、门禁与模板指针；未声明或未知类型给旧口径提示与既有产物指针（未知类型在「工作流：」后点名）。示例（声明 `feat` 的任务）：

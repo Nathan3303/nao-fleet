@@ -151,7 +151,7 @@ PROMPT_OUT="$( cd "$FX" && env -u NAO_TASKS_STATE -u NAO_TASKS_ROOT NAO_FLEET="$
 ' 2>&1 )"
 t4_assert_contains "$PROMPT_OUT" $'1\n1\n1' "④ prompt 注入 brief（标题/目标/决策）"
 STATIC="$(cat "$R/.agents/scripts/fleet/lib/ensure.sh")"
-t4_assert_contains "$STATIC" 'host_system_prompt_file "$(host_default)" "$card" "$task"' "④ ensure 把 task 传给 prompt 构建器"
+t4_assert_contains "$STATIC" 'host_system_prompt_file "$(host_default)" "$card" "$task" "$role_id"' "④ ensure 把 task 传给 prompt 构建器"
 
 
 # ============================================================ T722：模板与门禁段 + 模板补齐
