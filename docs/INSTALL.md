@@ -258,6 +258,7 @@ feedback:
 ├── tasks/T<号>-<slug>/  # 任务产物（kickoff / prd / brief / deps / impl / qa / release notes）
 ├── epics/E<号>-<slug>/  # Epic：目标 / 子任务 / 依赖 / 发布归属
 ├── discussions/D<号>-<slug>/  # 待立项讨论
+├── taste/               # 可选长期偏好（_shared.md / <role>.md），随仓库提交
 └── local/               # 本机状态（worktree 映射 / sidecar），gitignore
 ```
 
@@ -267,9 +268,10 @@ feedback:
 - 编号按前缀独立（`T`/`E`/`D`），完整 ID 唯一；`E645` 与 `T645` 可共存。
 - 开工卡可选「执行路线」：阶段/角色/产出/闸门；不打卡，回执即签到。
 - 内置 workflow：`feat [T]` / `fix [T]` / `iteration [D]` / `docs [T]` / `chore [T]` / `refactor [T]`；iteration 只产出 D 型讨论，不创建 T/分支/PR；`tasks workflow --list` / `<类型>` 查看，`tasks workflow --validate` 校验契约（合法 rc=0 输出 `workflow 校验：OK（<N> 类型）`；未知 gate rc=0 + ⚠ 警告；结构错/重复 artifact·gate rc=1；已知 gate：`qa-verify.md` / `check` / `docs-build` / `repro` / `regression-test` / `options-and-tradeoffs` / `recommendation` / `open-questions`；`artifacts` 允许自定义文件名，仅要求非空且不重复）。
-- 任务命令：`tasks brief <T>`（上下文包）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图；`--json` 机读 schema:1，含 workflow/blocking）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
+- 任务命令：`tasks brief <T> [--role <角色>]`（上下文包；末尾附 `.nao-fleet/taste/` 生效偏好，`--role` 附该角色条目）、`tasks memory <T> [--check]`（结构化记忆）、`tasks ready` / `tasks blocked`（依赖图；`--json` 机读 schema:1，含 workflow/blocking）、`tasks land <T>`（本地合并队列）；`ensure --resume --task <T> <角色>` 恢复上次会话，`logs --audit` 看审计摘要。
 - worktree 任务工作区：`create <T>` → `setup <T>`（按 config 的 `worktree.setup` / `shared_dirs` / `include` 初始化）→ `remove`；`remove` 脏目录默认拒绝，`--force` 才删。`cleanup --worktrees` 批量清理（默认跳过脏目录）；`status` 显示任务工作区。`ensure <角色> --task <T>` 自动进入 worktree；无 worktree 回落主仓。
 - 项目 overlay：`.nao-fleet/overlay/{roles.yaml,workflow.yaml,prompts/,checklists/,templates/,skills/,hooks/}`；`tasks workflow <类型>` 查看流程、`tasks workflow --validate` 校验 workflow 契约（`check` 同步结构校验，未知 gate 为 warn-only 提示，不计 warn / 不改 rc），`task.beforeLand.sh` / `task.afterLand.sh` 计入 hooks 审计；禁止覆盖 scripts/common，`check` 校验路径/符号链接。
+- 长期偏好（可选）：`.nao-fleet/taste/_shared.md`（PM 维护）与 `<role>.md`（角色 id 维护）分 `## 生效` / `## 候选`，`tasks brief` / `ensure` 只注入生效条目，`check` 对格式 / 配额给 warn-only 提示（不计 warn / 不改 rc）；格式与规程见 `$NAO_SKILLS/.agents/skills/taste-memory.md`。
 - 旧仓没有 `.nao-fleet/` ⇒ 继续用 legacy `docs/tasks-state.md`；两者并存时新根优先、旧文件只读。
 
 ## 联动仓 manifest（`.nao-fleet/collaborations.yaml`）
@@ -301,11 +303,12 @@ repos:
 
 ## 体检（`check`）的提示面
 
-`check` 有**三类提示**，都不改退出码（rc 仍可用于闸门）；`rc=0` 但有提示时用 `-v` 看明细。
+`check` 的提示分为以下四类，都不改退出码（rc 仍可用于闸门）；`rc=0` 但有提示时用 `-v` 看明细。
 
 - **端前提声明一致性**：项目里的说明文件（`AGENTS.md` / 协议）声明的终端后端与实现默认值不一致时提示，并点名 `文件:行`。修法 = 改声明或改实现（同一事实勿双源）。文件不存在或没有声明行 ⇒ **不提示**（不适用）。
 - **暂存改动滞留**：仓库里有超过 `NAO_STASH_WARN_HOURS`（默认 **6**）小时的 `git stash` 时提示 —— 合并后的事实不该长期压在暂存里。当天存取的不会打扰。
 - **卡预算基线**（`-v` 与失败时的完整报告可见）：常驻角色卡最大行数与阈值占比（阈值 `CARD_MAX_LINES`，默认 300）；超阈值只打 `!`，不改 rc。
+- **Taste warn-only lint**：仓库存在 `.nao-fleet/taste/` 时扫描文件名、条目字段 / 真实日期 / 证据 / 行长（≤240 字节）、配额与生效段重复正文；输出摘要并 `-v` 看 `文件:行` 明细，不计 warn、不改 rc；合法或无 taste 时零输出。
 
 ## herdr 后端（TUI · 默认形态）
 
