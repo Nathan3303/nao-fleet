@@ -1,0 +1,57 @@
+# PRD · 更新产品基线并发布 v0.66.0（Taste 决策习惯记忆）
+
+- 任务：**T735**（Issue [#587](https://github.com/Nathan3303/nao-fleet/issues/587)）· 分支 `feat/587-release-v0.66.0` · 类型：feat / 发布
+- 状态：已定稿 · 更新：2026-12-29 · Owner：PM
+- 来源：用户 2026-12-29「立项 taste 吧」→ T734 落地后的发布任务
+
+## TL;DR
+
+- **做什么**：① `.nao-fleet/product.md` 事实核对与同步（现状能力 Taste 条目/规程 17 份/用例 87 例已在 T734 落地，核对无夸大；已发布版本写 `0.65.1（v0.66.0 发布核验后回填；以发版说明与 npm 为准）`；事实源指针更新到 T735 notes 并保留历史；变更记录追加 1 行（确认人 用户确认 2026-12-29）；保持 10 章/列表/无表格/≤120 行）。② 版本 0.65.1 → 0.66.0（仅 `package.json` + `package-lock.json` 三行，依赖不动）。③ 发版说明 `release-notes-v0.66.0.md`（状态待核验；用户正文过 notes 核对 ✅ 无内部痕迹）。④ 发布前全量门禁（QA，87 例，约 15–28 分钟）；合并后 tag `v0.66.0` 指向 main 合并提交、Release 同源；用户 `npm publish` 后 `workbench release verify 0.66.0` 核验并回填（notes 已核验 + product.md 已发布版本 → 0.66.0 + 变更记录回填行）。
+- **给谁**：升级 NaoFleet 的用户与维护者。
+- **成功标准**：product.md 事实/版本一致且约束通过；版本 3 行=0.66.0；全量 87 例 PASS、SKIP=0、DEGRADE=0；notes 过 release prep notes 核对；tag/Release 同源；npm latest=0.66.0 且 integrity 与本地 tarball 一致后回填「已核验」。
+- **不做什么**：不替用户 `npm publish`；不改功能代码/脚本/测试；不改 workflow 定义/角色卡；不改历史任务/讨论/发布说明；不删旧 tag/Release。
+
+## 五、业务规则
+
+- product.md 遵循 product-brief 约束（10 章、列表、无表格、≤120 行）；本 PR 已发布版本写 `0.65.1（v0.66.0 发布核验后回填；以发版说明与 npm 为准）`，npm publish 核验后由发布后回填提交改 `0.66.0`（同提交改 notes 与 product.md 该行 + 变更记录追加回填事实）。
+- 版本号只改 `package.json` + `package-lock.json` 三行；SemVer MINOR（新增 Taste 能力，无破坏性变更）。
+- notes 落 `.nao-fleet/tasks/T735-release-v0.66.0/release-notes-v0.66.0.md`（状态待核验）；用户正文必须通过 `workbench release prep T735` notes 用户正文核对 ✅ 无内部痕迹；内部细节在技术细节节；Release 标题裸 `v0.66.0`、正文 `--notes-file` 同源。
+- 发布前全量 `npm run test:t4:full` rc=0 且 SKIP=0/DEGRADE=0（QA 执行，87 例，只跑一次不并行）；tag 指向 main 合并提交；npm 核验前禁写「已核验」；已 push tag 不删。
+- PR 正文含「文档同步」节与 `Closes #587`；归档行随本 PR（PM 合前提交，含空闲快照）。
+
+## 七、AC
+
+验证接缝候选：`npm run test:t4:full`（QA）+ `check` + `check:agents` + 文档站 build/check:links + user-view-check（待 QA 确认）。
+
+### 主路径
+
+- **AC1**：Given 发布 PR，When 查看 `product.md`，Then 现状能力含 Taste（文件/注入/check lint/规程 17 份/用例 87）、已发布版本写 0.65.1（待 v0.66.0 核验回填）、事实源指针含 v0.66.0 notes 并保留历史、变更记录追加 1 行；≤120 行 / 10 固定章 / 无表格；非目标段未改。
+
+### 异常
+
+- **AC2**：Given 版本与 notes，When 查看，Then `package.json` 与 `package-lock.json`（顶层 + `packages[""]`）= 0.66.0 且依赖未动；notes 状态待核验、无表格、标题 v0.66.0；`workbench release prep T735` notes 用户正文核对 ✅ 无内部痕迹；PR 正文含「文档同步」节与 `Closes #587`。
+- **AC3**：Given 发布后核验，When latest≠0.66.0 或 integrity 不一致，Then 不得写「已核验」并记录实际值报用户；准备态：分支基于 main、工作区干净、tag 未提前创建。
+
+### 边界
+
+- **AC4**：Given 发布前全量门禁，When QA 执行，Then `test:t4:full` rc=0（87 例全 PASS · FAIL=0 · SKIP=0 · DEGRADE=0 · NOTE 白名单）+ `check`/`check:agents`/文档站 build·check:links/user-view-check 全 rc=0；若 SKIP≠0/DEGRADE≠0/失败 ⇒ 发布中止修复重跑。
+
+### 负向闭环
+
+- **AC5**：Given notes 与 Release，When 对比，Then 同源一致、标题裸 `v0.66.0`；tag 指向 main 合并提交；Issue 由 `Closes #587` 自动关闭；归档行由 PM 合前提交（含空闲快照）。
+
+### 设计一致性
+
+- **AC6**：Given 交付，When 检查，Then product.md 事实与实现/文档一致（Taste 描述无夸大；未发布不写已发布）；文档同步无缺口。
+
+## 八、上线闭环
+
+- **发布节奏**：MINOR（0.65.1 → 0.66.0）。
+- **回滚**：未 push 撤销；已 push tag 不删。
+- **台账 / 索引**：task-idx 本批行 + 归档行随本 PR；product.md 已发布版本由发布后回填提交更新为 0.66.0。
+
+## 九、变更治理
+
+- **谁定**：PM；product.md 事实同步随发布（用户已确认立项 Taste）；notes 文案 PM 定稿。
+- **怎么改**：发布后事实按 BR5 走发布提交或下一任务 PR。
+- **ADR**：不需要 —— D4 已记录决策；常规 SemVer 发布 + 产品基线事实同步。
