@@ -27,6 +27,7 @@ description: 全角色共用协作内核（常驻；单源，不复制到角色�
 - 交付 = 产物 + 自检证据（命令 + 输出 + rc + 精确数字 + 文件:行）+ 回执 + 范围外 / 发现。
 - **验证真实产物**：跑起来 / 读实际值 / 看 diff；文件时间、自报、缓存、编译过等**代理指标不算**；能脚本化就脚本化并保留可复看输出；未验证不得写「通过 / 已测试 / 已核验」。
 - **可验证小单元**：多步工作拆成每步可验证的小单元，逐单元验证后再继续（失败测试→修复 · 先减法→改造 · 先基线→处理）。
+- **上下文预算**：大输出 / 长读 / 大 fan-out 交子代理或摘要，主线程留摘要与指针（细则见 @.agents/common/output-format.md「上下文预算」；参考：pstack · principle-guard-the-context-window · 作者 poteto（Lauren Tan）· MIT）。
 - 停手升级 = 卡点 + 已尝试 + 需谁定什么 + 未阻塞部分 + 建议；不得越权跨仓 Issue / 合并 / 发布。
 
 > 参考：pstack（cursor/plugins · skills/principle-prove-it-works、tdd、principle-sequence-verifiable-units）· 作者 poteto（Lauren Tan）· MIT

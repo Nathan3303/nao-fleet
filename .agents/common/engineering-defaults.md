@@ -9,3 +9,21 @@
 ## 二、表优于分支
 
 同一判据、同一映射在 ≥3 处重复出现时，抽成一张表（或一个映射常量）放在单一位置，由调用方查表；禁止把同一套 if/else 阶梯抄到多处。收益：新增一项只改一处，覆盖可枚举。判据：改一个分支要动两个以上文件 ⇒ 该抽表了。
+
+## 三、先减后加 / 最小改动
+
+- **先删再改**：改前先删死代码、单调用包装、冗余校验、无引用 stub；删除优先于新增。
+- **最小改动**：最小改动解决问题，少行数胜「优雅」；不为假设的边角加 speculative validator / parser / guard / 抽象 / 层。
+- **单源**：同一决定不重复多处（单一来源 + 简单 flag / 表）；无新内容的引用不保留 stub。
+- **简化提示 / 模板**：移除冗余说明与过度模板，保留真正改变行为的条款。
+
+> 参考：pstack（cursor/plugins · skills/principle-subtract-before-you-add、principle-laziness-protocol）· 作者 poteto（Lauren Tan）· MIT
+
+## 四、降低读者负载
+
+- **折叠转发层**：删掉单调用转发层、无第二实现的 adapter / pass-through 方法。
+- **缩小可变状态范围**：返回值 > 变更、局部 > 字段、字段 > 模块状态、模块 > 全局；派生而非同步。
+- **不变量命名一次**：在边界命名一次，不在每个消费者重复。
+- **30 秒测试**：新读者 30 秒内能答「X 从哪来 / 什么会改 X」；改完读者负载没有下降就回退。
+
+> 参考：pstack（cursor/plugins · skills/principle-minimize-reader-load）· 作者 poteto（Lauren Tan）· MIT

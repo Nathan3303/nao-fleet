@@ -18,6 +18,15 @@ description: 全角色共用输出与沟通红线（常驻；模板按需）
 - **正文规范**：PRD / ADR / 报告 / 调研等交付文档统一按 @.agents/checklists/deliverable-docs.md 写（首屏结论、长度上限、必写/可省/禁写三档）——**写文档前读取**。
 - **排版（强约束）**：交付文档**默认不使用表格**（内容一多即难阅读、难 diff），改用有序 / 无序列表 + 加粗字段名；例外与硬要求见 @.agents/checklists/deliverable-docs.md §七。
 
+## 上下文预算（上下文窗口纪律）
+
+- **大输出交出去**：大输出、长文件、重复读取、大 fan-out 交子代理或先摘要；主线程只保留结论、证据指针（commit / 任务号 / 文件:行）与必要片段，不把原始大 payload / 全文件 / 长日志塞进主线程。
+- **先定位再读**：读文件先定位行段（与 @.agents/skills/codegraph.md 一致）；输出引用关键位置而非整段粘贴。
+- **分阶段控预算**：多阶段任务按阶段控制范围与预算；压缩 / 换场前先把状态落盘（台账 / 简报 / 回执 / brief）。
+- **互链不双写**：派发与 worker 省 token 细节见 @.agents/checklists/comm-templates.md「worker 省 token 纪律」；本处只定上下文窗口边界。
+
+> 参考：pstack（cursor/plugins · skills/principle-guard-the-context-window）· 作者 poteto（Lauren Tan）· MIT
+
 ## 检查清单
 
 - 交付前自查清单。
