@@ -5,7 +5,7 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T737（记录讨论 D5 · pstack 调研与适配）
+> - 当前阶段：进行中：T737（记录讨论 D5：pstack 调研与适配）
 > - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T737-d5-pstack/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
@@ -14,7 +14,7 @@
 
 ## Tasks
 
-- T737 · 记录讨论 D5 · pstack（poteto）skills 调研与适配 · 进行中 · rd-infra · feat/591-t737 · tasks/T737-d5-pstack/
+- T737 · 记录讨论 D5（pstack skills 调研与适配） · 进行中 · rd-infra · feat/591-t737 · tasks/T737-d5-pstack/
 
 
 
