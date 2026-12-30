@@ -282,7 +282,9 @@ t4_assert_not_contains "$C18_OUT" "warn=" "I1 codegraph 的 ! 态不计入 warn�
 t4_assert_contains "$C18_OUT" "! codegraph 插件已声明但 CLI 不在 PATH" "I1 第 2 行四态行仍在（不因不计数而静默）"
 t4_assert_eq "0" "$C18_RC" "I1 codegraph ! 态：check rc=0"
 
-C18_EXTRA_ENV=(NAO_MODEL_WHITELIST='a,,b')
+# T742/T744：白名单需覆盖包内默认角色模型（roles.yaml 的 qa/rd-fe/uiux-designer），
+# 否则 check 会按 P3 报默认模型不在白名单并 rc=1；空条目仍恰 1 条真 warn（原判据不变）。
+C18_EXTRA_ENV=(NAO_MODEL_WHITELIST='a,,b,deepseek-v4.1-flash,glm-5.3-flash,qwen3.8-flash')
 run_cg_check nostub up          # codegraph 保持 `!` 态（已声明但 CLI 不在 PATH）+ 一条真 warn
 C18_EXTRA_ENV=()
 t4_assert_contains "$C18_OUT" "warn=1" "I2 codegraph ! + 一条真 warn ⇒ warn=1（不掩蔽真警告）"
