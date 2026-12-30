@@ -5,16 +5,17 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T743（产品基线同步 + 发布 v0.67.0）
+> - 当前阶段：进行中 T743（发布 v0.67.0；QA 全量复验待跑；T744 已合并）
 > - 当前 PRD：.nao-fleet/tasks/T743-release-v0.67.0/prd.md
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：T743 回执 / 用户指令
+> - 下次唤醒条件：T743 复验 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
 
 - T743 · 更新产品基线并发布 v0.67.0（角色卡内核/D5 落地/默认模型下发） · 进行中 · rd-infra · feat/603-release-v0.67.0 · tasks/T743-release-v0.67.0/
+
 
 
 
