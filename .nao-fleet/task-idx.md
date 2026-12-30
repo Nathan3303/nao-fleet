@@ -14,6 +14,8 @@
 
 ## Tasks
 
+- T744 · 适配默认角色模型后的全量用例 18/24/32（DEF-T743-01/02/03） · 进行中 · rd-infra · fix/605-t744 · tasks/T744-default-model-test-fixtures/
+
 
 
 
