@@ -80,6 +80,11 @@ t4_assert_file "$PI_CODING_AGENT_DIR/settings.json" \
   "① 夹具：agent-dir settings 预置（pi 首启不再停在信任提示）"
 t4_assert_eq "always" "$(node -e 'try{console.log(require(process.argv[1]).defaultProjectTrust||"")}catch(e){console.log("")}' "$PI_CODING_AGENT_DIR/settings.json" 2>/dev/null)" \
   "① 夹具：defaultProjectTrust == always（键名/取值可机判）"
+# ---- T742/T744：夹具预置测试 provider 凭据，让包内默认角色模型（rd-fe=glm-5.3-flash / qa=deepseek-v4.1-flash）
+#   在私有 agent-dir 内可解析启动（仅 opencode-go 假 key，不联网、不写用户 ~/.pi）；否则 pi 报模型 ambiguous / 未认证而无法就绪。
+printf '{"opencode-go":{"type":"api_key","key":"t4-fixture-dummy-no-network"}}\n' > "$PI_CODING_AGENT_DIR/auth.json"
+t4_assert_eq "api_key" "$(node -e 'try{console.log(require(process.argv[1])["opencode-go"].type||"")}catch(e){console.log("")}' "$PI_CODING_AGENT_DIR/auth.json" 2>/dev/null)" \
+  "① 夹具：私有 agent-dir 预置测试 provider 凭据（包内默认模型可解析）"
 
 
 # `integration install pi` 尊重 PI_CODING_AGENT_DIR（PRD 附三实测）⇒ 装到私有目录，不写用户 ~/.pi
@@ -107,6 +112,9 @@ r32_exit_trap() {
 trap r32_exit_trap EXIT
 
 export NAO_TERMINAL=herdr HERDR_ENV=1
+# T744：夹具已预置测试凭据，关闭 pm 的版本自检投递（否则假凭据会尝试真实回合并结束会话）；
+#   本用例聚焦真 herdr + 真 pi 生命周期，版本自检行为由其他用例覆盖。
+export NAO_UPDATE_ON_ENSURE=0
 export HERDR_SESSION="$SESS"
 export HERDR_SOCKET_PATH="$XDG_CONFIG_HOME/herdr/sessions/$SESS/herdr.sock"
 export NAO_SKILLS="$T4_ROOT"
@@ -294,6 +302,7 @@ sp_run() { # <cfgroot> <home> <pi> <tmp> <session> <workdir> <fleet 参数...>
   local cfg="$1" h="$2" pi="$3" tmp="$4" sess="$5" wd="$6"; shift 6
   t4_run_in_dir "$wd" env XDG_CONFIG_HOME="$cfg" HOME="$h" PI_CODING_AGENT_DIR="$pi" TMPDIR="$tmp" \
     NAO_TERMINAL=herdr HERDR_ENV=1 HERDR_SESSION="$sess" \
+    NAO_UPDATE_ON_ENSURE=0 \
     HERDR_SOCKET_PATH="$cfg/herdr/sessions/$sess/herdr.sock" \
     NAO_SKILLS="$T4_ROOT" NAO_TASKS_STATE="$LAB/tasks-state.md" \
     timeout 90 "$BASH_BIN" "$FLEET" "$@"
@@ -306,6 +315,8 @@ sp_field() { # <几何场根> <cols> <rows> <session>：建私有根 + config.to
   printf '[server]\nheadless_cols = %s\nheadless_rows = %s\n' "$cols" "$rows" > "$d/config/herdr/config.toml"
   # T584（#245）：每个场各有独立 PI 目录 ⇒ 各自预置信任（否则 40×8/60×20 场同样停在信任提示）
   printf '{"defaultProjectTrust":"always"}\n' > "$d/pi/settings.json"
+  # T742/T744：每场独立 PI 目录同样预置测试 provider 凭据，让 qa 的包内默认模型可解析（真 pi 生命周期不变）
+  printf '{"opencode-go":{"type":"api_key","key":"t4-fixture-dummy-no-network"}}\n' > "$d/pi/auth.json"
   sp_install_pi "$d/config" "$d/pi" "$sess"
 }
 

@@ -168,13 +168,16 @@ sess_dir() { # <repo>
   local p; p="$(cd "$1" 2>/dev/null && pwd -P)" || p="$1"
   printf '%s/--%s--' "$LAB/.t4-home/.local/state/nao-fleet/sessions" "$(printf '%s' "${p#/}" | sed -e 's#[/\\:]#-#g')"
 }
-expected_inner() { # <repo> <name> <prompt_file>
-  printf 'cd %s && export CODEGRAPH_TELEMETRY=0 && exec pi --name %s --append-system-prompt %s --session-dir %s' \
-    "$(printf %q "$1")" "$(printf %q "$2")" "$(printf %q "$3")" "$(printf %q "$(sess_dir "$1")")"
+expected_inner() { # <repo> <name> <prompt_file> [model]
+  local repo="$1" name="$2" pf="$3" model="${4:-}" mid=""
+  # T742/T744：包内默认角色模型（uiux-designer=qwen3.8-flash）随命令行传入；无默认角色时保持无 --model。
+  [[ -n "$model" ]] && mid=" --model $(printf %q "$model")"
+  printf 'cd %s && export CODEGRAPH_TELEMETRY=0 && exec pi --name %s%s --append-system-prompt %s --session-dir %s' \
+    "$(printf %q "$repo")" "$(printf %q "$name")" "$mid" "$(printf %q "$pf")" "$(printf %q "$(sess_dir "$repo")")"
 }
 # 后端差异只在「外层包装」：tmux split-window 收 `bash -lc %q(inner)`；herdr pane run 收 inner 本体
 expected_wrapped() {
-  printf '%s' "$(expected_inner "$1" "$2" "$3")"
+  printf '%s' "$(expected_inner "$@")"
 }
 
 # ============================================================ 静态接线（修复形状）
@@ -238,8 +241,10 @@ if [ "$MUT_CHILD" != "1" ]; then
   expect_card "$PF_S" "$(card_path_of uiux-designer)" "AC2①[uiux]"
   # T547-AC13（O-1）：`roles.yaml workspace: .` 在 spawn 前归一成**仓物理绝对路径** ⇒ 期望的 cd 目标不再是 `.`
   #   （否则 herdr server 解析相对路径、tmux 也会继承相对 cd —— 与 AC13 的 pane cwd 判据矛盾）。
-  diff_assert "$(expected_wrapped "$LAB_PHYS" "uiux-designer" "$PF_S")" "$CMD_S" \
-    "AC2① 单目标命令行 = 逐字重建（cd <仓物理路径> + name + append-system-prompt，零新增参数）"
+  t4_assert_contains "$(unwrap "$CMD_S")" "--model qwen3.8-flash" \
+    "AC2① 包内默认角色模型：uiux-designer 命令行带 --model qwen3.8-flash"
+  diff_assert "$(expected_wrapped "$LAB_PHYS" "uiux-designer" "$PF_S" "qwen3.8-flash")" "$CMD_S" \
+    "AC2① 单目标命令行 = 逐字重建（cd <仓物理路径> + name + --model + append-system-prompt）"
 
   # ---- AC2② --card 下游卡（完整路径通道）：override 不得被当相对名 ----
   BEFORE="$(split_count)"
