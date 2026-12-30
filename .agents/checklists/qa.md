@@ -49,7 +49,7 @@ description: 测试工程师交付核对清单（按需，交付前读取）
 - [ ] 测试计划含范围与风险评估（测什么/不测什么）
 - [ ] 用例覆盖等价类/边界/主路径/异常，且可追溯 AC
 - [ ] 接缝确认已作为 PRD 阶段输入：PM 列候选 → QA 确认/修正 → 写入 PRD「AC」首行，用例按确认后的接缝组织
-- [ ] 分层测试与 DDD 分层对齐
+- [ ] 分层测试与 DDD 分层对齐（项目采用 DDD/分层时）
 - [ ] 缺陷全量入库、信息完整、生命周期闭环（任务目录 `defects.md`，骨架 @.agents/templates/task/defects.md.example；复验回执模板见 @.agents/checklists/comm-templates.md「复验回执」，不留 open 缺陷放行）
 - [ ] 测试报告含统计、遗留风险、发布建议
 - [ ] 造数/探针类测试：回滚清单**覆盖全部业务表**（**无外键时无级联兜底**，须按项目实际表逐一列出）+ 收尾跑**通用孤儿扫描**（逐表按项目实际的用户表/外键列执行 `<fk_col> NOT IN (SELECT id FROM <user_table>)`，如 `user_id NOT IN (SELECT id FROM users)`）并**附逐表数字**作为门禁

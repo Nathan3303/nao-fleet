@@ -1,6 +1,6 @@
 # 工程默认口径（前端 / 后端）
 
-> 常驻；与前端口径冲突时以本文件为准。守卫与告警类口径见 @.agents/prompts/infra-engineer.md。
+> 默认参考：项目已有 `AGENTS.md`、现有技术栈 / 架构 / README / 现有代码约定优先；本文件仅在项目未约定处作默认口径，冲突时以项目为准。守卫与告警类口径见 @.agents/prompts/infra-engineer.md。
 
 ## 一、先有预算，再谈性能
 

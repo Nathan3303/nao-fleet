@@ -7,7 +7,7 @@
 - `prompts/` 角色卡（一角色一张，frontmatter `role`/`version`/`updated` 是权威）。**角色卡一律常驻，不需要额外标记**（用户 2026-12-03 口径）
 - `checklists/` 各角色交付清单与通用清单（`deliverable-docs.md` 是文档骨架单源）
 - `skills/` 技能与参考文档（两种形态语义见 `skills/README.md`）
-- `common/` 跨角色协议（`intercom-protocol.md` 通信 · `output-format.md` 输出与测试口径 · `release-notes.md` 发布说明）
+- `common/` 跨角色协议（`role-kernel.md` 共用协作内核 · `intercom-protocol.md` 通信 · `output-format.md` 输出与测试口径 · `release-notes.md` 发布说明 · `engineering-defaults.md` 工程默认参考）
 - `templates/` 复制用骨架（索引见 `templates/README.md`）
 - `scripts/` 舰队脚本（`nao-fleet.sh` 入口 + `fleet/lib/*` 模块）
 - `extensions/` pi 扩展（角色注册、入口铺设）
