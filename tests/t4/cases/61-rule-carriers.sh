@@ -423,9 +423,9 @@ t736_scan() { # <机制根> → 违规清单（空 = 全过）
     ap="$(awk '/^## .*常见反模式/{s=1;next} /^## /{s=0} s && /^- /{c++} END{print c+0}' "$p")"
     { [ "$ap" -ge 3 ] && [ "$ap" -le 5 ]; } || printf '反模式条数越界: %s=%s\n' "$f" "$ap"
   done <<'EOF'
-product-manager.md|pm|56
+product-manager.md|pm|57
 architecture-designer.md|arch-designer|19
-uiux-designer.md|uiux-designer|10
+uiux-designer.md|uiux-designer|11
 frontend-developer.md|rd-fe|20
 backend-developer.md|rd-be|19
 test-engineer.md|qa|22
