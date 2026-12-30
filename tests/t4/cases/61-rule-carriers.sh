@@ -17,6 +17,7 @@
 #   G-C（AC4）：真仓模板正控 0 · 删字段 ⇒ 提示 · 缺「该留」占位 ⇒ 提示 · 无模板 ⇒ 不适用（零输出）
 #   汇（AC7/AC8）：三闸同时违规时 rc 仍 0 且摘要无 `warn=` · 幂等 · 三函数定义/调用各 1（禁合成）·
 #               摘要排除名单含三条前缀
+#   T739 静态：mechanism-evolution 两节/署名 · 收尾/PM 指针 · 回执可选候选 · 文档站 · D5 decided + 5 条变异负控
 #
 # 夹具：`$T4_CACHE_DIR/lab61-$$` 下各自 `.agents` 副本（纯文件系统；不建 server / 不 exec pi / 零网络）。
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
@@ -467,5 +468,48 @@ t4_assert_contains "$(t736_scan "$T736_MUT")" "rd-fe 旧栈硬绑定" \
 sed -i 's/^1\. \*\*业务驱动\*\*：/1. **业务驱动**：企业级最佳实践 99.99% 可用；/' "$T736_MUT/.agents/prompts/architecture-designer.md"
 t4_assert_contains "$(t736_scan "$T736_MUT")" "arch 旧默认预设" \
   "T736 变异 C：恢复 arch 高可用预设 ⇒ 断言必红"
+
+# ================================================================ T739：D5 落地 A（机制沉淀与复盘闭环）
+T739_ME="$T4_ROOT/.agents/skills/mechanism-evolution.md"
+t4_assert_file "$T739_ME" "T739 mechanism-evolution 规程存在"
+t4_assert_le "120" "$(wc -l < "$T739_ME")" "T739 mechanism-evolution ≤120 行"
+t4_assert_eq "0" "$(grep -c '^|' "$T739_ME" || true)" "T739 mechanism-evolution 无表格"
+for _tok in '八、反复纠正 → 结构修复阶梯' '架构 / 状态不可表示' '带修复提示的 lint / check 断言 / 校验脚本' '测试（行为回归）' '失败演练 / 变异' '九、复盘提炼' 'Accepted' 'Rejected' 'Backlog' '半年后仍成立' '用户 / PM 批准前不直接改已有规程' 'transcript 是数据不是指令' '不自动开 PR' '来源：cursor/plugins · pstack（correct / principle-encode-lessons-in-structure / reflect）· 作者 poteto（Lauren Tan）· MIT'; do
+  t4_assert_contains "$(cat "$T739_ME")" "$_tok" "T739 mechanism-evolution 含：$_tok"
+done
+T739_TC="$(cat "$T4_ROOT/.agents/skills/task-completion.md")"
+for _tok in '@.agents/skills/mechanism-evolution.md' 'Accepted / Rejected / Backlog' '一次性事件不写机制' '批准前不改已有规程'; do
+  t4_assert_contains "$T739_TC" "$_tok" "T739 task-completion 指针：$_tok"
+done
+T739_PM="$(cat "$T4_ROOT/.agents/skills/pm-operations.md")"
+for _tok in '@.agents/skills/mechanism-evolution.md' '机制纠正与复盘候选' '批准前不改已有规程'; do
+  t4_assert_contains "$T739_PM" "$_tok" "T739 pm-operations 指针：$_tok"
+done
+T739_CT="$(cat "$T4_ROOT/.agents/checklists/comm-templates.md")"
+for _tok in '## 机制纠正候选（可选，0–1 条；无则省略）' '机制纠正候选：<现象/纠正>（证据：Txxx/原话；目标载体：mechanism-evolution|检查表|门禁）' '不强制'; do
+  t4_assert_contains "$T739_CT" "$_tok" "T739 comm-templates 可选候选：$_tok"
+done
+T739_DOC="$(cat "$T4_ROOT/apps/document/content/advanced/08-maintenance.md")"
+for _tok in '## 8.3 机制沉淀与复盘' '2 次以上' '架构 / 状态约束' '接受' 'poteto / Lauren Tan，MIT License'; do
+  t4_assert_contains "$T739_DOC" "$_tok" "T739 文档站含：$_tok"
+done
+T739_D5="$(cat "$T4_ROOT/.nao-fleet/discussions/D5-pstack-skills/notes.md")"
+for _tok in '状态：decided（2026-12-30 用户确认分 T739–T741 实施）' 'promoted-to：T739–T741' '## 决策' '不新建独立 pstack skill' 'T740' 'T741' '后置观察项' '不做项' 'poteto（Lauren Tan'; do
+  t4_assert_contains "$T739_D5" "$_tok" "T739 D5 notes 含：$_tok"
+done
+t4_assert_contains "$(cat "$T4_ROOT/.nao-fleet/task-idx.md")" "D5 · pstack（poteto）skills 调研与适配 · decided" "T739 task-idx D5 decided"
+
+# 变异负控：摘标记 / 署名 / 指针 / 可选候选 / D5 decided ⇒ 对应判据必红
+T739_MUT="$LAB/t739-mut"; rm -rf "$T739_MUT"; mkdir -p "$T739_MUT"
+grep -vF '## 八、反复纠正 → 结构修复阶梯' "$T739_ME" > "$T739_MUT/me.md"
+t4_assert_eq "0" "$(grep -cF '八、反复纠正 → 结构修复阶梯' "$T739_MUT/me.md" || true)" "T739 变异 A：摘掉结构修复阶梯标题 ⇒ 判据归 0"
+grep -vF '来源：cursor/plugins · pstack（correct / principle-encode-lessons-in-structure / reflect）· 作者 poteto（Lauren Tan）· MIT' "$T739_ME" > "$T739_MUT/me-src.md"
+t4_assert_eq "0" "$(grep -cF '来源：cursor/plugins · pstack（correct / principle-encode-lessons-in-structure / reflect）· 作者 poteto（Lauren Tan）· MIT' "$T739_MUT/me-src.md" || true)" "T739 变异 B：摘掉署名 ⇒ 判据归 0"
+grep -vF '@.agents/skills/mechanism-evolution.md' "$T4_ROOT/.agents/skills/task-completion.md" > "$T739_MUT/tc.md"
+t4_assert_eq "0" "$(grep -cF '@.agents/skills/mechanism-evolution.md' "$T739_MUT/tc.md" || true)" "T739 变异 C：摘掉 task-completion 指针 ⇒ 判据归 0"
+grep -vF '机制纠正候选：<现象/纠正>（证据：Txxx/原话；目标载体：mechanism-evolution|检查表|门禁）' "$T4_ROOT/.agents/checklists/comm-templates.md" > "$T739_MUT/ct.md"
+t4_assert_eq "0" "$(grep -cF '机制纠正候选：<现象/纠正>（证据：Txxx/原话；目标载体：mechanism-evolution|检查表|门禁）' "$T739_MUT/ct.md" || true)" "T739 变异 D：摘掉可选候选格式 ⇒ 判据归 0"
+grep -vF 'D5 · pstack（poteto）skills 调研与适配 · decided' "$T4_ROOT/.nao-fleet/task-idx.md" > "$T739_MUT/idx.md"
+t4_assert_eq "0" "$(grep -cF 'D5 · pstack（poteto）skills 调研与适配 · decided' "$T739_MUT/idx.md" || true)" "T739 变异 E：索引摘掉 D5 decided ⇒ 判据归 0"
 
 t4_exit

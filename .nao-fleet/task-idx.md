@@ -88,5 +88,5 @@
 - D2 · 按角色宿主与模型 fallback · dropped · pm · — · discussions/D2-per-role-host-fallback/
 - D3 · PM 工作台自动化（方向 9A） · decided · pm · — · discussions/D3-pm-workbench/
 - D4 · Taste 决策习惯记忆（用户与 PM） · decided · pm · — · discussions/D4-taste-memory/
-- D5 · pstack（poteto）skills 调研与适配 · open · pm · — · discussions/D5-pstack-skills/
+- D5 · pstack（poteto）skills 调研与适配 · decided · pm · — · discussions/D5-pstack-skills/
 - D6 · Pi 上下文压缩：原生 vs 插件 · open · pm · — · discussions/D6-pi-compaction/
