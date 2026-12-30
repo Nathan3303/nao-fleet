@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T742 已验收，合并后归档；下一单 T743 发布 v0.67.0）
-> - 当前 PRD：无（T742 待合并；下一单 T743 发布 v0.67.0）
+> - 当前阶段：进行中：T744（测试夹具适配，已验收待合并）；T743（发布 v0.67.0，待 T744 合并后同步 main 并复验全量）
+> - 当前 PRD：T744 无 prd（fix；AC 见 kickoff）；T743 PRD 保持（.nao-fleet/tasks/T743-release-v0.67.0/prd.md）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：合并回执 / T743 立项
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T744 · 适配默认角色模型后的全量用例 18/24/32（DEF-T743-01/02/03） · 进行中 · rd-infra · fix/605-t744 · tasks/T744-default-model-test-fixtures/
 
 
 
