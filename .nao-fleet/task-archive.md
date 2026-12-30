@@ -105,3 +105,4 @@
 - T739 · D5 落地 A（机制沉淀与复盘闭环） · 已合并 · 2026-12-30 · tasks/T739-mechanism-loop/
 - T740 · D5 落地 B（验证与评审证据强化） · 已合并 · 2026-12-30 · tasks/T740-verification-review/
 - T741 · D5 落地 C（上下文纪律、减法与 no-prose 轻量审计） · 已合并 · 2026-12-30 · tasks/T741-context-subtract-no-prose/
+- T742 · 角色默认模型配置（包内默认：qa/rd-fe/uiux-designer） · 已合并 · 2026-12-30 · tasks/T742-role-model-config/
