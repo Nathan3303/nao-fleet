@@ -151,7 +151,7 @@ description: 机制包自带的 15 个随包技能、17 份按需读规程，以
 | `$NAO_SKILLS/.agents/skills/arch-patterns.md` | 架构选型前 | 架构模式对照与 ADR 模板 |
 | `$NAO_SKILLS/.agents/skills/frontend-ddd-details.md` | 前端 DDD 落地时 | 前端 DDD 骨架、场景速决、命名与误区 |
 | `$NAO_SKILLS/.agents/skills/backend-ddd-details.md` | 后端 DDD 落地时 | 后端 DDD 骨架、事务、事件、命名与误区 |
-| `$NAO_SKILLS/.agents/skills/mechanism-evolution.md` | 各角色 · 任务收尾 / 批次复盘时 | 机制沉淀与自迭代：触发来源、证据门槛、最小载体、可达性、退役合并、外循环边界 |
+| `$NAO_SKILLS/.agents/skills/mechanism-evolution.md` | 各角色 · 任务收尾 / 批次复盘时 | 机制沉淀与自迭代：触发来源、证据门槛、最小载体、可达性、退役合并、外循环边界；反复纠正 → 结构修复阶梯与复盘提炼 |
 | `$NAO_SKILLS/.agents/skills/taste-memory.md` | PM / 各角色 · 维护 taste、收尾提炼候选时 | Taste 决策习惯记忆：文件格式、来源双轨、候选转正、注入配额、优先级红线、防滥用与退役 |
 
 ## 三、宿主插件 ≠ 随包技能

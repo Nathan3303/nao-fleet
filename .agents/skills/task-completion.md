@@ -48,5 +48,5 @@ description: 任务完成协议（按需，任务收尾/收尾回执前读取）
 - **L1 完整复盘**：`.nao-fleet/tasks/<任务号>-<slug>/retro.md` 四节 —— 发生了什么 / 根因 / 改了哪条机制 / 可验证防线。
 - **L1 触发（五条，命中任一）**：返工 ≥1 次｜漏闸｜事故（线上 / 共享分支受损或用户可见中断）｜同类问题第二次出现｜用户投诉。
 - 反面示例：单次文档笔误改回 → L0 一行即可；同批两次因未读对方卡版本导致返工 → 命中「返工 ≥1」+「同类第二次」→ L1。
-- 机制沉淀自检：每任务收尾 / 批次复盘按 @.agents/skills/mechanism-evolution.md 判断是否需要沉淀（证据 / 最小载体 / 可达性 / 退役）。
+- 机制沉淀自检：每任务收尾 / 批次复盘按 @.agents/skills/mechanism-evolution.md 判断是否需要沉淀（证据 / 最小载体 / 可达性 / 退役）；机制纠正与复盘候选（Accepted / Rejected / Backlog）按该规程执行，一次性事件不写机制；批准前不改已有规程 / 技能 / 模板 / 门禁。
 - Taste 候选：收尾回执可选附 0–1 条候选（格式与转正 / 配额见 `@.agents/skills/taste-memory.md` 与 `@.agents/checklists/comm-templates.md`），不强制。
