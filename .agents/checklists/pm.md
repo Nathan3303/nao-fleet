@@ -89,7 +89,7 @@ description: PM 交付核对清单（按需，交付/派发前读取）
 - [ ] 【仅 feat】台账结构合规：`## 批次索引` 一行对应一条归档批次 · 活批次段内 6 列摘要 · 状态 6 值之一 · 完成即收（完成后删摘要只留索引行）—— 正文见 @.agents/checklists/deliverable-docs.md §十一
 - [ ] 【仅 feat】双载体已立：PRD 落任务目录 `prd.md` + `.nao-fleet/task-idx.md`一行（新增目录同批加行，否则 `check` 报「未在任务段登记」）；Issue body = 摘要 + 指针（或降级已标注；同步仅 5 个节点；约定见 @.agents/checklists/deliverable-docs.md §十）
 - [ ] 【仅 feat】项目 `AGENTS.md` 已建立/同步（项目级属性与约束，见 @.agents/skills/pm-operations.md §四）
-- [ ] 【仅 feat】**QA 报告**含全量门禁精确数字（命令 + exit code + 例数/断言数/红数）与四段结论；PM 只核对报告 + 读变更文件，**不重复跑测试**（2026-11-26 用户拍板：测试只归 QA）
+- [ ] 【仅 feat】**QA 报告**含全量门禁精确数字（命令 + exit code + 例数/断言数/红数）与四段结论；证据须为**真实产物验证**（脚本输出 / 实际值 / diff），自报 / 编译过 / 缓存等代理指标不算；PM 只核对报告、证据形态与变更文件，**不重复跑测试**（2026-11-26 用户拍板：测试只归 QA；细则见 @.agents/checklists/qa.md「真实产物验收与先红后绿」；参考：pstack（cursor/plugins · skills/principle-prove-it-works、tdd）· 作者 poteto（Lauren Tan）· MIT）
 - [ ] 【仅 feat】派发消息只给引用路径（`docs/...md#section`），无 PRD/方案全文或附件传全文
 - [ ] 【仅 feat】派发含「根因 + 修复方向」的指令已附**一条已执行的实测命令与输出**（无实测只能派「诊断/复现任务」，不得先给方向）
 - [ ] 【仅 feat】派发时已声明回执级别（未声明默认 `done(lite)`；有阻塞/风险/需决策已要求 `done(full)`）；模板已按需读取 `@.agents/checklists/comm-templates.md`

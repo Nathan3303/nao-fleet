@@ -111,7 +111,10 @@ PM 在**受理 / 立项 / 终签 / 发布**时读取；RD 在**起分支 / 开 P
 - 模板 `.github/pull_request_template.md`（PM 从 `.agents/templates/project/github/pull_request_template.md.example` 复制建立）；两份模板改动必须同步。
 - **`Closes` 约定**：有 Issue 的 PR 正文**必须**写 `Closes #<n>`（模板已有该行；合并自动关单）；降级无 Issue 写「降级：无 Issue」。PM 验收评论前核对，缺则打回补。
 - Reviewer 由 PM 在开工确认卡指定（默认 `arch-designer`；纯 CRUD 可写「无」并注明理由）。
+- **对抗式复核（interrogate · T740）**：评审可换角色 / 换模型 / 外视会话对抗式质疑变更（不强制多模型）；**只保留被真实运行 / 测试 / 等价夹具证明的发现**；未证明的列「观察」不阻断合并；评审报告不改实现，由对应角色修（与独立验收 / 外视评审衔接）。
 - QA 在 PR 评论贴**门禁精确数字**；PM 在 PR 评论核 AC。
+
+> 参考：pstack（cursor/plugins · skills/interrogate）· 作者 poteto（Lauren Tan）· MIT
 
 ## 发布（阶段 7）
 

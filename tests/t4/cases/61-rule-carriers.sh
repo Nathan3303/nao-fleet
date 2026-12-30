@@ -18,6 +18,8 @@
 #   汇（AC7/AC8）：三闸同时违规时 rc 仍 0 且摘要无 `warn=` · 幂等 · 三函数定义/调用各 1（禁合成）·
 #               摘要排除名单含三条前缀
 #   T739 静态：mechanism-evolution 两节/署名 · 收尾/PM 指针 · 回执可选候选 · 文档站 · D5 decided + 5 条变异负控
+#   T740 静态：D5 落地 B（真实产物验证 / 先红后绿 / 可验证单元 / refactor 等价 / blast-radius / interrogate）
+#              关键标记 + 署名 · 文档站用户视角 · + 4 组变异负控（摘标记/署名必红）
 #
 # 夹具：`$T4_CACHE_DIR/lab61-$$` 下各自 `.agents` 副本（纯文件系统；不建 server / 不 exec pi / 零网络）。
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
@@ -511,5 +513,68 @@ grep -vF '机制纠正候选：<现象/纠正>（证据：Txxx/原话；目标�
 t4_assert_eq "0" "$(grep -cF '机制纠正候选：<现象/纠正>（证据：Txxx/原话；目标载体：mechanism-evolution|检查表|门禁）' "$T739_MUT/ct.md" || true)" "T739 变异 D：摘掉可选候选格式 ⇒ 判据归 0"
 grep -vF 'D5 · pstack（poteto）skills 调研与适配 · decided' "$T4_ROOT/.nao-fleet/task-idx.md" > "$T739_MUT/idx.md"
 t4_assert_eq "0" "$(grep -cF 'D5 · pstack（poteto）skills 调研与适配 · decided' "$T739_MUT/idx.md" || true)" "T739 变异 E：索引摘掉 D5 decided ⇒ 判据归 0"
+
+# ================================================================ T740：D5 落地 B（验证与评审证据强化）
+T740_AC1_SRC='参考：pstack（cursor/plugins · skills/principle-prove-it-works、tdd、principle-sequence-verifiable-units）· 作者 poteto（Lauren Tan）· MIT'
+T740_AC2_REF='参考：pstack（cursor/plugins · poteto-mode/playbooks/refactoring.md）· 作者 poteto（Lauren Tan）· MIT'
+T740_AC2_BLAST='参考：pstack（cursor/plugins · skills/blast-radius）· 作者 poteto（Lauren Tan）· MIT'
+T740_AC2_INT='参考：pstack（cursor/plugins · skills/interrogate）· 作者 poteto（Lauren Tan）· MIT'
+T740_SPECS=(
+  ".agents/common/role-kernel.md|验证真实产物|代理指标|可验证小单元|$T740_AC1_SRC"
+  ".agents/checklists/qa.md|真实产物验证|先红后绿|逐单元验证|$T740_AC1_SRC"
+  ".agents/checklists/pm.md|真实产物验证|代理指标不算|不重复跑测试|poteto（Lauren Tan）· MIT"
+  ".agents/skills/test-design.md|先写会失败的用例|测试行为与契约|跳过理由与替代验证|$T740_AC1_SRC"
+  ".agents/templates/task/fix-note.md.example|先红后绿证据（条件项）|跳过理由与替代验证|$T740_AC1_SRC"
+  ".agents/skills/nao-fleet-workflow/SKILL.md|先固定行为契约|等价证明|回退|$T740_AC2_REF"
+  ".agents/checklists/architecture-designer.md|影响面不止 diff 内|跨仓消费者|等价夹具|$T740_AC2_BLAST"
+  ".agents/skills/github-flow.md|对抗式复核（interrogate|只保留被真实运行|不阻断|不改实现|$T740_AC2_INT"
+  "apps/document/content/advanced/05-task-runtime.md|真实产物才算证据|先失败后通过|证明等价|影响面检查|对抗式复核|poteto / Lauren Tan，MIT License"
+  "apps/document/content/advanced/08-maintenance.md|真实产物|小步验证等价|poteto / Lauren Tan，MIT License"
+)
+t740_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" spec rel rest miss="" tok
+  local -a _toks
+  for spec in "${T740_SPECS[@]}"; do
+    rel="${spec%%|*}"; rest="${spec#*|}"
+    if [ ! -f "$root/$rel" ]; then miss="${miss}缺文件:${rel};"; continue; fi
+    IFS='|' read -ra _toks <<< "$rest"
+    for tok in "${_toks[@]}"; do
+      grep -qF -- "$tok" "$root/$rel" || miss="${miss}${rel}:${tok};"
+    done
+  done
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t740_scan "$T4_ROOT")" "T740 真仓：内核/检查表/技能/模板/文档站关键标记与署名全覆盖"
+T740_MUT="$LAB/t740-mut"; rm -rf "$T740_MUT"; mkdir -p "$T740_MUT/apps/document/content/advanced"
+cp -r "$T4_ROOT/.agents" "$T740_MUT/.agents" || { t4_bad "T740 夹具：复制 .agents 失败"; t4_exit; }
+cp "$T4_ROOT/apps/document/content/advanced/05-task-runtime.md" "$T740_MUT/apps/document/content/advanced/05-task-runtime.md"
+cp "$T4_ROOT/apps/document/content/advanced/08-maintenance.md" "$T740_MUT/apps/document/content/advanced/08-maintenance.md"
+t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 夹具基线：整副本必绿"
+t740_mutate() { # <相对路径> <摘掉的标记>
+  local rel="$1" tok="$2" f="$T740_MUT/$1"
+  grep -vF -- "$tok" "$f" > "$f.tmp" || true
+  mv "$f.tmp" "$f"
+}
+t740_restore() { cp "$T4_ROOT/$1" "$T740_MUT/$1"; }
+t740_mutate '.agents/common/role-kernel.md' '验证真实产物'
+t4_assert_contains "$(t740_scan "$T740_MUT")" '.agents/common/role-kernel.md:验证真实产物' \
+  "T740 变异 A：摘掉内核「验证真实产物」⇒ 判据必红"
+t740_restore '.agents/common/role-kernel.md'
+t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 变异 A 还原：复绿"
+t740_mutate '.agents/checklists/qa.md' "$T740_AC1_SRC"
+t4_assert_contains "$(t740_scan "$T740_MUT")" '.agents/checklists/qa.md:参考：pstack' \
+  "T740 变异 B：摘掉 QA 检查表署名 ⇒ 判据必红"
+t740_restore '.agents/checklists/qa.md'
+t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 变异 B 还原：复绿"
+t740_mutate '.agents/checklists/architecture-designer.md' '跨仓消费者'
+t4_assert_contains "$(t740_scan "$T740_MUT")" '.agents/checklists/architecture-designer.md:跨仓消费者' \
+  "T740 变异 C：摘掉 blast-radius 影响面标记 ⇒ 判据必红"
+t740_restore '.agents/checklists/architecture-designer.md'
+t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 变异 C 还原：复绿"
+t740_mutate 'apps/document/content/advanced/05-task-runtime.md' '对抗式复核'
+t4_assert_contains "$(t740_scan "$T740_MUT")" 'apps/document/content/advanced/05-task-runtime.md:对抗式复核' \
+  "T740 变异 D：摘掉文档站 interrogate 说明 ⇒ 判据必红"
+t740_restore 'apps/document/content/advanced/05-task-runtime.md'
+t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 变异 D 还原：复绿"
 
 t4_exit

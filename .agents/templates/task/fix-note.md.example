@@ -2,6 +2,7 @@
 
 > 用法：fix 任务产物，复制到任务目录 `fix-note.md`，逐节填空；复现过程与真实输出放 `repro.md`，此处只留结论与指针。
 > 产物 / 门禁映射见 `$NAO_SKILLS/.agents/workflows.yaml`（`fix`：artifacts `kickoff.md` / `fix-note.md` / `qa-verify.md`；gates `repro` / `regression-test` / `check`）。
+> 参考：pstack（cursor/plugins · skills/principle-prove-it-works、tdd、principle-sequence-verifiable-units）· 作者 poteto（Lauren Tan）· MIT
 
 - 状态：草稿 / 待确认 / 已定稿 · 更新：YYYY-MM-DD · Owner：<rd-*>
 - 指针：`kickoff.md` · `repro.md` · `prd.md`（如有）· `qa-verify.md`
@@ -31,6 +32,7 @@
 ## 回归证据
 
 - 复现修复前后对比 / 新增或更新的回归断言位置与结果。
+- **先红后绿证据（条件项）**：命令 + 失败输出 → 通过输出；无便宜测试路径时写跳过理由与替代验证（可写 `N/A：<理由>`）。
 - 门禁：`repro`（任务目录存在 `repro.*`）· `regression-test` · `check`；精确数字与命令见 `qa-verify.md`。
 
 ## 回滚与影响面
