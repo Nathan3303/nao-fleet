@@ -48,3 +48,10 @@ description: 架构师交付核对清单（按需，评审/ADR 归档前读取�
 - [ ] 影响面评审已走三段阶梯（口径见 @.agents/skills/codegraph.md；或注明回退）
 - [ ] 方案已对照 ≥2 个成熟模式（含「维持现状」基线），适用条件与代价已写明（任务目录 `research.md` 或 `adr-*.md` 内），且已记不采纳理由
 - [ ] 被指定为 PR Reviewer 时：已在 PR 评论给契约/分层/影响面结论（未改代码；需改已转 RD）
+
+## 影响面评审（blast-radius · T740）
+
+- **影响面不止 diff 内**：调用方 / 接口契约 / 配置 / 测试 / 跨仓消费者逐一核对；与 @.agents/skills/codegraph.md 三段阶梯配合，回退需注明。
+- **关键安全事实用真实证据**：「为什么安全」须用真实运行 / 测试 / 等价夹具证明，不只写说明或静态推断；未证明标「未核」。
+
+> 参考：pstack（cursor/plugins · skills/blast-radius）· 作者 poteto（Lauren Tan）· MIT
