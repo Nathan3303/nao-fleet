@@ -102,3 +102,4 @@
 - T736 · 角色卡内核优化（统一公共内核、栈解耦、反模式与瘦身） · 已合并 · 2026-12-30 · tasks/T736-role-card-kernel/
 - T737 · 记录讨论 D5（pstack skills 调研与适配） · 已合并 · 2026-12-30 · tasks/T737-d5-pstack/
 - T738 · 记录讨论 D6（Pi 上下文压缩：原生 vs 插件） · 已合并 · 2026-12-30 · tasks/T738-d6-pi-compaction/
+- T739 · D5 落地 A（机制沉淀与复盘闭环） · 已合并 · 2026-12-30 · tasks/T739-mechanism-loop/
