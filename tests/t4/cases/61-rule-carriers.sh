@@ -20,6 +20,8 @@
 #   T739 静态：mechanism-evolution 两节/署名 · 收尾/PM 指针 · 回执可选候选 · 文档站 · D5 decided + 5 条变异负控
 #   T740 静态：D5 落地 B（真实产物验证 / 先红后绿 / 可验证单元 / refactor 等价 / blast-radius / interrogate）
 #              关键标记 + 署名 · 文档站用户视角 · + 4 组变异负控（摘标记/署名必红）
+#   T741 静态：D5 落地 C（上下文预算 / 先减后加 / 降低读者负载 / no-prose 轻量审计）
+#              公共口径 + 规程 + 文档站 + 只读统计报告关键标记与署名 · 6 组变异负控（摘标记/署名必红）
 #
 # 夹具：`$T4_CACHE_DIR/lab61-$$` 下各自 `.agents` 副本（纯文件系统；不建 server / 不 exec pi / 零网络）。
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
@@ -576,5 +578,77 @@ t4_assert_contains "$(t740_scan "$T740_MUT")" 'apps/document/content/advanced/05
   "T740 变异 D：摘掉文档站 interrogate 说明 ⇒ 判据必红"
 t740_restore 'apps/document/content/advanced/05-task-runtime.md'
 t4_assert_eq "" "$(t740_scan "$T740_MUT")" "T740 变异 D 还原：复绿"
+
+# ================================================================ T741：D5 落地 C（上下文纪律 / 减法 / 读者负载 / no-prose 轻量审计）
+T741_SPECS=(
+  ".agents/common/output-format.md|上下文预算（上下文窗口纪律）|大输出交出去|交子代理或先摘要|主线程只保留结论、证据指针|先定位再读|压缩 / 换场前先把状态落盘|worker 省 token 纪律|参考：pstack（cursor/plugins · skills/principle-guard-the-context-window）· 作者 poteto（Lauren Tan）· MIT"
+  ".agents/common/role-kernel.md|上下文预算|@.agents/common/output-format.md「上下文预算」|principle-guard-the-context-window|poteto（Lauren Tan）· MIT"
+  ".agents/common/engineering-defaults.md|三、先减后加 / 最小改动|先删再改|speculative validator|同一决定不重复多处|四、降低读者负载|折叠转发层|30 秒测试|没有下降就回退|参考：pstack（cursor/plugins · skills/principle-subtract-before-you-add、principle-laziness-protocol）· 作者 poteto（Lauren Tan）· MIT|参考：pstack（cursor/plugins · skills/principle-minimize-reader-load）· 作者 poteto（Lauren Tan）· MIT"
+  ".agents/skills/mechanism-evolution.md|十、agent-facing 文本审计（no-prose 轻量法）|逐条分类|可机械强制|删除测试 / 盲测|先报告后清理|全仓清理必须另立任务并经用户批准|不得就地删改大段文档|参考：pstack（cursor/plugins · skills/no-prose）· 作者 poteto（Lauren Tan）· MIT"
+  "apps/document/content/advanced/08-maintenance.md|## 8.4 上下文纪律与机制文本减负|上下文预算|先减后加 / 最小改动|降低读者负载|机制文本轻量审计|30 秒|poteto / Lauren Tan，MIT License"
+  ".nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md|只读|139|1,389,288|候选|本轮**只做统计与候选分类，不做清理|不编造"
+)
+t741_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" spec rel rest miss="" tok
+  local -a _toks
+  for spec in "${T741_SPECS[@]}"; do
+    rel="${spec%%|*}"; rest="${spec#*|}"
+    if [ ! -f "$root/$rel" ]; then miss="${miss}缺文件:${rel};"; continue; fi
+    IFS='|' read -ra _toks <<< "$rest"
+    for tok in "${_toks[@]}"; do
+      grep -qF -- "$tok" "$root/$rel" || miss="${miss}${rel}:${tok};"
+    done
+  done
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t741_scan "$T4_ROOT")" "T741 真仓：公共口径/规程/文档站/只读报告关键标记与署名全覆盖"
+t4_assert_file "$T4_ROOT/.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md" "T741 no-prose-audit 在任务目录"
+t4_assert_eq "0" "$(find "$T4_ROOT/.agents" -name 'no-prose-audit.md' | wc -l | tr -d ' ')" "T741 no-prose-audit 不进 .agents 机制文件计数"
+t4_assert_eq "0" "$(grep -c '^|' "$T4_ROOT/.agents/common/output-format.md" || true)" "T741 output-format 无表格"
+t4_assert_eq "0" "$(grep -c '^|' "$T4_ROOT/.agents/common/engineering-defaults.md" || true)" "T741 engineering-defaults 无表格"
+t4_assert_eq "0" "$(grep -c '^|' "$T4_ROOT/apps/document/content/advanced/08-maintenance.md" || true)" "T741 文档站 08-maintenance 无表格"
+
+T741_MUT="$LAB/t741-mut"; rm -rf "$T741_MUT"; mkdir -p "$T741_MUT/apps/document/content/advanced" "$T741_MUT/.nao-fleet/tasks/T741-context-subtract-no-prose"
+cp -r "$T4_ROOT/.agents" "$T741_MUT/.agents" || { t4_bad "T741 夹具：复制 .agents 失败"; t4_exit; }
+for _rel in '.agents/common/output-format.md' '.agents/common/role-kernel.md' '.agents/common/engineering-defaults.md' '.agents/skills/mechanism-evolution.md' 'apps/document/content/advanced/08-maintenance.md' '.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md'; do
+  cp "$T4_ROOT/$_rel" "$T741_MUT/$_rel" || { t4_bad "T741 夹具：复制 $_rel 失败"; t4_exit; }
+done
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 夹具基线：整副本必绿"
+t741_mutate() { # <相对路径> <摘掉的标记>
+  local rel="$1" tok="$2" f="$T741_MUT/$1"
+  grep -vF -- "$tok" "$f" > "$f.tmp" || true
+  mv "$f.tmp" "$f"
+}
+t741_restore() { cp "$T4_ROOT/$1" "$T741_MUT/$1"; }
+t741_mutate '.agents/common/output-format.md' '上下文预算（上下文窗口纪律）'
+t4_assert_contains "$(t741_scan "$T741_MUT")" '.agents/common/output-format.md:上下文预算（上下文窗口纪律）' \
+  "T741 变异 A：摘掉上下文预算节标题 ⇒ 判据必红"
+t741_restore '.agents/common/output-format.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 A 还原：复绿"
+t741_mutate '.agents/common/role-kernel.md' '@.agents/common/output-format.md「上下文预算」'
+t4_assert_contains "$(t741_scan "$T741_MUT")" '.agents/common/role-kernel.md:@.agents/common/output-format.md「上下文预算」' \
+  "T741 变异 B：摘掉内核上下文预算指针 ⇒ 判据必红"
+t741_restore '.agents/common/role-kernel.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 B 还原：复绿"
+t741_mutate '.agents/common/engineering-defaults.md' '参考：pstack（cursor/plugins · skills/principle-subtract-before-you-add、principle-laziness-protocol）· 作者 poteto（Lauren Tan）· MIT'
+t4_assert_contains "$(t741_scan "$T741_MUT")" '.agents/common/engineering-defaults.md:参考：pstack（cursor/plugins · skills/principle-subtract-before-you-add' \
+  "T741 变异 C：摘掉工程默认口径署名 ⇒ 判据必红"
+t741_restore '.agents/common/engineering-defaults.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 C 还原：复绿"
+t741_mutate '.agents/skills/mechanism-evolution.md' '十、agent-facing 文本审计（no-prose 轻量法）'
+t4_assert_contains "$(t741_scan "$T741_MUT")" '.agents/skills/mechanism-evolution.md:十、agent-facing 文本审计（no-prose 轻量法）' \
+  "T741 变异 D：摘掉 mechanism-evolution no-prose 审计节 ⇒ 判据必红"
+t741_restore '.agents/skills/mechanism-evolution.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 D 还原：复绿"
+t741_mutate 'apps/document/content/advanced/08-maintenance.md' '机制文本轻量审计'
+t4_assert_contains "$(t741_scan "$T741_MUT")" 'apps/document/content/advanced/08-maintenance.md:机制文本轻量审计' \
+  "T741 变异 E：摘掉文档站 no-prose 说明 ⇒ 判据必红"
+t741_restore 'apps/document/content/advanced/08-maintenance.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 E 还原：复绿"
+t741_mutate '.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md' '本轮**只做统计与候选分类，不做清理'
+t4_assert_contains "$(t741_scan "$T741_MUT")" '.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md:本轮**只做统计与候选分类，不做清理' \
+  "T741 变异 F：摘掉只读报告「不做清理」边界 ⇒ 判据必红"
+t741_restore '.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md'
+t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 F 还原：复绿"
 
 t4_exit
