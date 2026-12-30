@@ -103,3 +103,4 @@
 - T737 · 记录讨论 D5（pstack skills 调研与适配） · 已合并 · 2026-12-30 · tasks/T737-d5-pstack/
 - T738 · 记录讨论 D6（Pi 上下文压缩：原生 vs 插件） · 已合并 · 2026-12-30 · tasks/T738-d6-pi-compaction/
 - T739 · D5 落地 A（机制沉淀与复盘闭环） · 已合并 · 2026-12-30 · tasks/T739-mechanism-loop/
+- T740 · D5 落地 B（验证与评审证据强化） · 已合并 · 2026-12-30 · tasks/T740-verification-review/
