@@ -1,6 +1,0 @@
-# 项目级角色默认模型（OpenCode Go 订阅中低端档；用户 2026-12-30 确认）
-version: 1
-roles:
-  models:
-    qa: claude-haiku-5-5
-    rd-fe: glm-5.3-flash
