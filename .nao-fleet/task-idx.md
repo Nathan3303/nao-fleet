@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T741 已验收，合并后归档；D5 落地 T739–T741 完成）
-> - 当前 PRD：无（T741 待合并；下一单模型配置落盘 T742）
+> - 当前阶段：进行中：T742（本仓角色默认模型配置 qa/rd-fe）
+> - 当前 PRD：无 prd（chore 类型；开工卡 .nao-fleet/tasks/T742-role-model-config/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / T742 立项
+> - 下次唤醒条件：T742 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T742 · 本仓角色默认模型配置（qa/rd-fe） · 进行中 · rd-infra · feat/601-t742 · tasks/T742-role-model-config/
 
 
 
