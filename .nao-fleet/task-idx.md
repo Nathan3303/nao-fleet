@@ -5,16 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T738（记录讨论 D6：Pi 上下文压缩 原生 vs 插件）
-> - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T738-d6-pi-compaction/kickoff.md）
+> - 当前阶段：空闲：无在办任务（T738 已验收，合并后归档；D5/D6 记录已落盘）
+> - 当前 PRD：无（T738 待合并；待用户指令/下一批）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：T738 回执 / 用户指令
+> - 下次唤醒条件：合并回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
 
-- T738 · 记录讨论 D6（Pi 上下文压缩：原生 vs 插件） · 进行中 · rd-infra · feat/592-t738 · tasks/T738-d6-pi-compaction/
 
 
 
