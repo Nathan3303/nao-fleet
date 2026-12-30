@@ -4,7 +4,7 @@ description: UI/UX 设计师交付核对清单（按需，交付前读取）
 
 # UI/UX 设计师交付检查清单
 
-> 角色卡只常驻最硬红线（@.agents/prompts/uiux-designer.md §七）；本文件在**交付前**读取并逐项核对。
+> 角色卡只常驻最硬红线（@.agents/prompts/uiux-designer.md §六）；本文件在**交付前**读取并逐项核对。
 > 汇报只报未过项：`未过：<条目>；其余 pass`。
 > T583-C（Issue #299 · F14）：本清单取代卡内分裂两处的指针（deliverable-docs §九 + uiux-design.md），卡里改单指针；骨架与禁写细则的单源仍在那两处，本清单不复写。
 

@@ -25,7 +25,7 @@ description: 前端研发交付核对清单（按需，交付前读取）
 - [ ] 禁 Store 调仓储编排
 - [ ] SSR 禁模块顶层 `new`（组装在 Hook 生命周期）
 
-**Vue**
+**Vue（项目采用 Vue 时）**
 
 - [ ] 业务/UI Store 分离
 - [ ] Composable 为 DI 唯一入口
@@ -33,7 +33,7 @@ description: 前端研发交付核对清单（按需，交付前读取）
 - [ ] 禁 `reactive` 直改属性
 - [ ] 使用 `storeToRefs` 选择器
 
-**React**
+**React（项目采用 React 时）**
 
 - [ ] UI 状态（loading/filter）用 `useState`
 - [ ] Hook 为 DI 唯一入口

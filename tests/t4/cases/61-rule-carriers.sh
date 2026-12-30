@@ -391,4 +391,81 @@ for pat in '^  ! 载体标注' '^  ! 指针触发' '^  ! 判据字段'; do
     "汇④ 摘要 warn 计数排除名单含该前缀（否则 warn= 被污染 ⇒ AC7 必红）：$pat"
 done
 
+# ================================================================ T736：角色卡内核 / 栈解耦 / 默认口径 / 反模式 / 行数 / 版本
+t736_scan() { # <机制根> → 违规清单（空 = 全过）
+  local root="$1" pr="$1/.agents/prompts" k="$1/.agents/common/role-kernel.md"
+  local n f role ver u r v ap pair file name
+  if [ ! -f "$k" ]; then printf '缺内核: role-kernel.md\n'; else
+    n="$(wc -l < "$k" | tr -d ' ')"
+    [ "$n" -le 60 ] || printf '内核超行: %s > 60\n' "$n"
+    [ "$(grep -c '^|' "$k" || true)" = "0" ] || printf '内核含表格\n'
+    for tok in 上下文 优先级 用户当前指令 '生效 Taste' 双模式 输入输出 升级 信任边界 降级; do
+      grep -qF -- "$tok" "$k" || printf '内核缺关键标记: %s\n' "$tok"
+    done
+  fi
+  while IFS='|' read -r f role ver; do
+    [ -n "$f" ] || continue
+    local p="$pr/$f"
+    if [ ! -f "$p" ]; then printf '缺卡: %s\n' "$f"; continue; fi
+    grep -qF -- '@.agents/common/role-kernel.md（常驻' "$p" || printf '缺内核常驻指针: %s\n' "$f"
+    n="$(wc -l < "$p" | tr -d ' ')"
+    if [ "$role" = "pm" ]; then
+      [ "$n" -le 180 ] || printf '超行预算(pm≤180): %s=%s\n' "$f" "$n"
+    else
+      [ "$n" -le 100 ] || printf '超行预算(≤100): %s=%s\n' "$f" "$n"
+    fi
+    r="$(sed -n 's/^role: *//p' "$p" | head -1)"
+    v="$(sed -n 's/^version: *//p' "$p" | head -1)"
+    u="$(sed -n 's/^updated: *//p' "$p" | head -1)"
+    [ "$r" = "$role" ] || printf 'frontmatter role 失配: %s=%s 期望 %s\n' "$f" "$r" "$role"
+    [ "$v" = "$ver" ] || printf 'frontmatter version 失配: %s=%s 期望 %s\n' "$f" "$v" "$ver"
+    [ "$u" = "2026-12-30" ] || printf 'frontmatter updated 失配: %s=%s\n' "$f" "$u"
+    ap="$(awk '/^## .*常见反模式/{s=1;next} /^## /{s=0} s && /^- /{c++} END{print c+0}' "$p")"
+    { [ "$ap" -ge 3 ] && [ "$ap" -le 5 ]; } || printf '反模式条数越界: %s=%s\n' "$f" "$ap"
+  done <<'EOF'
+product-manager.md|pm|57
+architecture-designer.md|arch-designer|19
+uiux-designer.md|uiux-designer|11
+frontend-developer.md|rd-fe|20
+backend-developer.md|rd-be|19
+test-engineer.md|qa|22
+infra-engineer.md|rd-infra|13
+EOF
+  local fe="$pr/frontend-developer.md" be="$pr/backend-developer.md" ar="$pr/architecture-designer.md"
+  for bad in '前端 DDD 架构师' 'Vue 3 / React + TS DDD' '专精 Vue 3'; do
+    if grep -qF -- "$bad" "$fe" 2>/dev/null; then printf 'rd-fe 旧栈硬绑定: %s\n' "$bad"; fi
+  done
+  for bad in '后端 DDD 架构师（Golang）' 'Golang DDD' '专精 **Golang**'; do
+    if grep -qF -- "$bad" "$be" 2>/dev/null; then printf 'rd-be 旧栈硬绑定: %s\n' "$bad"; fi
+  done
+  for bad in '99.99%' '企业级最佳实践'; do
+    if grep -qF -- "$bad" "$ar" 2>/dev/null; then printf 'arch 旧默认预设: %s\n' "$bad"; fi
+  done
+  for pair in "$root/.agents/common/engineering-defaults.md:engineering-defaults" \
+              "$root/.agents/skills/backend-ddd-details.md:backend-ddd-details" \
+              "$root/.agents/skills/frontend-ddd-details.md:frontend-ddd-details" \
+              "$root/.agents/skills/test-design.md:test-design"; do
+    file="${pair%%:*}"; name="${pair##*:}"
+    if [ ! -f "$file" ]; then printf '缺口径文件: %s\n' "$name"; continue; fi
+    grep -qF -- '默认参考' "$file" || printf '口径缺默认参考: %s\n' "$name"
+    grep -qF -- '项目' "$file" || printf '口径缺项目优先: %s\n' "$name"
+  done
+}
+
+t4_assert_eq "" "$(t736_scan "$T4_ROOT")" "T736 真仓：内核/7 卡指针/栈解耦/默认口径/反模式/行数/版本全过"
+T736_MUT="$LAB/t736-mut"
+mkdir -p "$T736_MUT"
+cp -r "$T4_ROOT/.agents" "$T736_MUT/.agents" || { t4_bad "T736 夹具：复制失败"; t4_exit; }
+sed -i '/role-kernel\.md（常驻/d' "$T736_MUT/.agents/prompts/product-manager.md"
+t4_assert_contains "$(t736_scan "$T736_MUT")" "缺内核常驻指针: product-manager.md" \
+  "T736 变异 A：摘掉内核常驻指针 ⇒ 断言必红"
+cp "$T4_ROOT/.agents/prompts/product-manager.md" "$T736_MUT/.agents/prompts/product-manager.md"
+t4_assert_eq "" "$(t736_scan "$T736_MUT")" "T736 变异 A 还原：复绿"
+sed -i '1,10s/^# 前端工程师$/# 前端 DDD 架构师（Vue 3 \/ React + TS）/' "$T736_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_contains "$(t736_scan "$T736_MUT")" "rd-fe 旧栈硬绑定" \
+  "T736 变异 B：恢复旧栈身份 ⇒ 断言必红"
+sed -i 's/^1\. \*\*业务驱动\*\*：/1. **业务驱动**：企业级最佳实践 99.99% 可用；/' "$T736_MUT/.agents/prompts/architecture-designer.md"
+t4_assert_contains "$(t736_scan "$T736_MUT")" "arch 旧默认预设" \
+  "T736 变异 C：恢复 arch 高可用预设 ⇒ 断言必红"
+
 t4_exit
