@@ -1,0 +1,93 @@
+# QA 独立验收报告 · T736（角色卡内核优化）
+
+- 状态：已定稿（含缺陷，待修后复验） · 更新：2026-12-30 · Owner：qa
+- 指针：`.nao-fleet/tasks/T736-role-card-kernel/prd.md` §七 AC1–AC5 · `kickoff.md`
+- 被测：分支 `feat/589-t736` · 提交 `c1bfa48` · PR #590（Draft）
+- 派单范围：独立验收 AC1–AC5（内核/7 卡接入/栈解耦/反模式/瘦身与规则不丢/版本广播/静态断言与门禁/文档同步）。范围外：发布（本轮不发布）、全量测试（归发版前）、功能源码/脚本/CLI 改动验证。
+- 派单作用域与变异：静态断言覆盖内核标记 + 7 卡关键标记/标题/行数/frontmatter + 默认口径技能 + 用例；抽查 case 61 的 3 组变异（摘内核指针/恢复旧栈身份/恢复 arch 99.99% 预设）实测全命中。
+
+## 门禁结果
+
+- 门禁结果：check=0 · docs-build=0 · check-agents=0 · user-view-check=0 · cases=0
+
+## 测试计划
+
+- 测什么：AC1 内核与 7 卡接入及 check 豁免；AC2 栈解耦与默认口径技能；AC3 反模式/行数预算/规则不丢（含跨文件引用一致性）；AC4 frontmatter 与广播；AC5 断言、差分边界、文档站与目标用例门禁。
+- 不测什么：全量 `npm test`（放批次收尾/发版前）；不验证运行时代码（本任务未改功能源码）。
+- 风险评估：最高风险为角色卡瘦身/重编号导致的跨文件引用失配（已发现，见缺陷 D1）。
+
+## 分层对齐
+
+- 静态断言（case 61 T736 块）覆盖提示词/文档契约；case 06/17/73/75/98 覆盖既有契约与适配；文档站 build/check:links 覆盖页面生成与链接；user-view-check 覆盖用户视角路径。
+- 各态断言：真仓绿态；变异 A/B/C 红态均命中；还原复绿；门禁失败即非零退出。
+
+## 数据通道
+
+- 文件静态核对 + 命令 stdout/rc + 用例执行结果；无跨进程业务数据传递。变异通过夹具临时副本注入并由 `t4_assert_contains` 校验。
+
+## ① 跑了什么命令（逐字）
+
+```bash
+bash .agents/scripts/nao-fleet.sh check
+npm run check:agents --silent
+npm --prefix apps/document run build
+npm --prefix apps/document run check:links
+node apps/user-view-check/check.mjs
+bash tests/t4/run.sh --case 06
+bash tests/t4/run.sh --case 17
+bash tests/t4/run.sh --case 61
+bash tests/t4/run.sh --case 73
+bash tests/t4/run.sh --case 75
+bash tests/t4/run.sh --case 98
+bash tests/t4/run.sh --case 18
+bash tests/t4/run.sh --case 42
+bash tests/t4/run.sh --case 24
+git show --stat c1bfa48
+git diff --name-only 99e50fb c1bfa48 -- package.json .nao-fleet/product.md .nao-fleet/task-archive.md .nao-fleet/task-idx.md .agents/scripts .agents/skills/taste-memory.md templates/taste
+grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist 'uiux-designer\.md' .agents apps/document/content
+```
+
+## ② 实测数字
+
+- `check`：rc=0 · `check: OK · roles=7 · files=139`
+- `npm run check:agents`：rc=0
+- 文档站 `build`：rc=0（build complete in 5.20s）· `check:links`：rc=0（扫描 127 文件 / html 41 / 327 属性 / 外链 0）
+- `user-view-check`：rc=0（扫描 40 文件）
+- 用例 06：RESULT: PASS · PASS=401 · FAIL=0 · SKIP=0 · NOTE=2（白名单 2）· DEGRADE=0
+- 用例 17：RESULT: PASS · PASS=49 · FAIL=0 · SKIP=0 · NOTE=0 · DEGRADE=0
+- 用例 61：RESULT: PASS · PASS=90 · FAIL=0 · SKIP=0 · NOTE=0 · DEGRADE=0（含 T736 新增断言与变异 A/B/C）
+- 用例 73：RESULT: PASS · PASS=11 · FAIL=0 · SKIP=0 · NOTE=0 · DEGRADE=0
+- 用例 75：RESULT: PASS · PASS=27 · FAIL=0 · SKIP=0 · NOTE=0 · DEGRADE=0
+- 用例 98：RESULT: PASS · PASS=169 · FAIL=0 · SKIP=0 · NOTE=0 · DEGRADE=0
+- 触达 18：PASS=67 · 42：PASS=45 · 24：PASS=78（均 FAIL=0）
+- functions 守恒：case 06 断言 functions=384 三向守恒 PASS
+- 行数：pm 142（≤180）· arch 97 · uiux 80 · rd-fe 93 · rd-be 87 · qa 86 · rd-infra 71（均 ≤100）· role-kernel.md 40 行（≤60，无表格）
+- 越界检查：`package.json` / `.nao-fleet/product.md` / `task-archive.md` / `task-idx.md` / `.agents/scripts` / taste 技能与模板均无 diff（空）
+
+## 缺陷（闭环）
+
+- **D1 · 一般/P1 · 待修**：uiux 卡节号重排后 5 处跨文件/卡内指针失配（规则未丢但指向错误章节）：
+  1. `.agents/checklists/uiux-designer.md:7` 指向 `uiux-designer.md §七`（现 §七=交付检查清单；硬性红线现 §六）。
+  2. `.agents/checklists/deliverable-docs.md:155` 指向 `uiux-designer.md §五`（现 §五=原型工具；BR2/BR2a 闸门现 §四）。
+  3. `.agents/skills/uiux-design.md:24` 指向 `uiux-designer.md §三`（现 §三=降级阶梯；交付物/图源信息现 §二）。
+  4. `.agents/prompts/product-manager.md:74` 指向 `uiux-designer.md §五`（应为 §四）。
+  5. `.agents/prompts/uiux-designer.md:23` 卡内 `（§五）`（应为 §四）。
+  修复归口：rd-infra 修正上述引用（改 PM 卡需再 bump pm version 并广播；或最小改动避开 PM 卡版本？按角色卡纪律 bump）。修后复验。
+
+## ③ 逐 AC 结论
+
+- **AC1**：PASS —— `role-kernel.md` 40 行无表格，含上下文与优先级/用户当前指令/生效 Taste/双模式/输入输出/升级/信任边界/降级/协议指针；7 卡均以 `@.agents/common/role-kernel.md（常驻` 接入且卡内不重复内核正文；`check` rc=0 `roles=7 files=139`，case 61 T736 真仓断言 PASS。
+- **AC2**：PASS —— 7 卡标题/身份无旧硬绑定（grep 仅历史报告 `docs/reports/T581-mechanism-review.md` 命中旧文，属历史冻结文档未改）；`architecture-designer.md` 无 `99.99%`/`企业级最佳实践`，核心原则已改业务驱动/简单性/规模预算；4 个默认口径文件均含「默认参考」+ 项目优先且 Go/Vue/DDD 方法论正文保留；rd-fe/qa 清单按条件适用同步；`apps/document/content/roles/*.md` 无栈/高可用写死表述，无需改动。
+- **AC3**：**FAIL** —— 行数预算与反模式（每卡 4–5 条）均达标；PM 压缩保留红线/Gate/ask-me/无人值守/发布治理，UIUX 重排后卡内规则齐全；但 UIUX 卡节号重排未同步引用方，导致 5 处指针失配（缺陷 D1），影响「skills/checklists 唯一落点可达性」。
+- **AC4**：PASS —— 7 卡 `role` 与 roles.yaml 一致、version 各 +1（pm56/arch19/qa22/rd-fe20/rd-be19/uiux10/rd-infra13）、`updated: 2026-12-30`；本仓在线 pm 确认收到 7 行 `card <role> v<N>` 广播（他仓未广播符合范围）。备注：仓内无广播台账行，以 PM 回执为准。
+- **AC5**：PASS —— case 61 新增断言覆盖内核标记/指针/栈解耦/arch 预设/默认口径技能/反模式/行数/frontmatter 且 3 组变异有效；case 98 仅同步 product 基线断言 0.65.1→0.66.0（T735 已核验 product=0.66.0，diff 与 product.md 均无越界）；`06` golden 138→139、functions=384 守恒；门禁全 rc=0；PR #590 正文含「文档同步」节与 `Closes #589`；归档行按 PRD 待 PM 合前提交。
+
+## ④ 未覆盖项与理由
+
+- 全量 `npm test`：不发版任务，按项目口径归发版前/批次收尾，本轮不跑。
+- 视觉/UI 呈现验证：不适用（本任务无界面改动）。
+- 他仓会话广播：范围外（PRD 明确不逐个广播）。
+
+## 结论（放行 / 不放行）
+
+**不放行**。全部门禁 rc=0 且 AC1/AC2/AC4/AC5 通过，但 AC3 存在缺陷 D1（uiux 卡重编号后 5 处跨文件/卡内指针失配，含 checklist/skill/PM 卡/卡内）。修 D1（并按纪律处理 PM 卡 version/广播）后复验即可放行。
