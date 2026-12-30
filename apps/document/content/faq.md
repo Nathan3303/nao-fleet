@@ -65,7 +65,7 @@ title: 常见问题
 <details>
 <summary>能换别的模型吗？</summary>
 
-能。舰队不绑模型，但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
+能。包内为 `qa` / `rd-fe` / `uiux-designer` 配了中低端默认模型（`deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`），其余角色继承 pi 默认，全部可以覆盖；但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
 
 换模型后如果回执质量下降、闸门被跳过，多半是模型的问题，不是机制的问题。项目里可以在拉起时用 `ensure -m <模型>` 指定全局模型，或用 `ensure --role-model qa=<模型>` 按角色覆盖，也可以写进 `.nao-fleet/config.yaml` 的 `roles.models`；优先级是 `--role-model` > `-m` > `.nao-fleet/config.yaml` 的 `roles.models` > 包内 `roles.yaml` 默认 `model` > pi 默认模型。可选设置环境变量 `NAO_MODEL_WHITELIST` 校验模型取值，不设置不校验。选型建议见[角色与模型推荐搭配](/reference/model-recommendations)，配置写法见[项目运行配置](/advanced/fleet-config)。
 </details>

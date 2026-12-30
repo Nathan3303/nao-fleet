@@ -51,7 +51,7 @@ feedback:
 
 - `roles.enabled`：本项目的常驻角色子集；不写 = 全部 7 个。`ensure` 未启用角色会直接报错，不静默过滤。
 - `roles.aliases`：额外别名，不能与现有角色/别名冲突。
-- `roles.models`：按角色默认模型；优先级仍是 `--role-model` > `-m` > 本文件 > `roles.yaml` 默认。各角色能力画像、配置方式与踩坑见[角色与模型推荐搭配](/reference/model-recommendations)。
+- `roles.models`：按角色覆盖默认模型；包内 `roles.yaml` 已为 `qa` / `rd-fe` / `uiux-designer` 提供中低端默认（`deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`），这里写同角色会覆盖它们，也可以给其它角色指定模型。优先级仍是 `--role-model` > `-m` > 本文件 > `roles.yaml` 默认 > pi 默认。各角色能力画像、配置方式与踩坑见[角色与模型推荐搭配](/reference/model-recommendations)。
 - `layout.start`：`start` 拉起的角色集；不写 = `[pm]`，且必须是已启用角色。
 - `runtime.ready_timeout_ms`：宿主就绪等待上限（1000–600000）；环境变量优先。
 - `docs.tasks_state`：任务台账路径；环境变量优先。
