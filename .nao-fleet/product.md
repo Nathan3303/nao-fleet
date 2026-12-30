@@ -51,7 +51,9 @@
 - 用量：`usage <任务号>`（预算告警 `NAO_USAGE_WARN_COST`、`--since/--until`、`--json`、`--write` 落盘 `token-usage.json`、`--history` 跨任务汇总）。
 - 文档站 `/skills` 页、`/reference/workbench` 参考页、`/reference/model-recommendations`（角色与模型推荐搭配页）+ `user-view-check` 用户视角校验；CI 已接入。
 - 测试：t4 全量并行执行池（约 15 分钟，87 例，含 97 CRLF 任务层、98 Taste 记忆）；`check` / `check:agents`；`tests/t4/run.sh` 具可执行位；E2-1 文档版本扫描面排除任务/讨论证据（与任务级 QA 证据同口径）。
-- 已发布 npm 版本：0.66.0（以发版说明与 npm 为准）。
+- 角色卡与机制内核：`.agents/common/role-kernel.md` 全角色共用协作内核（上下文优先级 / Taste 用法 / 对话与派单双模式 / 输入输出与升级信封 / 信任边界与降级），7 卡以常驻指针接入；栈解耦（rd-fe / rd-be / arch 的技能与默认分层只作参考，项目现有技术栈、架构与约定优先）；每卡补「常见反模式」并瘦身（行数 pm142 / arch97 / uiux80 / rd-fe93 / rd-be87 / qa86 / rd-infra71；card version pm57 / arch19 / qa22 / rd-fe20 / rd-be19 / uiux11 / rd-infra13，updated 2026-12-30）；机制沉淀与复盘（结构修复阶梯 / 复盘 Accepted·Rejected·Backlog / 批准前不改已有载体）；验证与评审（真实产物证据、先红后绿、可验证小单元、refactor 契约固定与等价证明、blast radius、interrogate 对抗式复核）；上下文预算、先减后加、降低读者负载、no-prose 轻量法（只读审计：139 文件 / 1,389,288 字节；agent-facing md+example 94 / 527,742 字节）。
+- 默认角色模型（包内下发）：`.agents/roles.yaml` 默认为 `qa`=`deepseek-v4.1-flash`、`rd-fe`=`glm-5.3-flash`、`uiux-designer`=`qwen3.8-flash`（其余 4 角色继承 pi 默认；优先级 `--role-model` > `-m` > `config.yaml` 的 `roles.models` > `roles.yaml` 默认 > pi 默认；下游 provider 无该模型 id 时用项目配置 / CLI 覆盖）；文档站 `/reference/model-recommendations`、`advanced/fleet-config`、FAQ、README、INSTALL 同步。
+- 已发布 npm 版本：0.66.0（v0.67.0 发布核验后回填；以发版说明与 npm 为准）。
 
 ## 方向与优先级
 
@@ -74,9 +76,9 @@
 
 - `AGENTS.md` · `README.md` · `docs/INSTALL.md` · `docs/ARCHITECTURE.md`
 - `.agents/roles.yaml` · `.agents/workflows.yaml` · `.agents/skills/` · `.agents/checklists/`
-- `.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `.nao-fleet/discussions/D3-pm-workbench/notes.md`
+- `.nao-fleet/task-idx.md` · `.nao-fleet/task-archive.md` · `.nao-fleet/discussions/D3-pm-workbench/notes.md` · `.nao-fleet/discussions/D5-pstack-skills/notes.md` · `.nao-fleet/discussions/D6-pi-compaction/notes.md`
 - 文档站：`apps/document/content/`（`/skills`、`/reference/workbench`、`/reference/model-recommendations`、`advanced/taste.md`、`advanced/fleet-config.md`、`advanced/multi-project.md`）
-- 发版说明：`.nao-fleet/tasks/T735-release-v0.66.0/release-notes-v0.66.0.md`（历史：`.nao-fleet/tasks/T732-release-v0.65.1/release-notes-v0.65.1.md`、`.nao-fleet/tasks/T730-release-v0.65.0/release-notes-v0.65.0.md`、`.nao-fleet/tasks/T727-release-v0.64.0/release-notes-v0.64.0.md`、`.nao-fleet/tasks/T724-release-v0.63.0/release-notes-v0.63.0.md`、`.nao-fleet/tasks/T717-release-v0.62.0/release-notes-v0.62.0.md`、`.nao-fleet/tasks/T714-release-v0.61.0/release-notes-v0.61.0.md`、`.nao-fleet/tasks/T711-release-v0.60.0/release-notes-v0.60.0.md`）
+- 发版说明：`.nao-fleet/tasks/T743-release-v0.67.0/release-notes-v0.67.0.md`（历史：`.nao-fleet/tasks/T735-release-v0.66.0/release-notes-v0.66.0.md`、`.nao-fleet/tasks/T732-release-v0.65.1/release-notes-v0.65.1.md`、`.nao-fleet/tasks/T730-release-v0.65.0/release-notes-v0.65.0.md`、`.nao-fleet/tasks/T727-release-v0.64.0/release-notes-v0.64.0.md`、`.nao-fleet/tasks/T724-release-v0.63.0/release-notes-v0.63.0.md`、`.nao-fleet/tasks/T717-release-v0.62.0/release-notes-v0.62.0.md`、`.nao-fleet/tasks/T714-release-v0.61.0/release-notes-v0.61.0.md`、`.nao-fleet/tasks/T711-release-v0.60.0/release-notes-v0.60.0.md`）
 
 ## 变更记录
 
@@ -100,3 +102,4 @@
 - 2026-12-29 · 现状能力补 T734 Taste 决策习惯记忆（taste 文件/模板、brief/ensure 注入、check warn-only lint、taste-memory 规程 16→17、用例 86→87）；已发布 npm 版本保持 0.65.1 · 确认人：用户确认（2026-12-29）
 - 2026-12-29 · 新增 Taste 决策习惯记忆（文件/注入/check lint/规程 17 份/用例 87）；D4 升决定并落地 7 决策；已发布版本同步 0.65.1（v0.66.0 核验后回填）；事实源指针更新 · 确认人：用户确认（2026-12-29）
 - 2026-12-29 · v0.66.0 发布核验回填（已发布 npm 版本 0.65.1 → 0.66.0；发版说明状态已核验） · 确认人：用户确认（2026-12-29）
+- 2026-12-30 · 现状能力补 T736–T742（角色卡公共内核/栈解耦/反模式；机制沉淀与复盘；验证与评审证据；上下文与减法/no-prose 只读审计；包内默认角色模型下发与文档站同步）；已发布版本同步 0.66.0（v0.67.0 核验后回填）；事实源指针更新（含 D5/D6） · 确认人：用户确认（2026-12-30）
