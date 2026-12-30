@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T736 已验收，合并后归档；T737 D5 记录待立项）
-> - 当前 PRD：无（T736 待合并；T737 D5 记录待立项）
+> - 当前阶段：进行中：T737（记录讨论 D5 · pstack 调研与适配）
+> - 当前 PRD：无 prd（docs 类型；开工卡 .nao-fleet/tasks/T737-d5-pstack/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / T737 立项
+> - 下次唤醒条件：T737 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T737 · 记录讨论 D5 · pstack（poteto）skills 调研与适配 · 进行中 · rd-infra · feat/591-t737 · tasks/T737-d5-pstack/
 
 
 
