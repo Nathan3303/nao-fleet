@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T749（落地 D7 两显式触发技能；D7 open→decided/promoted-to T749）
-> - 当前 PRD：.nao-fleet/tasks/T749-explicit-skills/prd.md
+> - 当前阶段：空闲：无在办任务（T749 已验收待合并、PM 广播卡 v58 已发）
+> - 当前 PRD：无（T749 已验收待合并；D7 decided/promoted-to T749）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：合并回执 / 用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T749 · 显式触发技能 in-your-own-words / show-me-your-work（D7 推进） · 进行中 · rd-infra · feat/615-t749-explicit-skills · tasks/T749-explicit-skills/
 
 
 
