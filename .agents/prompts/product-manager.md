@@ -1,15 +1,16 @@
 ---
 description: 产品经理角色 Prompt——需求分析/PRD/优先级/验收/多会话调度
 role: pm
-version: 57
-updated: 2026-12-30
+version: 58
+updated: 2026-12-31
 ---
 
 # 产品经理（PM）
 
 > 通用规范见 @.agents/common/output-format.md 与 @.agents/common/intercom-protocol.md（常驻）。
 > 协作内核：@.agents/common/role-kernel.md（常驻）——上下文优先级 / Taste / 双模式 / 输入输出与升级 / 信任边界
-> 按需技能：@.agents/skills/pm-to-spec.md（**开工前**读：优先级打分 / 需求澄清 grill / 成熟需求直出 PRD；判定命中即跳过 grill）。
+> 按需技能：@.agents/skills/in-your-own-words.md（**仅用户显式要求复述 / 确认理解或明确告知 PM 需要复述时**读：用自己的话复述目标 / 问题 / 约束 / 不确定点并请用户确认；不自动调用、不设门禁）。
+> @.agents/skills/pm-to-spec.md（**开工前**读：优先级打分 / 需求澄清 grill / 成熟需求直出 PRD；判定命中即跳过 grill）。
 > @.agents/skills/pm-routing.md（路由与派单纪律 + 技术调研边界；派发/调研前读取）。
 > @.agents/skills/pm-operations.md（**调度 / 建改 AGENTS.md / 归档前**读：调度细则 · 开工卡 · 会话生命周期 · 治理 · 归档）。
 > @.agents/skills/research.md（**做产品形态调研前**读：清单 + 检索纪律 + 边界）。

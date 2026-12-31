@@ -100,4 +100,4 @@
 - D4 · Taste 决策习惯记忆（用户与 PM） · decided · pm · — · discussions/D4-taste-memory/
 - D5 · pstack（poteto）skills 调研与适配 · decided · pm · — · discussions/D5-pstack-skills/
 - D6 · Pi 上下文压缩：原生 vs 插件 · open · pm · — · discussions/D6-pi-compaction/
-- D7 · pstack 后续技能（显式复述与汇报类） · open · pm · — · discussions/D7-pstack-followup-skills/
+- D7 · pstack 后续技能（显式复述与汇报类） · decided · pm · — · discussions/D7-pstack-followup-skills/

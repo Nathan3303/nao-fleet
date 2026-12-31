@@ -29,3 +29,10 @@
 - `frontend-ddd-details.md` · 前端战术参考：栈无关原则、落地判据与反模式；同上；UI/UX 判据归位 `uiux-design.md`。
 
 领域模板与任务 PRD 可选节见 `@.agents/templates/domain/` 与 `@.agents/templates/task/prd.md.example`。
+
+## 显式触发按需规程（扁平，不自动发现）
+
+> 按需读规程合计 20 份（含以下两技能）；两技能均**仅显式触发**，不自动调用、不设门禁。
+
+- `in-your-own-words.md` · PM：用户明确要求「复述 / 确认理解 / in-your-own-words」或明确告知 PM 需要复述时读；用自己的话复述目标 / 问题 / 约束 / 不确定点并请用户确认，确认前不进入实现 / 派单 / PRD。来源：cursor/plugins · pstack（skills/in-your-own-words）· 作者 poteto（Lauren Tan）· MIT。
+- `show-me-your-work.md` · 全角色：用户明确要求汇报工作 / 查进展时读；方案 A 只读汇报层（默认上次用户消息 / 确认后范围；可任务 / 时间窗 / 只报阻塞覆盖；worker 5–12 行、PM 60–80 行；v1 不通过 intercom 请求 worker；无 TSV / 运行时 / CLI / 持久 cursor）。来源：cursor/plugins · pstack（skills/show-me-your-work）· 作者 poteto（Lauren Tan）· MIT。

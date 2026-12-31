@@ -42,3 +42,4 @@ description: 全角色共用协作内核（常驻；单源，不复制到角色�
 ## 六、协议指针
 
 - 输出与沟通口径见 @.agents/common/output-format.md；会话、派单与回执见 @.agents/common/intercom-protocol.md（不在此复制）。
+- 用户显式要求汇报工作 / 查进展时读 @.agents/skills/show-me-your-work.md（显式触发、不自动；只读汇报层）。

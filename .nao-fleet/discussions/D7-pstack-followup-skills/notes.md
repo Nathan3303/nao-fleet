@@ -3,9 +3,9 @@
 > 产物归属：iteration workflow（artifacts `notes.md` / `research.md`，gates 见 `$NAO_SKILLS/.agents/workflows.yaml`）。
 
 - 编号：D7
-- 状态：open
+- 状态：decided
 - 关联：2026-12-31 用户继续讨论 pstack（poteto）后续 skills（Issue #613 / T748）
-- promoted-to：—
+- promoted-to：T749
 
 ## 背景
 
@@ -53,13 +53,15 @@ D5（T739–T741）已把部分 pstack skills 改写进现有规程（tdd / inte
 
 ## 决策
 
-方向已定：`in-your-own-words` 显式触发；`show-me-your-work` 采用方案 A 汇报层 + 显式触发 + 默认范围锚点 + 全角色可用 + PM 只读持久证据汇总。**本轮刻意不立项 / 不实现**（等用户后续拍板；D7 保持 open）。
+方向已定：`in-your-own-words` 显式触发；`show-me-your-work` 采用方案 A 汇报层 + 显式触发 + 默认范围锚点 + 全角色可用 + PM 只读持久证据汇总。**讨论阶段刻意不立项 / 不实现**。
+
+2026-12-31 用户确认推进实现（「讨论记录更新完了就安排推进做 inyourownwords 和 showmeyourwoek」）：两项落为 **T749**（`.agents/skills/in-your-own-words.md` PM 显式复述确认；`.agents/skills/show-me-your-work.md` 方案 A 只读汇报层），按本记录边界实现：显式触发、不自动、不设门禁；show-me 默认范围锚点、全角色可用、worker 5–12 行 / PM 60–80 行、PM 只读持久证据汇总、v1 不做 PM 通过 intercom 向 worker 发请求、无 TSV / 运行时 / CLI / 持久 cursor；PM 卡 v58 指针 + role-kernel 全角色指针。
 
 ## 未决
 
 - ① 何时把 `in-your-own-words` / `show-me-your-work` 立项（一起或分开）？
 - ② PM 汇总 worker 结论只读持久证据 / 日志的落点与格式细节（是否先做统一 brief 模板）？
-- ③ 其他候选（`why` / `how` 等）是否后续按需补充？
+- ③ 其他候选（`why/how` 等）是否后续按需补充（why/how 后置评估）？
 - ④ 方案 B 决策轨迹 TSV 是否 / 何时因真实问题升级？
 - ⑤ 是否做效果观察 / 评估？
 
