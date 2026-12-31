@@ -5,14 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T744（测试夹具适配，已验收待合并）；T743（发布 v0.67.0，待 T744 合并后同步 main 并复验全量）
-> - 当前 PRD：T744 无 prd（fix；AC 见 kickoff）；T743 PRD 保持（.nao-fleet/tasks/T743-release-v0.67.0/prd.md）
+> - 当前阶段：空闲：无在办任务（T743 已验收待合并，随后打 tag v0.67.0 / Release / 等用户 npm publish + 回填）
+> - 当前 PRD：无（T743 已验收待合并；发版说明 .nao-fleet/tasks/T743-release-v0.67.0/release-notes-v0.67.0.md）
 > - 未决决策：无
 > - 待用户回答：无
-> - 下次唤醒条件：合并回执 / T743 立项
+> - 下次唤醒条件：T743 复验 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
 
 
 
