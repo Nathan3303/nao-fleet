@@ -107,3 +107,4 @@
 - T741 · D5 落地 C（上下文纪律、减法与 no-prose 轻量审计） · 已合并 · 2026-12-30 · tasks/T741-context-subtract-no-prose/
 - T742 · 角色默认模型配置（包内默认：qa/rd-fe/uiux-designer） · 已合并 · 2026-12-30 · tasks/T742-role-model-config/
 - T744 · 适配默认角色模型后的全量用例 18/24/32（DEF-T743-01/02/03） · 已合并 · 2026-12-31 · tasks/T744-default-model-test-fixtures/
+- T743 · 更新产品基线并发布 v0.67.0（角色卡内核/D5 落地/默认模型下发） · 已合并 · 2026-12-31 · tasks/T743-release-v0.67.0/
