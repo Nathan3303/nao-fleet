@@ -431,8 +431,8 @@ t736_scan() { # <机制根> → 违规清单（空 = 全过）
 product-manager.md|pm|57|2026-12-30
 architecture-designer.md|arch-designer|19|2026-12-30
 uiux-designer.md|uiux-designer|11|2026-12-30
-frontend-developer.md|rd-fe|21|2026-12-31
-backend-developer.md|rd-be|20|2026-12-31
+frontend-developer.md|rd-fe|22|2026-12-31
+backend-developer.md|rd-be|21|2026-12-31
 test-engineer.md|qa|22|2026-12-30
 infra-engineer.md|rd-infra|13|2026-12-30
 EOF
@@ -718,8 +718,17 @@ t745_scan() { # <根> → 违规清单（空 = 全过）
     grep -qF -- '17 份' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧计数17份;"
     grep -qF -- 'DDD 骨架' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧DDD描述;"
   fi
-  # workflow / 脚本 / CLI / package / product 不得引入 ddd-strategic（角色卡两处按需指针由 T746 单独立据）
-  for rel in .agents/roles.yaml .agents/workflows.yaml .agents/scripts bin package.json .nao-fleet/product.md; do
+  # .agents/prompts：只豁免 rd-be / rd-fe 两卡（T746 按需指针），其余 5 卡禁引 ddd-strategic
+  for f in "$root"/.agents/prompts/*.md; do
+    [ -f "$f" ] || continue
+    rel="${f#"$root"/}"
+    case "$rel" in
+      .agents/prompts/backend-developer.md|.agents/prompts/frontend-developer.md) continue ;;
+    esac
+    if grep -qF -- 'ddd-strategic' "$f"; then miss="${miss}${rel}:禁越界ddd-strategic;"; fi
+  done
+  # workflow / 脚本 / CLI / package 不得引入 ddd-strategic（product.md 现状能力由 T747 允许事实指针）
+  for rel in .agents/roles.yaml .agents/workflows.yaml .agents/scripts bin package.json; do
     [ -e "$root/$rel" ] || continue
     if grep -RqF -- 'ddd-strategic' "$root/$rel" 2>/dev/null; then miss="${miss}${rel}:禁越界ddd-strategic;"; fi
   done
@@ -781,7 +790,13 @@ t4_assert_contains "$(t745_scan "$T745_MUT")" 'apps/document/content/advanced/dd
 cp "$T4_ROOT/apps/document/content/advanced/ddd.md" "$T745_MUT/apps/document/content/advanced/ddd.md"
 t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 E 还原：复绿"
 
-# ================================================================ T746：角色卡旧 DDD/UI 技能引用同步（rd-be v20 / rd-fe v21）
+printf '\nddd-strategic\n' >> "$T745_MUT/.agents/prompts/product-manager.md"
+t4_assert_contains "$(t745_scan "$T745_MUT")" '.agents/prompts/product-manager.md:禁越界ddd-strategic' \
+  "T745 变异 F：其余角色卡（product-manager）注入 ddd-strategic ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/product-manager.md" "$T745_MUT/.agents/prompts/product-manager.md"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 F 还原：复绿"
+
+# ================================================================ T746：角色卡旧 DDD/UI 技能引用同步（T747 收口：rd-be v21 / rd-fe v22）
 t746_scan() { # <根> → 违规清单（空 = 全过）
   local root="$1" miss="" f rel v u n tok
   local be="$root/.agents/prompts/backend-developer.md" fe="$root/.agents/prompts/frontend-developer.md"
@@ -791,7 +806,7 @@ t746_scan() { # <根> → 违规清单（空 = 全过）
   if [ -f "$be" ]; then
     v="$(sed -n 's/^version: *//p' "$be" | head -1)"
     u="$(sed -n 's/^updated: *//p' "$be" | head -1)"
-    [ "$v" = "20" ] || miss="${miss}backend-developer.md:version=${v}(期望20);"
+    [ "$v" = "21" ] || miss="${miss}backend-developer.md:version=${v}(期望21);"
     [ "$u" = "2026-12-31" ] || miss="${miss}backend-developer.md:updated=${u}(期望2026-12-31);"
     n="$(wc -l < "$be" | tr -d ' ')"
     [ "$n" -le 100 ] || miss="${miss}backend-developer.md:行数=${n}(>100);"
@@ -799,7 +814,7 @@ t746_scan() { # <根> → 违规清单（空 = 全过）
   if [ -f "$fe" ]; then
     v="$(sed -n 's/^version: *//p' "$fe" | head -1)"
     u="$(sed -n 's/^updated: *//p' "$fe" | head -1)"
-    [ "$v" = "21" ] || miss="${miss}frontend-developer.md:version=${v}(期望21);"
+    [ "$v" = "22" ] || miss="${miss}frontend-developer.md:version=${v}(期望22);"
     [ "$u" = "2026-12-31" ] || miss="${miss}frontend-developer.md:updated=${u}(期望2026-12-31);"
     n="$(wc -l < "$fe" | tr -d ' ')"
     [ "$n" -le 100 ] || miss="${miss}frontend-developer.md:行数=${n}(>100);"
@@ -814,12 +829,12 @@ t746_scan() { # <根> → 违规清单（空 = 全过）
   done
   # 新指针与新描述
   if [ -f "$be" ]; then
-    for tok in 'ddd-strategic.md' 'backend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' '命名 / 交付核对' 'checklists/rd-be.md'; do
+    for tok in 'ddd-strategic.md' 'backend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' '不套固定代码骨架' '项目无约定时' '命名 / 交付核对' 'checklists/rd-be.md'; do
       grep -qF -- "$tok" "$be" || miss="${miss}backend-developer.md:缺新标记(${tok});"
     done
   fi
   if [ -f "$fe" ]; then
-    for tok in 'ddd-strategic.md' 'uiux-design.md' 'frontend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' 'Design Tokens 与 UX Playbook' '按项目现有框架与约定组装' '端口 / 用例组装与 DTO 边界'; do
+    for tok in 'ddd-strategic.md' 'uiux-design.md' 'frontend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' '务实分级（项目无约定时参考）' '项目已有架构/约定优先' 'Design Tokens 与 UX Playbook' '按项目现有框架与约定组装' '端口 / 用例组装与 DTO 边界'; do
       grep -qF -- "$tok" "$fe" || miss="${miss}frontend-developer.md:缺新标记(${tok});"
     done
   fi
@@ -843,10 +858,64 @@ t4_assert_contains "$(t746_scan "$T746_MUT")" 'frontend-developer.md:缺新标�
 cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T746_MUT/.agents/prompts/frontend-developer.md"
 t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 变异 B 还原：复绿"
 
-sed -i 's/^version: 21$/version: 20/' "$T746_MUT/.agents/prompts/frontend-developer.md"
-t4_assert_contains "$(t746_scan "$T746_MUT")" 'frontend-developer.md:version=20(期望21)' \
+sed -i 's/^version: 22$/version: 21/' "$T746_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_contains "$(t746_scan "$T746_MUT")" 'frontend-developer.md:version=21(期望22)' \
   "T746 变异 C：rd-fe 卡 version 未 bump ⇒ 必红"
 cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T746_MUT/.agents/prompts/frontend-developer.md"
 t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 变异 C 还原：复绿"
+
+# ================================================================ T747：收口 DDD 观察项（分级措辞 / product 事实刷新）
+t747_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" miss="" f n tok
+  local be="$root/.agents/prompts/backend-developer.md" fe="$root/.agents/prompts/frontend-developer.md"
+  local prod="$root/.nao-fleet/product.md"
+  for f in "$be" "$fe" "$prod"; do
+    [ -f "$f" ] || miss="${miss}缺文件:${f##*/};"
+  done
+  if [ -f "$be" ]; then
+    grep -qF -- '## 三、落地分级（默认参考，项目无约定时）' "$be" || miss="${miss}backend-developer.md:缺标题(落地分级);"
+    for tok in '不套固定代码骨架' '上方分级仅作项目无约定时参考' 'version: 21' 'updated: 2026-12-31'; do
+      grep -qF -- "$tok" "$be" || miss="${miss}backend-developer.md:缺标记(${tok});"
+    done
+    n="$(wc -l < "$be" | tr -d ' ')"
+    [ "$n" -le 100 ] || miss="${miss}backend-developer.md:行数=${n}(>100);"
+  fi
+  if [ -f "$fe" ]; then
+    for tok in '务实分级（项目无约定时参考）' '项目已有架构/约定优先' 'version: 22' 'updated: 2026-12-31'; do
+      grep -qF -- "$tok" "$fe" || miss="${miss}frontend-developer.md:缺标记(${tok});"
+    done
+    n="$(wc -l < "$fe" | tr -d ' ')"
+    [ "$n" -le 100 ] || miss="${miss}frontend-developer.md:行数=${n}(>100);"
+  fi
+  if [ -f "$prod" ]; then
+    n="$(wc -l < "$prod" | tr -d ' ')"
+    [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
+    [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
+    [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
+    for tok in '按需读规程 18 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 18 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.67.0' '确认人：用户确认（2026-12-31）'; do
+      grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
+    done
+    grep -qF -- '按需读规程 17 份' "$prod" && miss="${miss}product.md:旧计数17份;"
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t747_scan "$T4_ROOT")" "T747 真仓：两卡分级措辞/版本 + product 事实/10章/无表格/≤120 全过"
+
+T747_MUT="$LAB/t747-mut"; rm -rf "$T747_MUT"; mkdir -p "$T747_MUT/.agents/prompts" "$T747_MUT/.nao-fleet"
+cp "$T4_ROOT/.agents/prompts/backend-developer.md" "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T747_MUT/.agents/prompts/" || { t4_bad "T747 夹具：复制卡片失败"; t4_exit; }
+cp "$T4_ROOT/.nao-fleet/product.md" "$T747_MUT/.nao-fleet/product.md" || { t4_bad "T747 夹具：复制 product 失败"; t4_exit; }
+t4_assert_eq "" "$(t747_scan "$T747_MUT")" "T747 夹具基线：必绿"
+
+sed -i 's/按需读规程 18 份/按需读规程 17 份/' "$T747_MUT/.nao-fleet/product.md"
+t4_assert_contains "$(t747_scan "$T747_MUT")" 'product.md:旧计数17份' \
+  "T747 变异 A：product 计数回退 17 份 ⇒ 必红"
+cp "$T4_ROOT/.nao-fleet/product.md" "$T747_MUT/.nao-fleet/product.md"
+t4_assert_eq "" "$(t747_scan "$T747_MUT")" "T747 变异 A 还原：复绿"
+
+grep -vF '项目无约定时参考' "$T4_ROOT/.agents/prompts/frontend-developer.md" > "$T747_MUT/.agents/prompts/frontend-developer.md" || true
+t4_assert_contains "$(t747_scan "$T747_MUT")" 'frontend-developer.md:缺标记(务实分级（项目无约定时参考）)' \
+  "T747 变异 B：rd-fe 去掉项目无约定时参考措辞 ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T747_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_eq "" "$(t747_scan "$T747_MUT")" "T747 变异 B 还原：复绿"
 
 t4_exit
