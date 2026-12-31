@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T750（准备并发布 v0.68.0）
-> - 当前 PRD：.nao-fleet/tasks/T750-release-v0.68.0/prd.md
+> - 当前阶段：空闲：无在办任务（T750 已验收待合并，随后 tag v0.68.0 / Release / 等用户 npm publish + 回填）
+> - 当前 PRD：无（T750 已验收待合并；发版说明 .nao-fleet/tasks/T750-release-v0.68.0/release-notes-v0.68.0.md）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：合并回执 / 用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T750 · 准备并发布 v0.68.0（DDD 按需融入 v1 + 显式触发技能） · 进行中 · rd-infra · feat/617-release-v0.68.0 · tasks/T750-release-v0.68.0/
 
 
 
