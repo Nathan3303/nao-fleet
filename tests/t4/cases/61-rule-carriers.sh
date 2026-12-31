@@ -399,7 +399,7 @@ done
 # ================================================================ T736：角色卡内核 / 栈解耦 / 默认口径 / 反模式 / 行数 / 版本
 t736_scan() { # <机制根> → 违规清单（空 = 全过）
   local root="$1" pr="$1/.agents/prompts" k="$1/.agents/common/role-kernel.md"
-  local n f role ver u r v ap pair file name
+  local n f role ver uexp u r v ap pair file name
   if [ ! -f "$k" ]; then printf '缺内核: role-kernel.md\n'; else
     n="$(wc -l < "$k" | tr -d ' ')"
     [ "$n" -le 60 ] || printf '内核超行: %s > 60\n' "$n"
@@ -408,7 +408,7 @@ t736_scan() { # <机制根> → 违规清单（空 = 全过）
       grep -qF -- "$tok" "$k" || printf '内核缺关键标记: %s\n' "$tok"
     done
   fi
-  while IFS='|' read -r f role ver; do
+  while IFS='|' read -r f role ver uexp; do
     [ -n "$f" ] || continue
     local p="$pr/$f"
     if [ ! -f "$p" ]; then printf '缺卡: %s\n' "$f"; continue; fi
@@ -424,17 +424,17 @@ t736_scan() { # <机制根> → 违规清单（空 = 全过）
     u="$(sed -n 's/^updated: *//p' "$p" | head -1)"
     [ "$r" = "$role" ] || printf 'frontmatter role 失配: %s=%s 期望 %s\n' "$f" "$r" "$role"
     [ "$v" = "$ver" ] || printf 'frontmatter version 失配: %s=%s 期望 %s\n' "$f" "$v" "$ver"
-    [ "$u" = "2026-12-30" ] || printf 'frontmatter updated 失配: %s=%s\n' "$f" "$u"
+    [ "$u" = "$uexp" ] || printf 'frontmatter updated 失配: %s=%s 期望 %s\n' "$f" "$u" "$uexp"
     ap="$(awk '/^## .*常见反模式/{s=1;next} /^## /{s=0} s && /^- /{c++} END{print c+0}' "$p")"
     { [ "$ap" -ge 3 ] && [ "$ap" -le 5 ]; } || printf '反模式条数越界: %s=%s\n' "$f" "$ap"
   done <<'EOF'
-product-manager.md|pm|57
-architecture-designer.md|arch-designer|19
-uiux-designer.md|uiux-designer|11
-frontend-developer.md|rd-fe|20
-backend-developer.md|rd-be|19
-test-engineer.md|qa|22
-infra-engineer.md|rd-infra|13
+product-manager.md|pm|57|2026-12-30
+architecture-designer.md|arch-designer|19|2026-12-30
+uiux-designer.md|uiux-designer|11|2026-12-30
+frontend-developer.md|rd-fe|21|2026-12-31
+backend-developer.md|rd-be|20|2026-12-31
+test-engineer.md|qa|22|2026-12-30
+infra-engineer.md|rd-infra|13|2026-12-30
 EOF
   local fe="$pr/frontend-developer.md" be="$pr/backend-developer.md" ar="$pr/architecture-designer.md"
   for bad in '前端 DDD 架构师' 'Vue 3 / React + TS DDD' '专精 Vue 3'; do
@@ -718,8 +718,8 @@ t745_scan() { # <根> → 违规清单（空 = 全过）
     grep -qF -- '17 份' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧计数17份;"
     grep -qF -- 'DDD 骨架' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧DDD描述;"
   fi
-  # 角色卡 / workflow / 脚本 / CLI / package / product 不得引入 ddd-strategic（零越界面）
-  for rel in .agents/prompts .agents/roles.yaml .agents/workflows.yaml .agents/scripts bin package.json .nao-fleet/product.md; do
+  # workflow / 脚本 / CLI / package / product 不得引入 ddd-strategic（角色卡两处按需指针由 T746 单独立据）
+  for rel in .agents/roles.yaml .agents/workflows.yaml .agents/scripts bin package.json .nao-fleet/product.md; do
     [ -e "$root/$rel" ] || continue
     if grep -RqF -- 'ddd-strategic' "$root/$rel" 2>/dev/null; then miss="${miss}${rel}:禁越界ddd-strategic;"; fi
   done
@@ -780,5 +780,73 @@ t4_assert_contains "$(t745_scan "$T745_MUT")" 'apps/document/content/advanced/dd
   "T745 变异 E：文档站漏模板复制命令 ⇒ 必红"
 cp "$T4_ROOT/apps/document/content/advanced/ddd.md" "$T745_MUT/apps/document/content/advanced/ddd.md"
 t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 E 还原：复绿"
+
+# ================================================================ T746：角色卡旧 DDD/UI 技能引用同步（rd-be v20 / rd-fe v21）
+t746_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" miss="" f rel v u n tok
+  local be="$root/.agents/prompts/backend-developer.md" fe="$root/.agents/prompts/frontend-developer.md"
+  for f in "$be" "$fe"; do
+    [ -f "$f" ] || { miss="${miss}缺卡:${f##*/};"; }
+  done
+  if [ -f "$be" ]; then
+    v="$(sed -n 's/^version: *//p' "$be" | head -1)"
+    u="$(sed -n 's/^updated: *//p' "$be" | head -1)"
+    [ "$v" = "20" ] || miss="${miss}backend-developer.md:version=${v}(期望20);"
+    [ "$u" = "2026-12-31" ] || miss="${miss}backend-developer.md:updated=${u}(期望2026-12-31);"
+    n="$(wc -l < "$be" | tr -d ' ')"
+    [ "$n" -le 100 ] || miss="${miss}backend-developer.md:行数=${n}(>100);"
+  fi
+  if [ -f "$fe" ]; then
+    v="$(sed -n 's/^version: *//p' "$fe" | head -1)"
+    u="$(sed -n 's/^updated: *//p' "$fe" | head -1)"
+    [ "$v" = "21" ] || miss="${miss}frontend-developer.md:version=${v}(期望21);"
+    [ "$u" = "2026-12-31" ] || miss="${miss}frontend-developer.md:updated=${u}(期望2026-12-31);"
+    n="$(wc -l < "$fe" | tr -d ' ')"
+    [ "$n" -le 100 ] || miss="${miss}frontend-developer.md:行数=${n}(>100);"
+  fi
+  # 旧串清零（两张卡）
+  for f in "$be" "$fe"; do
+    [ -f "$f" ] || continue
+    rel="${f##*/}"
+    for tok in '等级差异与代码骨架' '「UI/UX 落地」' 'UI/UX 落地' '骨架见技能包' '骨架、场景速决、命名、误区' '骨架、事务、事件、命名、误区' '无项目约定时按其默认参考'; do
+      grep -qF -- "$tok" "$f" && miss="${miss}${rel}:旧串(${tok});"
+    done
+  done
+  # 新指针与新描述
+  if [ -f "$be" ]; then
+    for tok in 'ddd-strategic.md' 'backend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' '命名 / 交付核对' 'checklists/rd-be.md'; do
+      grep -qF -- "$tok" "$be" || miss="${miss}backend-developer.md:缺新标记(${tok});"
+    done
+  fi
+  if [ -f "$fe" ]; then
+    for tok in 'ddd-strategic.md' 'uiux-design.md' 'frontend-ddd-details.md' '栈无关原则' '落地判据' '反模式' '项目现有栈' '项目优先' '不强行套 DDD' 'Design Tokens 与 UX Playbook' '按项目现有框架与约定组装' '端口 / 用例组装与 DTO 边界'; do
+      grep -qF -- "$tok" "$fe" || miss="${miss}frontend-developer.md:缺新标记(${tok});"
+    done
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t746_scan "$T4_ROOT")" "T746 真仓：两卡版本/updated/行数/旧串清零/新指针与描述全过"
+
+T746_MUT="$LAB/t746-mut"; rm -rf "$T746_MUT"; mkdir -p "$T746_MUT/.agents/prompts"
+cp "$T4_ROOT/.agents/prompts/backend-developer.md" "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T746_MUT/.agents/prompts/" || { t4_bad "T746 夹具：复制卡片失败"; t4_exit; }
+t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 夹具基线：两卡副本必绿"
+
+printf '\n等级差异与代码骨架\n' >> "$T746_MUT/.agents/prompts/backend-developer.md"
+t4_assert_contains "$(t746_scan "$T746_MUT")" 'backend-developer.md:旧串(等级差异与代码骨架)' \
+  "T746 变异 A：rd-be 卡恢复旧串「等级差异与代码骨架」⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/backend-developer.md" "$T746_MUT/.agents/prompts/backend-developer.md"
+t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 变异 A 还原：复绿"
+
+grep -vF 'uiux-design.md' "$T4_ROOT/.agents/prompts/frontend-developer.md" > "$T746_MUT/.agents/prompts/frontend-developer.md" || true
+t4_assert_contains "$(t746_scan "$T746_MUT")" 'frontend-developer.md:缺新标记(uiux-design.md)' \
+  "T746 变异 B：rd-fe 卡删 uiux-design 指针 ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T746_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 变异 B 还原：复绿"
+
+sed -i 's/^version: 21$/version: 20/' "$T746_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_contains "$(t746_scan "$T746_MUT")" 'frontend-developer.md:version=20(期望21)' \
+  "T746 变异 C：rd-fe 卡 version 未 bump ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T746_MUT/.agents/prompts/frontend-developer.md"
+t4_assert_eq "" "$(t746_scan "$T746_MUT")" "T746 变异 C 还原：复绿"
 
 t4_exit
