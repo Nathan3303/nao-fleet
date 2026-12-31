@@ -113,3 +113,4 @@
 - T747 · 收口 DDD v1 观察项（扫描范围/卡片分级措辞/product 基线） · 已合并 · 2026-12-31 · tasks/T747-ddd-observations/
 - T748 · 记录讨论 D7——pstack 后续技能（显式复述与汇报类） · 已合并 · 2026-12-31 · tasks/T748-d7-pstack-followup/
 - T749 · 显式触发技能 in-your-own-words / show-me-your-work（D7 推进） · 已合并 · 2026-12-31 · tasks/T749-explicit-skills/
+- T750 · 准备并发布 v0.68.0（DDD 按需融入 v1 + 显式触发技能） · 已合并 · 2026-12-31 · tasks/T750-release-v0.68.0/

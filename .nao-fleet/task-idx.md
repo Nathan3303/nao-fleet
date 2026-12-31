@@ -5,14 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T749 已验收待合并、PM 广播卡 v58 已发）
-> - 当前 PRD：无（T749 已验收待合并；D7 decided/promoted-to T749）
+> - 当前阶段：空闲：无在办任务（T750 已验收待合并，随后 tag v0.68.0 / Release / 等用户 npm publish + 回填）
+> - 当前 PRD：无（T750 已验收待合并；发版说明 .nao-fleet/tasks/T750-release-v0.68.0/release-notes-v0.68.0.md）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：合并回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
 
 
 
