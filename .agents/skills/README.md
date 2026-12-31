@@ -21,3 +21,11 @@
 - **扁平 `.md`**（`pm-to-spec.md`、`github-flow.md` 等）：**参考文档** —— 不进 `pi.skills`，靠角色卡里的 `@.agents/skills/<file>.md` 指针在需要时读取。它们不进模型自动发现面，属「按需读」。
 
 判定口径：**要让模型自己想起来用 ⇒ 目录式 + 登记；只在某角色按流程读 ⇒ 扁平 + 卡内指针。**
+
+## DDD 按需规程（扁平，不自动发现）
+
+- `ddd-strategic.md` · 战略技能：触发 / 不启用判据、领域故事与边界、术语表与上下文地图、聚合与不变量、人工确认关口、角色搭配与反模式；PM 触发、按需启用，不新增默认 gate / config / workflow / 脚本 / CLI。项目或任务启用 DDD 时先读。
+- `backend-ddd-details.md` · 后端战术参考：栈无关原则、落地判据与反模式；仅项目已采用 DDD 或战略阶段确认需要时按需读，项目现有栈 / 架构优先。
+- `frontend-ddd-details.md` · 前端战术参考：栈无关原则、落地判据与反模式；同上；UI/UX 判据归位 `uiux-design.md`。
+
+领域模板与任务 PRD 可选节见 `@.agents/templates/domain/` 与 `@.agents/templates/task/prd.md.example`。

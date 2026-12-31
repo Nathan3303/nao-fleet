@@ -7,6 +7,11 @@ description: 后端研发交付核对清单（按需，交付前读取）
 > 角色卡只常驻最硬红线；本文件在**交付前**读取并逐项核对。
 > 汇报只报未过项：`未过：R-XX-03；其余 pass`（见 output-format）。
 
+## DDD 技能读取（按需 · 项目优先）
+
+- **仅项目已采用 DDD 或任务启用 DDD 时**：先读项目 `.nao-fleet/domain/glossary.md` 与 `context-map.yaml`（若有），再按需读 `@.agents/skills/ddd-strategic.md` 与 `@.agents/skills/backend-ddd-details.md`。
+- 项目现有栈、架构、目录与命名优先；不强行套用清单里的示例分层或命名；未启用 DDD 时不加载战术技能、不改现有架构。
+
 ## 硬性红线（完整 9 项）
 
 - [ ] `internal/domain/` 零 ORM(GORM)/Web(Gin)/RPC 导入

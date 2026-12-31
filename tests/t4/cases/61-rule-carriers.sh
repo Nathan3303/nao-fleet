@@ -651,4 +651,134 @@ t4_assert_contains "$(t741_scan "$T741_MUT")" '.nao-fleet/tasks/T741-context-sub
 t741_restore '.nao-fleet/tasks/T741-context-subtract-no-prose/no-prose-audit.md'
 t4_assert_eq "" "$(t741_scan "$T741_MUT")" "T741 变异 F 还原：复绿"
 
+# ================================================================ T745：DDD 融入 v1（战略技能 / 战术瘦身 / 领域模板 / 文档站）
+T745_SPECS=(
+  '.agents/skills/ddd-strategic.md|description:|触发|不启用|EventStorming|glossary|context-map|聚合|不变量|人工确认|反模式|角色搭配'
+  '.agents/skills/backend-ddd-details.md|默认参考|项目|按需|ddd-strategic.md|依赖方向|聚合|事务|事件|幂等|读模型|错误映射|乐观锁|测试分层|反模式'
+  '.agents/skills/frontend-ddd-details.md|默认参考|项目|按需|ddd-strategic.md|依赖方向|DTO|Mapper|use-case|UI|错误|测试分层|反模式|uiux-design.md'
+  '.agents/skills/uiux-design.md|tokens.css|ux-playbook.md|单一事实|按技术栈落地|红线|ui-tokens-check.sh|templates/ui|--<prefix>-*'
+  '.agents/templates/domain/glossary.md.example|示例|术语|定义|所属上下文|易混概念|禁用别名'
+  '.agents/templates/domain/context-map.yaml.example|示例|contexts:|owns:|publishes:|consumes:|forbidden_dependencies:|acl:|ACL'
+  '.agents/templates/README.md|glossary.md.example|context-map.yaml.example|$NAO_SKILLS/.agents/templates/domain/|不自动'
+  '.agents/templates/task/prd.md.example|领域语言与不变量（按需）|不变量|## 五、业务规则|.nao-fleet/domain/glossary.md'
+  '.agents/skills/nao-fleet-workflow/SKILL.md|DDD|ddd-strategic.md|PM 触发|不启用|DDD 不新增 gate / config / workflow / 脚本 / CLI|按需'
+  '.agents/checklists/architecture-designer.md|ddd-strategic.md|templates/domain/glossary.md.example|templates/domain/context-map.yaml.example|ADR|人工确认|不自动'
+  '.agents/checklists/qa.md|术语漂移|不变量测试|跨上下文越界|独立验证|按需'
+  '.agents/checklists/rd-be.md|项目|按需|ddd-strategic.md|backend-ddd-details.md|glossary.md|context-map.yaml|不强行'
+  '.agents/checklists/rd-fe.md|项目|按需|ddd-strategic.md|frontend-ddd-details.md|glossary.md|context-map.yaml|不强行'
+  '.agents/skills/README.md|ddd-strategic.md|backend-ddd-details.md|frontend-ddd-details.md|栈无关|按需'
+  'apps/document/content/skills.md|18 份|18 份扁平文档|ddd-strategic.md|栈无关'
+  'apps/document/content/advanced/ddd.md|$NAO_SKILLS/.agents/templates/domain/glossary.md.example|$NAO_SKILLS/.agents/skills/ddd-strategic.md|不编造领域模型|角色|默认不启用|PM|项目现有架构'
+  'apps/document/.vitepress/config.mts|/advanced/ddd'
+)
+t745_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" spec rel rest miss="" tok n f
+  local -a _toks
+  for spec in "${T745_SPECS[@]}"; do
+    rel="${spec%%|*}"; rest="${spec#*|}"
+    if [ ! -f "$root/$rel" ]; then miss="${miss}缺文件:${rel};"; continue; fi
+    IFS='|' read -ra _toks <<< "$rest"
+    for tok in "${_toks[@]}"; do
+      grep -qF -- "$tok" "$root/$rel" || miss="${miss}${rel}:${tok};"
+    done
+  done
+  # 行数预算：战略 80–110；战术两份 ≤45
+  for f in '.agents/skills/ddd-strategic.md:80:110' '.agents/skills/backend-ddd-details.md:0:45' '.agents/skills/frontend-ddd-details.md:0:45'; do
+    rel="${f%%:*}"; rest="${f#*:}"; local lo="${rest%%:*}" hi="${rest##*:}"
+    if [ -f "$root/$rel" ]; then
+      n="$(wc -l < "$root/$rel" | tr -d ' ')"
+      { [ "$n" -ge "$lo" ] && [ "$n" -le "$hi" ]; } || miss="${miss}${rel}:行数=${n}(期望${lo}-${hi});"
+    fi
+  done
+  # 禁栈骨架 / 禁旧技术令牌（战略与两份战术）
+  for rel in '.agents/skills/ddd-strategic.md' '.agents/skills/backend-ddd-details.md' '.agents/skills/frontend-ddd-details.md'; do
+    f="$root/$rel"; [ -f "$f" ] || continue
+    if grep -Eiq 'golang|\bgin\b|\bgorm\b|\bviper\b|testcontainers|\bvue\b|\breact\b|vitest|\bmsw\b|\bvtu\b|testing-library|func \(|class Task|useStore|new HttpRepo|\bgo test\b' "$f"; then
+      miss="${miss}${rel}:禁栈;"
+    fi
+    if grep -Eq '^```(go|ts|js|tsx|vue)' "$f"; then miss="${miss}${rel}:禁栈代码块;"; fi
+  done
+  # UI 判据已归位：页面级判据在 uiux-design，frontend-ddd 不再重复
+  rel='.agents/skills/frontend-ddd-details.md'
+  f="$root/$rel"
+  if [ -f "$f" ]; then
+    for tok in 'tokens.css' 'ux-playbook.md' 'ui-tokens-check' 'templates/ui' 'UI/UX 落地'; do
+      grep -qF -- "$tok" "$f" && miss="${miss}${rel}:UI判据残留(${tok});"
+    done
+  fi
+  # PRD 模板 9 模块结构未破坏（10 个顶层 ##：TL;DR + 九模块）
+  rel='.agents/templates/task/prd.md.example'
+  f="$root/$rel"
+  if [ -f "$f" ]; then
+    n="$(grep -c '^## ' "$f" || true)"
+    [ "$n" = "10" ] || miss="${miss}${rel}:顶层模块数=${n};"
+  fi
+  # 文档站不残留旧描述/旧计数
+  if [ -f "$root/apps/document/content/skills.md" ]; then
+    grep -qF -- '17 份' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧计数17份;"
+    grep -qF -- 'DDD 骨架' "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧DDD描述;"
+  fi
+  # 角色卡 / workflow / 脚本 / CLI / package / product 不得引入 ddd-strategic（零越界面）
+  for rel in .agents/prompts .agents/roles.yaml .agents/workflows.yaml .agents/scripts bin package.json .nao-fleet/product.md; do
+    [ -e "$root/$rel" ] || continue
+    if grep -RqF -- 'ddd-strategic' "$root/$rel" 2>/dev/null; then miss="${miss}${rel}:禁越界ddd-strategic;"; fi
+  done
+  # 不自动生成下游 .nao-fleet/domain/
+  [ -e "$root/.nao-fleet/domain" ] && miss="${miss}.nao-fleet/domain:不自动生成;"
+  # context-map YAML 合法性（有解析器时真解析；否则结构键已覆盖）
+  f="$root/.agents/templates/domain/context-map.yaml.example"
+  if [ -f "$f" ] && python3 -c 'import yaml' 2>/dev/null; then
+    python3 - "$f" >/dev/null 2>&1 <<'PY' || miss="${miss}.agents/templates/domain/context-map.yaml.example:yaml-parse;"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding='utf-8'))
+assert isinstance(d, dict) and isinstance(d.get('contexts'), dict) and d['contexts']
+for c in d['contexts'].values():
+    for k in ('owns', 'publishes', 'consumes', 'forbidden_dependencies', 'acl'):
+        assert k in c, k
+PY
+  fi
+  printf '%s' "$miss"
+}
+
+t4_assert_eq "" "$(t745_scan "$T4_ROOT")" "T745 真仓：战略技能/战术瘦身/UI 归位/模板/指针/文档站/零越界全过"
+
+# 变异负控：重加 Go 骨架 / 删 UI 判据 / 删指针 / 删 YAML 字段 / 删文档模板命令 ⇒ 对应判据必红
+T745_MUT="$LAB/t745-mut"; rm -rf "$T745_MUT"
+mkdir -p "$T745_MUT/apps/document/content/advanced" "$T745_MUT/apps/document/.vitepress" "$T745_MUT/.nao-fleet"
+cp -r "$T4_ROOT/.agents" "$T745_MUT/.agents" || { t4_bad "T745 夹具：复制 .agents 失败"; t4_exit; }
+for rel in 'apps/document/content/skills.md' 'apps/document/content/advanced/ddd.md' 'apps/document/.vitepress/config.mts' '.nao-fleet/product.md'; do
+  mkdir -p "$T745_MUT/$(dirname "$rel")"; cp "$T4_ROOT/$rel" "$T745_MUT/$rel" || { t4_bad "T745 夹具：复制 $rel 失败"; t4_exit; }
+done
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 夹具基线：整副本必绿"
+
+printf '\n```go\nfunc main() {}\n```\n' >> "$T745_MUT/.agents/skills/ddd-strategic.md"
+t4_assert_contains "$(t745_scan "$T745_MUT")" '.agents/skills/ddd-strategic.md:禁栈' \
+  "T745 变异 A：重加 Go 代码骨架 ⇒ 禁栈判据必红"
+cp "$T4_ROOT/.agents/skills/ddd-strategic.md" "$T745_MUT/.agents/skills/ddd-strategic.md"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 A 还原：复绿"
+
+grep -vF 'ui-tokens-check.sh' "$T4_ROOT/.agents/skills/uiux-design.md" > "$T745_MUT/.agents/skills/uiux-design.md" || true
+t4_assert_contains "$(t745_scan "$T745_MUT")" '.agents/skills/uiux-design.md:ui-tokens-check.sh' \
+  "T745 变异 B：漏掉 UI 判据（ui-tokens-check）⇒ 必红"
+cp "$T4_ROOT/.agents/skills/uiux-design.md" "$T745_MUT/.agents/skills/uiux-design.md"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 B 还原：复绿"
+
+grep -vF 'backend-ddd-details.md' "$T4_ROOT/.agents/checklists/rd-be.md" > "$T745_MUT/.agents/checklists/rd-be.md" || true
+t4_assert_contains "$(t745_scan "$T745_MUT")" '.agents/checklists/rd-be.md:backend-ddd-details.md' \
+  "T745 变异 C：删掉 rd-be DDD 指针 ⇒ 必红"
+cp "$T4_ROOT/.agents/checklists/rd-be.md" "$T745_MUT/.agents/checklists/rd-be.md"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 C 还原：复绿"
+
+grep -vF 'forbidden_dependencies:' "$T4_ROOT/.agents/templates/domain/context-map.yaml.example" > "$T745_MUT/.agents/templates/domain/context-map.yaml.example" || true
+t4_assert_contains "$(t745_scan "$T745_MUT")" '.agents/templates/domain/context-map.yaml.example:forbidden_dependencies:' \
+  "T745 变异 D：context-map 缺 forbidden_dependencies ⇒ 必红"
+cp "$T4_ROOT/.agents/templates/domain/context-map.yaml.example" "$T745_MUT/.agents/templates/domain/context-map.yaml.example"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 D 还原：复绿"
+
+grep -vF '$NAO_SKILLS/.agents/templates/domain/glossary.md.example' "$T4_ROOT/apps/document/content/advanced/ddd.md" > "$T745_MUT/apps/document/content/advanced/ddd.md" || true
+t4_assert_contains "$(t745_scan "$T745_MUT")" 'apps/document/content/advanced/ddd.md:$NAO_SKILLS/.agents/templates/domain/glossary.md.example' \
+  "T745 变异 E：文档站漏模板复制命令 ⇒ 必红"
+cp "$T4_ROOT/apps/document/content/advanced/ddd.md" "$T745_MUT/apps/document/content/advanced/ddd.md"
+t4_assert_eq "" "$(t745_scan "$T745_MUT")" "T745 变异 E 还原：复绿"
+
 t4_exit

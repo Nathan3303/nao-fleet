@@ -7,7 +7,7 @@
 #   AC2：tasks brief + ensure 同源 build_system_prompt 只注入生效条目（shared 前、role 后，文件顺序）；
 #        候选 / 畸形跳过；超配额截断并标省略；无 taste / 仅候选 / CRLF 行为稳定；--role 非法 rc=2。
 #   AC3：check 对合法 / 无 taste 零新输出；违规给 warn-only 摘要 + -v 明细，rc=0 不计 warn；CRLF 一致；只读。
-#   AC4：文档站 advanced/taste.md / 侧栏 / /skills 17 份 / 05-task-runtime / comm-templates / pm-operations /
+#   AC4：文档站 advanced/taste.md / 侧栏 / /skills 18 份（T745 起） / 05-task-runtime / comm-templates / pm-operations /
 #        task-completion / D4 / task-idx / product.md 同步。
 #   变异：去候选过滤 / 去配额截断 / 去畸形跳过（各在 scripts 副本上做，基线断言必红）。
 #
@@ -348,7 +348,7 @@ for tok in '## Taste（长期偏好；候选不生效）' '（共享·用户）'
   t4_assert_contains "$DB" "$tok" "AC4 taste 文档含：$tok"
 done
 t4_assert_contains "$(cat "$R/apps/document/.vitepress/config.mts")" "/advanced/taste" "AC4 侧栏加入 taste"
-t4_assert_contains "$(cat "$R/apps/document/content/skills.md")" "17 份" "AC4 /skills 页 17 份"
+t4_assert_contains "$(cat "$R/apps/document/content/skills.md")" "18 份" "AC4 /skills 页 18 份（T745 起）"
 t4_assert_contains "$(cat "$R/apps/document/content/skills.md")" "taste-memory.md" "AC4 /skills 页含 taste-memory"
 t4_assert_contains "$(cat "$R/apps/document/content/advanced/05-task-runtime.md")" "Taste（长期偏好；候选不生效）" "AC4 05-task-runtime 同步 brief Taste"
 t4_assert_contains "$(cat "$R/.agents/checklists/comm-templates.md")" "## taste 候选（可选，0–1 条；无则省略）" "AC4 comm-templates 可选候选段"
@@ -363,7 +363,7 @@ PROD="$(cat "$R/.nao-fleet/product.md")"
 t4_assert_contains "$PROD" "Taste 决策习惯记忆" "AC4 product 现状能力含 Taste"
 t4_assert_contains "$PROD" "按需读规程 17 份" "AC4 product 规程 17 份"
 t4_assert_contains "$PROD" "87 例" "AC4 product 用例 87 例"
-t4_assert_contains "$PROD" "已发布 npm 版本：0.66.0" "AC4 product npm 版本保持 0.66.0（T735 发布后基线）"
+t4_assert_contains "$PROD" "已发布 npm 版本：0.67.0" "AC4 product npm 版本保持 0.67.0（T743 发布后基线）"
 t4_assert_le "120" "$(wc -l < "$R/.nao-fleet/product.md")" "AC4 product ≤120 行"
 t4_assert_eq "0" "$(grep -c '^|' "$R/.nao-fleet/product.md" || true)" "AC4 product 无表格"
 t4_assert_eq "10" "$(grep -c '^## ' "$R/.nao-fleet/product.md" || true)" "AC4 product 10 章"

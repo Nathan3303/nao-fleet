@@ -7,6 +7,11 @@ description: 前端研发交付核对清单（按需，交付前读取）
 > 角色卡只常驻最硬红线；本文件在**交付前**读取并逐项核对。
 > 汇报只报未过项：`未过：R-XX-03；其余 pass`（见 output-format）。
 
+## DDD 技能读取（按需 · 项目优先）
+
+- **仅项目已采用 DDD 或任务启用 DDD 时**：先读项目 `.nao-fleet/domain/glossary.md` 与 `context-map.yaml`（若有），再按需读 `@.agents/skills/ddd-strategic.md` 与 `@.agents/skills/frontend-ddd-details.md`。
+- 项目现有栈、架构、目录与命名优先；不强行套用示例骨架；未启用 DDD 时不加载战术技能、不改现有架构。
+
 ## 硬性红线（完整 19 项）
 
 **通用**
@@ -44,7 +49,7 @@ description: 前端研发交付核对清单（按需，交付前读取）
 
 `I{Entity}Repository` / `{Entity}HttpRepo` / `{Entity}UseCase` / `{Entity}Dto` + `Mapper` / `useXxx`。
 
-## UI/UX 落地（交付前核对，见 frontend-ddd-details「UI/UX 落地」）
+## UI/UX 落地（交付前核对，见 @.agents/skills/uiux-design.md「Design Tokens 与 UX Playbook 落地」）
 
 - [ ] 改/新增组件延续了项目既有风格（结构/样式模式/状态处理与现有组件一致；仅用户指定新风格才脱离）
 - [ ] 新建页面/组件已按 frontend-design 产出 token plan 并对照自查
