@@ -44,7 +44,9 @@ workflow 是**声明式交付契约**，不是自动调度器。先选择类型�
 4. 按角色链派发；只有 `allow_code: true` 才允许实现代码；D-only workflow 只产出
    `discussions/D<编号>-<slug>/notes.md` 与 `research.md`（骨架：@.agents/templates/discussion/notes.md.example / research.md.example）。
 5. 交付前核对必需产物与门禁；缺产物/门禁未过不得进入验收。`workbench acceptance` 的 workflow 契约节 `gates：` 行按规则逐项标 `✅` / `❌` / `未核（人工）`（只读解析任务目录与 `qa-verify.md`，不执行门禁）：`qa-verify.md` 看文件存在；`repro` 看 `repro.*`；`check`/`docs-build` 解析 `qa-verify.md` 文本中的 exit/rc；`regression-test` 看文本含「回归」或 regression；`iteration` 三项（`options-and-tradeoffs` / `recommendation` / `open-questions`）读 `notes.md` 关键字（选项/options · 倾向/推荐/决策/recommendation · 未决/待决/open questions），缺关键字或未知/自定义 gate 恒 `未核（人工）`。`workbench acceptance D<编号>` 对 `.nao-fleet/discussions/D<编号>-*` 按 iteration artifacts（`notes.md`/`research.md`）与上述三条 gate 输出契约；未找到目录提示 rc=0。
-6. 需要从 D 型讨论转为代码任务时，先写 `promoted-to` 并新建 T 任务，再切换到 feat/fix/docs/chore/refactor 等相关类型。
+   - **DDD 按需触发（PM 触发；PM 判 workflow / PRD 时）**：领域复杂、多上下文、长期演进或项目已有 `.nao-fleet/domain/` 时，由 PM 在 kickoff / PRD 决定是否启用；启用时读 `@.agents/skills/ddd-strategic.md`，PRD 写领域语言与不变量 delta。简单 CRUD / 小脚本 / 纯 UI 微调 / 原型不启用；DDD 不新增 gate / config / workflow / 脚本 / CLI，项目已有领域产物优先沿用。
+6. 启用 DDD 的任务：在 PRD / kickoff 记录触发决策与人工确认结论；不把 LLM 草稿当领域权威，不默认生成 `.nao-fleet/domain/`。
+7. 需要从 D 型讨论转为代码任务时，先写 `promoted-to` 并新建 T 任务，再切换到 feat/fix/docs/chore/refactor 等相关类型。
 
 ## refactor 契约固定与等价证明（T740 · 改写自 pstack）
 

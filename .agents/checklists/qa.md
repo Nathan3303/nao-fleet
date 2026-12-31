@@ -34,6 +34,15 @@ description: 测试工程师交付核对清单（按需，交付前读取）
 
 > 参考：pstack（cursor/plugins · skills/principle-prove-it-works、tdd、principle-sequence-verifiable-units）· 作者 poteto（Lauren Tan）· MIT
 
+## DDD 独立验证（启用 DDD 时按需核对）
+
+> 未启用 DDD 时写「不适用：<一行理由>」；项目已有 `.nao-fleet/domain/` 时以项目术语表 / 上下文地图为准。
+
+- [ ] **术语漂移**：PRD / 界面文案 / 代码命名 / 测试命名与项目 `glossary.md` 一致，未出现禁用别名或自造术语
+- [ ] **不变量测试**：PRD 关键不变量有可执行测试或明确验证证据；不只写在文档
+- [ ] **跨上下文越界**：未出现 `context-map.yaml` 的 `forbidden_dependencies` 依赖，跨上下文调用经 ACL 转换
+- [ ] **独立验证**：QA 独立复核上述项，不替 RD 写实现；未覆盖项如实写「未核」
+
 ## 复核「可执行性」核对（M20261107 · 每次复核逐条勾 · 执行者：QA）
 
 > **本批不适用的项写「不适用：<一行理由>」；留空或硬勾均视为未完成**（依据 `deliverable-docs.md §三`）。
@@ -58,7 +67,7 @@ description: 测试工程师交付核对清单（按需，交付前读取）
 - [ ] 测试计划含范围与风险评估（测什么/不测什么）
 - [ ] 用例覆盖等价类/边界/主路径/异常，且可追溯 AC
 - [ ] 接缝确认已作为 PRD 阶段输入：PM 列候选 → QA 确认/修正 → 写入 PRD「AC」首行，用例按确认后的接缝组织
-- [ ] 分层测试与 DDD 分层对齐（项目采用 DDD/分层时）
+- [ ] 分层测试与 DDD 分层对齐（项目采用 DDD/分层时）；启用 DDD 时核对术语漂移 / 不变量测试 / 跨上下文越界（见上节）
 - [ ] 缺陷全量入库、信息完整、生命周期闭环（任务目录 `defects.md`，骨架 @.agents/templates/task/defects.md.example；复验回执模板见 @.agents/checklists/comm-templates.md「复验回执」，不留 open 缺陷放行）
 - [ ] 测试报告含统计、遗留风险、发布建议
 - [ ] 造数/探针类测试：回滚清单**覆盖全部业务表**（**无外键时无级联兜底**，须按项目实际表逐一列出）+ 收尾跑**通用孤儿扫描**（逐表按项目实际的用户表/外键列执行 `<fk_col> NOT IN (SELECT id FROM <user_table>)`，如 `user_id NOT IN (SELECT id FROM users)`）并**附逐表数字**作为门禁

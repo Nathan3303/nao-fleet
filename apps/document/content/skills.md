@@ -1,11 +1,11 @@
 ---
 title: 随包技能一览
-description: 机制包自带的 15 个随包技能、17 份按需读规程，以及通用技能的来源与许可。
+description: 机制包自带的 15 个随包技能、18 份按需读规程，以及通用技能的来源与许可。
 ---
 
 # 随包技能一览
 
-机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 15 个随包技能，再列 17 份按需读规程，最后说明和宿主插件的区别。
+机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 15 个随包技能，再列 18 份按需读规程，最后说明和宿主插件的区别。
 
 这些随包内容都在 npm 机制包内，**不在你的项目仓里**：会话里 `$NAO_SKILLS` 指向机制包根目录，下面列出的路径都相对包根；你在项目仓里只有可选的 `.agents/skills/`（自己写的技能），没有这些机制文件。来源与许可的唯一事实源是包内的 `$NAO_SKILLS/.agents/skills/README.md` 与各技能目录的 `LICENSE.txt` / `SKILL.md` frontmatter。通用技能逐条标出来源；若某个通用技能缺来源记录，页面写「来源见 `$NAO_SKILLS/.agents/skills/README.md`」，不编造作者或链接。
 
@@ -130,9 +130,9 @@ description: 机制包自带的 15 个随包技能、17 份按需读规程，以
 - 来源：[anthropics/skills · skills/webapp-testing](https://github.com/anthropics/skills/tree/main/skills/webapp-testing)。
 - 许可：Apache-2.0（见该技能目录 `LICENSE.txt`）。
 
-## 二、按需读规程（17 份扁平文档）
+## 二、按需读规程（18 份扁平文档）
 
-下面 17 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
+下面 18 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
 
 | 文件 | 给谁 / 何时读 | 讲什么 |
 | :--- | :--- | :--- |
@@ -143,14 +143,15 @@ description: 机制包自带的 15 个随包技能、17 份按需读规程，以
 | `$NAO_SKILLS/.agents/skills/research.md` | 需要外部既有做法时 | 外部调研协议：产品形态可查，技术选型归架构师 |
 | `$NAO_SKILLS/.agents/skills/task-completion.md` | 各角色 · 任务收尾前 | DoD 四类、维护型判据、遗留项三出口、分级复盘 |
 | `$NAO_SKILLS/.agents/skills/design-loop.md` | 设计类需求开工前与交付前 | 设计循环：路由、灰模先行、参考到概念、外视评审、视觉验收 |
-| `$NAO_SKILLS/.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、降级阶梯、可用性与无障碍基线 |
+| `$NAO_SKILLS/.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、降级阶梯、可用性与无障碍基线、Design Tokens 与 UX Playbook 落地 |
 | `$NAO_SKILLS/.agents/skills/test-design.md` | QA / RD · 设计与评审用例时 | 用例设计方法、缺陷管理、性能安全、DDD 分层对齐 |
 | `$NAO_SKILLS/.agents/skills/codegraph.md` | 读码定位前 | CodeGraph 三段阶梯：原生入口、CLI、`grep` + 行段 |
 | `$NAO_SKILLS/.agents/skills/commit.md` | 执行 `git commit` 前 | Git 提交规范、分支与提交前检查 |
 | `$NAO_SKILLS/.agents/skills/parallel-dev.md` | 多任务并行时 | 并行开发与 worktree 纪律 |
 | `$NAO_SKILLS/.agents/skills/arch-patterns.md` | 架构选型前 | 架构模式对照与 ADR 模板 |
-| `$NAO_SKILLS/.agents/skills/frontend-ddd-details.md` | 前端 DDD 落地时 | 前端 DDD 骨架、场景速决、命名与误区 |
-| `$NAO_SKILLS/.agents/skills/backend-ddd-details.md` | 后端 DDD 落地时 | 后端 DDD 骨架、事务、事件、命名与误区 |
+| `$NAO_SKILLS/.agents/skills/ddd-strategic.md` | PM / 架构师 / QA · 领域复杂、多上下文或项目已启用 DDD 时 | DDD 战略规程：触发与不启用判据、领域故事、术语表与上下文地图、聚合与不变量、人工确认、角色搭配与反模式 |
+| `$NAO_SKILLS/.agents/skills/frontend-ddd-details.md` | 项目已采用 DDD 或战略确认需要时（前端） | 前端 DDD 栈无关原则、落地判据与反模式（按需） |
+| `$NAO_SKILLS/.agents/skills/backend-ddd-details.md` | 项目已采用 DDD 或战略确认需要时（后端） | 后端 DDD 栈无关原则、落地判据与反模式（按需） |
 | `$NAO_SKILLS/.agents/skills/mechanism-evolution.md` | 各角色 · 任务收尾 / 批次复盘时 | 机制沉淀与自迭代：触发来源、证据门槛、最小载体、可达性、退役合并、外循环边界；反复纠正 → 结构修复阶梯与复盘提炼 |
 | `$NAO_SKILLS/.agents/skills/taste-memory.md` | PM / 各角色 · 维护 taste、收尾提炼候选时 | Taste 决策习惯记忆：文件格式、来源双轨、候选转正、注入配额、优先级红线、防滥用与退役 |
 

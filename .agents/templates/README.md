@@ -15,11 +15,21 @@
 | `github/issue_template_{bug,feature}.md.example` | Issue 模板（输入侧 / 立项侧） | 新仓接 triage 时 |
 | `pi-subagents/intercom-bridge.md` · `README.md` | **说明**：子代理桥指令与安装语义 | 接入 pi-subagents 桥时读 |
 
+## domain/（项目领域语言，按需）
+
+| 文件 | 用途 | 什么时候用 |
+| :--- | :--- | :--- |
+| `glossary.md.example` | 领域术语表骨架（术语 / 定义 / 所属上下文 / 易混概念 / 禁用别名） | 项目启用 DDD 或领域语言需要固化时 |
+| `context-map.yaml.example` | 限界上下文地图骨架（contexts · owns / publishes / consumes / forbidden_dependencies / ACL） | 项目有多个限界上下文或需约束跨上下文依赖时 |
+
+> 领域模板按需复制到项目级 `.nao-fleet/domain/glossary.md` 与 `.nao-fleet/domain/context-map.yaml`，不自动生成。
+> 复制源：`$NAO_SKILLS/.agents/templates/domain/glossary.md.example`、`$NAO_SKILLS/.agents/templates/domain/context-map.yaml.example`。
+
 ## task/（任务目录 `docs/<任务号>-<slug>/`）
 
 | 文件 | 用途 | 什么时候用 |
 | :--- | :--- | :--- |
-| `prd.md.example` | PRD 9 模块骨架（≤150 行，正文禁表格） | 立项写 PRD 前 |
+| `prd.md.example` | PRD 9 模块骨架（≤150 行，正文禁表格；含可选「领域语言与不变量（按需）」节） | 立项写 PRD 前 |
 | `kickoff.md.example` | 开工确认卡 10 字段骨架 | PRD 定稿后出开工卡时 |
 | `report.md.example` | 实现 / 评审 / QA / 复盘报告骨架 | 交付报告时 |
 | `release-notes.md.example` | 发布说明骨架（面向用户段 + 技术细节段） | 发版前 |

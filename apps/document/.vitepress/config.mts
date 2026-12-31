@@ -35,6 +35,7 @@ const sidebar = [
       { text: '第 7 章 恢复、审计与多环境', link: '/advanced/07-recovery' },
       { text: '第 8 章 维护与质量', link: '/advanced/08-maintenance' },
       { text: 'Taste 决策习惯记忆', link: '/advanced/taste' },
+      { text: 'DDD 领域建模（按需）', link: '/advanced/ddd' },
     ],
   },
   {

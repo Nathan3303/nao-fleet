@@ -108,3 +108,4 @@
 - T742 · 角色默认模型配置（包内默认：qa/rd-fe/uiux-designer） · 已合并 · 2026-12-30 · tasks/T742-role-model-config/
 - T744 · 适配默认角色模型后的全量用例 18/24/32（DEF-T743-01/02/03） · 已合并 · 2026-12-31 · tasks/T744-default-model-test-fixtures/
 - T743 · 更新产品基线并发布 v0.67.0（角色卡内核/D5 落地/默认模型下发） · 已合并 · 2026-12-31 · tasks/T743-release-v0.67.0/
+- T745 · DDD 融入 v1（战略技能/战术瘦身/领域模板/文档站） · 已合并 · 2026-12-31 · tasks/T745-ddd-integration-v1/

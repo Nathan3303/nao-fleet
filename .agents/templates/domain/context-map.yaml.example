@@ -1,0 +1,29 @@
+# 限界上下文地图（示例 · 按需复制为 .nao-fleet/domain/context-map.yaml）
+# 本文件是示例模板，不自动生成；按需复制到项目级后改写。
+# 项目级上下文地图是边界与依赖的单一事实；任务级只在 PRD / ADR 写本任务 delta。
+# contexts 的键为限界上下文名称（与 glossary.md 的「所属上下文」一致）。
+
+version: 1
+contexts:
+  example-ordering:
+    description: 订单与下单流程（示例，复制后替换）
+    # 本上下文拥有并维护的聚合 / 模型（只在本上下文内可改）
+    owns:
+      - Order
+      - OrderLine
+    # 本上下文对外发布的领域事件（其他上下文只能消费，不直接访问内部模型）
+    publishes:
+      - OrderPlaced
+      - OrderCancelled
+    # 本上下文消费的其它上下文事件
+    consumes:
+      - PaymentCaptured
+    # 禁止依赖的上下文（出现即越界；测试 / 评审须拦截）
+    forbidden_dependencies:
+      - example-billing
+    # ACL（防腐层）：跨上下文调用必须经过此层转换，不直接共享内部模型
+    acl:
+      - from: example-billing
+        name: BillingAcl
+        translates:
+          - Invoice -> OrderBillingRef

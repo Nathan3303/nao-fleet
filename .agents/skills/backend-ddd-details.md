@@ -1,110 +1,32 @@
 ---
-description: 按需技能——后端 DDD 代码骨架、事务、事件、命名、误区
+description: 按需技能——后端 DDD 栈无关原则、反模式与落地判据
 ---
 
-# 后端 DDD 详细规范
+# 后端 DDD 战术原则（按需）
 
-> 默认参考：项目采用 Go / DDD / 分层时用；项目已有栈、架构与规范优先（冲突时以项目为准）。
+> 默认参考。**仅项目已采用 DDD，或战略阶段确认需要时按需读**；项目现有栈、架构与约定优先（冲突以项目为准）；未做战略梳理先读 `@.agents/skills/ddd-strategic.md`。
 
-## 等级差异
+## 原则（栈无关）
 
-| 维度 | L1 | L2 | L3 |
-| :--- | :--- | :--- | :--- |
-| 事务 | `db.Begin()` | `context` 传事务句柄 + 闭包 | L2 + Saga/Outbox |
-| 领域事件 | 不强制 | 内存总线（事务后同步） | MQ + Outbox（至少一次） |
-| 并发 | DB 锁 | 聚合根乐观锁 Version | L2 + 分布式锁 |
+- **依赖方向**：domain 零基础设施依赖；application 只依赖 domain 的抽象；infrastructure 实现抽象；interface 只做协议绑定、校验与转换。
+- **聚合与不变量**：业务规则收敛到实体 / 聚合方法；应用层只编排、不写业务规则；跨聚合协调明确一致性边界。
+- **事务与事件**：事务边界在应用层；领域事件在事务提交后发布；消费端按业务唯一键幂等。
+- **读模型**：写模型走聚合；复杂列表 / 报表可用只读查询绕过聚合根，不为列表加载整聚合。
+- **错误映射**：domain 使用明确错误类型 / 哨兵；接口层映射为对外错误；不透传存储层错误。
+- **并发**：聚合根用乐观锁 / 版本号或等价并发控制；冲突返回可重试或冲突错误；避免无版本号的先查再改。
+- **测试分层**：domain 纯单测；application 用端口替身 / 夹具；infrastructure 集成测试；interface 契约测试；测试栈按项目约定。
 
-## 代码骨架
+## 落地判据
 
-```go
-// domain/order/order.go（零外部依赖）
-var ErrCanceled = errors.New("already canceled")
-type Order struct { ID string; Status Status; Version int64 }
-func (o *Order) Cancel() error {
-    if o.Status == Canceled { return ErrCanceled }
-    o.Status = Canceled
-    return nil
-}
+- 每条业务规则能指出唯一归属（实体 / 聚合 / 领域服务），并可用测试表达。
+- interface 与 application 不反向依赖具体框架；替换基础设施不改 domain。
+- 事务提交前无外部可见副作用；事件重复投递不产生重复效果。
+- 列表 / 报表不加载无关聚合或子实体。
 
-// domain/order/repository.go
-type Repository interface {
-    FindByID(ctx context.Context, id string) (*Order, error)
-    Save(ctx context.Context, order *Order) error
-}
+## 反模式（出现即改）
 
-// infrastructure/repository/order_repo.go
-type GormRepo struct { db *gorm.DB }
-func (r *GormRepo) Save(ctx context.Context, o *Order) error {
-    return r.db.WithContext(ctx).Model(o).Where("version=?", o.Version).Updates(...).Error
-}
-
-// application/order/service.go（编排，无业务规则）
-type Service struct { repo order.Repository; events EventPublisher }
-func (s *Service) Cancel(ctx context.Context, id string) error {
-    o, _ := s.repo.FindByID(ctx, id)
-    if err := o.Cancel(); err != nil { return err }
-    return s.repo.Save(ctx, o)
-}
-
-// interfaces/http/order_handler.go
-func (h *Handler) Cancel(c *gin.Context) {
-    var req CancelReq
-    if err := c.ShouldBindJSON(&req); err != nil { ... }
-    if err := h.svc.Cancel(c.Request.Context(), req.ID); err != nil { mapError(c, err); return }
-    c.Status(204)
-}
-
-// cmd/api/main.go
-db := gorm.Open(...)
-repo := &repo.GormOrderRepo{db: db}
-svc := &order.Service{repo: repo}
-handler := &http.OrderHandler{svc: svc}
-```
-
-## 事务策略
-
-- 应用层闭包：`repo.Transaction(ctx, func(txRepo Repo) error { ... })`
-- 或 `context` 传 `*sql.Tx`，应用层控制边界
-- **禁止**：Interface/Domain 层管事务
-
-## 查询与读模型
-
-- 写模型走聚合根，强一致
-- 读模型（复杂列表/报表）：应用层定义 `XxxQuery`，Infra 直接执行优化 SQL/视图，返回只读 DTO，**绕过聚合根**
-- 禁止：为列表加载整个聚合根及子实体
-
-## 错误处理
-
-- Domain 哨兵：`var ErrOrderCanceled = errors.New("order already canceled")`
-- Interface 映射：`ErrNotFound`→404 / `ErrConflict`→409 / `ErrInvalid`→400
-- 禁止：透传 `sql.ErrNoRows`
-
-## 领域事件
-
-- 发布时机：事务提交后
-- L3：Outbox 表 + 扫表重发（至少一次）
-- 消费端：按业务唯一键幂等
-
-## 配置与可观测
-
-- `viper` 或环境变量（12-factor），集中 `Config` 结构体
-- 通过 `context` 传 `trace_id`；I/O 记录耗时与错误
-- 禁 `log.Fatal` 非 main 包
-
-## 并发与乐观锁
-
-- 聚合根 `Version int64`
-- `UPDATE orders SET status=?, version=version+1 WHERE id=? AND version=?`
-- 影响行数为 0 → `ErrOptimisticLock` → 应用层重试或 409
-- 禁止：无版本字段的"先查再改"
-
-## 测试
-
-Domain：`go test` 纯单测；Application：mock 仓储；Infra：集成 + testcontainers
-
-## 误区
-
-- DDD ≠ 微服务（可用于单体 L1/L2）
-- 只对核心域做 DDD（辅助功能用事务脚本）
-- 默认不引入 Event Sourcing / CQRS
-- 乐观锁 + 重试足以应对 99% 并发
+- DDD ≠ 微服务；只对核心域做 DDD，辅助功能可用事务脚本。
+- 默认不引入 Event Sourcing / CQRS；需求明确再采用。
+- 业务规则写在应用层、接口层或存储层；事务边界散落在接口 / 基础设施层。
+- 事件在事务提交前发布，或至少一次投递却没有幂等。
+- 机械套用命名、分层与代码骨架，忽略项目既有架构与约定。

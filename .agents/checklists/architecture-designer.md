@@ -49,6 +49,12 @@ description: 架构师交付核对清单（按需，评审/ADR 归档前读取�
 - [ ] 方案已对照 ≥2 个成熟模式（含「维持现状」基线），适用条件与代价已写明（任务目录 `research.md` 或 `adr-*.md` 内），且已记不采纳理由
 - [ ] 被指定为 PR Reviewer 时：已在 PR 评论给契约/分层/影响面结论（未改代码；需改已转 RD）
 
+## DDD 战略协作（按需）
+
+- **仅当任务启用 DDD 或项目已有 `.nao-fleet/domain/` 时**：先读 `@.agents/skills/ddd-strategic.md`，按需用 `@.agents/templates/domain/glossary.md.example` / `@.agents/templates/domain/context-map.yaml.example` 起草或维护项目级术语表与上下文地图（复制到 `.nao-fleet/domain/`，单一事实，不自动生成）。
+- 边界划分、上下文依赖与 ACL 等结构性决策落 ADR；术语 / 边界 / 不变量须经用户 / PM / 领域专家人工确认，LLM 只作草稿与质检。
+- 未启用 DDD 时不加载、不强制产出领域模板；项目现有架构与术语优先。
+
 ## 影响面评审（blast-radius · T740）
 
 - **影响面不止 diff 内**：调用方 / 接口契约 / 配置 / 测试 / 跨仓消费者逐一核对；与 @.agents/skills/codegraph.md 三段阶梯配合，回退需注明。
