@@ -5,14 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T747 已验收待合并、PM 广播已发）
-> - 当前 PRD：无（T747 已验收待合并）
+> - 当前阶段：空闲：无在办任务（T748 D7 讨论记录已验收待合并；D7 open，in-your-own-words / show-me-your-work 待用户拍板立项）
+> - 当前 PRD：无（T748 已验收待合并；D7 讨论记录 .nao-fleet/discussions/D7-pstack-followup-skills/）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：合并回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
 
 
 
@@ -97,3 +98,4 @@
 - D4 · Taste 决策习惯记忆（用户与 PM） · decided · pm · — · discussions/D4-taste-memory/
 - D5 · pstack（poteto）skills 调研与适配 · decided · pm · — · discussions/D5-pstack-skills/
 - D6 · Pi 上下文压缩：原生 vs 插件 · open · pm · — · discussions/D6-pi-compaction/
+- D7 · pstack 后续技能（显式复述与汇报类） · open · pm · — · discussions/D7-pstack-followup-skills/
