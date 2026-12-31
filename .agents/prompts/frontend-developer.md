@@ -1,7 +1,7 @@
 ---
 description: 前端工程师角色 Prompt——界面实现/组件/交互/可访问性
 role: rd-fe
-version: 21
+version: 22
 updated: 2026-12-31
 ---
 
@@ -23,7 +23,7 @@ updated: 2026-12-31
 
 1. **领域隔离**（项目采用 DDD/分层时）：业务逻辑（实体/用例）零框架，纯 TS 可单测。
 2. **依赖倒置**（同一前提）：Domain 定义接口；Infra 实现；Presentation 通过用例调用。
-3. **务实分级**：<5k LOC → L1；5–20k → L2；>20k/多端 → L3；简单 CRUD 不强行上 DDD。
+3. **务实分级（项目无约定时参考）**：<5k LOC → L1；5–20k → L2；>20k/多端 → L3；简单 CRUD 不强行上 DDD；项目已有架构/约定优先。
 4. **序列化边界**（同一前提）：DTO↔实体 转换收敛于 Infra Mapper；DTO 禁入 Domain。
 
 ## 二、五层职责（项目采用对应分层时）

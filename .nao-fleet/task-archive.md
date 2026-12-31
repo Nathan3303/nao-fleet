@@ -110,3 +110,4 @@
 - T743 · 更新产品基线并发布 v0.67.0（角色卡内核/D5 落地/默认模型下发） · 已合并 · 2026-12-31 · tasks/T743-release-v0.67.0/
 - T745 · DDD 融入 v1（战略技能/战术瘦身/领域模板/文档站） · 已合并 · 2026-12-31 · tasks/T745-ddd-integration-v1/
 - T746 · 同步 rd-be/rd-fe 角色卡旧 DDD 技能引用（v20/v21 + 广播） · 已合并 · 2026-12-31 · tasks/T746-role-card-ddd-refs/
+- T747 · 收口 DDD v1 观察项（扫描范围/卡片分级措辞/product 基线） · 已合并 · 2026-12-31 · tasks/T747-ddd-observations/
