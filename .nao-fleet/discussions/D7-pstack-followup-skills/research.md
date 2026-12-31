@@ -3,7 +3,7 @@
 > 产物归属：iteration workflow（artifacts `notes.md` / `research.md`，gates 见 `$NAO_SKILLS/.agents/workflows.yaml`）。
 
 - 编号：D7
-- 状态：open
+- 状态：decided
 - 关联：2026-12-31 用户继续讨论 pstack（poteto）后续 skills（Issue #613 / T748）
 
 ## 结论摘要

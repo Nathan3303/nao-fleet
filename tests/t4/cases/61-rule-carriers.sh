@@ -428,7 +428,7 @@ t736_scan() { # <机制根> → 违规清单（空 = 全过）
     ap="$(awk '/^## .*常见反模式/{s=1;next} /^## /{s=0} s && /^- /{c++} END{print c+0}' "$p")"
     { [ "$ap" -ge 3 ] && [ "$ap" -le 5 ]; } || printf '反模式条数越界: %s=%s\n' "$f" "$ap"
   done <<'EOF'
-product-manager.md|pm|57|2026-12-30
+product-manager.md|pm|58|2026-12-31
 architecture-designer.md|arch-designer|19|2026-12-30
 uiux-designer.md|uiux-designer|11|2026-12-30
 frontend-developer.md|rd-fe|22|2026-12-31
@@ -667,7 +667,7 @@ T745_SPECS=(
   '.agents/checklists/rd-be.md|项目|按需|ddd-strategic.md|backend-ddd-details.md|glossary.md|context-map.yaml|不强行'
   '.agents/checklists/rd-fe.md|项目|按需|ddd-strategic.md|frontend-ddd-details.md|glossary.md|context-map.yaml|不强行'
   '.agents/skills/README.md|ddd-strategic.md|backend-ddd-details.md|frontend-ddd-details.md|栈无关|按需'
-  'apps/document/content/skills.md|18 份|18 份扁平文档|ddd-strategic.md|栈无关'
+  'apps/document/content/skills.md|20 份|20 份扁平文档|ddd-strategic.md|栈无关'
   'apps/document/content/advanced/ddd.md|$NAO_SKILLS/.agents/templates/domain/glossary.md.example|$NAO_SKILLS/.agents/skills/ddd-strategic.md|不编造领域模型|角色|默认不启用|PM|项目现有架构'
   'apps/document/.vitepress/config.mts|/advanced/ddd'
 )
@@ -892,10 +892,11 @@ t747_scan() { # <根> → 违规清单（空 = 全过）
     [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
     [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
     [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
-    for tok in '按需读规程 18 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 18 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.67.0' '确认人：用户确认（2026-12-31）'; do
+    for tok in '按需读规程 20 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 20 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.67.0' '确认人：用户确认（2026-12-31）'; do
       grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
     done
     grep -qF -- '按需读规程 17 份' "$prod" && miss="${miss}product.md:旧计数17份;"
+    grep -qF -- '按需读规程 18 份' "$prod" && miss="${miss}product.md:旧计数18份;"
   fi
   printf '%s' "$miss"
 }
@@ -906,7 +907,7 @@ cp "$T4_ROOT/.agents/prompts/backend-developer.md" "$T4_ROOT/.agents/prompts/fro
 cp "$T4_ROOT/.nao-fleet/product.md" "$T747_MUT/.nao-fleet/product.md" || { t4_bad "T747 夹具：复制 product 失败"; t4_exit; }
 t4_assert_eq "" "$(t747_scan "$T747_MUT")" "T747 夹具基线：必绿"
 
-sed -i 's/按需读规程 18 份/按需读规程 17 份/' "$T747_MUT/.nao-fleet/product.md"
+sed -i 's/按需读规程 20 份/按需读规程 17 份/' "$T747_MUT/.nao-fleet/product.md"
 t4_assert_contains "$(t747_scan "$T747_MUT")" 'product.md:旧计数17份' \
   "T747 变异 A：product 计数回退 17 份 ⇒ 必红"
 cp "$T4_ROOT/.nao-fleet/product.md" "$T747_MUT/.nao-fleet/product.md"
@@ -917,5 +918,110 @@ t4_assert_contains "$(t747_scan "$T747_MUT")" 'frontend-developer.md:缺标记(�
   "T747 变异 B：rd-fe 去掉项目无约定时参考措辞 ⇒ 必红"
 cp "$T4_ROOT/.agents/prompts/frontend-developer.md" "$T747_MUT/.agents/prompts/frontend-developer.md"
 t4_assert_eq "" "$(t747_scan "$T747_MUT")" "T747 变异 B 还原：复绿"
+
+# ================================================================ T749：显式触发技能 in-your-own-words / show-me-your-work（D7 推进）
+T749_SPECS=(
+  '.agents/skills/in-your-own-words.md|显式触发|仅显式触发|不每次需求 / 开工自动复述|不设固定门禁|PM|复述|目标|问题|约束|不确定点|确认前停住|不进入实现|不派单|不写 PRD|15–20 行|不编造|来源：cursor/plugins · pstack（skills/in-your-own-words）· 作者 poteto（Lauren Tan）· MIT'
+  '.agents/skills/show-me-your-work.md|显式触发|不自动|不设门禁|默认锚点|最后一条用户消息 / 确认|继续 / 确认|当前任务 / 会话全量|任务号|时间窗|只报阻塞|5–12 行|60–80 行|PM|只读|intercom|不做|TSV|持久 cursor|CLI|未记录|未核|不编造|不泄露敏感值|不贴大段|来源：cursor/plugins · pstack（skills/show-me-your-work）· 作者 poteto（Lauren Tan）· MIT'
+  '.agents/prompts/product-manager.md|version: 58|updated: 2026-12-31|in-your-own-words.md|不自动调用|不设门禁'
+  '.agents/common/role-kernel.md|show-me-your-work.md|显式触发|不自动'
+  '.agents/skills/README.md|in-your-own-words.md|show-me-your-work.md|20 份|显式触发|显式触发按需规程'
+  '.nao-fleet/discussions/D7-pstack-followup-skills/notes.md|状态：decided|promoted-to：T749|2026-12-31 用户确认推进实现|T749|方案 A|未决|why/how|方案 B|效果观察'
+  '.nao-fleet/discussions/D7-pstack-followup-skills/research.md|状态：decided|来源|poteto（Lauren Tan）· MIT'
+  'apps/document/content/skills.md|20 份|20 份扁平文档|in-your-own-words.md|show-me-your-work.md|不自动调用|不自动'
+  '.nao-fleet/product.md|按需读规程 20 份|显式触发按需技能（T749，D7 推进）|in-your-own-words.md|show-me-your-work.md|方案 A|5–12 行|60–80 行|intercom|TSV|持久 cursor|PM 卡 v58|pm143 / arch97|pm58 / arch19|已发布 npm 版本：0.67.0|确认人：用户确认（2026-12-31）'
+)
+t749_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" spec rel rest miss="" tok n f
+  local -a _toks
+  for spec in "${T749_SPECS[@]}"; do
+    rel="${spec%%|*}"; rest="${spec#*|}"
+    if [ ! -f "$root/$rel" ]; then miss="${miss}缺文件:${rel};"; continue; fi
+    IFS='|' read -ra _toks <<< "$rest"
+    for tok in "${_toks[@]}"; do
+      grep -qF -- "$tok" "$root/$rel" || miss="${miss}${rel}:缺标记(${tok});"
+    done
+  done
+  # 技能行数预算：in-your-own-words ≤40；show-me-your-work 55–85
+  for f in '.agents/skills/in-your-own-words.md:0:40' '.agents/skills/show-me-your-work.md:55:85'; do
+    rel="${f%%:*}"; rest="${f#*:}"; local lo="${rest%%:*}" hi="${rest##*:}"
+    if [ -f "$root/$rel" ]; then
+      n="$(wc -l < "$root/$rel" | tr -d ' ')"
+      { [ "$n" -ge "$lo" ] && [ "$n" -le "$hi" ]; } || miss="${miss}${rel}:行数=${n}(期望${lo}-${hi});"
+    fi
+  done
+  # 触发边界禁词：不能写成自动/每轮默认触发
+  for rel in '.agents/skills/in-your-own-words.md' '.agents/skills/show-me-your-work.md'; do
+    f="$root/$rel"; [ -f "$f" ] || continue
+    grep -qF -- '每轮自动' "$f" && miss="${miss}${rel}:禁自动触发;"
+    grep -qF -- '自动复述用户' "$f" && miss="${miss}${rel}:禁自动复述;"
+  done
+  # PM 卡 ≤180、role-kernel ≤60
+  if [ -f "$root/.agents/prompts/product-manager.md" ]; then
+    n="$(wc -l < "$root/.agents/prompts/product-manager.md" | tr -d ' ')"
+    [ "$n" -le 180 ] || miss="${miss}product-manager.md:行数=${n}(>180);"
+  fi
+  if [ -f "$root/.agents/common/role-kernel.md" ]; then
+    n="$(wc -l < "$root/.agents/common/role-kernel.md" | tr -d ' ')"
+    [ "$n" -le 60 ] || miss="${miss}role-kernel.md:行数=${n}(>60);"
+  fi
+  # skills.md / product.md 旧计数清零 + product 结构约束（不误伤历史 changelog 的「规程 17 份」）
+  if [ -f "$root/apps/document/content/skills.md" ]; then
+    for tok in '按需读规程 17 份' '按需读规程 18 份' '按需读规程 19 份' '17 份扁平文档' '18 份扁平文档' '19 份扁平文档' 'skills 17 份' 'skills 18 份' 'skills 19 份'; do
+      grep -qF -- "$tok" "$root/apps/document/content/skills.md" && miss="${miss}apps/document/content/skills.md:旧计数(${tok});"
+    done
+  fi
+  if [ -f "$root/.nao-fleet/product.md" ]; then
+    for tok in '按需读规程 17 份' '按需读规程 18 份' '按需读规程 19 份' 'skills 17 份' 'skills 18 份' 'skills 19 份'; do
+      grep -qF -- "$tok" "$root/.nao-fleet/product.md" && miss="${miss}.nao-fleet/product.md:旧计数(${tok});"
+    done
+  fi
+  if [ -f "$root/.nao-fleet/product.md" ]; then
+    n="$(wc -l < "$root/.nao-fleet/product.md" | tr -d ' ')"
+    [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
+    [ "$(grep -c '^## ' "$root/.nao-fleet/product.md" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
+    [ "$(grep -c '^|' "$root/.nao-fleet/product.md" || true)" = "0" ] || miss="${miss}product.md:含表格;"
+  fi
+  # task-idx D7 行 decided
+  if [ -f "$root/.nao-fleet/task-idx.md" ]; then
+    grep -qF -- '- D7 · pstack 后续技能（显式复述与汇报类） · decided · pm · — · discussions/D7-pstack-followup-skills/' "$root/.nao-fleet/task-idx.md" \
+      || miss="${miss}task-idx.md:D7未decided;"
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "144" "$(find "$T4_ROOT/.agents" -type f | wc -l | tr -d ' ')" "T749 files=144（新增两技能）"
+t4_assert_eq "" "$(t749_scan "$T4_ROOT")" "T749 真仓：两技能/PM 卡 v58/role-kernel/skills 20 份/D7 decided/product 全过"
+
+T749_MUT="$LAB/t749-mut"; rm -rf "$T749_MUT"
+mkdir -p "$T749_MUT/apps/document/content" "$T749_MUT/.nao-fleet/discussions/D7-pstack-followup-skills"
+cp -r "$T4_ROOT/.agents" "$T749_MUT/.agents" || { t4_bad "T749 夹具：复制 .agents 失败"; t4_exit; }
+for rel in 'apps/document/content/skills.md' '.nao-fleet/product.md' '.nao-fleet/task-idx.md' '.nao-fleet/discussions/D7-pstack-followup-skills/notes.md' '.nao-fleet/discussions/D7-pstack-followup-skills/research.md'; do
+  cp "$T4_ROOT/$rel" "$T749_MUT/$rel" || { t4_bad "T749 夹具：复制 $rel 失败"; t4_exit; }
+done
+t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 夹具基线：整副本必绿"
+
+grep -vF '来源：cursor/plugins · pstack（skills/in-your-own-words）· 作者 poteto（Lauren Tan）· MIT' "$T4_ROOT/.agents/skills/in-your-own-words.md" > "$T749_MUT/.agents/skills/in-your-own-words.md" || true
+t4_assert_contains "$(t749_scan "$T749_MUT")" 'in-your-own-words.md:缺标记(来源：' \
+  "T749 变异 A：in-your-own-words 删署名 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/in-your-own-words.md" "$T749_MUT/.agents/skills/in-your-own-words.md"
+t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 变异 A 还原：复绿"
+
+printf '\n每轮自动汇报\n' >> "$T749_MUT/.agents/skills/show-me-your-work.md"
+t4_assert_contains "$(t749_scan "$T749_MUT")" 'show-me-your-work.md:禁自动触发' \
+  "T749 变异 B：show-me-your-work 加回自动/每轮触发 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/show-me-your-work.md" "$T749_MUT/.agents/skills/show-me-your-work.md"
+t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 变异 B 还原：复绿"
+
+sed -i 's/^version: 58$/version: 57/' "$T749_MUT/.agents/prompts/product-manager.md"
+t4_assert_contains "$(t749_scan "$T749_MUT")" 'product-manager.md:缺标记(version: 58)' \
+  "T749 变异 C：PM 卡 version 未 bump ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/product-manager.md" "$T749_MUT/.agents/prompts/product-manager.md"
+t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 变异 C 还原：复绿"
+
+sed -i 's/按需读规程 20 份/按需读规程 18 份/' "$T749_MUT/.nao-fleet/product.md"
+t4_assert_contains "$(t749_scan "$T749_MUT")" 'product.md:旧计数(按需读规程 18 份)' \
+  "T749 变异 D：product 规程计数回退 18 份 ⇒ 必红"
+cp "$T4_ROOT/.nao-fleet/product.md" "$T749_MUT/.nao-fleet/product.md"
+t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 变异 D 还原：复绿"
 
 t4_exit

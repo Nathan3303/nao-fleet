@@ -1,11 +1,11 @@
 ---
 title: 随包技能一览
-description: 机制包自带的 15 个随包技能、18 份按需读规程，以及通用技能的来源与许可。
+description: 机制包自带的 15 个随包技能、20 份按需读规程，以及通用技能的来源与许可。
 ---
 
 # 随包技能一览
 
-机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 15 个随包技能，再列 18 份按需读规程，最后说明和宿主插件的区别。
+机制包里带两类会随包分发的内容：**随包技能**（目录式 `SKILL.md`，登记在 `package.json` 的 `pi.skills` 里，由模型按 `description` 自动发现）与**按需读规程**（扁平 `.md`，由角色卡里的指针在需要时读取）。本页先列全部 15 个随包技能，再列 20 份按需读规程，最后说明和宿主插件的区别。
 
 这些随包内容都在 npm 机制包内，**不在你的项目仓里**：会话里 `$NAO_SKILLS` 指向机制包根目录，下面列出的路径都相对包根；你在项目仓里只有可选的 `.agents/skills/`（自己写的技能），没有这些机制文件。来源与许可的唯一事实源是包内的 `$NAO_SKILLS/.agents/skills/README.md` 与各技能目录的 `LICENSE.txt` / `SKILL.md` frontmatter。通用技能逐条标出来源；若某个通用技能缺来源记录，页面写「来源见 `$NAO_SKILLS/.agents/skills/README.md`」，不编造作者或链接。
 
@@ -130,9 +130,9 @@ description: 机制包自带的 15 个随包技能、18 份按需读规程，以
 - 来源：[anthropics/skills · skills/webapp-testing](https://github.com/anthropics/skills/tree/main/skills/webapp-testing)。
 - 许可：Apache-2.0（见该技能目录 `LICENSE.txt`）。
 
-## 二、按需读规程（18 份扁平文档）
+## 二、按需读规程（20 份扁平文档）
 
-下面 18 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
+下面 20 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
 
 | 文件 | 给谁 / 何时读 | 讲什么 |
 | :--- | :--- | :--- |
@@ -152,6 +152,8 @@ description: 机制包自带的 15 个随包技能、18 份按需读规程，以
 | `$NAO_SKILLS/.agents/skills/ddd-strategic.md` | PM / 架构师 / QA · 领域复杂、多上下文或项目已启用 DDD 时 | DDD 战略规程：触发与不启用判据、领域故事、术语表与上下文地图、聚合与不变量、人工确认、角色搭配与反模式 |
 | `$NAO_SKILLS/.agents/skills/frontend-ddd-details.md` | 项目已采用 DDD 或战略确认需要时（前端） | 前端 DDD 栈无关原则、落地判据与反模式（按需） |
 | `$NAO_SKILLS/.agents/skills/backend-ddd-details.md` | 项目已采用 DDD 或战略确认需要时（后端） | 后端 DDD 栈无关原则、落地判据与反模式（按需） |
+| `$NAO_SKILLS/.agents/skills/in-your-own-words.md` | PM · 用户显式要求复述 / 确认理解时 | 用自己的话复述目标 / 问题 / 约束 / 不确定点并请用户确认；不自动调用、不设门禁 |
+| `$NAO_SKILLS/.agents/skills/show-me-your-work.md` | 全角色 · 用户显式要求汇报 / 查进展时 | 只读汇报关键决策 / 证据 / 阻塞：默认上次用户消息 / 确认后范围，worker 5–12 行 / PM 60–80 行，v1 不 TSV、不主动向 worker 发请求 |
 | `$NAO_SKILLS/.agents/skills/mechanism-evolution.md` | 各角色 · 任务收尾 / 批次复盘时 | 机制沉淀与自迭代：触发来源、证据门槛、最小载体、可达性、退役合并、外循环边界；反复纠正 → 结构修复阶梯与复盘提炼 |
 | `$NAO_SKILLS/.agents/skills/taste-memory.md` | PM / 各角色 · 维护 taste、收尾提炼候选时 | Taste 决策习惯记忆：文件格式、来源双轨、候选转正、注入配额、优先级红线、防滥用与退役 |
 
