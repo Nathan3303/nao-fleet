@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T745（DDD 融入 v1，按需无默认门禁；PRD 已定稿）
-> - 当前 PRD：.nao-fleet/tasks/T745-ddd-integration-v1/prd.md
+> - 当前阶段：空闲：无在办任务（T745 DDD 融入 v1 已验收待合并；角色卡旧节引用另立后续任务）
+> - 当前 PRD：无（T745 已验收待合并；后续任务待立项）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：T745 回执 / 用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T745 · DDD 融入 v1（战略技能/战术瘦身/领域模板/文档站） · 进行中 · rd-infra · feat/607-t745-ddd-v1 · tasks/T745-ddd-integration-v1/
 
 
 
