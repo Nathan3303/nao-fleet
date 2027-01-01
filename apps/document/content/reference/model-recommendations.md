@@ -1,20 +1,28 @@
 ---
 title: 角色与模型推荐搭配
-description: 包内为 qa / rd-fe / uiux-designer 提供中低端默认模型，其余角色继承 pi 默认；按角色配置模型的优先级、能力画像与选型建议，以及常见坑。
+description: 包内默认组合就是推荐组合：qa / rd-fe / uiux-designer 使用三家中低端默认模型，其余角色继承 pi 默认；按角色配置模型的优先级、推荐理由、能力画像与常见坑。
 ---
 
 # 角色与模型推荐搭配
 
-NaoFleet 包内为 `qa` / `rd-fe` / `uiux-designer` 提供中低端默认模型（`deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`，OpenCode Go 中低端档），其余角色继承 pi 当前使用的默认模型；provider、认证和可用模型列表仍由 pi 管理。开箱即用，也可以按项目或角色覆盖。
+NaoFleet 包内的默认组合就是推荐组合：`qa` → `deepseek-v4.1-flash`、`rd-fe` → `glm-5.3-flash`、`uiux-designer` → `qwen3.8-flash`（OpenCode Go 中低端档），其余角色（`pm` / `arch-designer` / `rd-be` / `rd-infra`）继承 pi 当前使用的默认模型；provider、认证和可用模型列表仍由 pi 管理。开箱即用，也可以按项目或角色覆盖。
 
 相关：[项目运行配置](/advanced/fleet-config) · [常见问题](/faq) · [拉队开工](/quickstart/fleet)。
 
-## 默认策略
+## 默认策略（包内默认组合 = 推荐组合）
 
-- 包内默认：`qa` → `deepseek-v4.1-flash`、`rd-fe` → `glm-5.3-flash`、`uiux-designer` → `qwen3.8-flash`。
+- `qa` → `deepseek-v4.1-flash`、`rd-fe` → `glm-5.3-flash`、`uiux-designer` → `qwen3.8-flash`。
 - 其余角色（`pm` / `arch-designer` / `rd-be` / `rd-infra`）不写 `model` = 继承 pi 的默认模型，拉起时不传 `--model`。
 - provider、认证和模型列表归 pi 管，不归 NaoFleet 管；如果你的 provider 没有这些 model id，用 `.nao-fleet/config.yaml` 的 `roles.models` 或 `--role-model` / `-m` 覆盖即可，不用改包内 `roles.yaml`。
 - 模型 id 以 pi 实际展示的可用列表为准；包内默认同样受优先级与白名单校验约束。
+
+### 为什么这样搭
+
+- `qa` 用 `deepseek-v4.1-flash`：独立验证要偏挑错、严格听从指令，并按证据给结论。
+- `rd-fe` 用 `glm-5.3-flash`：前端日常主要是写代码与调用工具。
+- `uiux-designer` 用 `qwen3.8-flash`：设计需要视觉理解、多模态与中文表达。
+- 三个角色分属不同模型家族，降低同一个模型带来共同盲区的风险。
+- `pm` / `arch-designer` / `rd-be` / `rd-infra` 继承 pi 默认：不额外强绑模型，你的 provider 里已有更合适的模型时再按需覆盖。
 
 ## 按角色配置模型
 

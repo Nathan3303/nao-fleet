@@ -134,4 +134,4 @@ types:
 
 ## 兼容
 
-旧仓没有 `.nao-fleet/` 时继续用 `docs/tasks-state.md`；两者并存时 `.nao-fleet` 优先，旧文件只读。
+旧仓没有 `.nao-fleet/` 时继续用 legacy 的 `docs/tasks-state.md` 做兼容（旧仓迁移说明）；新任务默认用 `.nao-fleet/task-idx.md` 与 `.nao-fleet/tasks/`，两者并存时 `.nao-fleet` 优先，旧文件只读。
