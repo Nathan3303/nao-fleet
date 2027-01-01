@@ -62,7 +62,7 @@
   - `.agents/scripts/ui-tokens-check.sh`
   - `.agents/skills/webapp-testing/SKILL.md`、`.agents/skills/frontend-design/SKILL.md`
   - `.agents/roles.yaml`（`uiux-designer=qwen3.8-flash`、`rd-fe=glm-5.3-flash`、`qa=deepseek-v4.1-flash`）
-  - 本机 `~/.pi/agent/models-store.json` 只读：三个默认模型 `input`/`modalities` 均含 `text`、`image`。
+  - 本机 `~/.pi/agent/models-store.json` 只读：三个默认模型 `input` 均含 `text`、`image`。
 
 ## 适配三栏
 
