@@ -146,8 +146,8 @@ description: 机制包自带的 15 个随包技能、20 份按需读规程，以
 | `$NAO_SKILLS/.agents/skills/github-flow.md` | PM / RD / QA · 受理、起分支、开 PR、合并、发布时 | 需求 / 缺陷双通道落地流水线 |
 | `$NAO_SKILLS/.agents/skills/research.md` | 需要外部既有做法时 | 外部调研协议：产品形态可查，技术选型归架构师 |
 | `$NAO_SKILLS/.agents/skills/task-completion.md` | 各角色 · 任务收尾前 | DoD 四类、维护型判据、遗留项三出口、分级复盘 |
-| `$NAO_SKILLS/.agents/skills/design-loop.md` | 设计类需求开工前与交付前 | 设计循环：路由、灰模先行、参考到概念、外视评审、视觉验收 |
-| `$NAO_SKILLS/.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、降级阶梯、可用性与无障碍基线、Design Tokens 与 UX Playbook 落地 |
+| `$NAO_SKILLS/.agents/skills/design-loop.md` | 设计类需求开工前与交付前 | 设计循环：路由、灰模先行、参考到概念、截图自检（≤3 轮）、外视评审、视觉验收（见[视觉验收与视觉证据](/advanced/visual-acceptance)） |
+| `$NAO_SKILLS/.agents/skills/uiux-design.md` | 设计类需求开工前与交付前 | UI/UX 设计报告骨架、compact design plan 与设计基线、降级阶梯、可用性与无障碍基线、Design Tokens 与 UX Playbook 落地 |
 | `$NAO_SKILLS/.agents/skills/test-design.md` | QA / RD · 设计与评审用例时 | 用例设计方法、缺陷管理、性能安全、DDD 分层对齐 |
 | `$NAO_SKILLS/.agents/skills/codegraph.md` | 读码定位前 | CodeGraph 三段阶梯：原生入口、CLI、`grep` + 行段 |
 | `$NAO_SKILLS/.agents/skills/commit.md` | 执行 `git commit` 前 | Git 提交规范、分支与提交前检查 |

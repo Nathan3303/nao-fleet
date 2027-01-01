@@ -36,6 +36,7 @@ const sidebar = [
       { text: '第 8 章 维护与质量', link: '/advanced/08-maintenance' },
       { text: 'Taste 决策习惯记忆', link: '/advanced/taste' },
       { text: 'DDD 领域建模（按需）', link: '/advanced/ddd' },
+      { text: '视觉验收与视觉证据', link: '/advanced/visual-acceptance' },
     ],
   },
   {
