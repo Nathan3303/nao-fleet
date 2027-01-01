@@ -5,14 +5,16 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（v0.69.0 已发布并核验回填；下一任务待用户指令）
-> - 当前 PRD：无（空闲；最近发布说明 .nao-fleet/tasks/T756-release-v0.69.0/release-notes-v0.69.0.md）
+> - 当前阶段：进行中：T757（内容审计清理；分支已修剪）
+> - 当前 PRD：无（fix；AC 见 .nao-fleet/tasks/T757-cleanup-unreferenced/kickoff.md）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：T756 回执 / 用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
+- T757 · 清理无引用/过期内容（epic 模板索引/start 下一步旧路径/pm-routing 旧路径） · 进行中 · rd-infra · fix/631-t757-cleanup-unreferenced · tasks/T757-cleanup-unreferenced/
 
 
 
