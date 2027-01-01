@@ -104,3 +104,4 @@
 - D5 · pstack（poteto）skills 调研与适配 · decided · pm · — · discussions/D5-pstack-skills/
 - D6 · Pi 上下文压缩：原生 vs 插件 · open · pm · — · discussions/D6-pi-compaction/
 - D7 · pstack 后续技能（显式复述与汇报类） · decided · pm · — · discussions/D7-pstack-followup-skills/
+- D8 · LLM UI/UX 设计与多角色视觉验收闭环 · open · pm · — · discussions/D8-uiux-visual-acceptance/
