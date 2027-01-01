@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T755（QA 卡视觉验收旧措辞收口；完成后等用户发版）
-> - 当前 PRD：无（chore；AC 见 .nao-fleet/tasks/T755-qa-card-visual-acceptance/kickoff.md）
+> - 当前阶段：空闲：无在办任务（T755 已验收待合并、PM 广播卡 v23 已发；完成后等用户回来发版）
+> - 当前 PRD：无（T755 已验收待合并）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T755 · 同步 QA 角色卡旧视觉验收禁令措辞（v22→v23 + 广播） · 进行中 · rd-infra · chore/627-t755-qa-card · tasks/T755-qa-card-visual-acceptance/
 
 
 
