@@ -433,7 +433,7 @@ architecture-designer.md|arch-designer|19|2026-12-30
 uiux-designer.md|uiux-designer|11|2026-12-30
 frontend-developer.md|rd-fe|22|2026-12-31
 backend-developer.md|rd-be|21|2026-12-31
-test-engineer.md|qa|22|2026-12-30
+test-engineer.md|qa|23|2027-01-01
 infra-engineer.md|rd-infra|13|2026-12-30
 EOF
   local fe="$pr/frontend-developer.md" be="$pr/backend-developer.md" ar="$pr/architecture-designer.md"
@@ -1115,5 +1115,57 @@ t4_assert_contains "$(t753_scan "$T753_MUT")" 'D8 notes:状态仍open' \
   "T753 变异 F：D8 回到 open ⇒ 必红"
 cp "$T4_ROOT/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md" "$T753_MUT/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md"
 t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 F 还原：复绿"
+
+# ================================================================ T755：QA 卡视觉验收旧禁令措辞同步（v23 / updated 2027-01-01）
+t755_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" qa="$1/.agents/prompts/test-engineer.md" prod="$1/.nao-fleet/product.md" miss="" tok n
+  if [ ! -f "$qa" ]; then printf '缺文件:.agents/prompts/test-engineer.md'; return; fi
+  n="$(wc -l < "$qa" | tr -d ' ')"
+  [ "$n" -le 100 ] || miss="${miss}test-engineer.md:行数=${n}(>100);"
+  grep -qF -- 'version: 23' "$qa" || miss="${miss}test-engineer.md:缺标记(version: 23);"
+  grep -qF -- 'updated: 2027-01-01' "$qa" || miss="${miss}test-engineer.md:缺标记(updated: 2027-01-01);"
+  for tok in '截图证据' 'webapp-testing' '无头截图' '截图矩阵' '不作审美唯一裁判' '硬阻断' '质量维度' '独立视觉评审' 'BR4' '未验证实际视觉 / 未核' '不得假通过' '用户验收清单' '可异步抽检' 'test-design.md「视觉/UI 呈现验证」' 'design-loop.md' 'uiux-design.md'; do
+    grep -qF -- "$tok" "$qa" || miss="${miss}test-engineer.md:缺标记(${tok});"
+  done
+  for tok in '不做浏览器自动化' '不做无头浏览器' '截图对比' '启动了浏览器自动化'; do
+    grep -qF -- "$tok" "$qa" && miss="${miss}test-engineer.md:禁旧禁令(${tok});"
+  done
+  if [ -f "$prod" ]; then
+    n="$(wc -l < "$prod" | tr -d ' ')"
+    [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
+    [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
+    [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
+    for tok in 'card version pm58 / arch19 / qa23' 'qa 2027-01-01' '已发布 npm 版本：0.68.0' '确认人：用户确认（2027-01-01）'; do
+      grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
+    done
+    grep -qF -- 'qa22' "$prod" && miss="${miss}product.md:旧qa版本(qa22);"
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t755_scan "$T4_ROOT")" "T755 真仓：QA 卡关键标记/旧禁令清零/版本行数 + product 事实全过"
+
+T755_MUT="$LAB/t755-mut"; rm -rf "$T755_MUT"
+mkdir -p "$T755_MUT/.nao-fleet"
+cp -r "$T4_ROOT/.agents" "$T755_MUT/.agents" || { t4_bad "T755 夹具：复制 .agents 失败"; t4_exit; }
+cp "$T4_ROOT/.nao-fleet/product.md" "$T755_MUT/.nao-fleet/product.md" || { t4_bad "T755 夹具：复制 product 失败"; t4_exit; }
+t4_assert_eq "" "$(t755_scan "$T755_MUT")" "T755 夹具基线：整副本必绿"
+
+printf '\n不做浏览器自动化 / 不做无头浏览器 / 截图对比\n' >> "$T755_MUT/.agents/prompts/test-engineer.md"
+t4_assert_contains "$(t755_scan "$T755_MUT")" 'test-engineer.md:禁旧禁令(不做浏览器自动化)' \
+  "T755 变异 A：恢复旧视觉禁令 ⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/test-engineer.md" "$T755_MUT/.agents/prompts/test-engineer.md"
+t4_assert_eq "" "$(t755_scan "$T755_MUT")" "T755 变异 A 还原：复绿"
+
+sed -i 's/^version: 23$/version: 22/' "$T755_MUT/.agents/prompts/test-engineer.md"
+t4_assert_contains "$(t755_scan "$T755_MUT")" 'test-engineer.md:缺标记(version: 23)' \
+  "T755 变异 B：版本未 bump（22）⇒ 必红"
+cp "$T4_ROOT/.agents/prompts/test-engineer.md" "$T755_MUT/.agents/prompts/test-engineer.md"
+t4_assert_eq "" "$(t755_scan "$T755_MUT")" "T755 变异 B 还原：复绿"
+
+sed -i 's/qa23/qa22/; s/；qa 2027-01-01//' "$T755_MUT/.nao-fleet/product.md"
+t4_assert_contains "$(t755_scan "$T755_MUT")" 'product.md:缺标记(card version pm58 / arch19 / qa23)' \
+  "T755 变异 C：product 卡版本事实回退 qa22 ⇒ 必红"
+cp "$T4_ROOT/.nao-fleet/product.md" "$T755_MUT/.nao-fleet/product.md"
+t4_assert_eq "" "$(t755_scan "$T755_MUT")" "T755 变异 C 还原：复绿"
 
 t4_exit

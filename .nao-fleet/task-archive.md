@@ -118,3 +118,4 @@
 - T752 · 记录讨论 D8——LLM UI/UX 设计与多角色视觉验收闭环 · 已合并 · 2027-01-01 · tasks/T752-d8-uiux-acceptance/
 - T753 · v1 设计验收闭环（规程/模板/检查表/静态断言） · 已合并 · 2027-01-01 · tasks/T753-uiux-acceptance-v1/
 - T754 · 文档站视觉验收指南（多角色截图证据/独立视觉评审/PM 门/用户异步抽检） · 已合并 · 2027-01-01 · tasks/T754-visual-acceptance-docs/
+- T755 · 同步 QA 角色卡旧视觉验收禁令措辞（v22→v23 + 广播） · 已合并 · 2027-01-01 · tasks/T755-qa-card-visual-acceptance/
