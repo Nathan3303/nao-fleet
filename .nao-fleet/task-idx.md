@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T753（v1 设计验收闭环；T754 文档站后接）
-> - 当前 PRD：.nao-fleet/tasks/T753-uiux-acceptance-v1/prd.md
+> - 当前阶段：进行中：T753 已验收待合并 → 随后 T754 文档站视觉验收指南（+ QA 角色卡旧措辞收口）
+> - 当前 PRD：T753 已验收待合并；T754 待立项
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T753 · v1 设计验收闭环（规程/模板/检查表/静态断言） · 进行中 · rd-infra · feat/623-t753-uiux-acceptance-v1 · tasks/T753-uiux-acceptance-v1/
 
 
 
