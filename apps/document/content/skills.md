@@ -134,6 +134,10 @@ description: 机制包自带的 15 个随包技能、20 份按需读规程，以
 
 下面 20 份是放在机制包内 `$NAO_SKILLS/.agents/skills/` 下的**扁平 `.md` 参考文档**（**不在你的项目仓里**）：它们**不进模型自动发现**，也**不是 skill 包**（不在 `pi.skills` 清单里）。角色卡在需要时按包内路径 `$NAO_SKILLS/.agents/skills/<文件名>.md` 读取，平常不占用会话上下文。
 
+### 显式触发技能怎么用
+
+其中 `in-your-own-words` 与 `show-me-your-work` 是显式触发技能：默认不自动调用，也不设门禁；只有你用自然语言（如「复述一下」「汇报一下」「查进展」）或直接说出技能名时才用。`in-your-own-words` 由 PM 用自己的话复述目标、约束和不确定点，请你确认后再继续；`show-me-your-work` 只读汇报关键决策、证据与阻塞，不新写记录，v1 不通过 intercom 主动向在线角色发汇报请求。这两份改写自 pstack（作者 poteto / Lauren Tan，MIT License），非逐字复制。
+
 | 文件 | 给谁 / 何时读 | 讲什么 |
 | :--- | :--- | :--- |
 | `$NAO_SKILLS/.agents/skills/pm-operations.md` | PM · 调度与运营操作时 | PM 运行手册：调度细则、开工确认卡、会话生命周期、`AGENTS.md` 治理、交付归档 |

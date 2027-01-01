@@ -24,6 +24,7 @@ roles:
   aliases:
     be: rd-be
   models:
+    # 可选覆盖示例：给 pm 指定模型会覆盖 pi 默认，它不是 pm 的包内默认
     pm: deepseek-v4.1-flash
 
 layout:
@@ -33,7 +34,8 @@ runtime:
   ready_timeout_ms: 20000
 
 docs:
-  tasks_state: docs/tasks-state.md
+  # 默认台账即 .nao-fleet/task-idx.md；旧仓迁移前才用 legacy 的 docs/tasks-state.md
+  tasks_state: .nao-fleet/task-idx.md
 
 worktree:
   setup: npm ci
@@ -51,10 +53,10 @@ feedback:
 
 - `roles.enabled`：本项目的常驻角色子集；不写 = 全部 7 个。`ensure` 未启用角色会直接报错，不静默过滤。
 - `roles.aliases`：额外别名，不能与现有角色/别名冲突。
-- `roles.models`：按角色覆盖默认模型；包内 `roles.yaml` 已为 `qa` / `rd-fe` / `uiux-designer` 提供中低端默认（`deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`），这里写同角色会覆盖它们，也可以给其它角色指定模型。优先级仍是 `--role-model` > `-m` > 本文件 > `roles.yaml` 默认 > pi 默认。各角色能力画像、配置方式与踩坑见[角色与模型推荐搭配](/reference/model-recommendations)。
+- `roles.models`：按角色覆盖默认模型；包内 `roles.yaml` 的默认组合就是推荐组合——`qa` / `rd-fe` / `uiux-designer` 分别用 `deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`，其余角色继承 pi 默认。这里写同角色会覆盖它们，也可以给其它角色指定模型；示例里的 `pm` 只是可选覆盖示例，不是 `pm` 的包内默认。优先级仍是 `--role-model` > `-m` > 本文件 > `roles.yaml` 默认 > pi 默认。各角色能力画像、配置方式与踩坑见[角色与模型推荐搭配](/reference/model-recommendations)。
 - `layout.start`：`start` 拉起的角色集；不写 = `[pm]`，且必须是已启用角色。
 - `runtime.ready_timeout_ms`：宿主就绪等待上限（1000–600000）；环境变量优先。
-- `docs.tasks_state`：任务台账路径；环境变量优先。
+- `docs.tasks_state`：任务台账路径，默认 `.nao-fleet/task-idx.md`（旧仓兼容 legacy 的 `docs/tasks-state.md`，仅在旧仓未迁移时使用）；环境变量优先。
 - `worktree.setup`：创建 worktree 后 `nao-worktree.sh setup <T>` 执行的命令（在 worktree 内）。
 - `worktree.shared_dirs`：从主仓软链进 worktree 的目录列表。
 - `worktree.include`：从主仓复制进 worktree 的文件列表（仅目标不存在时复制）。

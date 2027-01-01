@@ -65,7 +65,7 @@ title: 常见问题
 <details>
 <summary>能换别的模型吗？</summary>
 
-能。包内为 `qa` / `rd-fe` / `uiux-designer` 配了中低端默认模型（`deepseek-v4.1-flash` / `glm-5.3-flash` / `qwen3.8-flash`），其余角色继承 pi 默认，全部可以覆盖；但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
+能。包内默认组合就是推荐组合：`qa` → `deepseek-v4.1-flash`、`rd-fe` → `glm-5.3-flash`、`uiux-designer` → `qwen3.8-flash`（三个角色分属不同模型家族，降低共同盲区；QA 偏独立验证与严格指令，RD-FE 偏编码与工具调用，UIUX 偏视觉、多模态与中文设计），其余角色（`pm` / `arch-designer` / `rd-be` / `rd-infra`）继承 pi 默认，全部可以覆盖；但长链路交接（派活 → 回执 → 验收）对模型的纪律遵守很敏感。
 
 换模型后如果回执质量下降、闸门被跳过，多半是模型的问题，不是机制的问题。项目里可以在拉起时用 `ensure -m <模型>` 指定全局模型，或用 `ensure --role-model qa=<模型>` 按角色覆盖，也可以写进 `.nao-fleet/config.yaml` 的 `roles.models`；优先级是 `--role-model` > `-m` > `.nao-fleet/config.yaml` 的 `roles.models` > 包内 `roles.yaml` 默认 `model` > pi 默认模型。可选设置环境变量 `NAO_MODEL_WHITELIST` 校验模型取值，不设置不校验。选型建议见[角色与模型推荐搭配](/reference/model-recommendations)，配置写法见[项目运行配置](/advanced/fleet-config)。
 </details>
@@ -75,7 +75,7 @@ title: 常见问题
 
 会，但分工明确：PM 查同类功能的产品形态，架构师对照业界成熟方案。
 
-抓来的内容要落成文件（放在 docs/research 里），不能只留在聊天里。技术选型仍只由架构师定。
+抓来的内容要落成任务目录里的 `research.md`（`.nao-fleet/tasks/<任务号>-<slug>/research.md`），不能只留在聊天里。技术选型仍只由架构师定。
 </details>
 
 <details>
@@ -89,9 +89,28 @@ title: 常见问题
 <details>
 <summary>会话聊久了会不会丢事？</summary>
 
-不会。状态都落在文件里：需求文档在 docs/prds，任务状态与接续快照在 docs/tasks-state.md，验收报告在 docs/reports。
+不会。状态都落在文件里：任务产物（`kickoff.md`、`prd.md`、`qa-verify.md` 等）都在 `.nao-fleet/tasks/<任务号>-<slug>/`，任务状态与接续快照在 `.nao-fleet/task-idx.md`，已完成任务在 `.nao-fleet/task-archive.md`，产品基线在 `.nao-fleet/product.md`。旧仓还没迁移时仍兼容 legacy 的 `docs/tasks-state.md`，迁移说明见[任务目录 `.nao-fleet`](/advanced/nao-fleet)。
 
-重开会话后 PM 先读台账再干活。
+重开会话后 PM 先读 `.nao-fleet/task-idx.md` 的接续快照再干活。
+</details>
+
+<details>
+<summary>DDD 是什么？默认会启用吗？</summary>
+
+DDD（领域驱动设计）是一套把业务语言、边界和规则讲清楚的方法，适合业务规则复杂、多个模块对同一个词含义不同、还要长期演进的系统。默认不启用，也不会新增强制检查、命令或角色；简单增删改查、小脚本、纯界面微调不需要。
+
+需要时在需求沟通或任务开工时告诉 PM「这个任务需要按 DDD 梳理领域」，由 PM 在开工卡 / 需求文档里记录，再由架构师主持你确认术语、边界和规则。详见[DDD 领域建模（按需）](/advanced/ddd)。
+</details>
+
+<details>
+<summary>`in-your-own-words` 和 `show-me-your-work` 会自动调用吗？</summary>
+
+不会自动调用，也不设门禁，只有你明确说的时候才用：
+
+- 想让 PM 复述确认理解：说「复述一下」「确认你理解」或直接说 `in-your-own-words`。PM 会用自己的话复述目标、问题、约束和不确定点，只请你确认「对 / 不对 / 哪里偏」；你确认前不派单、不写定稿。
+- 想看进展、关键决策和证据：说「汇报一下」「查进展」或直接说 `show-me-your-work`。任何角色都能只读汇报，默认只看上次你确认之后的变更；输出一句话结论、关键决策、证据、阻塞 / 未核与下一步（角色自报 5–12 行，PM 汇总 60–80 行）。v1 只读现有记录，不会通过 intercom 主动请求在线角色汇报，证据不足会标「未记录 / 未核」。
+
+两者都不会在收尾或每轮对话里自动触发，也不新增自动检查；完整说明见[随包技能一览](/skills)。
 </details>
 
 <details>
