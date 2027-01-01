@@ -1228,4 +1228,88 @@ t4_assert_contains "$(t757_scan "$T757_MUT")" 'ensure.sh:写死旧路径' \
 cp "$T4_ROOT/.agents/scripts/fleet/lib/ensure.sh" "$T757_MUT/.agents/scripts/fleet/lib/ensure.sh"
 t4_assert_eq "" "$(t757_scan "$T757_MUT")" "T757 变异 C 还原：复绿"
 
+# ================================================================ T758：源头仓机制内容审计动作指令（docs/mechanism-audit.md + AGENTS 指针）
+t758_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" doc="$1/docs/mechanism-audit.md" agents="$1/AGENTS.md" pkg="$1/package.json" miss="" tok n
+  if [ ! -f "$doc" ]; then
+    miss="${miss}缺文件:docs/mechanism-audit.md;"
+  else
+    n="$(wc -l < "$doc" | tr -d ' ')"
+    [ "$n" -ge 80 ] && [ "$n" -le 170 ] || miss="${miss}docs/mechanism-audit.md:行数=${n}(期望80..170);"
+    for tok in '源头仓专用' '不是随包技能' '不做分支修剪' '默认只读' '无引用 ≠ 必删' '无引用候选' '注入内过期' '重复冗余' 'legacy-ok' '误报' '位置（文件:行）' '证据' '建议动作' '风险与注入影响' '建议任务' 'git pull --ff-only' 'rg -n' 'python3' 'apps/document' 'docs/prds' 'epic.md.example' 'ensure.sh' 'pm-routing.md' 'pi.skills' '不自动' '不发布' '不跑全量'; do
+      grep -qF -- "$tok" "$doc" || miss="${miss}docs/mechanism-audit.md:缺标记(${tok});"
+    done
+  fi
+  if [ ! -f "$agents" ]; then
+    miss="${miss}缺文件:AGENTS.md;"
+  else
+    grep -qF -- 'docs/mechanism-audit.md' "$agents" || miss="${miss}AGENTS.md:缺机制内容审计指针;"
+    grep -qF -- '源头仓专用' "$agents" || miss="${miss}AGENTS.md:指针缺源头仓专用;"
+    grep -qF -- '不做分支修剪' "$agents" || miss="${miss}AGENTS.md:指针缺不做分支修剪;"
+  fi
+  if [ ! -f "$pkg" ]; then
+    miss="${miss}缺文件:package.json;"
+  else
+    n="$(python3 - "$pkg" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding='utf-8'))
+errs = []
+if any('docs' in f for f in p.get('files', [])):
+    errs.append('files含docs')
+skills = (p.get('pi') or {}).get('skills', [])
+if any('mechanism-audit' in s for s in skills):
+    errs.append('pi.skills含mechanism-audit')
+if len(skills) != 15:
+    errs.append('pi.skills数量=%d' % len(skills))
+print(';'.join(errs))
+PY
+)"
+    [ -z "$n" ] || miss="${miss}package.json:${n};"
+  fi
+  if [ ! -d "$root/.agents" ]; then
+    miss="${miss}缺目录:.agents;"
+  else
+    n="$(find "$root/.agents" -type f | wc -l | tr -d ' ')"
+    [ "$n" = "145" ] || miss="${miss}.agents:files=${n}(期望145);"
+    if grep -rqF -- 'mechanism-audit' "$root/.agents"; then
+      miss="${miss}.agents:出现mechanism-audit引用;"
+    fi
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t758_scan "$T4_ROOT")" "T758 真仓：文档关键标记/AGENTS 指针/package 边界/.agents 145 不变全过"
+
+T758_MUT="$LAB/t758-mut"; rm -rf "$T758_MUT"; mkdir -p "$T758_MUT/docs"
+cp -r "$T4_ROOT/.agents" "$T758_MUT/.agents" || { t4_bad "T758 夹具：复制 .agents 失败"; t4_exit; }
+cp "$T4_ROOT/docs/mechanism-audit.md" "$T758_MUT/docs/mechanism-audit.md" || { t4_bad "T758 夹具：复制文档失败"; t4_exit; }
+cp "$T4_ROOT/AGENTS.md" "$T758_MUT/AGENTS.md" || { t4_bad "T758 夹具：复制 AGENTS.md 失败"; t4_exit; }
+cp "$T4_ROOT/package.json" "$T758_MUT/package.json" || { t4_bad "T758 夹具：复制 package.json 失败"; t4_exit; }
+t4_assert_eq "" "$(t758_scan "$T758_MUT")" "T758 夹具基线：整副本必绿"
+
+grep -vF -- 'docs/mechanism-audit.md' "$T4_ROOT/AGENTS.md" > "$T758_MUT/AGENTS.md" || true
+t4_assert_contains "$(t758_scan "$T758_MUT")" 'AGENTS.md:缺机制内容审计指针' \
+  "T758 变异 A：删 AGENTS.md 指针 ⇒ 必红"
+cp "$T4_ROOT/AGENTS.md" "$T758_MUT/AGENTS.md"
+t4_assert_eq "" "$(t758_scan "$T758_MUT")" "T758 变异 A 还原：复绿"
+
+grep -vF -- '不做分支修剪' "$T4_ROOT/docs/mechanism-audit.md" > "$T758_MUT/docs/mechanism-audit.md" || true
+t4_assert_contains "$(t758_scan "$T758_MUT")" 'docs/mechanism-audit.md:缺标记(不做分支修剪)' \
+  "T758 变异 B：删文档关键段 ⇒ 必红"
+cp "$T4_ROOT/docs/mechanism-audit.md" "$T758_MUT/docs/mechanism-audit.md"
+t4_assert_eq "" "$(t758_scan "$T758_MUT")" "T758 变异 B 还原：复绿"
+
+python3 - "$T758_MUT/package.json" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding='utf-8'))
+p.setdefault('files', []).append('docs/')
+p.setdefault('pi', {}).setdefault('skills', []).append('./.agents/skills/mechanism-audit/SKILL.md')
+json.dump(p, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+PY
+t4_assert_contains "$(t758_scan "$T758_MUT")" 'package.json:files含docs' \
+  "T758 变异 C：文档进 npm files 且登记随包技能 ⇒ 必红"
+t4_assert_contains "$(t758_scan "$T758_MUT")" 'pi.skills含mechanism-audit' \
+  "T758 变异 C：随包技能登记被点名"
+cp "$T4_ROOT/package.json" "$T758_MUT/package.json"
+t4_assert_eq "" "$(t758_scan "$T758_MUT")" "T758 变异 C 还原：复绿"
+
 t4_exit
