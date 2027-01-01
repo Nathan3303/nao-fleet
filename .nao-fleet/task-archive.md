@@ -121,3 +121,4 @@
 - T755 · 同步 QA 角色卡旧视觉验收禁令措辞（v22→v23 + 广播） · 已合并 · 2027-01-01 · tasks/T755-qa-card-visual-acceptance/
 - T756 · 准备并发布 v0.69.0（视觉验收闭环 v1 + 文档站指南 + QA 卡 v23） · 已合并 · 2027-01-01 · tasks/T756-release-v0.69.0/
 - T757 · 清理无引用/过期内容（epic 模板索引/start 下一步旧路径/pm-routing 旧路径） · 已合并 · 2027-01-01 · tasks/T757-cleanup-unreferenced/
+- T758 · 源头仓机制内容审计动作指令（docs/mechanism-audit.md + AGENTS 指针） · 已合并 · 2027-01-01 · tasks/T758-mechanism-audit-instruction/
