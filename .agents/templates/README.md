@@ -25,6 +25,19 @@
 > 领域模板按需复制到项目级 `.nao-fleet/domain/glossary.md` 与 `.nao-fleet/domain/context-map.yaml`，不自动生成。
 > 复制源：`$NAO_SKILLS/.agents/templates/domain/glossary.md.example`、`$NAO_SKILLS/.agents/templates/domain/context-map.yaml.example`。
 
+## nao-fleet/（任务层 `.nao-fleet/`）
+
+| 文件 | 用途 | 什么时候用 |
+| :--- | :--- | :--- |
+| `README.md.example` | 任务层契约说明（layout 1 · 目录分工 · 索引语法 · 单写者） | 新仓初始化 `.nao-fleet/` 时（随骨架落地） |
+| `config.yaml.example` | 项目级运行配置（host / roles / models 等，存在即生效） | 需要按项目覆盖默认角色 / 模型时 |
+| `task-idx.md.example` | 任务 / Epic / 讨论唯一索引（layout 1，一行一条） | 新仓初始化任务台账 / 新建 `.nao-fleet/task-idx.md` 时 |
+| `task-archive.md.example` | 已完成任务 / Epic / 讨论归档索引 | 新建 `.nao-fleet/task-archive.md` 时 |
+| `brief.md.example` | 任务上下文包可选持久记录（已确认决策 / 未决问题 / 下一步） | 任务需要人工维护的决策与交接记录时 |
+| `deps.md.example` | 任务依赖声明（blocked-by / blocks） | 任务间有阻塞关系时 |
+| `epic.md.example` | Epic 聚合骨架（目标 / 非目标 / 子任务 / 依赖顺序 / 整体验收） | 建 `.nao-fleet/epics/E<编号>-<slug>/epic.md` 时 |
+| `notes.md.example` | D 型讨论骨架（背景 / 选项 / 倾向 / 未决） | 建 `.nao-fleet/discussions/D<编号>-<slug>/notes.md` 时 |
+
 ## task/（任务目录 `docs/<任务号>-<slug>/`）
 
 | 文件 | 用途 | 什么时候用 |
