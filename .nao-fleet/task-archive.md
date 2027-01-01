@@ -115,3 +115,4 @@
 - T749 · 显式触发技能 in-your-own-words / show-me-your-work（D7 推进） · 已合并 · 2026-12-31 · tasks/T749-explicit-skills/
 - T750 · 准备并发布 v0.68.0（DDD 按需融入 v1 + 显式触发技能） · 已合并 · 2026-12-31 · tasks/T750-release-v0.68.0/
 - T751 · 文档站整体审计与优化（模型推荐/过期路径/显式技能说明） · 已合并 · 2027-01-01 · tasks/T751-docs-audit/
+- T752 · 记录讨论 D8——LLM UI/UX 设计与多角色视觉验收闭环 · 已合并 · 2027-01-01 · tasks/T752-d8-uiux-acceptance/
