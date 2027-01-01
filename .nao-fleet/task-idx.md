@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：进行中：T754（文档站视觉验收指南；T753 已合并）
-> - 当前 PRD：无（docs；AC 见 .nao-fleet/tasks/T754-visual-acceptance-docs/kickoff.md）
+> - 当前阶段：空闲：无在办任务（T754 已验收待合并；随后 QA 角色卡旧措辞收口；之后等用户发版）
+> - 当前 PRD：无（T754 已验收待合并）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：用户指令
@@ -14,7 +14,6 @@
 
 ## Tasks
 
-- T754 · 文档站视觉验收指南（多角色截图证据/独立视觉评审/PM 门/用户异步抽检） · 进行中 · rd-infra · docs/625-t754-visual-acceptance-docs · tasks/T754-visual-acceptance-docs/
 
 
 
