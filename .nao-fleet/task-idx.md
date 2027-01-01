@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T758 已验收待合并；完成后 close 会话）
-> - 当前 PRD：无（T758 已验收待合并）
+> - 当前阶段：空闲：无在办任务（T757/T758 已合并；源头仓内容审计动作指令 docs/mechanism-audit.md 已生效）
+> - 当前 PRD：无（空闲；待用户指令/发版）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：T756 回执 / 用户指令
