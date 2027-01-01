@@ -85,3 +85,15 @@ description: 按需技能——UI/UX 设计报告骨架、降级阶梯细则、�
 ### 模板
 
 - `tokens.css` 骨架 + `ux-playbook.md` 骨架：`@.agents/templates/ui/`（复制到项目按需裁剪）。
+
+## 七、compact design plan（设计前钉方向，随 design.md 交付）
+
+- 4–6 个命名色（语义名 + 亮/暗值）；字体角色（标题 / 正文 / 辅助 / 等宽数字）与字阶；逐断点布局概念（一句话 + ASCII 线框）；设计原则 1–3 条；signature 细节与 1–2 个富集点。
+- 参考→概念沿用 `@.agents/skills/design-loop.md` §四黄金律三行：参考了什么 / 取了哪条概念 / 丢了什么视觉（不复制成品）。
+- **防默认风格复核**（出现即改）：默认系统/通用字体、紫渐变/玻璃拟态、等宽圆角卡片墙、无意义 eyebrow 编号、装饰性动效、占位插画/假数据撑场、满屏同权重；每项给替换理由。
+
+## 八、Design Baseline / design-preferences（单源）
+
+- **Design Baseline（项目级）**：项目 tokens.css / 组件库 / UX Playbook / 已验收关键屏截图 / 选择·拒绝·例外；偏好落 `docs/design-preferences.md`（口径单源 `@.agents/skills/design-loop.md` §七），本技能不复制多份。
+- 新任务先读 Baseline；实现与评审以同一 Baseline 为参照；用户异步抽检更新（不要求每次在场），高风险新视觉方向才走 CP1/CP2/ask-me。
+- Baseline 缺口写「未建」并给最小起步；不把基线抄成多份副本（防漂移）。

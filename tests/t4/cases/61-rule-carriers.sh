@@ -892,7 +892,7 @@ t747_scan() { # <根> → 违规清单（空 = 全过）
     [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
     [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
     [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
-    for tok in '按需读规程 20 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 20 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.67.0' '确认人：用户确认（2026-12-31）'; do
+    for tok in '按需读规程 20 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 20 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.68.0' '确认人：用户确认（2026-12-31）'; do
       grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
     done
     grep -qF -- '按需读规程 17 份' "$prod" && miss="${miss}product.md:旧计数17份;"
@@ -929,7 +929,7 @@ T749_SPECS=(
   '.nao-fleet/discussions/D7-pstack-followup-skills/notes.md|状态：decided|promoted-to：T749|2026-12-31 用户确认推进实现|T749|方案 A|未决|why/how|方案 B|效果观察'
   '.nao-fleet/discussions/D7-pstack-followup-skills/research.md|状态：decided|来源|poteto（Lauren Tan）· MIT'
   'apps/document/content/skills.md|20 份|20 份扁平文档|in-your-own-words.md|show-me-your-work.md|不自动调用|不自动'
-  '.nao-fleet/product.md|按需读规程 20 份|显式触发按需技能（T749，D7 推进）|in-your-own-words.md|show-me-your-work.md|方案 A|5–12 行|60–80 行|intercom|TSV|持久 cursor|PM 卡 v58|pm143 / arch97|pm58 / arch19|已发布 npm 版本：0.67.0|确认人：用户确认（2026-12-31）'
+  '.nao-fleet/product.md|按需读规程 20 份|显式触发按需技能（T749，D7 推进）|in-your-own-words.md|show-me-your-work.md|方案 A|5–12 行|60–80 行|intercom|TSV|持久 cursor|PM 卡 v58|pm143 / arch97|pm58 / arch19|已发布 npm 版本：0.68.0|确认人：用户确认（2026-12-31）'
 )
 t749_scan() { # <根> → 违规清单（空 = 全过）
   local root="$1" spec rel rest miss="" tok n f
@@ -989,7 +989,7 @@ t749_scan() { # <根> → 违规清单（空 = 全过）
   fi
   printf '%s' "$miss"
 }
-t4_assert_eq "144" "$(find "$T4_ROOT/.agents" -type f | wc -l | tr -d ' ')" "T749 files=144（新增两技能）"
+t4_assert_eq "145" "$(find "$T4_ROOT/.agents" -type f | wc -l | tr -d ' ')" "T753 files=145（T749 两技能 + T753 visual-evidence 模板）"
 t4_assert_eq "" "$(t749_scan "$T4_ROOT")" "T749 真仓：两技能/PM 卡 v58/role-kernel/skills 20 份/D7 decided/product 全过"
 
 T749_MUT="$LAB/t749-mut"; rm -rf "$T749_MUT"
@@ -1023,5 +1023,97 @@ t4_assert_contains "$(t749_scan "$T749_MUT")" 'product.md:旧计数(按需读规
   "T749 变异 D：product 规程计数回退 18 份 ⇒ 必红"
 cp "$T4_ROOT/.nao-fleet/product.md" "$T749_MUT/.nao-fleet/product.md"
 t4_assert_eq "" "$(t749_scan "$T749_MUT")" "T749 变异 D 还原：复绿"
+
+# ================================================================ T753：v1 设计验收闭环（D8 · 规程 / 模板 / 检查表 / 静态断言）
+T753_SPECS=(
+  '.agents/skills/test-design.md|Playwright|webapp-testing|不作审美唯一裁判|BR4|未验证实际视觉|未核|user-acceptance.md|截图矩阵'
+  '.agents/checklists/qa.md|硬阻断|rubric|截图矩阵|未验证实际视觉|未核|用户验收清单|独立视觉评审|design-loop.md'
+  '.agents/skills/design-loop.md|最多 3 轮|≤3 轮|截图矩阵|屏幕 × 状态|视口|主题|S4|S5|材料信封|硬阻断|质量维度|问题格式|PASS / REJECT|声明视口|截图或降级理由|2 秒|R1|R6|CP3'
+  '.agents/skills/uiux-design.md|compact design plan|Design Baseline|design-preferences|防默认风格复核|4–6|signature|报告 ≤80 行|9 项'
+  '.agents/checklists/uiux-designer.md|Design Baseline|compact design plan|异步抽检|外视评审|视觉契约'
+  '.agents/checklists/rd-fe.md|截图自检|最多 3 轮|截图矩阵|visual/|剩余差异|未验证实际视觉|tokens|不得写「通过」'
+  '.agents/checklists/pm.md|证据门|visual-evidence|design.md|独立视觉评审|PASS|Critical|Major|打回|异步抽检|第三方'
+  '.agents/templates/task/visual-evidence.md.example|截图矩阵|自检轮次|剩余差异|独立外视评审|QA|未核|用户异步抽检|降级|PASS'
+  '.agents/templates/README.md|visual-evidence.md.example'
+  '.agents/templates/task/qa-verify.md.example|视觉证据|visual-evidence.md.example'
+  '.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md|状态：decided|promoted-to：T753–T754|2027-01-01 用户确认|qwen3.8-flash|T755|T756'
+  '.nao-fleet/task-idx.md|- D8 · LLM UI/UX 设计与多角色视觉验收闭环 · decided'
+)
+t753_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" spec rel rest miss="" tok n f
+  local -a _toks
+  for spec in "${T753_SPECS[@]}"; do
+    rel="${spec%%|*}"; rest="${spec#*|}"
+    if [ ! -f "$root/$rel" ]; then miss="${miss}缺文件:${rel};"; continue; fi
+    IFS='|' read -ra _toks <<< "$rest"
+    for tok in "${_toks[@]}"; do
+      grep -qF -- "$tok" "$root/$rel" || miss="${miss}${rel}:缺标记(${tok});"
+    done
+  done
+  # 旧绝对禁令清零（作用域：仅已改写的规程与 QA 清单，不含历史文档 / 角色卡）
+  for rel in '.agents/skills/test-design.md' '.agents/checklists/qa.md' '.agents/skills/design-loop.md' '.agents/skills/uiux-design.md'; do
+    f="$root/$rel"; [ -f "$f" ] || continue
+    for tok in '本仓不做浏览器自动化' '不做浏览器自动化' '不做无头浏览器' '截图 diff' '截图对比' '启动了浏览器自动化'; do
+      grep -qF -- "$tok" "$f" && miss="${miss}${rel}:禁旧禁令(${tok});"
+    done
+  done
+  # design-loop 行数预算、D8 不得回 open
+  if [ -f "$root/.agents/skills/design-loop.md" ]; then
+    n="$(wc -l < "$root/.agents/skills/design-loop.md" | tr -d ' ')"
+    [ "$n" -le 120 ] || miss="${miss}design-loop.md:行数=${n}(>120);"
+  fi
+  if [ -f "$root/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md" ]; then
+    grep -qE '^-[[:space:]]*状态：open' "$root/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md" && miss="${miss}D8 notes:状态仍open;"
+  fi
+  if [ -f "$root/.nao-fleet/task-idx.md" ]; then
+    grep -qF -- '- D8 · LLM UI/UX 设计与多角色视觉验收闭环 · open' "$root/.nao-fleet/task-idx.md" && miss="${miss}task-idx.md:D8仍open;"
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t753_scan "$T4_ROOT")" "T753 真仓：关键标记 / 禁令清零 / 四检查表 / 模板 / D8 decided / 行数全过"
+
+T753_MUT="$LAB/t753-mut"; rm -rf "$T753_MUT"
+mkdir -p "$T753_MUT/.nao-fleet/discussions/D8-uiux-visual-acceptance"
+cp -r "$T4_ROOT/.agents" "$T753_MUT/.agents" || { t4_bad "T753 夹具：复制 .agents 失败"; t4_exit; }
+for _rel in '.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md' '.nao-fleet/task-idx.md'; do
+  cp "$T4_ROOT/$_rel" "$T753_MUT/$_rel" || { t4_bad "T753 夹具：复制 $_rel 失败"; t4_exit; }
+done
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 夹具基线：整副本必绿"
+
+printf '\n本仓不做浏览器自动化 / 截图 diff 对比\n' >> "$T753_MUT/.agents/skills/test-design.md"
+t4_assert_contains "$(t753_scan "$T753_MUT")" '.agents/skills/test-design.md:禁旧禁令' \
+  "T753 变异 A：恢复旧禁令 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/test-design.md" "$T753_MUT/.agents/skills/test-design.md"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 A 还原：复绿"
+
+rm -f "$T753_MUT/.agents/templates/task/visual-evidence.md.example"
+t4_assert_contains "$(t753_scan "$T753_MUT")" '缺文件:.agents/templates/task/visual-evidence.md.example' \
+  "T753 变异 B：删 visual-evidence 模板 ⇒ 必红"
+cp "$T4_ROOT/.agents/templates/task/visual-evidence.md.example" "$T753_MUT/.agents/templates/task/visual-evidence.md.example"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 B 还原：复绿"
+
+sed -i 's/最多 3 轮/最多 4 轮/g; s/≤3 轮/≤4 轮/g' "$T753_MUT/.agents/skills/design-loop.md"
+t4_assert_contains "$(t753_scan "$T753_MUT")" '.agents/skills/design-loop.md:缺标记(最多 3 轮)' \
+  "T753 变异 C：删自检≤3 轮上限 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/design-loop.md" "$T753_MUT/.agents/skills/design-loop.md"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 C 还原：复绿"
+
+sed -i 's/硬阻断/硬阻挡/g' "$T753_MUT/.agents/skills/design-loop.md"
+t4_assert_contains "$(t753_scan "$T753_MUT")" '.agents/skills/design-loop.md:缺标记(硬阻断)' \
+  "T753 变异 D：删 design-loop rubric 硬阻断 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/design-loop.md" "$T753_MUT/.agents/skills/design-loop.md"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 D 还原：复绿"
+
+grep -vF '证据门' "$T4_ROOT/.agents/checklists/pm.md" > "$T753_MUT/.agents/checklists/pm.md" || true
+t4_assert_contains "$(t753_scan "$T753_MUT")" '.agents/checklists/pm.md:缺标记(证据门)' \
+  "T753 变异 E：删 PM 证据门 ⇒ 必红"
+cp "$T4_ROOT/.agents/checklists/pm.md" "$T753_MUT/.agents/checklists/pm.md"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 E 还原：复绿"
+
+sed -i 's/^- 状态：decided$/- 状态：open/' "$T753_MUT/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md"
+t4_assert_contains "$(t753_scan "$T753_MUT")" 'D8 notes:状态仍open' \
+  "T753 变异 F：D8 回到 open ⇒ 必红"
+cp "$T4_ROOT/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md" "$T753_MUT/.nao-fleet/discussions/D8-uiux-visual-acceptance/notes.md"
+t4_assert_eq "" "$(t753_scan "$T753_MUT")" "T753 变异 F 还原：复绿"
 
 t4_exit

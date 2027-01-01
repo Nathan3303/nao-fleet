@@ -35,6 +35,7 @@
 | `release-notes.md.example` | 发布说明骨架（面向用户段 + 技术细节段） | 发版前 |
 | `adr.md.example` · `adr-index.md.example` | ADR 与决策时间线骨架 | 架构评审产出 ADR 时 |
 | `user-acceptance.md.example` | 用户验收单骨架 | 需要用户手动验收时 |
+| `visual-evidence.md.example` | 视觉证据骨架（截图矩阵 / 自检轮次与剩余差异 / 外视评审 / QA 硬阻断 / 用户异步抽检 / 未核与降级） | UI 呈现类任务交付与验收时（D8 · T753） |
 
 ## discussion/（讨论目录 `.nao-fleet/discussions/D<编号>-<slug>/`）
 

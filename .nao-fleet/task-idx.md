@@ -5,14 +5,15 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（D8 讨论记录已合并；任务列表待用户确认后立项）
-> - 当前 PRD：无（空闲；D8 讨论记录 .nao-fleet/discussions/D8-uiux-visual-acceptance/）
+> - 当前阶段：进行中：T753 已验收待合并 → 随后 T754 文档站视觉验收指南（+ QA 角色卡旧措辞收口）
+> - 当前 PRD：T753 已验收待合并；T754 待立项
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：用户指令
 > - 会话体检：正常（上下文已自动压缩，按 PM 卡回读确认后调度）
 
 ## Tasks
+
 
 
 
@@ -103,4 +104,4 @@
 - D5 · pstack（poteto）skills 调研与适配 · decided · pm · — · discussions/D5-pstack-skills/
 - D6 · Pi 上下文压缩：原生 vs 插件 · open · pm · — · discussions/D6-pi-compaction/
 - D7 · pstack 后续技能（显式复述与汇报类） · decided · pm · — · discussions/D7-pstack-followup-skills/
-- D8 · LLM UI/UX 设计与多角色视觉验收闭环 · open · pm · — · discussions/D8-uiux-visual-acceptance/
+- D8 · LLM UI/UX 设计与多角色视觉验收闭环 · decided · pm · — · discussions/D8-uiux-visual-acceptance/
