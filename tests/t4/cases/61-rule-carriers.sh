@@ -892,7 +892,7 @@ t747_scan() { # <根> → 违规清单（空 = 全过）
     [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
     [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
     [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
-    for tok in '按需读规程 20 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 20 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.68.0' '确认人：用户确认（2026-12-31）'; do
+    for tok in '按需读规程 20 份' 'DDD 按需融入 v1（T745–T747）' 'ddd-strategic.md' '零新增 gate / config / workflow / 脚本 / CLI' 'uiux-design.md' 'templates/domain/{glossary.md.example,context-map.yaml.example}' '领域语言与不变量（按需）' '不自动生成 `.nao-fleet/domain/`' '/advanced/ddd' 'skills 20 份' 'rd-be v21 / rd-fe v22' 'rd-fe94 / rd-be87' 'rd-fe22 / rd-be21' '已发布 npm 版本：0.69.0' '确认人：用户确认（2026-12-31）'; do
       grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
     done
     grep -qF -- '按需读规程 17 份' "$prod" && miss="${miss}product.md:旧计数17份;"
@@ -929,7 +929,7 @@ T749_SPECS=(
   '.nao-fleet/discussions/D7-pstack-followup-skills/notes.md|状态：decided|promoted-to：T749|2026-12-31 用户确认推进实现|T749|方案 A|未决|why/how|方案 B|效果观察'
   '.nao-fleet/discussions/D7-pstack-followup-skills/research.md|状态：decided|来源|poteto（Lauren Tan）· MIT'
   'apps/document/content/skills.md|20 份|20 份扁平文档|in-your-own-words.md|show-me-your-work.md|不自动调用|不自动'
-  '.nao-fleet/product.md|按需读规程 20 份|显式触发按需技能（T749，D7 推进）|in-your-own-words.md|show-me-your-work.md|方案 A|5–12 行|60–80 行|intercom|TSV|持久 cursor|PM 卡 v58|pm143 / arch97|pm58 / arch19|已发布 npm 版本：0.68.0|确认人：用户确认（2026-12-31）'
+  '.nao-fleet/product.md|按需读规程 20 份|显式触发按需技能（T749，D7 推进）|in-your-own-words.md|show-me-your-work.md|方案 A|5–12 行|60–80 行|intercom|TSV|持久 cursor|PM 卡 v58|pm143 / arch97|pm58 / arch19|已发布 npm 版本：0.69.0|确认人：用户确认（2026-12-31）'
 )
 t749_scan() { # <根> → 违规清单（空 = 全过）
   local root="$1" spec rel rest miss="" tok n f
@@ -1135,7 +1135,7 @@ t755_scan() { # <根> → 违规清单（空 = 全过）
     [ "$n" -le 120 ] || miss="${miss}product.md:行数=${n}(>120);"
     [ "$(grep -c '^## ' "$prod" || true)" = "10" ] || miss="${miss}product.md:章节数!=10;"
     [ "$(grep -c '^|' "$prod" || true)" = "0" ] || miss="${miss}product.md:含表格;"
-    for tok in 'card version pm58 / arch19 / qa23' 'qa 2027-01-01' '已发布 npm 版本：0.68.0' '确认人：用户确认（2027-01-01）'; do
+    for tok in 'card version pm58 / arch19 / qa23' 'qa 2027-01-01' '已发布 npm 版本：0.69.0' '确认人：用户确认（2027-01-01）'; do
       grep -qF -- "$tok" "$prod" || miss="${miss}product.md:缺标记(${tok});"
     done
     grep -qF -- 'qa22' "$prod" && miss="${miss}product.md:旧qa版本(qa22);"
@@ -1167,5 +1167,65 @@ t4_assert_contains "$(t755_scan "$T755_MUT")" 'product.md:缺标记(card version
   "T755 变异 C：product 卡版本事实回退 qa22 ⇒ 必红"
 cp "$T4_ROOT/.nao-fleet/product.md" "$T755_MUT/.nao-fleet/product.md"
 t4_assert_eq "" "$(t755_scan "$T755_MUT")" "T755 变异 C 还原：复绿"
+
+# ================================================================ T757：内容审计清理（模板索引 / start 下一步路径 / pm-routing 旧口径）
+t757_scan() { # <根> → 违规清单（空 = 全过）
+  local root="$1" rel f miss="" tok
+  # AC1：templates/README.md 含 nao-fleet/ 分类节 + 全部 8 个模板行（epic 不再无引用）
+  rel='.agents/templates/README.md'
+  f="$root/$rel"
+  if [ ! -f "$f" ]; then
+    miss="${miss}缺文件:${rel};"
+  else
+    grep -qE '^## nao-fleet/' "$f" || miss="${miss}${rel}:缺nao-fleet节;"
+    for tok in brief.md.example config.yaml.example deps.md.example epic.md.example notes.md.example README.md.example task-archive.md.example task-idx.md.example; do
+      grep -qF -- "\`${tok}\`" "$f" || miss="${miss}${rel}:缺模板(${tok});"
+    done
+  fi
+  # AC2：ensure.sh 按 TASKS_LAYOUT 输出台账路径，不再写死旧提示
+  rel='.agents/scripts/fleet/lib/ensure.sh'
+  f="$root/$rel"
+  if [ ! -f "$f" ]; then
+    miss="${miss}缺文件:${rel};"
+  else
+    grep -qF -- 'TASKS_LAYOUT' "$f" || miss="${miss}${rel}:缺layout判定;"
+    grep -qF -- '下一步：读 %s' "$f" || miss="${miss}${rel}:下一步未走变量;"
+    grep -qF -- 'docs/tasks-state.md' "$f" && miss="${miss}${rel}:写死旧路径;"
+  fi
+  # AC3：pm-routing.md 旧 docs/prds 口径清零，指向当前决策留痕
+  rel='.agents/skills/pm-routing.md'
+  f="$root/$rel"
+  if [ ! -f "$f" ]; then
+    miss="${miss}缺文件:${rel};"
+  else
+    grep -qF -- 'docs/prds' "$f" && miss="${miss}${rel}:旧路径(docs/prds);"
+    grep -qF -- '.nao-fleet/tasks/' "$f" || miss="${miss}${rel}:缺当前任务留痕;"
+    grep -qF -- '.nao-fleet/task-idx.md' "$f" || miss="${miss}${rel}:缺任务索引;"
+  fi
+  printf '%s' "$miss"
+}
+t4_assert_eq "" "$(t757_scan "$T4_ROOT")" "T757 真仓：templates README 八模板 / ensure.sh layout 提示 / pm-routing 当前口径全过"
+
+T757_MUT="$LAB/t757-mut"; rm -rf "$T757_MUT"; mkdir -p "$T757_MUT"
+cp -r "$T4_ROOT/.agents" "$T757_MUT/.agents" || { t4_bad "T757 夹具：复制 .agents 失败"; t4_exit; }
+t4_assert_eq "" "$(t757_scan "$T757_MUT")" "T757 夹具基线：整副本必绿"
+
+grep -vF '`epic.md.example`' "$T4_ROOT/.agents/templates/README.md" > "$T757_MUT/.agents/templates/README.md"
+t4_assert_contains "$(t757_scan "$T757_MUT")" 'templates/README.md:缺模板(epic.md.example)' \
+  "T757 变异 A：删 templates README 的 epic 行 ⇒ 必红"
+cp "$T4_ROOT/.agents/templates/README.md" "$T757_MUT/.agents/templates/README.md"
+t4_assert_eq "" "$(t757_scan "$T757_MUT")" "T757 变异 A 还原：复绿"
+
+printf '\n③ 读 docs/prds / docs/adr / .nao-fleet/task-idx.md 等决策留痕\n' >> "$T757_MUT/.agents/skills/pm-routing.md"
+t4_assert_contains "$(t757_scan "$T757_MUT")" 'pm-routing.md:旧路径(docs/prds)' \
+  "T757 变异 B：恢复 pm-routing 旧 docs/prds 口径 ⇒ 必红"
+cp "$T4_ROOT/.agents/skills/pm-routing.md" "$T757_MUT/.agents/skills/pm-routing.md"
+t4_assert_eq "" "$(t757_scan "$T757_MUT")" "T757 变异 B 还原：复绿"
+
+printf "    printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」\\n'\n" >> "$T757_MUT/.agents/scripts/fleet/lib/ensure.sh"
+t4_assert_contains "$(t757_scan "$T757_MUT")" 'ensure.sh:写死旧路径' \
+  "T757 变异 C：恢复 ensure.sh 写死旧提示 ⇒ 必红"
+cp "$T4_ROOT/.agents/scripts/fleet/lib/ensure.sh" "$T757_MUT/.agents/scripts/fleet/lib/ensure.sh"
+t4_assert_eq "" "$(t757_scan "$T757_MUT")" "T757 变异 C 还原：复绿"
 
 t4_exit

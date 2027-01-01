@@ -27,6 +27,17 @@ fi
 
 mkdir -p "$LAB" "$LAB/bin" "$LAB/pi-empty"
 cp -r "$T4_ROOT/.agents" "$LAB/.agents" || { t4_bad "夹具复制 .agents 失败"; t4_exit; }
+# 当前新布局夹具（T757）：.nao-fleet/task-idx.md 存在 ⇒ start 下一步提示读新台账
+mkdir -p "$LAB/.nao-fleet"
+cat > "$LAB/.nao-fleet/task-idx.md" <<'EOF'
+# 任务/Epic/讨论索引（layout 1）
+
+## Tasks
+
+## Epics
+
+## Discussions
+EOF
 # pi 桩：只服务 check 的 `pi --version` 探针；替身**不执行** pane run 的命令，
 #   ensure 的 argv 取证走替身的 raw 命令落盘口（T4_HERDR_SPAWN_LOG，每行一条命令串）。
 cat > "$LAB/bin/pi" <<'SH'
@@ -58,7 +69,7 @@ run_start
 t4_assert_eq "0" "$START_RC" "AC1 start（check 绿）rc=0"
 t4_assert_contains "$START_OUT" "check: OK" "AC1 绿态：check 摘要可见（check: OK）"
 t4_assert_contains "$START_OUT" "已拉起 1 个会话" "AC1 绿态：ensure 摘要「已拉起 1 个会话」（只起 pm）"
-t4_assert_contains "$START_OUT" "下一步：读 docs/tasks-state.md" "AC1 绿态：给出下一步提示（读接续快照）"
+t4_assert_contains "$START_OUT" "下一步：读 .nao-fleet/task-idx.md" "AC1 绿态：给出下一步提示（新布局读 .nao-fleet/task-idx.md）"
 t4_assert_eq "1" "$(pi_pm_n)" "AC1 绿态：替身收到 1 条含 \`--name pm\` 的 spawn 命令（ensure pm 真被调用）"
 t4_assert_eq "1" "$(printf '%s\n' "$START_OUT" | grep -c '已拉起 1 个会话')" \
   "AC1 绿态：ensure 汇总摘要恰 1 行（不重复）"
@@ -82,6 +93,14 @@ t4_assert_contains "$START_OUT" "EOL 全 LF" "AC2 红态：完整报告可见（
 t4_assert_eq "$n_before" "$(pi_pm_n)" "AC2 红态：替身零新 spawn（ensure 一次都没被调）"
 t4_assert_eq "$p_before" "$(pane_n)" "AC2 红态：pane 数不变（没起任何会话）"
 sed -i '$d' "$LAB/.agents/README.md"   # 还原副本（后续断言/收尾不受污染）
+
+# ---------------------------------------------------------------- AC2b：legacy 布局 ⇒ 提示回落 docs/tasks-state.md
+mv "$LAB/.nao-fleet/task-idx.md" "$LAB/.nao-fleet/task-idx.md.off"
+run_start
+t4_assert_eq "0" "$START_RC" "AC2b legacy start rc=0（pm 已在线，幂等跳过）"
+t4_assert_contains "$START_OUT" "下一步：读 docs/tasks-state.md" "AC2b legacy 布局：下一步提示读 docs/tasks-state.md"
+t4_assert_contains "$START_OUT" "start 档案已在线" "AC2b legacy 布局：仍走幂等跳过（不重复起）"
+mv "$LAB/.nao-fleet/task-idx.md.off" "$LAB/.nao-fleet/task-idx.md"
 
 # ---------------------------------------------------------------- AC4：用法边界
 run_start qa

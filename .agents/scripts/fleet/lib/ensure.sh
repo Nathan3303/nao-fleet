@@ -650,7 +650,11 @@ cmd_start() {
   [[ -z "${MODEL:-}" ]] || die "start 不接受 -m/--model（固定只起 pm；模型请用 ensure -m <模型> pm）"
   ${FORCE:-false} && die "start 不接受 --force（固定只起 pm；强制重起请用 ensure --force pm）"
   ${TRUST_PROJECT:-false} && die "start 不接受 --trust-project（固定只起 pm；信任开关请用 ensure --trust-project pm）"
-  local rep rc
+  local rep rc tasks_display="$TASKS_STATE"
+  if [[ "${TASKS_LAYOUT:-legacy}" == "nao-fleet" ]]; then
+    tasks_display="${tasks_display#"$PWD"/}"
+    [[ -z "$tasks_display" || "$tasks_display" == /* ]] && tasks_display=".nao-fleet/task-idx.md"
+  fi
   rep="$(mktemp)" || die "start 中止：无法创建报告临时文件（TMPDIR 不可写）"
   local -a cargs=(check)
   ${STRICT:-false} && cargs+=(--strict)
@@ -681,11 +685,11 @@ cmd_start() {
   done
   if (( all_live )); then
     printf '[fleet] start 档案已在线（%s @ %s）⇒ 跳过拉起（幂等）\n' "${start_roles[*]}" "$PWD"
-    printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
+    printf '[fleet] 下一步：读 %s「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n' "$tasks_display"
     return 0
   fi
   TARGETS=("${start_roles[@]}"); TARGET_CARD=(); TARGET_AS=()
   for r in "${start_roles[@]}"; do TARGET_CARD+=(""); TARGET_AS+=(""); done
   cmd_ensure false "" "" false
-  printf '[fleet] 下一步：读 docs/tasks-state.md「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n'
+  printf '[fleet] 下一步：读 %s「PM 接续快照」，向用户回读当前阶段 / 未决决策 / 口头约束后开始调度。\n' "$tasks_display"
 }
