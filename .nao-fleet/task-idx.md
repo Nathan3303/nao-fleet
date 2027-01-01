@@ -5,8 +5,8 @@
 > 会话重开后**先读本区**；每次派发 / 回执 / 验收 / 抢占后更新（骨架见 `$NAO_SKILLS/.agents/templates/project/tasks-state.md.example`）。
 > 本区用引用块承载，不参与 Tasks/Epics/Discussions 索引解析。
 >
-> - 当前阶段：空闲：无在办任务（T752 D8 记录已验收待合并；D8 open，任务列表待用户确认）
-> - 当前 PRD：无（T752 已验收待合并；D8 讨论记录 .nao-fleet/discussions/D8-uiux-visual-acceptance/）
+> - 当前阶段：空闲：无在办任务（D8 讨论记录已合并；任务列表待用户确认后立项）
+> - 当前 PRD：无（空闲；D8 讨论记录 .nao-fleet/discussions/D8-uiux-visual-acceptance/）
 > - 未决决策：无
 > - 待用户回答：无
 > - 下次唤醒条件：用户指令
